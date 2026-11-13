@@ -2,6 +2,7 @@
 
 AR | DASHBOARD "DO THESE NEXT" STRIP (SNIPPET-LOADER SAFE)
 
+v1.3.76 — Journey strip fits laptop / zoomed / tablet / phone widths: strip box bleeds full width like .ar-academy-dashboard and the column aligns to the dashboard's visible content, measured relative to the strip (was offset by the SQSP column left and sized wider than the strip, then clipped by overflow-x:hidden). Action cards now wrap at <=900px and stack at <=520px (those media rules were overridden by source order). Overrides header H<=1.4.38 alignStrip at runtime. Keeps live-only APPLIED_LEARNING_TOTAL declaration (49).
 v1.3.75 — COST FIX: never blind-call /api/exams/whoami without auth evidence (stops cross-origin 401 storm)
 v1.3.74 — Fix phantom 71px top gap on dashboard (SQSP nav offset 0 when Academy chrome hidden; no scroll-through above sticky header).
 v1.3.73 — Header-only sticky: journey strip scrolls in page flow (no fixed strip / spacer jump); removed scroll auto-collapse.
@@ -1991,11 +1992,47 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
     opacity:0.7;
   }
 
+  /* v1.3.76: same full-bleed box as .ar-academy-dashboard so the inner column can line up with it (JS sets the column). */
+
+  html.ar-academy #ar-do-next-strip {
+
+    width: 100vw;
+
+    max-width: 100vw;
+
+    margin-left: calc(50% - 50vw);
+
+    margin-right: calc(50% - 50vw);
+
+  }
+
+  /* v1.3.76: must follow the base .ar-do-next-tile rule, otherwise flex:1 1 0 wins and the four cards never wrap. */
+
+  @media (max-width: 900px) {
+
+    #ar-do-next-strip .ar-do-next-strip__tiles .ar-do-next-tile {
+
+      flex: 1 1 calc(50% - 7px);
+
+    }
+
+  }
+
+  @media (max-width: 520px) {
+
+    #ar-do-next-strip .ar-do-next-strip__tiles .ar-do-next-tile {
+
+      flex: 1 1 100%;
+
+    }
+
+  }
+
 </style>
 
 
 
-<div id="ar-do-next-strip" aria-hidden="true">
+<div id="ar-do-next-strip" aria-hidden="true" data-ar-strip-version="1.3.76">
 
   <div class="ar-do-next-strip__inner">
 
@@ -2091,35 +2128,109 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
 
 
-  function alignDoNextStripColumn(){
+  /* Dashboard content box (inside padding), clamped to the visible viewport. */
 
-    if (window.__arAcademyLayout && typeof window.__arAcademyLayout.alignStrip === "function") {
+  function dashboardContentBox(dashInner) {
 
-      window.__arAcademyLayout.alignStrip();
+    var rect = dashInner.getBoundingClientRect();
+
+    if (!rect.width || rect.width < 200) return null;
+
+    var cs = window.getComputedStyle(dashInner);
+
+    var viewW = document.documentElement.clientWidth || window.innerWidth || 0;
+
+    var left = Math.max(rect.left + (parseFloat(cs.paddingLeft) || 0), 0);
+
+    var right = Math.min(rect.right - (parseFloat(cs.paddingRight) || 0), viewW);
+
+    if (right - left < 200) return null;
+
+    return { left: left, width: right - left };
+
+  }
+
+  /* Margins are relative to the strip box (it sits in its own SQSP column), not the viewport. */
+
+  function alignStripInnerToDashboard() {
+
+    var strip = document.getElementById("ar-do-next-strip");
+
+    var stripInner = strip ? strip.querySelector(".ar-do-next-strip__inner") : null;
+
+    var dashInner = document.querySelector(".ar-academy-dashboard__inner");
+
+    if (!stripInner) return;
+
+    if (!dashInner) {
+
+      clearStripInnerAlign();
 
       return;
 
     }
 
-    var stripInner = document.querySelector("#ar-do-next-strip .ar-do-next-strip__inner");
+    var box = dashboardContentBox(dashInner);
 
-    var dashInner = document.querySelector(".ar-academy-dashboard__inner");
+    if (!box) return;
 
-    if (!stripInner || !dashInner) return;
+    var cs = window.getComputedStyle(stripInner);
 
-    var rect = dashInner.getBoundingClientRect();
+    var padL = parseFloat(cs.paddingLeft) || 0;
 
-    if (!rect.width || rect.width < 200) return;
+    var padR = parseFloat(cs.paddingRight) || 0;
 
-    stripInner.style.setProperty("width", Math.round(rect.width) + "px", "important");
+    var stripRect = strip.getBoundingClientRect();
 
-    stripInner.style.setProperty("max-width", Math.round(rect.width) + "px", "important");
+    var marginLeft = Math.round((box.left - padL - stripRect.left) * 100) / 100;
 
-    stripInner.style.setProperty("margin-left", Math.round(rect.left) + "px", "important");
+    var width = Math.floor(Math.min(box.width + padL + padR, stripRect.width - marginLeft));
+
+    stripInner.style.setProperty("box-sizing", "border-box", "important");
+
+    stripInner.style.setProperty("width", width + "px", "important");
+
+    stripInner.style.setProperty("max-width", width + "px", "important");
+
+    stripInner.style.setProperty("margin-left", marginLeft + "px", "important");
 
     stripInner.style.setProperty("margin-right", "0", "important");
 
   }
+
+
+
+  /* Always use the strip's own measure; also replaces an older header (H) alignStrip that used viewport offsets. */
+
+  function alignDoNextStripColumn(){
+
+    if (window.__arAcademyLayout && window.__arAcademyLayout.alignStrip !== alignStripInnerToDashboard) {
+
+      window.__arAcademyLayout.alignStrip = alignStripInnerToDashboard;
+
+    }
+
+    alignStripInnerToDashboard();
+
+  }
+
+
+
+  function clearStripInnerAlign() {
+
+    var stripInner = document.querySelector("#ar-do-next-strip .ar-do-next-strip__inner");
+
+    if (!stripInner || !stripInner.style) return;
+
+    ["box-sizing", "width", "max-width", "margin-left", "margin-right"].forEach(function(prop) {
+
+      stripInner.style.removeProperty(prop);
+
+    });
+
+  }
+
+
 
 
 
@@ -2184,50 +2295,6 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
       }
 
       return 0;
-
-    }
-
-    function clearStripInnerAlign() {
-
-      var stripInner = document.querySelector("#ar-do-next-strip .ar-do-next-strip__inner");
-
-      if (!stripInner || !stripInner.style) return;
-
-      ["width", "max-width", "margin-left", "margin-right"].forEach(function(prop) {
-
-        stripInner.style.removeProperty(prop);
-
-      });
-
-    }
-
-    function alignStripInnerToDashboard() {
-
-      var stripInner = document.querySelector("#ar-do-next-strip .ar-do-next-strip__inner");
-
-      var dashInner = document.querySelector(".ar-academy-dashboard__inner");
-
-      if (!stripInner) return;
-
-      if (!dashInner) {
-
-        clearStripInnerAlign();
-
-        return;
-
-      }
-
-      var rect = dashInner.getBoundingClientRect();
-
-      if (!rect.width || rect.width < 200) return;
-
-      stripInner.style.setProperty("width", Math.round(rect.width) + "px", "important");
-
-      stripInner.style.setProperty("max-width", Math.round(rect.width) + "px", "important");
-
-      stripInner.style.setProperty("margin-left", Math.round(rect.left) + "px", "important");
-
-      stripInner.style.setProperty("margin-right", "0", "important");
 
     }
 
@@ -2972,9 +3039,10 @@ var BADGE_SECTION_TOTALS = {
   pdfAssignments: 15,
   foundationExams: FOUNDATION_EXAMS_TOTAL,
   compositionExams: COMPOSITION_EXAMS_TOTAL,
-  appliedLearning: 50,
+  appliedLearning: 49,
   practicePacks: 30,
 };
+var APPLIED_LEARNING_TOTAL = BADGE_SECTION_TOTALS.appliedLearning;
 
 var FOUNDATION_GATE = {
   requiredModulePaths: [FOUNDATION_REQUIRED_MODULE_PATH],
