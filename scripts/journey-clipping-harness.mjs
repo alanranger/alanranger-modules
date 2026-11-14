@@ -8,8 +8,9 @@
  *
  *   node scripts/journey-clipping-harness.mjs --variant=before|after-s|after [--only=<viewport id>] [--debug]
  *
- * before = live page as saved; after-s = repo strip (S) block only; after = S + the D / H edits
- * recorded in outputs/journey-clipping-2026-11-13/patches-after.json.
+ * before = live page as saved; after-s = repo strip (S) block only; after-sd = S + the D edit with the
+ * live header (H) untouched; after = S + the D / H edits recorded in
+ * outputs/journey-clipping-2026-11-13/patches-after.json.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -87,7 +88,8 @@ function buildHtml(variant) {
   let html = live.slice(0, liveSeg.start) + repoSeg.text + live.slice(liveSeg.end);
   if (variant === "after-s") return html;
   const patches = JSON.parse(fs.readFileSync(path.join(OUT_DIR, "patches-after.json"), "utf8"));
-  for (const p of patches) html = applyPatch(html, p);
+  const keep = variant === "after-sd" ? (p) => p.component === "D" : () => true;
+  for (const p of patches.filter(keep)) html = applyPatch(html, p);
   return html;
 }
 
@@ -239,7 +241,9 @@ function measureDashInPage() {
   const mainR = main.getBoundingClientRect();
   const visLeft = Math.max(mainR.left, 0);
   const visRight = Math.min(mainR.right, viewW);
+  const stamp = document.getElementById("ar-academy-header-snippet-version");
   return {
+    headerStamp: stamp ? stamp.textContent.trim() : "(none)",
     stripVersion: strip.getAttribute("data-ar-strip-version") || "(none)",
     dashMain: { left: Math.round(mainR.left), right: Math.round(mainR.right) },
     dashMainOverflowRight: Math.round(mainR.right - viewW),
@@ -419,7 +423,7 @@ async function main() {
     const res = await runViewport(browser, html, vp, args.variant, stats);
     results.push(res);
     const m = res.metrics;
-    const tag = `S=${m.stripVersion} doc ${m.scrollWidth}/${m.innerWidth} dashBelow ${res.dashBelowFits ? "fits" : `+${m.dashMainOverflowRight}px`}`;
+    const tag = `${String(m.headerStamp || "(none)").split(" · ")[0]} S=${m.stripVersion} doc ${m.scrollWidth}/${m.innerWidth} dashBelow ${res.dashBelowFits ? "fits" : `+${m.dashMainOverflowRight}px`}`;
     console.log(`${args.variant} ${vp.id.padEnd(28)} ${res.pass ? "PASS" : "FAIL"} [${tag}] ${res.reasons.join("; ")}`);
   }
   await browser.close();

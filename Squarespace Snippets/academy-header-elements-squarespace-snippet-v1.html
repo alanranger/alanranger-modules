@@ -1,11 +1,10 @@
 <!--
-Academy Header Elements — Squarespace Code Block v1.4.39 (snippet version stamp under brand logo)
+Academy Header Elements — Squarespace Code Block v1.4.38 (snippet version stamp under brand logo)
 For injection into Squarespace Header (Code Injection → Header)
 Displays: Welcome message, Academy Dashboard title (centered), Logo & Logout (right)
 
 Snippet versions shown live (update all four when re-pasting blocks):
-  Header H = 1.4.39 | Strip S = 1.3.76 | Dashboard D = 1.3.52 | Bookmark B = 1.3.16 | Footer F = 1.3.3
-v1.4.39: Dashboard journey strip column aligned to the dashboard's visible content relative to the strip box (was viewport left/width, which pushed it right and clipped it). Stamp S 1.3.76 / D 1.3.52.
+  Header H = 1.4.38 | Strip S = 1.3.74 | Dashboard D = 1.3.45 | Bookmark B = 1.3.16 | Footer F = 1.3.3
 v1.4.38: Foundation modules map — layout sync keeps fixed header (was cleared by dashboard syncLayout); gap CSS on ar-fp-live-shell.
 v1.4.37: Foundation modules map — skip global header mount (page snippet owns placement); avoids gap above banner strip.
 v1.4.36: Hide footer-router #arp-academy-pill on dashboard (custom header replaces SQSP nav badge; pill overlapped after offset fix). Footer router v4.3.4 not deployed yet — site-wide footer left on v4.3.3 (risky to edit large merged block); header CSS hide is the live workaround.
@@ -594,7 +593,7 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
       <span
         id="ar-academy-header-snippet-version"
         title="Header / Do-next strip / Dashboard snippet versions"
-      >H 1.4.39 · S 1.3.76 · D 1.3.52 · B 1.3.16 · F 1.3.3</span>
+      >H 1.4.38 · S 1.3.74 · D 1.3.45 · B 1.3.16 · F 1.3.3</span>
     </div>
     <button
       id="ar-academy-header-logout-btn"
@@ -1196,39 +1195,19 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
         stripInner.style.removeProperty(prop);
       });
     }
-    /* Dashboard content box (inside padding), clamped to the visible viewport. */
-    function dashboardContentBox(dashInner) {
-      var rect = dashInner.getBoundingClientRect();
-      if (!rect.width || rect.width < 200) return null;
-      var cs = window.getComputedStyle(dashInner);
-      var viewW = document.documentElement.clientWidth || window.innerWidth || 0;
-      var left = Math.max(rect.left + (parseFloat(cs.paddingLeft) || 0), 0);
-      var right = Math.min(rect.right - (parseFloat(cs.paddingRight) || 0), viewW);
-      if (right - left < 200) return null;
-      return { left: left, width: right - left };
-    }
-    /* Margins are relative to the strip box (it sits in its own SQSP column), not the viewport. */
     function alignStripInnerToDashboard() {
-      var strip = document.getElementById('ar-do-next-strip');
-      var stripInner = strip ? strip.querySelector('.ar-do-next-strip__inner') : null;
+      var stripInner = document.querySelector('#ar-do-next-strip .ar-do-next-strip__inner');
       var dashInner = document.querySelector('.ar-academy-dashboard__inner');
       if (!stripInner) return;
       if (!dashInner) {
         clearStripInnerAlign();
         return;
       }
-      var box = dashboardContentBox(dashInner);
-      if (!box) return;
-      var cs = window.getComputedStyle(stripInner);
-      var padL = parseFloat(cs.paddingLeft) || 0;
-      var padR = parseFloat(cs.paddingRight) || 0;
-      var stripRect = strip.getBoundingClientRect();
-      var marginLeft = Math.round((box.left - padL - stripRect.left) * 100) / 100;
-      var width = Math.floor(Math.min(box.width + padL + padR, stripRect.width - marginLeft));
-      stripInner.style.setProperty('box-sizing', 'border-box', 'important');
-      stripInner.style.setProperty('width', width + 'px', 'important');
-      stripInner.style.setProperty('max-width', width + 'px', 'important');
-      stripInner.style.setProperty('margin-left', marginLeft + 'px', 'important');
+      var rect = dashInner.getBoundingClientRect();
+      if (!rect.width || rect.width < 200) return;
+      stripInner.style.setProperty('width', Math.round(rect.width) + 'px', 'important');
+      stripInner.style.setProperty('max-width', Math.round(rect.width) + 'px', 'important');
+      stripInner.style.setProperty('margin-left', Math.round(rect.left) + 'px', 'important');
       stripInner.style.setProperty('margin-right', '0', 'important');
     }
     function isFoundationLiveShell() {
