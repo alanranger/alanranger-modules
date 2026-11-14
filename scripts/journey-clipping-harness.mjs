@@ -6,7 +6,7 @@
  * with a fake trial member, mocks every alanranger-modules API, and blocks all non-GET
  * and analytics requests — no real member data, no writes anywhere.
  *
- *   node scripts/journey-clipping-harness.mjs --variant=before|after-s|after [--only=<viewport id>] [--debug]
+ *   node scripts/journey-clipping-harness.mjs --variant=before|live|after-s|after-sd|after [--only=<viewport id>] [--dir=<outputs dir with live-dashboard-anon.html>] [--debug]
  *
  * before = live page as saved; after-s = repo strip (S) block only; after-sd = S + the D edit with the
  * live header (H) untouched; after = S + the D / H edits recorded in
@@ -18,7 +18,8 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUT_DIR = path.join(ROOT, "outputs", "journey-clipping-2026-11-13");
+const ARG_DIR = (process.argv.find((a) => a.startsWith("--dir=")) || "").slice("--dir=".length);
+const OUT_DIR = ARG_DIR ? path.resolve(ROOT, ARG_DIR) : path.join(ROOT, "outputs", "journey-clipping-2026-11-13");
 const LIVE_HTML = path.join(OUT_DIR, "live-dashboard-anon.html");
 const STRIP_FILE = path.join(ROOT, "Squarespace Snippets", "academy-do-next-strip-squarespace-snippet-v1.html");
 const DASH_URL = "https://www.alanranger.com/academy/dashboard";
@@ -82,7 +83,7 @@ function applyPatch(html, p) {
  */
 function buildHtml(variant) {
   const live = fs.readFileSync(LIVE_HTML, "utf8");
-  if (variant === "before") return live;
+  if (variant === "before" || variant === "live") return live;
   const liveSeg = stripSegment(live, false);
   const repoSeg = stripSegment(fs.readFileSync(STRIP_FILE, "utf8"), true);
   let html = live.slice(0, liveSeg.start) + repoSeg.text + live.slice(liveSeg.end);
