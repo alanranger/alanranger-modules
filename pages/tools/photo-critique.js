@@ -339,7 +339,7 @@ export default function PhotoCritiqueUploadPage() {
     try {
       const headers = opts.headers || await authHeaders();
       if (!headers.Authorization) throw new Error('Please log in to the Academy');
-      const res = await fetch('/api/photo-critique/pick-intention', {
+      const res = await fetch('/api/critique-pick-intention', {
         method: 'POST',
         headers,
         body: JSON.stringify({ critique_id: id, intention: String(text).trim() })
