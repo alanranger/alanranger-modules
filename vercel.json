@@ -7,6 +7,7 @@
     "api/photo-critique/run.js": { "maxDuration": 300 },
     "api/photo-critique/choose-intention.js": { "maxDuration": 300 },
     "api/photo-critique/pick-intention.js": { "maxDuration": 300 },
+    "api/pc-choose-intention.js": { "maxDuration": 300 },
     "pages/api/photo-critique/choose-intention.js": { "maxDuration": 300 },
     "pages/api/photo-critique/pick-intention.js": { "maxDuration": 300 },
     "api/admin/refresh.js": { "maxDuration": 300 },

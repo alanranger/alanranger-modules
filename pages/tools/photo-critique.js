@@ -339,9 +339,8 @@ export default function PhotoCritiqueUploadPage() {
     try {
       const headers = opts.headers || await authHeaders();
       if (!headers.Authorization) throw new Error('Please log in to the Academy');
-      // Root api/photo-critique/choose-intention.js (static RESERVED + dedicated file).
-      // Do not use deleted /api/critique-pick-intention or pages-only probes.
-      const res = await fetch('/api/photo-critique/choose-intention', {
+      // Top-level /api/pc-choose-intention — photo-critique/* still misroutes to run.js.
+      const res = await fetch('/api/pc-choose-intention', {
         method: 'POST',
         headers,
         body: JSON.stringify({ critique_id: id, intention: String(text).trim() })
