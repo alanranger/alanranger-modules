@@ -9,6 +9,7 @@ const {
 } = require('../../lib/photo-critique/member-auth');
 
 module.exports = async (req, res) => {
+  res.setHeader('x-ar-handler', 'choose-intention');
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.headers['x-ar-probe'] === 'choose-intention') {
