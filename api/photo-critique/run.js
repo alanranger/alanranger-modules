@@ -33,25 +33,46 @@ module.exports = async (req, res) => {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
-  await sb.from('critiques').update({ status: 'measuring' }).eq('id', critiqueId);
+  if (critique.status === 'complete') {
+    return res.status(400).json({ error: 'Critique already complete' });
+  }
+  if (critique.status === 'awaiting_intention') {
+    return res.status(400).json({ error: 'Pick an intention first' });
+  }
+
+  await sb.from('critiques').update({
+    status: 'measuring',
+    last_error: null
+  }).eq('id', critiqueId);
 
   try {
     await sb.from('critiques').update({ status: 'critiquing' }).eq('id', critiqueId);
     const keepWorking = critique.source === 'test_batch' || !critique.intention;
-    const result = await runCritiquePipeline(sb, critique, { keepWorking });
+    const fresh = { ...critique, status: 'critiquing' };
+    const result = await runCritiquePipeline(sb, fresh, { keepWorking });
     return res.status(200).json({
       id: result.id,
       status: result.status,
       route: result.route,
       suggested_intentions: result.suggested_intentions,
+      tokens_in: result.tokens_in,
+      tokens_out: result.tokens_out,
+      cost_pence: result.cost_pence,
       critique: result.status === 'complete'
         ? result.critique
         : (result.route === 'B'
-          ? { suggested_intentions: result.suggested_intentions, technique_preview: result.critique?.technique_lines }
+          ? {
+              suggested_intentions: result.suggested_intentions,
+              technique_preview: result.critique?.technique_lines,
+              technical_gate: result.critique?.technical_gate
+            }
           : result.critique)
     });
   } catch (e) {
-    await sb.from('critiques').update({ status: 'failed' }).eq('id', critiqueId);
-    return res.status(500).json({ error: e.message || String(e) });
+    return res.status(500).json({
+      error: e.message || String(e),
+      stop_reason: e.stop_reason || null,
+      retryable: true
+    });
   }
 };

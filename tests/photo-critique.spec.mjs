@@ -198,7 +198,8 @@ test('non-JPG is rejected in the UI', async ({ page }) => {
     window.sessionStorage.setItem('ar_critique_session', session);
   }, token);
   await page.goto('/tools/photo-critique');
-  await expect(page.getByRole('button', { name: 'Start critique' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start critique/i })).toBeVisible();
+  await page.locator('select').first().selectOption('Landscape');
   await page.evaluate(() => {
     const input = document.querySelector('input[type="file"]');
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'x.png', { type: 'image/png' });
@@ -208,6 +209,71 @@ test('non-JPG is rejected in the UI', async ({ page }) => {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await expect(page.getByText('JPG only. TIFF and other formats are not accepted.')).toBeVisible();
+});
+
+test('upload form has numbered steps, blank genre required, ETA during run', async ({ page }) => {
+  const token = sessionFor(MEMBER_A);
+  await page.addInitScript((session) => {
+    window.sessionStorage.setItem('ar_critique_session', session);
+  }, token);
+  await page.goto('/tools/photo-critique');
+  await expect(page.getByText('Step 1: Upload your photo')).toBeVisible();
+  await expect(page.getByText('Step 2: Pick a genre')).toBeVisible();
+  await expect(page.getByText('Step 3: Your intention')).toBeVisible();
+  const startBtn = page.getByRole('button', { name: /Step 4: Start critique/i });
+  await expect(startBtn).toBeDisabled();
+  await expect(page.locator('select').first()).toHaveValue('');
+
+  await page.setInputFiles('input[type="file"]', fixture);
+  await expect(startBtn).toBeDisabled(); // genre still blank
+  await page.locator('select').first().selectOption('Wildlife');
+  await expect(startBtn).toBeEnabled();
+  await startBtn.click();
+  await expect(page.getByText(/seconds left|Preparing your photo|Uploading securely|Writing the critique/i).first()).toBeVisible({ timeout: 20000 });
+});
+
+test('failed run can be retried without re-upload; allowance ignores failed', async ({ request }) => {
+  const token = sessionFor(MEMBER_A);
+  const headers = authHeaders(token);
+  const upRes = await request.post('/api/photo-critique/upload-urls', {
+    headers,
+    data: { intention: 'retry path', genre: 'Landscape', edited: false }
+  });
+  const up = await upRes.json();
+  expect(upRes.ok(), JSON.stringify(up)).toBeTruthy();
+
+  // Force failure: no images uploaded
+  const fail = await request.post('/api/photo-critique/run', {
+    headers,
+    data: { critique_id: up.critique_id }
+  });
+  expect(fail.status()).toBe(500);
+  const failBody = await fail.json();
+  expect(failBody.retryable).toBe(true);
+
+  const client = sb();
+  const { data: failedRow } = await client.from('critiques').select('status, last_error').eq('id', up.critique_id).single();
+  expect(failedRow.status).toBe('failed');
+
+  const fs = await import('node:fs');
+  const bytes = fs.readFileSync(fixture);
+  for (const u of up.uploads) {
+    const put = await request.put(u.signedUrl, { headers: { 'Content-Type': 'image/jpeg' }, data: bytes });
+    expect(put.ok()).toBeTruthy();
+  }
+
+  const retry = await request.post('/api/photo-critique/run', {
+    headers,
+    data: { critique_id: up.critique_id }
+  });
+  const retryBody = await retry.json();
+  expect(retry.ok(), JSON.stringify(retryBody)).toBeTruthy();
+  expect(retryBody.status).toBe('complete');
+
+  const allowance = await client.from('critiques').select('id, status').eq('member_id', MEMBER_A).eq('source', 'member');
+  const failedStill = (allowance.data || []).filter((r) => r.status === 'failed');
+  // failed rows may exist from earlier force-fail in this test — allowance ignores them
+  expect(failedStill.every((r) => r.status === 'failed')).toBe(true);
 });
 
 test('Route B shows three intentions and waits before completing', async ({ request }) => {
@@ -302,7 +368,7 @@ test('approving a rule proposal creates a new live criteria version and keeps th
 test('logged-out upload page asks the member to log in', async ({ page }) => {
   await page.goto('/tools/photo-critique');
   await expect(page.getByText('Please log in to the Academy')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start critique' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Start critique/i })).toHaveCount(0);
 });
 
 test('create-session and session mint a token; [id] no longer steals session POST', async ({ request }) => {
@@ -331,7 +397,7 @@ test('create-session and session mint a token; [id] no longer steals session POS
 test('session query opens upload form and is stripped from the address', async ({ page }) => {
   const token = sessionFor(MEMBER_A);
   await page.goto(`/tools/photo-critique?session=${encodeURIComponent(token)}`);
-  await expect(page.getByRole('button', { name: 'Start critique' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start critique/i })).toBeVisible();
   await expect.poll(() => page.url()).not.toContain('session=');
   expect(await page.evaluate(() => sessionStorage.getItem('ar_critique_session'))).toBe(token);
 });

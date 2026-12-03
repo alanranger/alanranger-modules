@@ -17,6 +17,10 @@
   },
   "crons": [
     {
+      "path": "/api/photo-critique/cleanup-failed",
+      "schedule": "15 3 * * *"
+    },
+    {
       "path": "/api/admin/cleanup-cron",
       "schedule": "0 23 * * *"
     },

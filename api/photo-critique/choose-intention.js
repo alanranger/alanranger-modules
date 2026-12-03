@@ -1,6 +1,5 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
-const { deleteWorkingAndCrops } = require('../../lib/photo-critique/storage');
 const {
   requireVerifiedMember,
   canAccessCritique,
@@ -44,15 +43,21 @@ module.exports = async (req, res) => {
   if (upErr) return res.status(500).json({ error: upErr.message });
 
   try {
-    const updated = { ...critique, intention, route: 'B' };
+    const { data: fresh } = await sb.from('critiques').select('*').eq('id', critiqueId).single();
+    const updated = { ...(fresh || critique), intention, route: 'B', status: 'critiquing' };
     const result = await runCritiquePipeline(sb, updated, { keepWorking: critique.source === 'test_batch' });
-    if (result.status !== 'complete') {
-      await sb.from('critiques').update({ status: 'complete', intention, route: 'B' }).eq('id', critiqueId);
-      if (critique.source === 'member') await deleteWorkingAndCrops(sb, critiqueId);
-    }
-    return res.status(200).json({ id: critiqueId, status: 'complete' });
+    return res.status(200).json({
+      id: critiqueId,
+      status: result.status,
+      tokens_in: result.tokens_in,
+      tokens_out: result.tokens_out,
+      cost_pence: result.cost_pence
+    });
   } catch (e) {
-    await sb.from('critiques').update({ status: 'failed' }).eq('id', critiqueId);
-    return res.status(500).json({ error: e.message || String(e) });
+    return res.status(500).json({
+      error: e.message || String(e),
+      stop_reason: e.stop_reason || null,
+      retryable: true
+    });
   }
 };
