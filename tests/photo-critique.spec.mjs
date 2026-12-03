@@ -304,3 +304,101 @@ test('logged-out upload page asks the member to log in', async ({ page }) => {
   await expect(page.getByText('Please log in to the Academy')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start critique' })).toHaveCount(0);
 });
+
+test('session query opens upload form and is stripped from the address', async ({ page }) => {
+  const token = sessionFor(MEMBER_A);
+  await page.goto(`/tools/photo-critique?session=${encodeURIComponent(token)}`);
+  await expect(page.getByRole('button', { name: 'Start critique' })).toBeVisible();
+  await expect.poll(() => page.url()).not.toContain('session=');
+  expect(await page.evaluate(() => sessionStorage.getItem('ar_critique_session'))).toBe(token);
+});
+
+test('admin session opens critiques page; tampered session is 401', async ({ page, request }) => {
+  const admin = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
+  await page.goto(`/academy/admin/critiques?session=${encodeURIComponent(admin)}`);
+  await expect(page.getByRole('heading', { name: 'Critique review' })).toBeVisible({ timeout: 20000 });
+  await expect.poll(() => page.url()).not.toContain('session=');
+
+  const bad = await request.get('/api/admin/critiques', {
+    headers: authHeaders('critique_session.badpayload.badsig')
+  });
+  expect(bad.status()).toBe(401);
+
+  const expired = mintSession({ memberId: MEMBER_A, email: 'x@example.test', isAdmin: false }, -10);
+  const gone = await request.get('/api/photo-critique/list', { headers: authHeaders(expired) });
+  expect(gone.status()).toBe(401);
+});
+
+test('launcher HTML shows login, member-only, and admin buttons', async ({ page }) => {
+  const html = await import('node:fs').then((fs) =>
+    fs.readFileSync(path.join(root, 'Squarespace Snippets/photo-critique-launcher-code-block.html'), 'utf8')
+  );
+  await page.setContent(html, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.getElementById('ar-pc-launch')?._arPcReady);
+  await page.evaluate(() => document.getElementById('ar-pc-launch')._arPcReady);
+
+  await page.evaluate(() => document.getElementById('ar-pc-launch')._arPcTest.setLoggedOut());
+  await expect(page.locator('#ar-pc-logged-out')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Academy login' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Photo Critique' })).toHaveCount(0);
+
+  await page.evaluate(() => document.getElementById('ar-pc-launch')._arPcTest.setMember());
+  await expect(page.getByRole('button', { name: 'Open Photo Critique' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Critique Review (admin)' })).toHaveCount(0);
+
+  await page.evaluate(() => document.getElementById('ar-pc-launch')._arPcTest.setAdmin());
+  await expect(page.getByRole('button', { name: 'Open Photo Critique' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Critique Review (admin)' })).toBeVisible();
+});
+
+test.afterAll(async () => {
+  const client = sb();
+  const keepProposal = '7c0ad331-460e-4a3a-ae7c-79b09934156e';
+  const keepLive = '6cd948ef-1271-4de9-9e70-0db772fb7c68';
+
+  const { data: testRows } = await client
+    .from('critiques')
+    .select('id')
+    .in('member_id', [MEMBER_A, MEMBER_B, 'pw-critique-admin']);
+  const ids = (testRows || []).map((r) => r.id);
+
+  if (ids.length) {
+    const { data: images } = await client
+      .from('critique_images')
+      .select('bucket, storage_path')
+      .in('critique_id', ids);
+    const byBucket = {};
+    for (const img of images || []) {
+      if (!img?.bucket || !img?.storage_path) continue;
+      (byBucket[img.bucket] ||= []).push(img.storage_path);
+    }
+    for (const [bucket, paths] of Object.entries(byBucket)) {
+      for (let i = 0; i < paths.length; i += 50) {
+        await client.storage.from(bucket).remove(paths.slice(i, i + 50));
+      }
+    }
+    await client.from('critique_reviews').delete().in('critique_id', ids);
+    await client.from('critique_images').delete().in('critique_id', ids);
+    await client.from('critiques').delete().in('id', ids);
+  }
+
+  await client.from('critique_rule_proposals').delete().neq('id', keepProposal);
+  await client
+    .from('critique_criteria_versions')
+    .delete()
+    .neq('id', keepLive);
+
+  // Clear leftover thumbs Alan could not remove via SQL.
+  for (const bucket of ['critique-thumbs', 'critique-working']) {
+    const { data: listed } = await client.storage.from(bucket).list('', { limit: 100 });
+    const files = (listed || []).filter((f) => f?.name && !f.name.endsWith('/')).map((f) => f.name);
+    if (files.length) await client.storage.from(bucket).remove(files);
+    for (const folder of listed || []) {
+      if (!folder?.id && folder?.name) {
+        const { data: nested } = await client.storage.from(bucket).list(folder.name, { limit: 100 });
+        const nestedPaths = (nested || []).filter((f) => f?.name).map((f) => `${folder.name}/${f.name}`);
+        if (nestedPaths.length) await client.storage.from(bucket).remove(nestedPaths);
+      }
+    }
+  }
+});

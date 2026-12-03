@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { ADMIN_TABS } from '../../../lib/photo-critique/admin-tabs';
 import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
 
 export default function AdminCritiqueRulesPage() {
+  const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -16,6 +18,13 @@ export default function AdminCritiqueRulesPage() {
     if (!res.ok) throw new Error(json.error || 'Failed');
     setData(json);
   }
+
+  useEffect(() => {
+    if (router.isReady && router.query.session) {
+      const { session: _drop, ...rest } = router.query;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
+    }
+  }, [router.isReady]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, []);
 

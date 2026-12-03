@@ -51,8 +51,16 @@ export default function PhotoCritiqueUploadPage() {
   }
 
   useEffect(() => {
-    ensureSession().then(() => refreshList()).catch(() => setLoggedIn(false));
-  }, []);
+    ensureSession()
+      .then(() => {
+        if (router.isReady && router.query.session) {
+          const { session: _drop, ...rest } = router.query;
+          router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
+        }
+        return refreshList();
+      })
+      .catch(() => setLoggedIn(false));
+  }, [router.isReady]);
 
   function onFile(e) {
     setError('');

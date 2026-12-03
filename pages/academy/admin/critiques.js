@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { ADMIN_TABS } from '../../../lib/photo-critique/admin-tabs';
 import { prepareJpeg, putSigned } from '../../../lib/photo-critique/prepare-client';
 import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
@@ -7,6 +8,7 @@ import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-s
 const GAP_TAGS = ['Edge control', 'Light', 'Clipping', 'Colour', 'Foreground', 'Geometry', 'Diagnosis wrong'];
 
 export default function AdminCritiquesPage() {
+  const router = useRouter();
   const [filter, setFilter] = useState('to_review');
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -31,6 +33,13 @@ export default function AdminCritiquesPage() {
     if (!res.ok) throw new Error(data.error || 'Failed');
     setItems(data.items || []);
   }
+
+  useEffect(() => {
+    if (router.isReady && router.query.session) {
+      const { session: _drop, ...rest } = router.query;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
+    }
+  }, [router.isReady]);
 
   useEffect(() => { loadList().catch((e) => setError(e.message)); }, [filter]);
 

@@ -23,6 +23,14 @@ export default function PhotoCritiqueDetailPage() {
   const [feedback, setFeedback] = useState('');
 
   useEffect(() => {
+    if (!router.isReady) return;
+    if (router.query.session) {
+      const { session: _drop, ...rest } = router.query;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
+    }
+  }, [router.isReady]);
+
+  useEffect(() => {
     if (!id) return;
     (async () => {
       try {

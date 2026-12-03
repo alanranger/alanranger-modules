@@ -1,0 +1,281 @@
+<!--
+Photo Critique launcher — Squarespace Code Block
+Paste into a hidden, unlinked page e.g. /academy/photo-critique-test
+Does NOT change the Academy dashboard snippet.
+-->
+<div id="ar-pc-launch" data-ar-pc-launch>
+  <style>
+    #ar-pc-launch {
+      --ar-pc-orange: #E57200;
+      --ar-pc-bg: #0e0e0e;
+      --ar-pc-card: #1a1a1a;
+      --ar-pc-text: #f5f5f5;
+      --ar-pc-muted: #a3a3a3;
+      --ar-pc-border: rgba(255, 255, 255, 0.12);
+      max-width: 520px;
+      margin: 28px auto;
+      padding: 28px 22px;
+      background: var(--ar-pc-bg);
+      color: var(--ar-pc-text);
+      border: 1px solid var(--ar-pc-border);
+      border-radius: 14px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      box-sizing: border-box;
+    }
+    #ar-pc-launch *, #ar-pc-launch *::before, #ar-pc-launch *::after { box-sizing: border-box; }
+    #ar-pc-launch h2 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--ar-pc-text);
+    }
+    #ar-pc-launch .ar-pc-sub {
+      margin: 0 0 18px;
+      color: var(--ar-pc-muted);
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    #ar-pc-launch .ar-pc-status {
+      min-height: 1.4em;
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--ar-pc-card);
+      border: 1px solid var(--ar-pc-border);
+      color: var(--ar-pc-muted);
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+    #ar-pc-launch .ar-pc-status.is-error {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(127, 29, 29, 0.35);
+    }
+    #ar-pc-launch .ar-pc-status.is-ok {
+      color: #bbf7d0;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    #ar-pc-launch .ar-pc-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #ar-pc-launch .ar-pc-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--ar-pc-orange);
+      color: #111;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    #ar-pc-launch .ar-pc-btn:hover,
+    #ar-pc-launch .ar-pc-btn:focus-visible {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      outline: none;
+    }
+    #ar-pc-launch .ar-pc-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+      transform: none;
+    }
+    #ar-pc-launch .ar-pc-btn--ghost {
+      background: transparent;
+      color: var(--ar-pc-orange);
+      border: 2px solid var(--ar-pc-orange);
+    }
+    #ar-pc-launch .ar-pc-login {
+      margin: 0;
+      color: var(--ar-pc-text);
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    #ar-pc-launch .ar-pc-login a {
+      color: var(--ar-pc-orange);
+      font-weight: 800;
+    }
+    #ar-pc-launch [hidden] { display: none !important; }
+  </style>
+
+  <h2>Photo Critique</h2>
+  <p class="ar-pc-sub">Testing entry point. Opens the tool on the Academy app with a short-lived verified session.</p>
+  <div class="ar-pc-status" id="ar-pc-status" role="status">Checking login…</div>
+
+  <div id="ar-pc-logged-out" hidden>
+    <p class="ar-pc-login">Log in to the Academy first.<br>
+      <a href="https://www.alanranger.com/academy/login">Academy login</a>
+    </p>
+  </div>
+
+  <div class="ar-pc-actions" id="ar-pc-logged-in" hidden>
+    <button type="button" class="ar-pc-btn" id="ar-pc-open-member">Open Photo Critique</button>
+    <button type="button" class="ar-pc-btn ar-pc-btn--ghost" id="ar-pc-open-admin" hidden>Open Critique Review (admin)</button>
+  </div>
+
+  <script>
+  (function () {
+    var ROOT = document.getElementById('ar-pc-launch');
+    if (!ROOT || ROOT.getAttribute('data-ar-pc-ready')) return;
+    ROOT.setAttribute('data-ar-pc-ready', '1');
+
+    var APP = 'https://alanranger-modules.vercel.app';
+    var SESSION_URL = APP + '/api/photo-critique/session';
+    var LOGIN_URL = 'https://www.alanranger.com/academy/login';
+    var statusEl = document.getElementById('ar-pc-status');
+    var outEl = document.getElementById('ar-pc-logged-out');
+    var inEl = document.getElementById('ar-pc-logged-in');
+    var memberBtn = document.getElementById('ar-pc-open-member');
+    var adminBtn = document.getElementById('ar-pc-open-admin');
+    var busy = false;
+
+    function setStatus(msg, kind) {
+      statusEl.textContent = msg;
+      statusEl.className = 'ar-pc-status' + (kind === 'error' ? ' is-error' : kind === 'ok' ? ' is-ok' : '');
+    }
+
+    function waitForMemberstack(timeoutMs) {
+      return new Promise(function (resolve) {
+        var start = Date.now();
+        (function tick() {
+          if (window.$memberstackDom && typeof window.$memberstackDom.getMemberCookie === 'function') {
+            return resolve(window.$memberstackDom);
+          }
+          if (Date.now() - start > timeoutMs) return resolve(null);
+          setTimeout(tick, 120);
+        })();
+      });
+    }
+
+    function createSession(token) {
+      return fetch(SESSION_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        credentials: 'omit'
+      }).then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok) {
+            var err = new Error((body && body.error) || ('Session failed (' + res.status + ')'));
+            err.status = res.status;
+            throw err;
+          }
+          return body;
+        });
+      });
+    }
+
+    function openWithSession(path, sessionToken) {
+      var url = APP + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'session=' + encodeURIComponent(sessionToken);
+      window.location.assign(url);
+    }
+
+    async function onOpen(path) {
+      if (busy) return;
+      busy = true;
+      memberBtn.disabled = true;
+      adminBtn.disabled = true;
+      try {
+        setStatus('Checking login…');
+        var ms = await waitForMemberstack(8000);
+        if (!ms) throw new Error('Memberstack did not load on this page');
+        var token = await ms.getMemberCookie();
+        if (!token) throw new Error('Not logged in');
+        setStatus('Creating session…');
+        var session = await createSession(token);
+        if (!session || !session.token) throw new Error('No session token returned');
+        setStatus('Opening…', 'ok');
+        openWithSession(path, session.token);
+      } catch (e) {
+        setStatus((e && e.message) || 'Could not open Photo Critique', 'error');
+        busy = false;
+        memberBtn.disabled = false;
+        adminBtn.disabled = false;
+      }
+    }
+
+    async function boot() {
+      try {
+        setStatus('Checking login…');
+        var ms = await waitForMemberstack(10000);
+        if (!ms) {
+          outEl.hidden = false;
+          inEl.hidden = true;
+          setStatus('Memberstack did not load. Refresh, or open this page while logged in.', 'error');
+          return;
+        }
+        var token = await ms.getMemberCookie();
+        if (!token) {
+          outEl.hidden = false;
+          inEl.hidden = true;
+          setStatus('Log in to the Academy first.');
+          return;
+        }
+        outEl.hidden = true;
+        inEl.hidden = false;
+        setStatus('Logged in. Creating a short session when you open a tool…', 'ok');
+
+        // Probe admin once so we only show the admin button when allowed.
+        try {
+          setStatus('Checking admin access…');
+          var probe = await createSession(token);
+          if (probe && probe.is_admin) {
+            adminBtn.hidden = false;
+          } else {
+            adminBtn.hidden = true;
+          }
+          setStatus('Ready.', 'ok');
+        } catch (probeErr) {
+          adminBtn.hidden = true;
+          setStatus('Logged in. Ready to open Photo Critique.', 'ok');
+        }
+      } catch (e) {
+        outEl.hidden = false;
+        inEl.hidden = true;
+        setStatus((e && e.message) || 'Login check failed', 'error');
+      }
+    }
+
+    memberBtn.addEventListener('click', function () {
+      onOpen('/tools/photo-critique');
+    });
+    adminBtn.addEventListener('click', function () {
+      onOpen('/academy/admin/critiques');
+    });
+
+    // Expose tiny hooks for Playwright HTML tests
+    ROOT._arPcTest = {
+      setLoggedOut: function () {
+        outEl.hidden = false;
+        inEl.hidden = true;
+        adminBtn.hidden = true;
+        setStatus('Log in to the Academy first.');
+      },
+      setMember: function () {
+        outEl.hidden = true;
+        inEl.hidden = false;
+        adminBtn.hidden = true;
+        setStatus('Ready.', 'ok');
+      },
+      setAdmin: function () {
+        outEl.hidden = true;
+        inEl.hidden = false;
+        adminBtn.hidden = false;
+        setStatus('Ready.', 'ok');
+      }
+    };
+
+    ROOT._arPcReady = boot();
+  })();
+  </script>
+</div>
