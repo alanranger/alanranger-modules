@@ -199,7 +199,6 @@ test('non-JPG is rejected in the UI', async ({ page }) => {
   }, token);
   await page.goto('/tools/photo-critique');
   await expect(page.getByRole('button', { name: /Start critique/i })).toBeVisible();
-  await page.locator('select').first().selectOption('Landscape');
   await page.evaluate(() => {
     const input = document.querySelector('input[type="file"]');
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'x.png', { type: 'image/png' });
@@ -211,25 +210,48 @@ test('non-JPG is rejected in the UI', async ({ page }) => {
   await expect(page.getByText('JPG only. TIFF and other formats are not accepted.')).toBeVisible();
 });
 
-test('upload form has numbered steps, blank genre required, ETA during run', async ({ page }) => {
+test('upload form step order: choose → upload → optional fields → start', async ({ page }) => {
   const token = sessionFor(MEMBER_A);
   await page.addInitScript((session) => {
     window.sessionStorage.setItem('ar_critique_session', session);
   }, token);
   await page.goto('/tools/photo-critique');
-  await expect(page.getByText('Step 1: Upload your photo')).toBeVisible();
-  await expect(page.getByText('Step 2: Pick a genre')).toBeVisible();
+  await expect(page.getByText('Step 1: Choose your photo')).toBeVisible();
+  await expect(page.getByText('Step 2: Upload')).toBeVisible();
   await expect(page.getByText('Step 3: Your intention')).toBeVisible();
+  const uploadBtn = page.getByRole('button', { name: /Upload photo/i });
   const startBtn = page.getByRole('button', { name: /Step 4: Start critique/i });
+  await expect(uploadBtn).toBeDisabled();
   await expect(startBtn).toBeDisabled();
-  await expect(page.locator('select').first()).toHaveValue('');
+  await expect(page.getByText('Choose a JPG to continue.')).toBeVisible();
 
   await page.setInputFiles('input[type="file"]', fixture);
-  await expect(startBtn).toBeDisabled(); // genre still blank
-  await page.locator('select').first().selectOption('Wildlife');
+  await expect(uploadBtn).toBeEnabled();
+  await expect(startBtn).toBeDisabled();
+
+  await uploadBtn.click();
+  await expect(page.getByRole('img', { name: /Uploaded preview/i })).toBeVisible({ timeout: 30000 });
   await expect(startBtn).toBeEnabled();
+  await expect(page.locator('select').first()).toHaveValue('');
+
+  const client = sb();
+  const { data: rows } = await client
+    .from('critiques')
+    .select('id, status, genre, intention')
+    .eq('member_id', MEMBER_A)
+    .order('created_at', { ascending: false })
+    .limit(1);
+  expect(rows?.[0]?.id).toBeTruthy();
+  expect(rows[0].intention).toBeNull();
+  const { data: images } = await client
+    .from('critique_images')
+    .select('kind')
+    .eq('critique_id', rows[0].id)
+    .is('deleted_at', null);
+  expect((images || []).length).toBeGreaterThanOrEqual(11);
+
   await startBtn.click();
-  await expect(page.getByText(/seconds left|Preparing your photo|Uploading securely|Writing the critique/i).first()).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/seconds left|Measuring the image|Writing the critique|Done/i).first()).toBeVisible({ timeout: 20000 });
 });
 
 test('failed run can be retried without re-upload; allowance ignores failed', async ({ request }) => {

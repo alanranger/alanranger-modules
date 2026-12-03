@@ -83,6 +83,35 @@
 
 .btn:disabled, .btnGhost:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.dimmed {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.dimmed .btn,
+.dimmed .btnGhost,
+.dimmed input,
+.dimmed select,
+.dimmed textarea {
+  pointer-events: none;
+}
+
+.hint {
+  color: var(--ar-muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.uploadThumb {
+  display: block;
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-top: 12px;
+  border: 1px solid var(--ar-border);
+}
+
 .error {
   color: #f87171;
   margin-top: 8px;

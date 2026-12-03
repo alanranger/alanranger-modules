@@ -36,6 +36,8 @@ export default function PhotoCritiqueUploadPage() {
   const [genre, setGenre] = useState('');
   const [edited, setEdited] = useState('no');
   const [file, setFile] = useState(null);
+  const [critiqueId, setCritiqueId] = useState(null);
+  const [thumbUrl, setThumbUrl] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState('');
@@ -50,12 +52,17 @@ export default function PhotoCritiqueUploadPage() {
   const [ownIntention, setOwnIntention] = useState('');
   const [loggedIn, setLoggedIn] = useState(null);
   const lastProgress = useRef(Date.now());
+  const thumbObj = useRef(null);
 
   const leftLabel = useMemo(() => {
     if (!allowance) return '';
     if (allowance.unlimited) return 'Unlimited (admin)';
     return `${allowance.left} of ${allowance.limit} left`;
   }, [allowance]);
+
+  const uploaded = !!critiqueId;
+  const canUpload = !!file && !busy && !uploaded;
+  const canStart = uploaded && !busy;
 
   async function refreshList() {
     const headers = await authHeaders();
@@ -87,6 +94,10 @@ export default function PhotoCritiqueUploadPage() {
       .catch(() => setLoggedIn(false));
   }, [router.isReady]);
 
+  useEffect(() => () => {
+    if (thumbObj.current) URL.revokeObjectURL(thumbObj.current);
+  }, []);
+
   function bumpProgress(nextStep, nextPct) {
     setStep(nextStep);
     setPct(nextPct);
@@ -101,28 +112,49 @@ export default function PhotoCritiqueUploadPage() {
     try {
       assertJpeg(f);
       setFile(f);
+      setCritiqueId(null);
+      setRetryId(null);
+      if (thumbObj.current) URL.revokeObjectURL(thumbObj.current);
+      thumbObj.current = null;
+      setThumbUrl('');
     } catch (err) {
       setFile(null);
       setError(err.message);
     }
   }
 
-  async function runPipeline(critiqueId, headers, tick) {
+  function startEtaTick() {
+    const started = Date.now();
+    lastProgress.current = Date.now();
+    return setInterval(() => {
+      const elapsed = Math.round((Date.now() - started) / 1000);
+      const left = Math.max(5, TYPICAL_SECONDS - elapsed);
+      setEta(elapsed < TYPICAL_SECONDS + 30 ? `about ${left} seconds left` : 'still finishing…');
+      setAlive(Date.now() - lastProgress.current < 20000);
+    }, 500);
+  }
+
+  async function runPipeline(id, headers, tick, meta) {
     bumpProgress('measuring', 70);
     bumpProgress('critiquing', 80);
     const runRes = await fetch('/api/photo-critique/run', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ critique_id: critiqueId })
+      body: JSON.stringify({
+        critique_id: id,
+        intention: meta?.intention,
+        genre: meta?.genre,
+        edited: meta?.edited
+      })
     });
     const run = await runRes.json();
     if (!runRes.ok) {
-      setRetryId(critiqueId);
+      setRetryId(id);
       throw new Error(run.error || 'Critique failed');
     }
     bumpProgress('done', 100);
     if (run.status === 'awaiting_intention') {
-      setPendingId(critiqueId);
+      setPendingId(id);
       setChoices(run.suggested_intentions || run.critique?.suggested_intentions || []);
       setRetryId(null);
       setBusy(false);
@@ -130,42 +162,27 @@ export default function PhotoCritiqueUploadPage() {
       return;
     }
     setRetryId(null);
-    router.push(`/tools/photo-critique/${critiqueId}`);
+    router.push(`/tools/photo-critique/${id}`);
   }
 
-  async function startCritique() {
-    if (!file) return setError('Step 1: choose a JPG first.');
-    if (!genre) return setError('Step 2: choose a genre.');
+  async function uploadPhoto() {
+    if (!file) return setError('Choose a JPG first.');
+    if (uploaded) return;
     setBusy(true);
     setError('');
-    setChoices(null);
-    setRetryId(null);
-    const started = Date.now();
-    lastProgress.current = Date.now();
-    const tick = setInterval(() => {
-      const elapsed = Math.round((Date.now() - started) / 1000);
-      const left = Math.max(5, TYPICAL_SECONDS - elapsed);
-      setEta(elapsed < TYPICAL_SECONDS + 30 ? `about ${left} seconds left` : 'still finishing…');
-      setAlive(Date.now() - lastProgress.current < 20000);
-    }, 500);
-
+    const tick = startEtaTick();
     try {
       bumpProgress('preparing', 5);
       const prepared = await prepareJpeg(file, (_s, p) => {
         bumpProgress('preparing', Math.min(25, Math.round(p * 0.25)));
       });
-
       const headers = await authHeaders();
       if (!headers.Authorization) throw new Error('Please log in to the Academy');
       bumpProgress('uploading', 30);
       const upRes = await fetch('/api/photo-critique/upload-urls', {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          intention: intention.trim() || null,
-          genre,
-          edited: edited === 'yes'
-        })
+        body: JSON.stringify({ edited: edited === 'yes' })
       });
       const up = await upRes.json();
       if (!upRes.ok) throw new Error(up.error || 'Upload setup failed');
@@ -178,10 +195,40 @@ export default function PhotoCritiqueUploadPage() {
       for (let i = 0; i < 9; i += 1) {
         const u = byKind[`crop_${i}`];
         await putSigned(u.signedUrl, prepared.crops[i], u.token);
-        bumpProgress('uploading', 50 + Math.round(((i + 1) / 9) * 15));
+        bumpProgress('uploading', 50 + Math.round(((i + 1) / 9) * 40));
       }
 
-      await runPipeline(up.critique_id, headers, tick);
+      if (thumbObj.current) URL.revokeObjectURL(thumbObj.current);
+      thumbObj.current = URL.createObjectURL(prepared.thumb);
+      setThumbUrl(thumbObj.current);
+      setCritiqueId(up.critique_id);
+      setRetryId(null);
+      bumpProgress('done', 100);
+      setEta('');
+      await refreshList();
+    } catch (err) {
+      setError(err.message || String(err));
+      bumpProgress('failed', pct);
+    } finally {
+      clearInterval(tick);
+      setBusy(false);
+    }
+  }
+
+  async function startCritique() {
+    if (!critiqueId) return setError('Upload your photo first.');
+    setBusy(true);
+    setError('');
+    setChoices(null);
+    const tick = startEtaTick();
+    try {
+      const headers = await authHeaders();
+      if (!headers.Authorization) throw new Error('Please log in to the Academy');
+      await runPipeline(critiqueId, headers, tick, {
+        intention: intention.trim() || null,
+        genre: genre || null,
+        edited: edited === 'yes'
+      });
     } catch (err) {
       setError(err.message || String(err));
       bumpProgress('failed', pct);
@@ -195,16 +242,14 @@ export default function PhotoCritiqueUploadPage() {
     if (!retryId) return;
     setBusy(true);
     setError('');
-    const started = Date.now();
-    lastProgress.current = Date.now();
-    const tick = setInterval(() => {
-      const elapsed = Math.round((Date.now() - started) / 1000);
-      setEta(`about ${Math.max(5, TYPICAL_SECONDS - elapsed)} seconds left`);
-      setAlive(Date.now() - lastProgress.current < 20000);
-    }, 500);
+    const tick = startEtaTick();
     try {
       const headers = await authHeaders();
-      await runPipeline(retryId, headers, tick);
+      await runPipeline(retryId, headers, tick, {
+        intention: intention.trim() || null,
+        genre: genre || null,
+        edited: edited === 'yes'
+      });
     } catch (err) {
       setError(err.message || String(err));
       bumpProgress('failed', pct);
@@ -258,49 +303,71 @@ export default function PhotoCritiqueUploadPage() {
           ) : null}
 
           {loggedIn ? <div className={styles.card}>
-            <label className={styles.label}>Step 1: Upload your photo (JPG only)</label>
+            <label className={styles.label}>Step 1: Choose your photo (JPG only)</label>
             <input type="file" accept=".jpg,.jpeg,image/jpeg" onChange={onFile} disabled={busy} />
+            {!file ? <p className={styles.hint}>Choose a JPG to continue.</p> : null}
 
-            <div className={styles.row} style={{ marginTop: 12 }}>
-              <div style={{ flex: 1, minWidth: 180 }}>
-                <label className={styles.label}>Step 2: Pick a genre</label>
-                <select className={styles.select} value={genre} onChange={(e) => setGenre(e.target.value)} disabled={busy} required>
-                  <option value="">Choose a genre…</option>
-                  {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
-                </select>
-              </div>
-              <div style={{ flex: 1, minWidth: 180 }}>
-                <label className={styles.label}>Already edited?</label>
-                <select className={styles.select} value={edited} onChange={(e) => setEdited(e.target.value)} disabled={busy}>
-                  <option value="no">No</option>
-                  <option value="yes">Yes</option>
-                </select>
-              </div>
+            <div className={!file || busy ? styles.dimmed : undefined} style={{ marginTop: 16 }}>
+              <label className={styles.label}>Step 2: Upload</label>
+              <button className={styles.btn} disabled={!canUpload} onClick={() => uploadPhoto()}>
+                {busy && !uploaded ? 'Uploading…' : uploaded ? 'Uploaded' : 'Upload photo'}
+              </button>
+              {!file ? <p className={styles.hint}>Choose your photo first.</p> : null}
+              {file && !uploaded && !busy ? <p className={styles.hint}>Upload before setting intention or starting.</p> : null}
+              {thumbUrl ? <img className={styles.uploadThumb} src={thumbUrl} alt="Uploaded preview" /> : null}
+              {(busy && !uploaded) || (step && !uploaded) ? (
+                <div className={styles.progressWrap}>
+                  <div className={styles.bar}><div className={styles.fill} style={{ width: `${pct}%` }} /></div>
+                  <div className={styles.stepLine}>
+                    {STEP_LABELS[step] || step || '…'} · {pct}% · {eta || '…'} · {alive ? 'alive' : 'stalled'}
+                  </div>
+                </div>
+              ) : null}
             </div>
 
-            <label className={styles.label}>Step 3: Your intention (optional)</label>
-            <textarea
-              className={styles.textarea}
-              placeholder="What made you stop, and what did you want the viewer to notice or feel?"
-              value={intention}
-              onChange={(e) => setIntention(e.target.value)}
-              disabled={busy}
-            />
+            <div className={!uploaded || busy ? styles.dimmed : undefined} style={{ marginTop: 16 }}>
+              <label className={styles.label}>Step 3: Your intention (optional)</label>
+              <textarea
+                className={styles.textarea}
+                placeholder="What made you stop, and what did you want the viewer to notice or feel?"
+                value={intention}
+                onChange={(e) => setIntention(e.target.value)}
+                disabled={!uploaded || busy}
+              />
+              <div className={styles.row} style={{ marginTop: 12 }}>
+                <div style={{ flex: 1, minWidth: 180 }}>
+                  <label className={styles.label}>Genre (optional)</label>
+                  <select className={styles.select} value={genre} onChange={(e) => setGenre(e.target.value)} disabled={!uploaded || busy}>
+                    <option value="">Not sure / let the critique decide</option>
+                    {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+                  </select>
+                </div>
+                <div style={{ flex: 1, minWidth: 180 }}>
+                  <label className={styles.label}>Already edited?</label>
+                  <select className={styles.select} value={edited} onChange={(e) => setEdited(e.target.value)} disabled={!uploaded || busy}>
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                  </select>
+                </div>
+              </div>
+              {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
+            </div>
 
             {error ? <div className={styles.error}>{error}</div> : null}
 
-            <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button className={styles.btn} disabled={busy || !file || !genre} onClick={() => startCritique()}>
-                {busy ? 'Working…' : 'Step 4: Start critique'}
+            <div className={!uploaded || busy ? styles.dimmed : undefined} style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <button className={styles.btn} disabled={!canStart} onClick={() => startCritique()}>
+                {busy && uploaded ? 'Working…' : 'Step 4: Start critique'}
               </button>
               {retryId && !busy ? (
                 <button className={styles.btnGhost} onClick={() => tryAgain()}>
                   Try again
                 </button>
               ) : null}
+              {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
             </div>
 
-            {busy || step ? (
+            {busy && uploaded ? (
               <div className={styles.progressWrap}>
                 <div className={styles.bar}><div className={styles.fill} style={{ width: `${pct}%` }} /></div>
                 <div className={styles.stepLine}>

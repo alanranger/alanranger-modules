@@ -40,15 +40,27 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: 'Pick an intention first' });
   }
 
+  const intention = body.intention !== undefined
+    ? (String(body.intention || '').trim() || null)
+    : critique.intention;
+  const genreRaw = body.genre !== undefined ? String(body.genre || '').trim() : (critique.genre || '');
+  const genre = (!genreRaw || /^not sure/i.test(genreRaw)) ? null : genreRaw;
+  const edited = body.edited !== undefined ? body.edited === true : !!critique.edited;
+  const route = intention ? 'A' : 'B';
+
   await sb.from('critiques').update({
     status: 'measuring',
-    last_error: null
+    last_error: null,
+    intention,
+    genre,
+    edited,
+    route
   }).eq('id', critiqueId);
 
   try {
     await sb.from('critiques').update({ status: 'critiquing' }).eq('id', critiqueId);
-    const keepWorking = critique.source === 'test_batch' || !critique.intention;
-    const fresh = { ...critique, status: 'critiquing' };
+    const keepWorking = critique.source === 'test_batch' || !intention;
+    const fresh = { ...critique, status: 'critiquing', intention, genre, edited, route };
     const result = await runCritiquePipeline(sb, fresh, { keepWorking });
     return res.status(200).json({
       id: result.id,
