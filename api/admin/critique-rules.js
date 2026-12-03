@@ -1,0 +1,142 @@
+const { getSupabase } = require('../../lib/photo-critique/supabase');
+const { checkAdminAccess } = require('./_auth');
+const { cors, readBody } = require('../../lib/photo-critique/member-auth');
+const { liveCriteria } = require('../../lib/photo-critique/run-critique');
+
+module.exports = async (req, res) => {
+  cors(res);
+  if (req.method === 'OPTIONS') return res.status(200).end();
+
+  const auth = await checkAdminAccess(req);
+  if (!auth.isAdmin) return res.status(403).json({ error: auth.error || 'Admin required' });
+
+  const sb = getSupabase();
+  if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
+
+  if (req.method === 'GET') {
+    const criteria = await liveCriteria(sb);
+    const { data: recent } = await sb
+      .from('critique_reviews')
+      .select('id, verdict, gap_tags, critique_id, reviewed_at')
+      .order('reviewed_at', { ascending: false })
+      .limit(20);
+    const last20 = recent || [];
+    const matchRate = last20.length
+      ? Math.round((last20.filter((r) => r.verdict === 'match').length / last20.length) * 100)
+      : null;
+    const diagnosisAgreed = last20.length
+      ? Math.round((last20.filter((r) => r.verdict === 'match' || r.verdict === 'partial').length / last20.length) * 100)
+      : null;
+    const { count: waiting } = await sb
+      .from('critiques')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'complete');
+    const { count: reviewed } = await sb.from('critique_reviews').select('id', { count: 'exact', head: true });
+
+    const gapCounts = {};
+    for (const r of last20) {
+      for (const t of r.gap_tags || []) gapCounts[t] = (gapCounts[t] || 0) + 1;
+    }
+
+    const { data: proposals } = await sb.from('critique_rule_proposals').select('*').order('created_at', { ascending: false }).limit(50);
+    const { data: history } = await sb.from('critique_criteria_versions').select('id, version_label, is_live, created_at, approved_by, notes').order('created_at', { ascending: false });
+    const { data: examples } = await sb
+      .from('critique_reviews')
+      .select('id, critique_id, verdict, gap_tags, reviewed_at, critiques(genre, intention)')
+      .eq('is_worked_example', true)
+      .order('reviewed_at', { ascending: false })
+      .limit(50);
+
+    return res.status(200).json({
+      kpis: {
+        match_rate_last_20: matchRate,
+        diagnosis_agreed_pct: diagnosisAgreed,
+        reviewed: reviewed || 0,
+        waiting: waiting || 0,
+        live_version: criteria.version_label
+      },
+      gap_counts: gapCounts,
+      proposals: proposals || [],
+      history: history || [],
+      worked_examples: examples || []
+    });
+  }
+
+  if (req.method === 'POST') {
+    const body = readBody(req);
+    const action = body.action;
+
+    if (action === 'draft_from_corrections') {
+      const { data: reviews } = await sb
+        .from('critique_reviews')
+        .select('id, verdict, missed_notes, gap_tags, critique_id')
+        .in('verdict', ['partial', 'miss'])
+        .order('reviewed_at', { ascending: false })
+        .limit(20);
+      const created = [];
+      for (const r of reviews || []) {
+        const notes = String(r.missed_notes || '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
+        if (!notes.length) continue;
+        const section = (r.gap_tags && r.gap_tags[0]) || 'Technical gate';
+        const proposed_text = notes.map((n) => `- ${n}`).join('\n');
+        const { data, error } = await sb.from('critique_rule_proposals').insert({
+          section,
+          proposed_text,
+          source_review_ids: [r.id],
+          would_have_caught: [r.critique_id],
+          status: 'pending'
+        }).select('*').single();
+        if (!error && data) created.push(data);
+      }
+      return res.status(200).json({ proposals: created });
+    }
+
+    if (action === 'approve') {
+      const { data: prop, error } = await sb.from('critique_rule_proposals').select('*').eq('id', body.id).maybeSingle();
+      if (error || !prop) return res.status(404).json({ error: 'Proposal not found' });
+      const criteria = await liveCriteria(sb);
+      const newText = `${criteria.full_text}\n\n## Approved rule addition (${prop.section})\n${body.proposed_text || prop.proposed_text}\n`;
+      await sb.from('critique_criteria_versions').update({ is_live: false }).eq('is_live', true);
+      const label = `v${String(Number(String(criteria.version_label).replace(/[^\d.]/g, '')) + 0.1).slice(0, 6)}`;
+      const { data: ver, error: vErr } = await sb.from('critique_criteria_versions').insert({
+        version_label: body.version_label || label,
+        full_text: newText,
+        approved_by: auth.member?.auth?.email || auth.member?.email || 'admin',
+        is_live: true,
+        notes: `Approved proposal ${prop.id}`
+      }).select('*').single();
+      if (vErr) return res.status(500).json({ error: vErr.message });
+      await sb.from('critique_rule_proposals').update({
+        status: 'approved',
+        decided_at: new Date().toISOString(),
+        decided_by: ver.approved_by,
+        criteria_version_id: ver.id,
+        proposed_text: body.proposed_text || prop.proposed_text
+      }).eq('id', prop.id);
+      return res.status(200).json({ version: ver });
+    }
+
+    if (action === 'reject' || action === 'edit') {
+      const { error } = await sb.from('critique_rule_proposals').update({
+        status: action === 'reject' ? 'rejected' : 'edited',
+        proposed_text: body.proposed_text || undefined,
+        decided_at: new Date().toISOString(),
+        decided_by: auth.member?.auth?.email || auth.member?.email || 'admin'
+      }).eq('id', body.id);
+      if (error) return res.status(500).json({ error: error.message });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === 'rollback') {
+      const { data: ver, error } = await sb.from('critique_criteria_versions').select('*').eq('id', body.id).maybeSingle();
+      if (error || !ver) return res.status(404).json({ error: 'Version not found' });
+      await sb.from('critique_criteria_versions').update({ is_live: false }).eq('is_live', true);
+      await sb.from('critique_criteria_versions').update({ is_live: true }).eq('id', ver.id);
+      return res.status(200).json({ version: { ...ver, is_live: true } });
+    }
+
+    return res.status(400).json({ error: 'Unknown action' });
+  }
+
+  return res.status(405).json({ error: 'Method not allowed' });
+};

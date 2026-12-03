@@ -1,0 +1,51 @@
+const { getSupabase } = require('../../lib/photo-critique/supabase');
+const { createUploadPlan } = require('../../lib/photo-critique/storage');
+const { allowanceOf } = require('../../lib/photo-critique/allowance');
+const { resolveMember, cors, readBody } = require('../../lib/photo-critique/member-auth');
+
+module.exports = async (req, res) => {
+  cors(res);
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const sb = getSupabase();
+  if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
+
+  const auth = await resolveMember(req);
+  const body = readBody(req);
+  const memberId = auth.memberId || body.member_id;
+  if (!memberId) return res.status(401).json({ error: 'Not authenticated' });
+
+  const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin });
+  if (!allowance.unlimited && allowance.left <= 0) {
+    return res.status(429).json({ error: 'Monthly critique allowance used', allowance });
+  }
+
+  const source = body.source === 'test_batch' ? 'test_batch' : 'member';
+  if (source === 'test_batch' && !auth.isAdmin) {
+    return res.status(403).json({ error: 'Admin only' });
+  }
+
+  const row = {
+    member_id: memberId,
+    source,
+    batch_id: body.batch_id || null,
+    route: body.intention ? 'A' : 'B',
+    intention: body.intention || null,
+    genre: body.genre || null,
+    edited: body.edited === true,
+    parent_critique_id: body.parent_critique_id || null,
+    status: 'uploading'
+  };
+
+  const { data: critique, error } = await sb.from('critiques').insert(row).select('*').single();
+  if (error) return res.status(500).json({ error: error.message });
+
+  try {
+    const uploads = await createUploadPlan(sb, critique.id);
+    return res.status(200).json({ critique_id: critique.id, uploads, allowance });
+  } catch (e) {
+    await sb.from('critiques').update({ status: 'failed' }).eq('id', critique.id);
+    return res.status(500).json({ error: e.message });
+  }
+};

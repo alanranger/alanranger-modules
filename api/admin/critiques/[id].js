@@ -1,0 +1,66 @@
+const { getSupabase } = require('../../../lib/photo-critique/supabase');
+const { checkAdminAccess } = require('../_auth');
+const { signedReadUrl, deleteWorkingAndCrops } = require('../../../lib/photo-critique/storage');
+const { cors, readBody } = require('../../../lib/photo-critique/member-auth');
+
+function idFromReq(req) {
+  if (req.query?.id) return req.query.id;
+  const parts = String(req.url || '').split('?')[0].split('/').filter(Boolean);
+  const i = parts.indexOf('critiques');
+  return i >= 0 ? parts[i + 1] : null;
+}
+
+module.exports = async (req, res) => {
+  cors(res);
+  if (req.method === 'OPTIONS') return res.status(200).end();
+
+  const auth = await checkAdminAccess(req);
+  if (!auth.isAdmin) return res.status(403).json({ error: auth.error || 'Admin required' });
+
+  const sb = getSupabase();
+  if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
+  const id = idFromReq(req);
+  if (!id) return res.status(400).json({ error: 'id required' });
+
+  if (req.method === 'GET') {
+    const { data: critique, error } = await sb.from('critiques').select('*, critique_criteria_versions(version_label)').eq('id', id).maybeSingle();
+    if (error) return res.status(500).json({ error: error.message });
+    if (!critique) return res.status(404).json({ error: 'Not found' });
+    const { data: review } = await sb.from('critique_reviews').select('*').eq('critique_id', id).maybeSingle();
+    const { data: images } = await sb.from('critique_images').select('*').eq('critique_id', id);
+    const urls = {};
+    for (const img of images || []) {
+      if (img.deleted_at) continue;
+      urls[img.kind] = await signedReadUrl(sb, img.bucket, img.storage_path);
+    }
+    return res.status(200).json({ critique, review, images: urls, image_rows: images || [] });
+  }
+
+  if (req.method === 'PATCH') {
+    const body = readBody(req);
+    const payload = {
+      critique_id: id,
+      verdict: body.verdict,
+      finding_marks: body.finding_marks || null,
+      missed_notes: body.missed_notes || null,
+      gap_tags: body.gap_tags || [],
+      annotations: body.annotations || null,
+      is_worked_example: !!body.is_worked_example,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: auth.member?.auth?.email || auth.member?.email || 'admin'
+    };
+    if (!['match', 'partial', 'miss'].includes(payload.verdict)) {
+      return res.status(400).json({ error: 'verdict must be match, partial, or miss' });
+    }
+    const { data, error } = await sb.from('critique_reviews').upsert(payload, { onConflict: 'critique_id' }).select('*').single();
+    if (error) return res.status(500).json({ error: error.message });
+
+    const { data: critique } = await sb.from('critiques').select('source').eq('id', id).maybeSingle();
+    if (critique?.source === 'test_batch' || critique?.source === 'member') {
+      try { await deleteWorkingAndCrops(sb, id); } catch (_e) { /* keep review even if cleanup fails */ }
+    }
+    return res.status(200).json({ review: data });
+  }
+
+  return res.status(405).json({ error: 'Method not allowed' });
+};
