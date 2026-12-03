@@ -16,8 +16,7 @@ const RESERVED = {
   'upload-urls': './upload-urls',
   'choose-intention': './choose-intention',
   'create-session': './session',
-  'cleanup-failed': './cleanup-failed',
-  'opus-smoke': './opus-smoke'
+  'cleanup-failed': './cleanup-failed'
 };
 
 function idFromReq(req) {
