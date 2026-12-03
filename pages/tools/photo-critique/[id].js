@@ -2,26 +2,7 @@ import Head from 'next/head';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import styles from '../../../styles/PhotoCritique.module.css';
-
-async function memberHeaders() {
-  const headers = { 'Content-Type': 'application/json' };
-  try {
-    const ms = window.$memberstackDom;
-    if (ms?.getMemberCookie) {
-      const token = await ms.getMemberCookie();
-      if (token) headers.Authorization = `Bearer ${token}`;
-    }
-    if (ms?.getCurrentMember) {
-      const cur = await ms.getCurrentMember();
-      const id = cur?.data?.id || cur?.id;
-      if (id) headers['X-Memberstack-Id'] = id;
-    }
-  } catch (_e) {}
-  const q = new URLSearchParams(window.location.search);
-  const mid = q.get('member_id');
-  if (mid && !headers['X-Memberstack-Id']) headers['X-Memberstack-Id'] = mid;
-  return headers;
-}
+import { authHeaders, ensureSession, LOGIN_URL } from '../../../lib/photo-critique/client-session';
 
 function Tag({ tags }) {
   if (!tags) return null;
@@ -45,7 +26,12 @@ export default function PhotoCritiqueDetailPage() {
     if (!id) return;
     (async () => {
       try {
-        const headers = await memberHeaders();
+        await ensureSession();
+        const headers = await authHeaders();
+        if (!headers.Authorization) {
+          setError('Please log in to the Academy');
+          return;
+        }
         const res = await fetch(`/api/photo-critique/${id}`, { headers });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Failed to load');
@@ -58,7 +44,7 @@ export default function PhotoCritiqueDetailPage() {
   }, [id]);
 
   async function sendFeedback(value) {
-    const headers = await memberHeaders();
+    const headers = await authHeaders();
     const res = await fetch(`/api/photo-critique/${id}/feedback`, {
       method: 'POST',
       headers,
@@ -68,7 +54,16 @@ export default function PhotoCritiqueDetailPage() {
   }
 
   if (error) {
-    return <div className={styles.page}><div className={styles.wrap}><p className={styles.error}>{error}</p></div></div>;
+    return (
+      <div className={styles.page}>
+        <div className={styles.wrap}>
+          <p className={styles.error}>{error}</p>
+          {error.includes('log in') ? (
+            <a className={styles.btn} href={LOGIN_URL}>Log in to the Academy</a>
+          ) : null}
+        </div>
+      </div>
+    );
   }
   if (!data) {
     return <div className={styles.page}><div className={styles.wrap}><p className={styles.sub}>Loading…</p></div></div>;

@@ -6,6 +6,9 @@ import { loadEnv } from './scripts/load-env.mjs';
 const root = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(root, { override: true });
 process.env.CRITIQUE_MODEL = process.env.CRITIQUE_MODEL || 'mock';
+process.env.CRITIQUE_SESSION_SECRET = process.env.CRITIQUE_SESSION_SECRET
+  || process.env.MEMBERSTACK_SECRET_KEY
+  || 'photo-critique-test-secret';
 
 export default defineConfig({
   testDir: 'tests',
@@ -19,14 +22,9 @@ export default defineConfig({
     headless: true
   },
   webServer: {
-    command: 'npx next dev -p 3010',
+    command: 'node scripts/dev-photo-critique.mjs',
     url: 'http://127.0.0.1:3010/tools/photo-critique',
-    reuseExistingServer: false,
-    timeout: 180000,
-    env: {
-      ...process.env,
-      CRITIQUE_MODEL: 'mock',
-      PORT: '3010'
-    }
+    reuseExistingServer: true,
+    timeout: 180000
   }
 });

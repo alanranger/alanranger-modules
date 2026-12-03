@@ -1,7 +1,11 @@
 const { getSupabase } = require('../../../lib/photo-critique/supabase');
-const { checkAdminAccess } = require('../_auth');
 const { signedReadUrl, deleteWorkingAndCrops } = require('../../../lib/photo-critique/storage');
-const { cors, readBody } = require('../../../lib/photo-critique/member-auth');
+const {
+  requireVerifiedAdmin,
+  setCors,
+  corsAllowed,
+  readBody
+} = require('../../../lib/photo-critique/member-auth');
 
 function idFromReq(req) {
   if (req.query?.id) return req.query.id;
@@ -11,11 +15,14 @@ function idFromReq(req) {
 }
 
 module.exports = async (req, res) => {
-  cors(res);
+  setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.headers.origin && !corsAllowed(req, res)) {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
 
-  const auth = await checkAdminAccess(req);
-  if (!auth.isAdmin) return res.status(403).json({ error: auth.error || 'Admin required' });
+  const auth = await requireVerifiedAdmin(req);
+  if (!auth.ok) return res.status(auth.status || 403).json({ error: auth.error || 'Admin required' });
 
   const sb = getSupabase();
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
@@ -47,7 +54,7 @@ module.exports = async (req, res) => {
       annotations: body.annotations || null,
       is_worked_example: !!body.is_worked_example,
       reviewed_at: new Date().toISOString(),
-      reviewed_by: auth.member?.auth?.email || auth.member?.email || 'admin'
+      reviewed_by: auth.email || 'admin'
     };
     if (!['match', 'partial', 'miss'].includes(payload.verdict)) {
       return res.status(400).json({ error: 'verdict must be match, partial, or miss' });

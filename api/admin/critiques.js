@@ -1,16 +1,23 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
-const { checkAdminAccess } = require('./_auth');
 const { signedReadUrl } = require('../../lib/photo-critique/storage');
 const { createUploadPlan } = require('../../lib/photo-critique/storage');
-const { cors, readBody } = require('../../lib/photo-critique/member-auth');
+const {
+  requireVerifiedAdmin,
+  setCors,
+  corsAllowed,
+  readBody
+} = require('../../lib/photo-critique/member-auth');
 const { randomUUID } = require('crypto');
 
 module.exports = async (req, res) => {
-  cors(res);
+  setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.headers.origin && !corsAllowed(req, res)) {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
 
-  const auth = await checkAdminAccess(req);
-  if (!auth.isAdmin) return res.status(403).json({ error: auth.error || 'Admin required' });
+  const auth = await requireVerifiedAdmin(req);
+  if (!auth.ok) return res.status(auth.status || 403).json({ error: auth.error || 'Admin required' });
 
   const sb = getSupabase();
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
@@ -51,7 +58,7 @@ module.exports = async (req, res) => {
       const created = [];
       for (let i = 0; i < count; i += 1) {
         const { data: critique, error } = await sb.from('critiques').insert({
-          member_id: auth.member?.id || 'admin',
+          member_id: auth.memberId,
           source: 'test_batch',
           batch_id,
           route: body.intention ? 'A' : 'B',

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ADMIN_TABS } from '../../../lib/photo-critique/admin-tabs';
 import { prepareJpeg, putSigned } from '../../../lib/photo-critique/prepare-client';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
 
 const GAP_TAGS = ['Edge control', 'Light', 'Clipping', 'Colour', 'Foreground', 'Geometry', 'Diagnosis wrong'];
 
@@ -23,7 +24,9 @@ export default function AdminCritiquesPage() {
   const current = useRef(null);
 
   async function loadList() {
-    const res = await fetch(`/api/admin/critiques?filter=${filter}`);
+    await ensureSession();
+    const headers = await authHeaders();
+    const res = await fetch(`/api/admin/critiques?filter=${filter}`, { headers });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed');
     setItems(data.items || []);
@@ -33,7 +36,8 @@ export default function AdminCritiquesPage() {
 
   async function openDetail(id) {
     setSelected(id);
-    const res = await fetch(`/api/admin/critiques/${id}`);
+    const headers = await authHeaders();
+    const res = await fetch(`/api/admin/critiques/${id}`, { headers });
     const data = await res.json();
     if (!res.ok) return setError(data.error || 'Failed');
     setDetail(data);
@@ -84,9 +88,10 @@ export default function AdminCritiquesPage() {
   }
 
   async function saveReview({ worked = false, next = false } = {}) {
+    const headers = await authHeaders();
     const res = await fetch(`/api/admin/critiques/${selected}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         verdict,
         missed_notes: missed,
@@ -113,9 +118,10 @@ export default function AdminCritiquesPage() {
     setBatchBusy(true);
     setError('');
     try {
+      const headers = await authHeaders();
       const res = await fetch('/api/admin/critiques', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ action: 'test_batch', count: files.length, intention: 'Test batch brief', genre: 'Landscape' })
       });
       const data = await res.json();
@@ -131,7 +137,7 @@ export default function AdminCritiquesPage() {
         setBatchProgress(`File ${i + 1} of ${files.length}: critiquing`);
         await fetch('/api/photo-critique/run', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ critique_id: data.items[i].critique_id })
         });
       }

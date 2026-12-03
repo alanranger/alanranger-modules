@@ -3,28 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import styles from '../../styles/PhotoCritique.module.css';
 import { assertJpeg, prepareJpeg, putSigned } from '../../lib/photo-critique/prepare-client';
+import { authHeaders, ensureSession, LOGIN_URL } from '../../lib/photo-critique/client-session';
 
 const GENRES = ['Landscape', 'Portrait', 'Street', 'Wildlife', 'Architecture', 'Still life', 'Other'];
-
-async function memberHeaders() {
-  const headers = { 'Content-Type': 'application/json' };
-  try {
-    const ms = typeof window !== 'undefined' ? window.$memberstackDom : null;
-    if (ms?.getMemberCookie) {
-      const token = await ms.getMemberCookie();
-      if (token) headers.Authorization = `Bearer ${token}`;
-    }
-    if (ms?.getCurrentMember) {
-      const cur = await ms.getCurrentMember();
-      const id = cur?.data?.id || cur?.id;
-      if (id) headers['X-Memberstack-Id'] = id;
-    }
-  } catch (_e) { /* guest / embed */ }
-  const q = new URLSearchParams(window.location.search);
-  const mid = q.get('member_id') || q.get('memberId');
-  if (mid && !headers['X-Memberstack-Id']) headers['X-Memberstack-Id'] = mid;
-  return headers;
-}
 
 export default function PhotoCritiqueUploadPage() {
   const router = useRouter();
@@ -43,6 +24,7 @@ export default function PhotoCritiqueUploadPage() {
   const [choices, setChoices] = useState(null);
   const [pendingId, setPendingId] = useState(null);
   const [ownIntention, setOwnIntention] = useState('');
+  const [loggedIn, setLoggedIn] = useState(null);
 
   const leftLabel = useMemo(() => {
     if (!allowance) return '';
@@ -51,17 +33,26 @@ export default function PhotoCritiqueUploadPage() {
   }, [allowance]);
 
   async function refreshList() {
-    const headers = await memberHeaders();
-    const mid = headers['X-Memberstack-Id'];
-    const url = mid ? `/api/photo-critique/list?member_id=${encodeURIComponent(mid)}` : '/api/photo-critique/list';
-    const res = await fetch(url, { headers });
+    const headers = await authHeaders();
+    if (!headers.Authorization) {
+      setLoggedIn(false);
+      return;
+    }
+    const res = await fetch('/api/photo-critique/list', { headers });
+    if (res.status === 401) {
+      setLoggedIn(false);
+      return;
+    }
     if (!res.ok) return;
+    setLoggedIn(true);
     const data = await res.json();
     setAllowance(data.allowance);
     setItems(data.items || []);
   }
 
-  useEffect(() => { refreshList().catch(() => {}); }, []);
+  useEffect(() => {
+    ensureSession().then(() => refreshList()).catch(() => setLoggedIn(false));
+  }, []);
 
   function onFile(e) {
     setError('');
@@ -93,7 +84,8 @@ export default function PhotoCritiqueUploadPage() {
       setPct(5);
       const prepared = await prepareJpeg(file, (_s, p) => { setStep('preparing'); setPct(Math.min(25, Math.round(p * 0.25))); });
 
-      const headers = await memberHeaders();
+      const headers = await authHeaders();
+      if (!headers.Authorization) throw new Error('Please log in to the Academy');
       setStep('uploading');
       setPct(30);
       const intent = (extraIntention ?? intention).trim();
@@ -101,7 +93,6 @@ export default function PhotoCritiqueUploadPage() {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          member_id: headers['X-Memberstack-Id'],
           intention: intent || null,
           genre,
           edited: edited === 'yes'
@@ -157,7 +148,7 @@ export default function PhotoCritiqueUploadPage() {
     setBusy(true);
     setError('');
     try {
-      const headers = await memberHeaders();
+      const headers = await authHeaders();
       const res = await fetch('/api/photo-critique/choose-intention', {
         method: 'POST',
         headers,
@@ -180,7 +171,19 @@ export default function PhotoCritiqueUploadPage() {
           <h1 className={styles.title}>Photo Critique</h1>
           <p className={styles.sub}>Upload a JPG. Preparation stays on your device. <span className={styles.allowance}>{leftLabel}</span></p>
 
-          <div className={styles.card}>
+          {loggedIn === false ? (
+            <div className={styles.card}>
+              <p>Please log in to the Academy to use Photo Critique.</p>
+              <a className={styles.btn} href={`${LOGIN_URL}?redirect=${encodeURIComponent('https://alanranger-modules.vercel.app/tools/photo-critique')}`}>
+                Log in to the Academy
+              </a>
+              <p className={styles.sub} style={{ marginTop: 12 }}>
+                After login, open Photo Critique from the Academy dashboard so your session can be verified.
+              </p>
+            </div>
+          ) : null}
+
+          {loggedIn ? <div className={styles.card}>
             <label className={styles.label}>Photograph (JPG only)</label>
             <input type="file" accept=".jpg,.jpeg,image/jpeg" onChange={onFile} disabled={busy} />
             <div className={styles.row} style={{ marginTop: 12 }}>
@@ -220,7 +223,7 @@ export default function PhotoCritiqueUploadPage() {
                 </div>
               </div>
             ) : null}
-          </div>
+          </div> : null}
 
           {choices ? (
             <div className={styles.card}>

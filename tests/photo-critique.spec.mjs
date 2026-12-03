@@ -3,23 +3,44 @@ import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from '../scripts/load-env.mjs';
+import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
 process.env.CRITIQUE_MODEL = 'mock';
+if (!process.env.CRITIQUE_SESSION_SECRET) {
+  process.env.CRITIQUE_SESSION_SECRET = process.env.MEMBERSTACK_SECRET_KEY || 'photo-critique-test-secret';
+}
 
-const MEMBER = 'pw-photo-critique-member';
+const require = createRequire(import.meta.url);
+const { mintSession } = require('../lib/photo-critique/member-auth.js');
+
+const MEMBER_A = 'pw-critique-member-a';
+const MEMBER_B = 'pw-critique-member-b';
+const ADMIN_EMAIL = 'info@alanranger.com';
 const fixture = path.join(root, 'tests/fixtures/sample.jpg');
 
 function sb() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-async function uploadAndRun(request, { intention = 'the quiet of early light', memberId = MEMBER } = {}) {
-  const headers = { 'Content-Type': 'application/json', 'X-Memberstack-Id': memberId };
+function sessionFor(memberId, { isAdmin = false, email = null } = {}) {
+  return mintSession({
+    memberId,
+    email: email || `${memberId}@example.test`,
+    isAdmin
+  });
+}
+
+function authHeaders(token) {
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+}
+
+async function uploadAndRun(request, { intention = 'the quiet of early light', token } = {}) {
+  const headers = authHeaders(token);
   const upRes = await request.post('/api/photo-critique/upload-urls', {
     headers,
-    data: { member_id: memberId, intention, genre: 'Landscape', edited: false }
+    data: { intention, genre: 'Landscape', edited: false }
   });
   const up = await upRes.json();
   expect(upRes.ok(), JSON.stringify(up)).toBeTruthy();
@@ -47,21 +68,111 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
   const client = sb();
-  await client.from('critiques').delete().eq('member_id', MEMBER);
+  await client.from('critiques').delete().in('member_id', [MEMBER_A, MEMBER_B]);
+});
+
+test('no login: member APIs return 401 and write nothing', async ({ request }) => {
+  const client = sb();
+  const { count: beforeC } = await client.from('critiques').select('id', { count: 'exact', head: true });
+  const { count: beforeI } = await client.from('critique_images').select('id', { count: 'exact', head: true });
+
+  for (const [method, url, data] of [
+    ['post', '/api/photo-critique/upload-urls', { intention: 'x' }],
+    ['get', '/api/photo-critique/list', null],
+    ['post', '/api/photo-critique/run', { critique_id: '00000000-0000-0000-0000-000000000001' }],
+    ['post', '/api/photo-critique/choose-intention', { critique_id: '00000000-0000-0000-0000-000000000001', intention: 'x' }],
+    ['get', '/api/photo-critique/00000000-0000-0000-0000-000000000001', null]
+  ]) {
+    const res = method === 'get'
+      ? await request.get(url)
+      : await request.post(url, { data, headers: { 'Content-Type': 'application/json' } });
+    expect(res.status(), url).toBe(401);
+  }
+
+  const { count: afterC } = await client.from('critiques').select('id', { count: 'exact', head: true });
+  const { count: afterI } = await client.from('critique_images').select('id', { count: 'exact', head: true });
+  expect(afterC).toBe(beforeC);
+  expect(afterI).toBe(beforeI);
+});
+
+test('body/query/header member_id alone returns 401', async ({ request }) => {
+  const spoof = 'mem_alan_admin_spoof';
+  const attempts = [
+    await request.post('/api/photo-critique/upload-urls', {
+      headers: { 'Content-Type': 'application/json', 'X-Memberstack-Id': spoof },
+      data: { member_id: spoof, intention: 'x' }
+    }),
+    await request.get(`/api/photo-critique/list?member_id=${spoof}`, {
+      headers: { 'X-Memberstack-Id': spoof }
+    }),
+    await request.post('/api/photo-critique/run', {
+      headers: { 'Content-Type': 'application/json', 'X-Memberstack-Id': spoof },
+      data: { critique_id: '00000000-0000-0000-0000-000000000001', member_id: spoof }
+    })
+  ];
+  for (const res of attempts) expect(res.status()).toBe(401);
+});
+
+test('member A cannot read/run/change member B critique', async ({ request }) => {
+  const tokenA = sessionFor(MEMBER_A);
+  const tokenB = sessionFor(MEMBER_B);
+  const { up } = await uploadAndRun(request, { token: tokenB, intention: 'member B photo' });
+  const client = sb();
+  const { data: before } = await client.from('critiques').select('*').eq('id', up.critique_id).single();
+
+  const read = await request.get(`/api/photo-critique/${up.critique_id}`, { headers: authHeaders(tokenA) });
+  expect(read.status()).toBe(403);
+
+  const run = await request.post('/api/photo-critique/run', {
+    headers: authHeaders(tokenA),
+    data: { critique_id: up.critique_id }
+  });
+  expect(run.status()).toBe(403);
+
+  const choose = await request.post('/api/photo-critique/choose-intention', {
+    headers: authHeaders(tokenA),
+    data: { critique_id: up.critique_id, intention: 'hijack' }
+  });
+  expect(choose.status()).toBe(403);
+
+  const { data: after } = await client.from('critiques').select('*').eq('id', up.critique_id).single();
+  expect(after.intention).toBe(before.intention);
+  expect(after.status).toBe(before.status);
+  expect(after.critique).toEqual(before.critique);
+});
+
+test('non-admin blocked on admin APIs; verified admin allowed', async ({ request }) => {
+  const member = sessionFor(MEMBER_A, { isAdmin: false });
+  const admin = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
+
+  const denied = await request.get('/api/admin/critiques', { headers: authHeaders(member) });
+  expect(denied.status()).toBe(403);
+
+  const allowed = await request.get('/api/admin/critiques', { headers: authHeaders(admin) });
+  expect(allowed.ok(), await allowed.text()).toBeTruthy();
+});
+
+test('disallowed origin is blocked by CORS', async ({ request }) => {
+  const token = sessionFor(MEMBER_A);
+  const res = await request.get('/api/photo-critique/list', {
+    headers: {
+      ...authHeaders(token),
+      Origin: 'https://evil.example'
+    }
+  });
+  expect(res.status()).toBe(403);
+  expect(res.headers()['access-control-allow-origin'] || '').not.toBe('https://evil.example');
 });
 
 test('member JPG upload produces critique; working/crops deleted; thumb remains', async ({ page, request }) => {
-  await page.addInitScript((id) => {
-    window.$memberstackDom = {
-      getMemberCookie: async () => null,
-      getCurrentMember: async () => ({ data: { id } })
-    };
-  }, MEMBER);
-
-  const { up, run } = await uploadAndRun(request, { intention: 'the quiet of early light' });
+  const token = sessionFor(MEMBER_A);
+  const { up, run } = await uploadAndRun(request, { token, intention: 'the quiet of early light' });
   expect(run.status).toBe('complete');
 
-  await page.goto(`/tools/photo-critique/${up.critique_id}?member_id=${MEMBER}`);
+  await page.addInitScript((session) => {
+    window.sessionStorage.setItem('ar_critique_session', session);
+  }, token);
+  await page.goto(`/tools/photo-critique/${up.critique_id}`);
   await expect(page.getByText('At a glance')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'SEE' })).toBeVisible();
   await page.getByRole('button', { name: 'Yes' }).click();
@@ -82,7 +193,12 @@ test('member JPG upload produces critique; working/crops deleted; thumb remains'
 });
 
 test('non-JPG is rejected in the UI', async ({ page }) => {
+  const token = sessionFor(MEMBER_A);
+  await page.addInitScript((session) => {
+    window.sessionStorage.setItem('ar_critique_session', session);
+  }, token);
   await page.goto('/tools/photo-critique');
+  await expect(page.getByRole('button', { name: 'Start critique' })).toBeVisible();
   await page.evaluate(() => {
     const input = document.querySelector('input[type="file"]');
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'x.png', { type: 'image/png' });
@@ -91,11 +207,12 @@ test('non-JPG is rejected in the UI', async ({ page }) => {
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await expect(page.locator('text=JPG only')).toBeVisible();
+  await expect(page.getByText('JPG only. TIFF and other formats are not accepted.')).toBeVisible();
 });
 
 test('Route B shows three intentions and waits before completing', async ({ request }) => {
-  const { up, run } = await uploadAndRun(request, { intention: '' });
+  const token = sessionFor(MEMBER_A);
+  const { up, run } = await uploadAndRun(request, { token, intention: '' });
   expect(run.status).toBe('awaiting_intention');
   const suggestions = run.suggested_intentions || run.critique?.suggested_intentions;
   expect(suggestions).toHaveLength(3);
@@ -106,7 +223,7 @@ test('Route B shows three intentions and waits before completing', async ({ requ
   expect(before.intention).toBeNull();
 
   const finish = await request.post('/api/photo-critique/choose-intention', {
-    headers: { 'Content-Type': 'application/json', 'X-Memberstack-Id': MEMBER },
+    headers: authHeaders(token),
     data: { critique_id: up.critique_id, intention: suggestions[0] }
   });
   expect(finish.ok(), await finish.text()).toBeTruthy();
@@ -116,15 +233,14 @@ test('Route B shows three intentions and waits before completing', async ({ requ
 });
 
 test('admin review writes only critique_reviews', async ({ request }) => {
-  const { up } = await uploadAndRun(request, { intention: 'admin review subject' });
+  const member = sessionFor(MEMBER_A);
+  const admin = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
+  const { up } = await uploadAndRun(request, { token: member, intention: 'admin review subject' });
   const client = sb();
   const { data: beforeRow } = await client.from('critiques').select('*').eq('id', up.critique_id).single();
 
   const res = await request.patch(`/api/admin/critiques/${up.critique_id}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      Referer: 'http://127.0.0.1:3010/academy/admin/critiques'
-    },
+    headers: authHeaders(admin),
     data: {
       verdict: 'partial',
       missed_notes: 'Missed the bright right edge\nMissed corner crunch',
@@ -145,14 +261,12 @@ test('admin review writes only critique_reviews', async ({ request }) => {
 });
 
 test('approving a rule proposal creates a new live criteria version and keeps the old one', async ({ request }) => {
+  const admin = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
   const client = sb();
   const { data: liveBefore } = await client.from('critique_criteria_versions').select('*').eq('is_live', true).single();
 
   const draft = await request.post('/api/admin/critique-rules', {
-    headers: {
-      'Content-Type': 'application/json',
-      Referer: 'http://127.0.0.1:3010/academy/admin/critique-rules'
-    },
+    headers: authHeaders(admin),
     data: { action: 'draft_from_corrections' }
   });
   expect(draft.ok(), await draft.text()).toBeTruthy();
@@ -170,29 +284,23 @@ test('approving a rule proposal creates a new live criteria version and keeps th
   }
 
   const approve = await request.post('/api/admin/critique-rules', {
-    headers: {
-      'Content-Type': 'application/json',
-      Referer: 'http://127.0.0.1:3010/academy/admin/critique-rules'
-    },
-    data: { action: 'approve', id: prop.id, version_label: 'v1.9-test' }
+    headers: authHeaders(admin),
+    data: { action: 'approve', id: prop.id, version_label: 'v1.9-test-auth' }
   });
   expect(approve.ok(), await approve.text()).toBeTruthy();
 
   const { data: liveAfter } = await client.from('critique_criteria_versions').select('*').eq('is_live', true).single();
   expect(liveAfter.id).not.toBe(liveBefore.id);
-  expect(liveAfter.is_live).toBe(true);
 
   const { data: old } = await client.from('critique_criteria_versions').select('*').eq('id', liveBefore.id).single();
   expect(old.is_live).toBe(false);
 
-  // Restore original live version for the project.
   await client.from('critique_criteria_versions').update({ is_live: false }).eq('is_live', true);
   await client.from('critique_criteria_versions').update({ is_live: true }).eq('id', liveBefore.id);
 });
 
-test('non-admin cannot open admin critique APIs', async ({ request }) => {
-  const res = await request.get('/api/admin/critiques', {
-    headers: { 'X-Memberstack-Id': 'random-non-admin' }
-  });
-  expect(res.status()).toBe(403);
+test('logged-out upload page asks the member to log in', async ({ page }) => {
+  await page.goto('/tools/photo-critique');
+  await expect(page.getByText('Please log in to the Academy')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start critique' })).toHaveCount(0);
 });

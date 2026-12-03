@@ -1,6 +1,12 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { signedReadUrl } = require('../../lib/photo-critique/storage');
-const { resolveMember, cors, readBody } = require('../../lib/photo-critique/member-auth');
+const {
+  requireVerifiedMember,
+  canAccessCritique,
+  setCors,
+  corsAllowed,
+  readBody
+} = require('../../lib/photo-critique/member-auth');
 
 function idFromReq(req) {
   if (req.query?.id) return req.query.id;
@@ -10,13 +16,18 @@ function idFromReq(req) {
 }
 
 module.exports = async (req, res) => {
-  cors(res);
+  setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.headers.origin && !corsAllowed(req, res)) {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
 
   const sb = getSupabase();
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
 
-  const auth = await resolveMember(req);
+  const auth = await requireVerifiedMember(req);
+  if (!auth.ok) return res.status(auth.status || 401).json({ error: auth.error || 'Not authenticated' });
+
   const id = idFromReq(req);
   if (!id) return res.status(400).json({ error: 'id required' });
 
@@ -28,9 +39,7 @@ module.exports = async (req, res) => {
     }
     const { data: row } = await sb.from('critiques').select('id, member_id').eq('id', id).maybeSingle();
     if (!row) return res.status(404).json({ error: 'Not found' });
-    if (row.member_id && auth.memberId && row.member_id !== auth.memberId && !auth.isAdmin) {
-      return res.status(403).json({ error: 'Forbidden' });
-    }
+    if (!canAccessCritique(auth, row)) return res.status(403).json({ error: 'Forbidden' });
     const { error } = await sb.from('critiques').update({ member_feedback: feedback }).eq('id', id);
     if (error) return res.status(500).json({ error: error.message });
     return res.status(200).json({ ok: true });
@@ -41,9 +50,7 @@ module.exports = async (req, res) => {
   const { data: critique, error } = await sb.from('critiques').select('*').eq('id', id).maybeSingle();
   if (error) return res.status(500).json({ error: error.message });
   if (!critique) return res.status(404).json({ error: 'Not found' });
-  if (critique.member_id && auth.memberId && critique.member_id !== auth.memberId && !auth.isAdmin) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+  if (!canAccessCritique(auth, critique)) return res.status(403).json({ error: 'Forbidden' });
 
   const { data: images } = await sb
     .from('critique_images')

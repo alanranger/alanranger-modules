@@ -1,20 +1,29 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { createUploadPlan } = require('../../lib/photo-critique/storage');
 const { allowanceOf } = require('../../lib/photo-critique/allowance');
-const { resolveMember, cors, readBody } = require('../../lib/photo-critique/member-auth');
+const {
+  requireVerifiedMember,
+  setCors,
+  corsAllowed,
+  readBody
+} = require('../../lib/photo-critique/member-auth');
 
 module.exports = async (req, res) => {
-  cors(res);
+  setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.headers.origin && !corsAllowed(req, res)) {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const sb = getSupabase();
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
 
-  const auth = await resolveMember(req);
+  const auth = await requireVerifiedMember(req);
+  if (!auth.ok) return res.status(auth.status || 401).json({ error: auth.error || 'Not authenticated' });
+
   const body = readBody(req);
-  const memberId = auth.memberId || body.member_id;
-  if (!memberId) return res.status(401).json({ error: 'Not authenticated' });
+  const memberId = auth.memberId;
 
   const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin });
   if (!allowance.unlimited && allowance.left <= 0) {

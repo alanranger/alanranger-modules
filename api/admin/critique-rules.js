@@ -1,14 +1,21 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
-const { checkAdminAccess } = require('./_auth');
-const { cors, readBody } = require('../../lib/photo-critique/member-auth');
+const {
+  requireVerifiedAdmin,
+  setCors,
+  corsAllowed,
+  readBody
+} = require('../../lib/photo-critique/member-auth');
 const { liveCriteria } = require('../../lib/photo-critique/run-critique');
 
 module.exports = async (req, res) => {
-  cors(res);
+  setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.headers.origin && !corsAllowed(req, res)) {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
 
-  const auth = await checkAdminAccess(req);
-  if (!auth.isAdmin) return res.status(403).json({ error: auth.error || 'Admin required' });
+  const auth = await requireVerifiedAdmin(req);
+  if (!auth.ok) return res.status(auth.status || 403).json({ error: auth.error || 'Admin required' });
 
   const sb = getSupabase();
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
@@ -101,7 +108,7 @@ module.exports = async (req, res) => {
       const { data: ver, error: vErr } = await sb.from('critique_criteria_versions').insert({
         version_label: body.version_label || label,
         full_text: newText,
-        approved_by: auth.member?.auth?.email || auth.member?.email || 'admin',
+        approved_by: auth.email || 'admin',
         is_live: true,
         notes: `Approved proposal ${prop.id}`
       }).select('*').single();
@@ -121,7 +128,7 @@ module.exports = async (req, res) => {
         status: action === 'reject' ? 'rejected' : 'edited',
         proposed_text: body.proposed_text || undefined,
         decided_at: new Date().toISOString(),
-        decided_by: auth.member?.auth?.email || auth.member?.email || 'admin'
+        decided_by: auth.email || 'admin'
       }).eq('id', body.id);
       if (error) return res.status(500).json({ error: error.message });
       return res.status(200).json({ ok: true });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ADMIN_TABS } from '../../../lib/photo-critique/admin-tabs';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
 
 export default function AdminCritiqueRulesPage() {
   const [data, setData] = useState(null);
@@ -8,7 +9,9 @@ export default function AdminCritiqueRulesPage() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
-    const res = await fetch('/api/admin/critique-rules');
+    await ensureSession();
+    const headers = await authHeaders();
+    const res = await fetch('/api/admin/critique-rules', { headers });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Failed');
     setData(json);
@@ -20,9 +23,10 @@ export default function AdminCritiqueRulesPage() {
     setBusy(true);
     setError('');
     try {
+      const headers = await authHeaders();
       const res = await fetch('/api/admin/critique-rules', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(body)
       });
       const json = await res.json();
