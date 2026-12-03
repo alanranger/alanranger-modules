@@ -11,6 +11,9 @@ const {
 module.exports = async (req, res) => {
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.headers['x-ar-probe'] === 'choose-intention') {
+    return res.status(200).json({ handler: 'choose-intention', ok: true });
+  }
   if (req.headers.origin && !corsAllowed(req, res)) {
     return res.status(403).json({ error: 'Origin not allowed' });
   }
