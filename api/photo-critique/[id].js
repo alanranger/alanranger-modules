@@ -18,6 +18,7 @@ const RESERVED = {
   run: require('./run'),
   'upload-urls': require('./upload-urls'),
   'choose-intention': require('./choose-intention'),
+  'pick-intention': require('./choose-intention'),
   'create-session': require('./session'),
   'cleanup-failed': require('./cleanup-failed')
 };

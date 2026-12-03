@@ -80,6 +80,7 @@ test('no login: member APIs return 401 and write nothing', async ({ request }) =
     ['post', '/api/photo-critique/upload-urls', { intention: 'x' }],
     ['get', '/api/photo-critique/list', null],
     ['post', '/api/photo-critique/run', { critique_id: '00000000-0000-0000-0000-000000000001' }],
+    ['post', '/api/photo-critique/pick-intention', { critique_id: '00000000-0000-0000-0000-000000000001', intention: 'x' }],
     ['post', '/api/photo-critique/choose-intention', { critique_id: '00000000-0000-0000-0000-000000000001', intention: 'x' }],
     ['get', '/api/photo-critique/00000000-0000-0000-0000-000000000001', null]
   ]) {
@@ -129,7 +130,7 @@ test('member A cannot read/run/change member B critique', async ({ request }) =>
   });
   expect(run.status()).toBe(403);
 
-  const choose = await request.post('/api/photo-critique/choose-intention', {
+  const choose = await request.post('/api/photo-critique/pick-intention', {
     headers: authHeaders(tokenA),
     data: { critique_id: up.critique_id, intention: 'hijack' }
   });
@@ -330,7 +331,7 @@ test('Route B shows three intentions and waits before completing', async ({ requ
   expect(before.status).toBe('awaiting_intention');
   expect(before.intention).toBeNull();
 
-  const finish = await request.post('/api/photo-critique/choose-intention', {
+  const finish = await request.post('/api/photo-critique/pick-intention', {
     headers: authHeaders(token),
     data: { critique_id: up.critique_id, intention: suggestions[0] }
   });
