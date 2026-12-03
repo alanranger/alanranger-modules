@@ -250,8 +250,28 @@ test('upload form step order: choose → upload → optional fields → start', 
     .is('deleted_at', null);
   expect((images || []).length).toBeGreaterThanOrEqual(11);
 
+  await page.getByPlaceholder(/What made you stop/i).fill('quiet winter light on the robin');
   await startBtn.click();
   await expect(page.getByText(/seconds left|Measuring the image|Writing the critique|Done/i).first()).toBeVisible({ timeout: 20000 });
+});
+
+test('Route B UI: numbered suggestions, Start disabled, pick 1 completes', async ({ page }) => {
+  const token = sessionFor(MEMBER_A);
+  await page.addInitScript((session) => {
+    window.sessionStorage.setItem('ar_critique_session', session);
+  }, token);
+  await page.goto('/tools/photo-critique');
+  await page.setInputFiles('input[type="file"]', fixture);
+  await page.getByRole('button', { name: /Upload photo/i }).click();
+  await expect(page.getByRole('img', { name: /Uploaded preview/i })).toBeVisible({ timeout: 30000 });
+  await page.getByRole('button', { name: /Step 4: Start critique/i }).click();
+  await expect(page.getByText('Pick the one closest to what made you stop')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: /Step 4: Start critique/i })).toBeDisabled();
+  await expect(page.getByText('Choose an intention below.')).toBeVisible();
+  const first = page.getByRole('button', { name: /^1\./ }).first();
+  await expect(first).toBeVisible();
+  await first.click();
+  await expect(page.getByText(/Writing the critique|seconds left|Done/i).first()).toBeVisible({ timeout: 20000 });
 });
 
 test('failed run can be retried without re-upload; allowance ignores failed', async ({ request }) => {
@@ -321,6 +341,8 @@ test('Route B shows three intentions and waits before completing', async ({ requ
 });
 
 test('admin review writes only critique_reviews', async ({ request }) => {
+  const clientPre = sb();
+  await clientPre.from('critiques').delete().eq('member_id', MEMBER_A);
   const member = sessionFor(MEMBER_A);
   const admin = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
   const { up } = await uploadAndRun(request, { token: member, intention: 'admin review subject' });

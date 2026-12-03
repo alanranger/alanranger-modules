@@ -102,14 +102,37 @@
   margin: 8px 0 0;
 }
 
-.uploadThumb {
+.uploadLayout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.uploadMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.uploadThumbLarge {
   display: block;
-  width: 120px;
-  height: 120px;
-  object-fit: cover;
+  width: min(400px, 42%);
+  height: auto;
+  max-height: 520px;
+  object-fit: contain;
   border-radius: 8px;
-  margin-top: 12px;
   border: 1px solid var(--ar-border);
+  background: #000;
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .uploadLayout {
+    flex-direction: column;
+  }
+  .uploadThumbLarge {
+    width: 100%;
+    max-height: none;
+  }
 }
 
 .error {

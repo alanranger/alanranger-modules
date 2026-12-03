@@ -7,8 +7,10 @@ const {
   isTransientApiError,
   buildStructuredRequest,
   parseJsonText,
-  CRITIQUE_SCHEMA,
-  INTENTIONS_SCHEMA
+  CRITIQUE_A_SCHEMA,
+  CRITIQUE_B_SCHEMA,
+  INTENTIONS_SCHEMA,
+  mergeCritiqueParts
 } = require('../lib/photo-critique/claude-call.js');
 const { validateCritique, mockCritique } = require('../lib/photo-critique/schema.js');
 
@@ -32,7 +34,7 @@ test('max_tokens stop is not treated as transient', () => {
 });
 
 test('structured request uses output_config json_schema and has no tool_choice', () => {
-  for (const schema of [CRITIQUE_SCHEMA, INTENTIONS_SCHEMA]) {
+  for (const schema of [CRITIQUE_A_SCHEMA, CRITIQUE_B_SCHEMA, INTENTIONS_SCHEMA]) {
     const req = buildStructuredRequest({
       model: 'claude-opus-5-5',
       systemText: 'x',
@@ -47,6 +49,34 @@ test('structured request uses output_config json_schema and has no tool_choice',
     expect(req.tool_choice).toBeUndefined();
     expect(req.tools).toBeUndefined();
   }
+});
+
+test('merged A+B mock critique passes full validation', () => {
+  const mock = mockCritique({ intention: 'quiet light', genre: 'Wildlife' });
+  expect(validateCritique(mock)).toBeNull();
+  expect(mock.step1.why_it_matters).toBeTruthy();
+  expect(mock.step1.lesson_link.url).toMatch(/^https?:/);
+  expect(mock.four_questions.every((q) => q.step >= 1)).toBe(true);
+  expect(mergeCritiqueParts(
+    {
+      title: mock.title,
+      at_a_glance: mock.at_a_glance,
+      step1: mock.step1,
+      step2: mock.step2,
+      step3: mock.step3,
+      step4: mock.step4,
+      technique_lines: mock.technique_lines,
+      edits: mock.edits,
+      next_time_habit: mock.next_time_habit
+    },
+    {
+      four_questions: mock.four_questions,
+      judgement_areas: mock.judgement_areas,
+      diagnosis_type: mock.diagnosis_type,
+      principle: mock.principle,
+      photo_description: mock.photo_description
+    }
+  ).principle).toBe(mock.principle);
 });
 
 test('parseJsonText reads structured text block', () => {
