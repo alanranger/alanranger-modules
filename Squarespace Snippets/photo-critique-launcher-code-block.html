@@ -1,6 +1,6 @@
 <!--
 Photo Critique launcher — Squarespace Code Block
-Paste into a hidden, unlinked page e.g. /academy/photo-critique-test
+Paste into a hidden, unlinked page: https://www.alanranger.com/photo-critique-test
 Does NOT change the Academy dashboard snippet.
 -->
 <div id="ar-pc-launch" data-ar-pc-launch>
@@ -128,7 +128,8 @@ Does NOT change the Academy dashboard snippet.
     ROOT.setAttribute('data-ar-pc-ready', '1');
 
     var APP = 'https://alanranger-modules.vercel.app';
-    var SESSION_URL = APP + '/api/photo-critique/session';
+    // create-session avoids the /api/photo-critique/[id] collision that made /session return 405
+    var SESSION_URL = APP + '/api/photo-critique/create-session';
     var LOGIN_URL = 'https://www.alanranger.com/academy/login';
     var statusEl = document.getElementById('ar-pc-status');
     var outEl = document.getElementById('ar-pc-logged-out');
@@ -225,9 +226,10 @@ Does NOT change the Academy dashboard snippet.
         inEl.hidden = false;
         setStatus('Logged in. Creating a short session when you open a tool…', 'ok');
 
-        // Probe admin once so we only show the admin button when allowed.
+        // Probe session once so we only show the admin button when allowed.
+        // Show the real error if the session API fails — never hide it.
         try {
-          setStatus('Checking admin access…');
+          setStatus('Creating session…');
           var probe = await createSession(token);
           if (probe && probe.is_admin) {
             adminBtn.hidden = false;
@@ -237,7 +239,7 @@ Does NOT change the Academy dashboard snippet.
           setStatus('Ready.', 'ok');
         } catch (probeErr) {
           adminBtn.hidden = true;
-          setStatus('Logged in. Ready to open Photo Critique.', 'ok');
+          setStatus((probeErr && probeErr.message) || 'Session failed', 'error');
         }
       } catch (e) {
         outEl.hidden = false;

@@ -8,6 +8,16 @@ const {
   readBody
 } = require('../../lib/photo-critique/member-auth');
 
+/** Static sibling routes that must not be captured by this [id] handler. */
+const RESERVED = {
+  session: './session',
+  list: './list',
+  run: './run',
+  'upload-urls': './upload-urls',
+  'choose-intention': './choose-intention',
+  'create-session': './session'
+};
+
 function idFromReq(req) {
   if (req.query?.id) return req.query.id;
   const parts = String(req.url || '').split('?')[0].split('/').filter(Boolean);
@@ -16,6 +26,11 @@ function idFromReq(req) {
 }
 
 module.exports = async (req, res) => {
+  const id = idFromReq(req);
+  if (id && RESERVED[id]) {
+    return require(RESERVED[id])(req, res);
+  }
+
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.headers.origin && !corsAllowed(req, res)) {
@@ -28,7 +43,6 @@ module.exports = async (req, res) => {
   const auth = await requireVerifiedMember(req);
   if (!auth.ok) return res.status(auth.status || 401).json({ error: auth.error || 'Not authenticated' });
 
-  const id = idFromReq(req);
   if (!id) return res.status(400).json({ error: 'id required' });
 
   if (req.method === 'POST' && String(req.url || '').includes('/feedback')) {

@@ -305,6 +305,29 @@ test('logged-out upload page asks the member to log in', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Start critique' })).toHaveCount(0);
 });
 
+test('create-session and session mint a token; [id] no longer steals session POST', async ({ request }) => {
+  const member = sessionFor(MEMBER_A);
+  // Valid Bearer must not hit the critique [id] GET-only 405 path.
+  for (const url of ['/api/photo-critique/session', '/api/photo-critique/create-session']) {
+    const res = await request.post(url, { headers: authHeaders(member) });
+    const body = await res.json();
+    expect(res.status(), `${url} ${JSON.stringify(body)}`).toBe(200);
+    expect(body.token).toMatch(/^critique_session\./);
+    expect(body.is_admin).toBe(false);
+  }
+
+  const admin = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
+  const adminRes = await request.post('/api/photo-critique/create-session', { headers: authHeaders(admin) });
+  const adminBody = await adminRes.json();
+  expect(adminRes.ok(), JSON.stringify(adminBody)).toBeTruthy();
+  expect(adminBody.is_admin).toBe(true);
+
+  const bogus = await request.post('/api/photo-critique/create-session', {
+    headers: authHeaders('not-a-real-token')
+  });
+  expect(bogus.status()).toBe(401);
+});
+
 test('session query opens upload form and is stripped from the address', async ({ page }) => {
   const token = sessionFor(MEMBER_A);
   await page.goto(`/tools/photo-critique?session=${encodeURIComponent(token)}`);
