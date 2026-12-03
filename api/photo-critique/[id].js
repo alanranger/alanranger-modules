@@ -8,15 +8,18 @@ const {
   readBody
 } = require('../../lib/photo-critique/member-auth');
 
-/** Static sibling routes that must not be captured by this [id] handler. */
+/**
+ * Static sibling routes that must not be captured by this [id] handler.
+ * Use static require() so Vercel/webpack bundles each handler (dynamic require maps break).
+ */
 const RESERVED = {
-  session: './session',
-  list: './list',
-  run: './run',
-  'upload-urls': './upload-urls',
-  'choose-intention': './choose-intention',
-  'create-session': './session',
-  'cleanup-failed': './cleanup-failed'
+  session: require('./session'),
+  list: require('./list'),
+  run: require('./run'),
+  'upload-urls': require('./upload-urls'),
+  'choose-intention': require('./choose-intention'),
+  'create-session': require('./session'),
+  'cleanup-failed': require('./cleanup-failed')
 };
 
 function idFromReq(req) {
@@ -29,7 +32,7 @@ function idFromReq(req) {
 module.exports = async (req, res) => {
   const id = idFromReq(req);
   if (id && RESERVED[id]) {
-    return require(RESERVED[id])(req, res);
+    return RESERVED[id](req, res);
   }
 
   setCors(req, res);

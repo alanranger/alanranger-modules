@@ -118,11 +118,19 @@ export default function PhotoCritiqueDetailPage() {
               <div className={styles.stepBlock}>
                 <strong>1. What you were after</strong>
                 <p>{c.step1?.body}</p>
+                {c.step1?.why_it_matters ? <p><em>Why it matters:</em> {c.step1.why_it_matters}</p> : null}
+                {c.step1?.lesson_link?.url ? (
+                  <p><a href={c.step1.lesson_link.url} target="_blank" rel="noreferrer">{c.step1.lesson_link.title || 'Lesson'}</a></p>
+                ) : null}
                 <Tag tags={c.step1?.tags} />
               </div>
               <div className={styles.stepBlock}>
                 <strong>2. Where the eye goes</strong>
                 <p>{c.step2?.body}</p>
+                {c.step2?.why_it_matters ? <p><em>Why it matters:</em> {c.step2.why_it_matters}</p> : null}
+                {c.step2?.lesson_link?.url ? (
+                  <p><a href={c.step2.lesson_link.url} target="_blank" rel="noreferrer">{c.step2.lesson_link.title || 'Lesson'}</a></p>
+                ) : null}
                 <Tag tags={c.step2?.tags} />
               </div>
             </div>
@@ -134,6 +142,10 @@ export default function PhotoCritiqueDetailPage() {
               <div className={styles.stepBlock}>
                 <strong>3. What&apos;s working</strong>
                 <p>{c.step3?.body}</p>
+                {c.step3?.why_it_matters ? <p><em>Why it matters:</em> {c.step3.why_it_matters}</p> : null}
+                {c.step3?.lesson_link?.url ? (
+                  <p><a href={c.step3.lesson_link.url} target="_blank" rel="noreferrer">{c.step3.lesson_link.title || 'Lesson'}</a></p>
+                ) : null}
                 <Tag tags={c.step3?.tags} />
               </div>
               <div className={`${styles.stepBlock} ${styles.highlight}`}>

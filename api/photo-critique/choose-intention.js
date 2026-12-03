@@ -32,7 +32,11 @@ module.exports = async (req, res) => {
   if (!critique) return res.status(404).json({ error: 'Not found' });
   if (!canAccessCritique(auth, critique)) return res.status(403).json({ error: 'Forbidden' });
   if (critique.status !== 'awaiting_intention') {
-    return res.status(400).json({ error: 'Critique is not waiting for an intention' });
+    return res.status(400).json({
+      error: 'Critique is not waiting for an intention',
+      handler: 'choose-intention',
+      status: critique.status
+    });
   }
 
   const { error: upErr } = await sb.from('critiques').update({
