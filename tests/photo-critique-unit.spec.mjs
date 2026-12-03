@@ -3,7 +3,13 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { costPenceFromUsage, pricesFor, USD_TO_GBP } = require('../lib/photo-critique/pricing.js');
-const { isTransientApiError, extractToolInput } = require('../lib/photo-critique/claude-call.js');
+const {
+  isTransientApiError,
+  buildStructuredRequest,
+  parseJsonText,
+  CRITIQUE_SCHEMA,
+  INTENTIONS_SCHEMA
+} = require('../lib/photo-critique/claude-call.js');
 const { validateCritique, mockCritique } = require('../lib/photo-critique/schema.js');
 
 test('Opus and Sonnet prices match Alan’s table', () => {
@@ -12,7 +18,6 @@ test('Opus and Sonnet prices match Alan’s table', () => {
 });
 
 test('cost pence uses USD→GBP config', () => {
-  // 1M input + 1M output Opus = $4 + $20 = $24 → ×0.79 → 1896 pence
   const pence = costPenceFromUsage('claude-opus-5-5', {
     input_tokens: 1_000_000,
     output_tokens: 1_000_000
@@ -26,19 +31,38 @@ test('max_tokens stop is not treated as transient', () => {
   expect(isTransientApiError(err)).toBe(false);
 });
 
-test('truncated free-text JSON is no longer required — tool input is used', () => {
+test('structured request uses output_config json_schema and has no tool_choice', () => {
+  for (const schema of [CRITIQUE_SCHEMA, INTENTIONS_SCHEMA]) {
+    const req = buildStructuredRequest({
+      model: 'claude-opus-5-5',
+      systemText: 'x',
+      userContent: [{ type: 'text', text: 'hi' }],
+      schema,
+      maxTokens: 1024,
+      criteriaText: 'criteria'
+    });
+    expect(req.output_config.format.type).toBe('json_schema');
+    expect(req.output_config.format.schema).toBeTruthy();
+    expect(req.output_config.format.schema.additionalProperties).toBe(false);
+    expect(req.tool_choice).toBeUndefined();
+    expect(req.tools).toBeUndefined();
+  }
+});
+
+test('parseJsonText reads structured text block', () => {
+  const mock = mockCritique({ intention: 'x' });
   const resp = {
-    stop_reason: 'tool_use',
-    content: [{ type: 'tool_use', name: 'submit_critique', input: mockCritique({ intention: 'x' }) }]
+    stop_reason: 'end_turn',
+    content: [{ type: 'text', text: JSON.stringify(mock) }]
   };
-  const data = extractToolInput(resp, 'submit_critique');
+  const data = parseJsonText(resp);
   expect(validateCritique(data)).toBeNull();
 });
 
-test('extractToolInput fails cleanly when cut off without a tool block', () => {
+test('parseJsonText fails cleanly on truncated JSON', () => {
   const resp = {
     stop_reason: 'max_tokens',
-    content: [{ type: 'text', text: '```json\n{"title":' }]
+    content: [{ type: 'text', text: '{"title":' }]
   };
-  expect(() => extractToolInput(resp, 'submit_critique')).toThrow(/did not return tool/);
+  expect(() => parseJsonText(resp)).toThrow(/Invalid JSON/);
 });
