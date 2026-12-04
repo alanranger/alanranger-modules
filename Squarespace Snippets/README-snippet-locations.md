@@ -58,7 +58,8 @@ Live code-block order on that page (verified 2026-12-04):
 | `academy-upgrade-squarespace-snippet-v1.html` | Upgrade / membership funnel | `/academy/upgrade` (or as file header) | Upgrade funnel | v1 |
 | `academy-signup-source-capture-snippet-v1.html` | Signup source capture | Signup / free-course pages (see file) | Signup flows | v1 |
 | `academy-questions-answers-squarespace-snippet-v1.html` | Q&A UI | Q&A page Code Block | That page | v1 |
-| `photo-critique-launcher-code-block.html` | Photo critique + **admin hand-off** (`?return=` to `/academy/admin…`) | Hidden page `/photo-critique-test` Code Block | That page | **re-paste required** for admin return= (2026-12-04) |
+| `photo-critique-launcher-code-block.html` | Photo critique + **admin hand-off** (`?return=` + login redirect carry) | Hidden page `/photo-critique-test` Code Block | That page | **re-paste required** (2026-12-04 13:05) |
+| `academy-login-squarespace-snippet-v1.html` | Academy login + **?redirect=** back to hand-off | `/academy/login` Code Block | That page | **re-paste** for admin hand-off return (2026-12-04 13:05) |
 | `academy-exams-page-header-squarespace-snippet-v1.html` | Exams page top header (Layout 1 v2) | `/academy/photography-exams-certification` → Code Block **1** | That page | Layout 1 v2 live |
 | `academy-exams-page-squarespace-snippet-v1.html` | Foundation exams monolith (legacy / rollback) | Same page → Code Block **2** | That page | live **v2.66** snapshot 2026-12-04 |
 | `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation + Bearer via `getMemberCookie` first | Same page → Code Block **2** | That page | **E v2.0.0** ready to paste |

@@ -481,15 +481,28 @@ IDs:
     } catch(e) {}
   })();
 
+  function isAllowedLoginRedirect(raw) {
+    try {
+      var u = new URL(raw, window.location.origin);
+      if (u.origin !== window.location.origin) return false;
+      // Admin hand-off launcher (and same-site return paths only).
+      if (u.pathname.indexOf('/photo-critique-test') === 0) return true;
+      if (u.pathname.indexOf('/academy/') === 0) return true;
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // Show member line + block planless members
   (async function initMemberState(){
     var ms = await waitForMemberstack();
     if (!ms) return;
 
     var member = await getCurrentMemberData(ms);
+    var qp = new URLSearchParams(window.location.search || "");
     if (!member) {
       // If someone landed here after cancelling checkout, show a nudge (optional)
-      var qp = new URLSearchParams(window.location.search || "");
       if (qp.get("trial") === "not-activated") {
         showStatus("Your trial was not activated because the £0 Stripe checkout was not completed. Please try again and complete the checkout (no card details required).");
       }
@@ -497,6 +510,13 @@ IDs:
     }
 
     flushSignupSource(ms, member);
+
+    // After login (or already logged in): honour ?redirect= back to admin hand-off.
+    var redirectTo = qp.get("redirect");
+    if (redirectTo && isAllowedLoginRedirect(redirectTo)) {
+      window.location.assign(redirectTo);
+      return;
+    }
 
     var memberLine = document.getElementById("arpMemberLine");
     if (memberLine) {

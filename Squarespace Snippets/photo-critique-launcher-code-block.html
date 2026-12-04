@@ -206,6 +206,22 @@ Does NOT change the Academy dashboard snippet.
       return null;
     }
 
+    var RETURN_STORE = 'ar_admin_handoff_return';
+
+    function rememberReturn(returnTo) {
+      try { sessionStorage.setItem(RETURN_STORE, returnTo); } catch (e) { /* ignore */ }
+    }
+
+    function takeRememberedReturn() {
+      try {
+        var v = sessionStorage.getItem(RETURN_STORE);
+        if (v) sessionStorage.removeItem(RETURN_STORE);
+        return v;
+      } catch (e) {
+        return null;
+      }
+    }
+
     /** Auto admin hand-off: ?return=https://alanranger-modules.vercel.app/academy/admin… */
     async function runReturnHandoff(returnTo) {
       if (!isAllowedAdminReturn(returnTo)) {
@@ -214,6 +230,7 @@ Does NOT change the Academy dashboard snippet.
         inEl.hidden = true;
         return;
       }
+      rememberReturn(returnTo);
       busy = true;
       try {
         setStatus('Signing you into admin…');
@@ -233,9 +250,9 @@ Does NOT change the Academy dashboard snippet.
             token = await waitForMemberCookie(ms, 120000);
           }
           if (!token) {
-            // Stay on this page after login: send user to login, then they re-open / return via bookmark.
-            // Prefer same-page modal; if unavailable, bounce through login and back here.
+            // Carry return through login: login snippet redirects back here when ?redirect= is set.
             var backHere = window.location.href;
+            rememberReturn(returnTo);
             window.location.assign(LOGIN_URL + (LOGIN_URL.indexOf('?') >= 0 ? '&' : '?') + 'redirect=' + encodeURIComponent(backHere));
             return;
           }
@@ -243,6 +260,7 @@ Does NOT change the Academy dashboard snippet.
         setStatus('Creating session…');
         var session = await createSession(token);
         if (!session || !session.token) throw new Error('No session token returned');
+        try { sessionStorage.removeItem(RETURN_STORE); } catch (e) { /* ignore */ }
         setStatus('Opening admin…', 'ok');
         var dest = new URL(returnTo);
         dest.searchParams.set('session', session.token);
@@ -280,7 +298,8 @@ Does NOT change the Academy dashboard snippet.
 
     async function boot() {
       try {
-        var returnTo = new URLSearchParams(window.location.search).get('return');
+        var qp = new URLSearchParams(window.location.search);
+        var returnTo = qp.get('return') || takeRememberedReturn();
         if (returnTo) {
           await runReturnHandoff(returnTo);
           return;
