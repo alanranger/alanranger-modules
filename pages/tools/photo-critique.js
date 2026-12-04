@@ -28,8 +28,15 @@ const STEP_LABELS = {
   failed: 'Failed'
 };
 
-const TYPICAL_SECONDS = 55;
+const TYPICAL_SECONDS = 75;
+const SLOW_AFTER_SECONDS = TYPICAL_SECONDS * 2;
 const PENDING_KEY = 'ar_critique_pending';
+
+function formatElapsed(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
 
 function statusLabel(status) {
   if (status === 'awaiting_intention') return 'Waiting for your intention';
@@ -71,17 +78,31 @@ export default function PhotoCritiqueUploadPage() {
     if (allowance.unlimited) return 'Unlimited (admin)';
     const monthly = allowance.monthly_left != null ? allowance.monthly_left : allowance.left;
     const purchased = allowance.purchased_left || 0;
+    const bonus = allowance.bonus_left || 0;
     if (allowance.left <= 0) {
       return `No critiques left this month. Your allowance resets on ${allowance.reset_label || 'the 1st'}.`;
     }
-    if (purchased > 0) {
-      return `${monthly} left this month · ${purchased} purchased`;
+    const parts = [`${monthly} left this month`];
+    if (bonus > 0) parts.push(`${bonus} bonus`);
+    if (purchased > 0) parts.push(`${purchased} purchased`);
+    if (parts.length === 1 && monthly === allowance.limit) {
+      return `${monthly} of ${allowance.limit} left this month`;
     }
-    return `${monthly} of ${allowance.limit} left this month`;
+    if (bonus === 0 && purchased === 0) {
+      return `${monthly} of ${allowance.limit} left this month`;
+    }
+    return parts.join(' · ');
   }, [allowance]);
 
+  const critiqueIdRef = useRef(null);
+  const [uploadReady, setUploadReady] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const runStarted = useRef(null);
+
+  useEffect(() => { critiqueIdRef.current = critiqueId; }, [critiqueId]);
+
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
-  const uploaded = !!critiqueId;
+  const uploaded = !!critiqueId && uploadReady;
   const awaitingIntention = Array.isArray(choices) && choices.length > 0 && !!pendingId;
   const canUpload = !!file && !busy && !uploaded && hasCredits;
   const canStart = uploaded && !busy && !awaitingIntention && hasCredits;
@@ -118,6 +139,8 @@ export default function PhotoCritiqueUploadPage() {
             if (saved?.id && Array.isArray(saved.choices) && saved.choices.length === 3) {
               setPendingId(saved.id);
               setCritiqueId(saved.id);
+              critiqueIdRef.current = saved.id;
+              setUploadReady(true);
               setChoices(saved.choices);
             }
           }
@@ -133,7 +156,10 @@ export default function PhotoCritiqueUploadPage() {
 
   function bumpProgress(nextStep, nextPct) {
     setStep(nextStep);
-    setPct(nextPct);
+    setPct((prev) => {
+      const capped = nextStep === 'done' ? nextPct : Math.min(95, nextPct);
+      return Math.max(prev, capped);
+    });
     lastProgress.current = Date.now();
     setAlive(true);
   }
@@ -162,6 +188,8 @@ export default function PhotoCritiqueUploadPage() {
       assertJpeg(f);
       setFile(f);
       setCritiqueId(null);
+      critiqueIdRef.current = null;
+      setUploadReady(false);
       setRetryId(null);
       clearPending();
       if (thumbObj.current) URL.revokeObjectURL(thumbObj.current);
@@ -175,25 +203,62 @@ export default function PhotoCritiqueUploadPage() {
 
   function startEtaTick() {
     const started = Date.now();
+    runStarted.current = started;
     lastProgress.current = Date.now();
+    setElapsedSec(0);
+    setEta('');
     return setInterval(() => {
-      const elapsed = Math.round((Date.now() - started) / 1000);
-      const left = Math.max(5, TYPICAL_SECONDS - elapsed);
-      setEta(elapsed < TYPICAL_SECONDS + 30 ? `about ${left} seconds left` : 'still finishing…');
-      setAlive(Date.now() - lastProgress.current < 20000);
+      const forced = typeof window !== 'undefined' ? window.__AR_PC_FORCE_ELAPSED : null;
+      const elapsed = Number.isFinite(forced) ? Number(forced) : Math.round((Date.now() - started) / 1000);
+      setElapsedSec(elapsed);
+      setPct((prev) => {
+        if (prev >= 95) return prev;
+        if (elapsed >= TYPICAL_SECONDS) return Math.min(95, Math.max(prev, 90 + Math.min(5, Math.floor((elapsed - TYPICAL_SECONDS) / 12))));
+        return prev;
+      });
+      setAlive(true);
     }, 500);
   }
 
   function ProgressBlock() {
     if (!(busy || step)) return null;
     const uploadedDone = step === 'done' && pct >= 100 && !busy;
-    const line = uploadedDone
-      ? 'Uploaded ✓'
-      : `${STEP_LABELS[step] || step || '…'} · ${pct}%${eta ? ` · ${eta}` : ''} · ${alive ? 'alive' : 'stalled'}${step === 'failed' ? ' · failure' : ''}`;
+    if (uploadedDone) {
+      return (
+        <div className={styles.progressWrap}>
+          <div className={styles.bar}><div className={styles.fill} style={{ width: '100%' }} /></div>
+          <div className={styles.stepLine}>Uploaded ✓</div>
+        </div>
+      );
+    }
+    if (step === 'failed') {
+      return (
+        <div className={styles.progressWrap}>
+          <div className={styles.bar}><div className={styles.fill} style={{ width: `${pct}%` }} /></div>
+          <div className={styles.stepLine}>{STEP_LABELS.failed}</div>
+        </div>
+      );
+    }
+    const label = STEP_LABELS[step] || step || 'Working';
+    const thinking = busy && (step === 'critiquing' || step === 'measuring' || step === 'preparing' || step === 'uploading');
+    let status = '';
+    if (thinking) {
+      if (elapsedSec >= SLOW_AFTER_SECONDS) status = 'Taking longer than usual, still working.';
+      else if (elapsedSec >= TYPICAL_SECONDS) status = 'almost there';
+      else status = `Thinking… ${formatElapsed(elapsedSec)}`;
+    } else if (eta) {
+      status = eta;
+    }
+    const line = thinking
+      ? `${label} · ${status}`
+      : `${label}${pct ? ` · ${pct}%` : ''}${status ? ` · ${status}` : ''}`;
     return (
       <div className={styles.progressWrap}>
-        <div className={styles.bar}><div className={styles.fill} style={{ width: `${pct}%` }} /></div>
-        <div className={styles.stepLine}>{line}</div>
+        <div className={styles.bar}><div className={styles.fill} style={{ width: `${Math.min(pct, 95)}%` }} /></div>
+        <div className={styles.stepLine}>
+          {thinking ? <span className={styles.pulseDot} aria-hidden="true" /> : null}
+          {line}
+        </div>
       </div>
     );
   }
@@ -269,13 +334,18 @@ export default function PhotoCritiqueUploadPage() {
       thumbObj.current = URL.createObjectURL(prepared.working);
       setThumbUrl(thumbObj.current);
       setCritiqueId(up.critique_id);
+      critiqueIdRef.current = up.critique_id;
       setRetryId(null);
       bumpProgress('done', 100);
       setEta('');
       await refreshList();
+      // Settle upload before enabling Start (avoids swallowed first click under dimmed/pointer-events).
+      setBusy(false);
+      setUploadReady(true);
     } catch (err) {
       setError(err.message || String(err));
       bumpProgress('failed', pct);
+      setUploadReady(false);
     } finally {
       clearInterval(tick);
       setBusy(false);
@@ -283,17 +353,20 @@ export default function PhotoCritiqueUploadPage() {
   }
 
   async function startCritique() {
-    if (!critiqueId) return setError('Upload your photo first.');
+    const id = critiqueIdRef.current || critiqueId;
+    if (!id || !uploadReady) return;
+    if (busy) return;
     if (awaitingIntention) return setError('Choose an intention below.');
     setBusy(true);
     setError('');
     setChoiceError('');
     clearPending();
+    setPct(70);
     const tick = startEtaTick();
     try {
       const headers = await authHeaders();
       if (!headers.Authorization) throw new Error('Please log in to the Academy');
-      await runPipeline(critiqueId, headers, tick, {
+      await runPipeline(id, headers, tick, {
         intention: intention.trim() || null,
         intention_source: intention.trim() ? 'own_upload' : null,
         genre: genre || null,
@@ -451,8 +524,14 @@ export default function PhotoCritiqueUploadPage() {
 
             {error ? <div className={styles.error}>{error}</div> : null}
 
-            <div className={!uploaded || busy || awaitingIntention ? styles.dimmed : undefined} style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              <button className={styles.btn} disabled={!canStart} onClick={() => startCritique()}>
+            <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                className={styles.btn}
+                type="button"
+                data-start-critique
+                disabled={!canStart}
+                onClick={() => startCritique()}
+              >
                 {busy && uploaded && !awaitingIntention ? 'Working…' : 'Step 4: Start critique'}
               </button>
               {retryId && !busy && !awaitingIntention ? (

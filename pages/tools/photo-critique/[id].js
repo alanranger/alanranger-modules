@@ -18,7 +18,8 @@ import {
   areaById,
   frameworkAnswers,
   stripIntentionRepeat,
-  cropThumbsFromImages
+  cropThumbsFromImages,
+  STEP_QUESTION_ID
 } from '../../../lib/photo-critique/result-framework';
 
 const ORANGE = '#ff8c42';
@@ -123,12 +124,13 @@ function WhyLesson({ why, lessonId }) {
   );
 }
 
-function StepChips({ questionId, areaIds, areas }) {
-  const q = questionById(questionId);
+function StepChips({ step, areaIds, areas }) {
+  const qid = STEP_QUESTION_ID[step] || null;
+  const q = qid ? questionById(qid) : null;
   const ids = Array.isArray(areaIds) ? areaIds : [];
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 'clamp(12px,.9vw,14px)' }}>
-      {q ? <span style={chip}>Alan&apos;s question: {q.label}</span> : null}
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 'clamp(12px,.9vw,14px)' }} data-step-chips={step}>
+      {q ? <span style={chip} data-alan-question={qid}>Alan&apos;s question: {q.label}</span> : null}
       {ids.map((aid) => {
         const meta = areaById(aid);
         const raw = areas?.ja?.(aid) || {};
@@ -149,7 +151,18 @@ function AwaitingIntention({ row, images, onDone }) {
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState(null);
   const [err, setErr] = useState('');
+  const [elapsed, setElapsed] = useState(0);
   const thumb = images.thumb || images.working;
+
+  useEffect(() => {
+    if (!busy) {
+      setElapsed(0);
+      return undefined;
+    }
+    const t0 = Date.now();
+    const id = setInterval(() => setElapsed(Math.round((Date.now() - t0) / 1000)), 500);
+    return () => clearInterval(id);
+  }, [busy]);
 
   useEffect(() => {
     const fromCol = Array.isArray(row.suggested_intentions) ? row.suggested_intentions : null;
@@ -241,7 +254,25 @@ function AwaitingIntention({ row, images, onDone }) {
         Continue with my intention
       </button>
       {err ? <p style={{ color: '#f87171' }}>{err}</p> : null}
-      {busy ? <p style={{ color: '#9ca3af' }}>Writing the critique…</p> : null}
+      {busy ? (
+        <p style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              background: ORANGE_DK,
+              display: 'inline-block',
+              opacity: 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * 2))
+            }}
+          />
+          {elapsed >= 150
+            ? 'Taking longer than usual, still working.'
+            : elapsed >= 75
+              ? 'Writing the critique · almost there'
+              : `Writing the critique · Thinking… ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -529,14 +560,14 @@ export default function PhotoCritiqueDetailPage() {
                 <StepHeading n={1} title="What you were after" areasById={areasById} />
                 <p style={{ margin: 0 }}>{step1Body}</p>
                 <WhyLesson why={c.step1?.why_it_matters} lessonId={c.step1?.lesson_id} />
-                <StepChips questionId={c.step1?.question_id || 'matters'} areaIds={c.step1?.area_ids} areas={fw} />
+                <StepChips step={1} areaIds={c.step1?.area_ids} areas={fw} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <StepHeading n={2} title="Where the eye goes" areasById={areasById} />
                 <p style={{ margin: 0 }}>{c.step2?.body}</p>
                 <MeasurementsBox lines={[c.step2?.detail]} />
                 <WhyLesson why={c.step2?.why_it_matters} lessonId={c.step2?.lesson_id} />
-                <StepChips questionId={c.step2?.question_id} areaIds={c.step2?.area_ids} areas={fw} />
+                <StepChips step={2} areaIds={c.step2?.area_ids} areas={fw} />
               </div>
             </div>
           </section>
@@ -556,14 +587,14 @@ export default function PhotoCritiqueDetailPage() {
                 <StepHeading n={3} title="What's working" areasById={areasById} />
                 <p style={{ margin: 0 }}>{c.step3?.body}</p>
                 <WhyLesson why={c.step3?.why_it_matters} lessonId={c.step3?.lesson_id} />
-                <StepChips questionId={c.step3?.question_id} areaIds={c.step3?.area_ids} areas={fw} />
+                <StepChips step={3} areaIds={c.step3?.area_ids} areas={fw} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#0b0f14', border: `1px solid ${ORANGE_DK}`, borderRadius: 10, padding: 16 }}>
                 <StepHeading n={4} title="The one thing holding it back" areasById={areasById} />
                 <p style={{ margin: 0 }}>{c.step4?.body}</p>
                 <MeasurementsBox lines={[c.step4?.detail]} />
                 <WhyLesson why={c.step4?.why_it_matters} lessonId={c.step4?.lesson_id} />
-                <StepChips questionId={c.step4?.question_id} areaIds={c.step4?.area_ids} areas={fw} />
+                <StepChips step={4} areaIds={c.step4?.area_ids} areas={fw} />
               </div>
             </div>
           </section>
@@ -582,15 +613,23 @@ export default function PhotoCritiqueDetailPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>Technique check</h3>
                 <ul className="ar-pc-tech" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px 20px', fontSize: 'clamp(14px,1.05vw,17px)', color: '#cbd5e1' }}>
-                  {(c.technique_lines || []).map((line, i) => (
-                    <li key={i} style={{ display: 'flex', gap: 10 }}>
-                      <span style={{ color: line.ok ? '#10b981' : '#fbbf24', fontWeight: 700 }}>{line.ok ? '✓' : '!'}</span>
-                      <span style={{ color: '#cbd5e1' }}>{line.text}</span>
-                    </li>
-                  ))}
+                  {(c.technique_lines || []).map((line, i) => {
+                    const limitWord = /\b(limit|limits|limited|too small|can'?t judge|cannot judge|muted|lacks|no true)\b/i.test(String(line?.text || ''));
+                    const ok = line?.ok === true && !limitWord;
+                    return (
+                      <li key={i} style={{ display: 'flex', gap: 10 }} data-tech-ok={ok ? '1' : '0'}>
+                        <span style={{ color: ok ? '#10b981' : '#fbbf24', fontWeight: 700 }}>{ok ? '✓' : '!'}</span>
+                        <span style={{ color: '#cbd5e1' }}>{line.text}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
                 <MeasurementsBox
-                  lines={(c.technique_lines || []).map((line, i) => (line?.detail ? `${line.ok ? '✓' : '!'} ${line.detail}` : ''))}
+                  lines={(c.technique_lines || []).map((line) => {
+                    const limitWord = /\b(limit|limits|limited|too small|can'?t judge|cannot judge|muted|lacks|no true)\b/i.test(String(line?.text || ''));
+                    const ok = line?.ok === true && !limitWord;
+                    return line?.detail ? `${ok ? '✓' : '!'} ${line.detail}` : '';
+                  })}
                 />
                 {crops.length ? (
                   <details style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }} open={showCrops} onToggle={(e) => setShowCrops(e.target.open)}>
@@ -617,7 +656,7 @@ export default function PhotoCritiqueDetailPage() {
                 <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {(c.edits || []).map((e, i) => <li key={i}>{e}</li>)}
                 </ol>
-                <StepChips questionId="leave_out" areaIds={['review_refinement']} areas={fw} />
+                <StepChips step={5} areaIds={['review_refinement']} areas={fw} />
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 16 }}>
