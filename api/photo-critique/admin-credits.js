@@ -13,6 +13,7 @@ const {
 } = require('../../lib/photo-critique/credits');
 
 module.exports = async (req, res) => {
+  res.setHeader('x-ar-handler', 'photo-critique-admin-credits');
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.headers.origin && !corsAllowed(req, res)) {
@@ -77,7 +78,7 @@ module.exports = async (req, res) => {
       .gte('created_at', `${monthKey}-01`);
     summary.api_cost_pence = (costRows || []).reduce((s, r) => s + (Number(r.cost_pence) || 0), 0);
 
-    return res.status(200).json({ accounts: rows, summary });
+    return res.status(200).json({ accounts: rows, summary, handler: 'photo-critique-admin-credits' });
   }
 
   if (req.method === 'POST') {

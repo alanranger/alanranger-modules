@@ -16,7 +16,7 @@ export default function AdminCreditsPage() {
   async function load() {
     await ensureSession();
     const headers = await authHeaders();
-    const res = await fetch('/api/admin/critique-credits', { headers });
+    const res = await fetch('/api/photo-critique/admin-credits', { headers });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Failed');
     setData(json);
@@ -48,7 +48,7 @@ export default function AdminCreditsPage() {
     setError('');
     try {
       const headers = await authHeaders();
-      const res = await fetch('/api/admin/critique-credits', {
+      const res = await fetch('/api/photo-critique/admin-credits', {
         method: 'POST',
         headers,
         body: JSON.stringify({
