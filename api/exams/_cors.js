@@ -46,10 +46,25 @@ function requestHasAuthEvidence(req) {
   const headers = (req && req.headers) || {};
   const auth = headers.authorization || "";
   const bearer = typeof auth === "string" && auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  const memberId = getMemberstackMemberId(req);
   const cookieHeader = headers.cookie || "";
   const hasMsCookie = typeof cookieHeader === "string" && /(^|;\s*)_ms-mid=/.test(cookieHeader);
-  return !!(bearer || (memberId && String(memberId).trim()) || hasMsCookie);
+  // X-Memberstack-Id alone is not evidence (spoofable).
+  return !!(bearer || hasMsCookie);
+}
+
+/**
+ * Resolve member id only via verified Memberstack JWT / _ms-mid cookie.
+ * Does not trust X-Memberstack-Id.
+ */
+async function resolveVerifiedMemberId(req, memberstack) {
+  const token = getMemberstackToken(req);
+  if (!token || !memberstack) return null;
+  try {
+    const { id } = await memberstack.verifyToken({ token });
+    return id || null;
+  } catch (_e) {
+    return null;
+  }
 }
 
 module.exports = {
@@ -59,5 +74,6 @@ module.exports = {
   getMemberstackToken,
   getMemberstackMemberId,
   requestHasAuthEvidence,
+  resolveVerifiedMemberId,
   ALLOWED_ORIGIN
 };

@@ -3,7 +3,7 @@
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
-const { setCorsHeaders, handlePreflight, getMemberstackToken, getMemberstackMemberId } = require("./_cors");
+const { setCorsHeaders, handlePreflight, resolveVerifiedMemberId } = require("./_cors");
 
 module.exports = async (req, res) => {
   // Handle OPTIONS preflight
@@ -14,28 +14,7 @@ module.exports = async (req, res) => {
 
   try {
     const memberstack = memberstackAdmin.init(process.env.MEMBERSTACK_SECRET_KEY);
-    
-    // Try token-based auth first
-    let memberId = null;
-    
-    const token = getMemberstackToken(req);
-    if (token) {
-      try {
-        const { id } = await memberstack.verifyToken({ token });
-        memberId = id;
-      } catch (e) {
-        console.error("[status] Token verification failed:", e.message);
-        // Fall through to member ID fallback
-      }
-    }
-    
-    // Fallback: Use member ID header
-    if (!memberId) {
-      memberId = getMemberstackMemberId(req);
-      // Don't verify member exists - just use the memberId to query results
-      // If memberId is invalid, the query will just return empty results
-    }
-    
+    const memberId = await resolveVerifiedMemberId(req, memberstack);
     if (!memberId) {
       return res.status(401).json({ error: "Not logged in" });
     }

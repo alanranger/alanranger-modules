@@ -3,7 +3,7 @@
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
-const { setCorsHeaders, handlePreflight, getMemberstackToken, getMemberstackMemberId } = require("./_cors");
+const { setCorsHeaders, handlePreflight, resolveVerifiedMemberId } = require("./_cors");
 const { getTrack, getTrackKeys } = require("../../lib/academy-exam-modules");
 
 function buildMemberModuleMap(allExams) {
@@ -114,19 +114,7 @@ module.exports = async (req, res) => {
       console.warn("[progress] Memberstack admin init failed (non-critical):", e.message);
     }
 
-    let memberId = null;
-    const token = getMemberstackToken(req);
-    if (token && memberstack) {
-      try {
-        const { id } = await memberstack.verifyToken({ token });
-        memberId = id;
-      } catch (e) {
-        console.warn("[progress] Token verification failed (non-critical):", e.message);
-      }
-    }
-    if (!memberId) {
-      memberId = getMemberstackMemberId(req);
-    }
+    const memberId = await resolveVerifiedMemberId(req, memberstack);
     if (!memberId) {
       return res.status(401).json({ error: "Not logged in" });
     }

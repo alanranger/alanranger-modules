@@ -25,7 +25,7 @@ module.exports = async function handler(req, res) {
   // CORS headers for Squarespace
   res.setHeader('Access-Control-Allow-Origin', 'https://www.alanranger.com');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Memberstack-Id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Critique-Session');
   res.setHeader('Access-Control-Allow-Credentials', 'true');
 
   if (req.method === "OPTIONS") {
@@ -37,8 +37,17 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { memberId } = req.query;
+    const { requireVerifiedMember } = require('../../lib/photo-critique/member-auth');
+    const auth = await requireVerifiedMember(req);
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || 'Not authenticated' });
+    }
 
+    // Identity from verified token only (ignore spoofable ?memberId= for non-admins).
+    let memberId = auth.memberId;
+    if (auth.isAdmin && req.query.memberId) {
+      memberId = String(req.query.memberId);
+    }
     if (!memberId) {
       return res.status(400).json({ error: "memberId is required" });
     }
