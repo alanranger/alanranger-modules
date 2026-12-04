@@ -36,7 +36,8 @@ Live code-block order on that page (verified 2026-12-04):
 | `academy-foundation-page-squarespace-snippet-v1.html` | Modules Map / Foundation hub (legacy) | `/academy/online-photography-course` → Code Block | That page only | **FP 1.0.60** until v2 pasted |
 | `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Foundation + Bearer | `/academy/online-photography-course` → Code Block | That page only | **v2** (paste if not already) |
 | `academy-foundation-page-SUPERSEDED-do-not-paste-LIVE-1.0.53.html` | Old FP snapshot | — | — | **SUPERSEDED — do not paste** |
-| `academy-header-elements-squarespace-snippet-v1.html` | Site-wide Academy header chrome | Settings → Code Injection → **Header** | Site-wide (Academy routes) | **H** (see stamp on live dashboard) |
+| `academy-header-elements-squarespace-snippet-v1.html` | Site-wide Academy header chrome (legacy) | Settings → Code Injection → **Header** (replace only this block) | Site-wide; Academy chrome mounts on Academy routes | **H 1.4.38** until v2 pasted |
+| `academy-header-elements-snippet-v2-sends-bearer-token.html` | Header + Bearer on member-data/track-login; logout Bearer-or-legacy | Settings → Code Injection → **Header** (replace only this block) | Site-wide; Academy chrome mounts on Academy routes | **H v2.0.0** ready to paste |
 | `academy-login-squarespace-snippet-v1.html` | Academy login page UI | `/academy/login` page Code Block | Login page | login snippet v1 |
 | `academy-login-rewind-prefill-snippet.html` | Rewind / prefill helpers on login | Login-related Code Block (see file header) | Login / rewind flows | as pasted |
 | `academy-upgrade-squarespace-snippet-v1.html` | Upgrade / membership funnel | `/academy/upgrade` (or as file header) | Upgrade funnel | v1 |
