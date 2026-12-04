@@ -1,21 +1,28 @@
-const { getSupabase } = require('../../lib/photo-critique/supabase');
+/**
+ * Top-level Vercel function (NOT under /api/photo-critique/*).
+ * Nested photo-critique/[id] catch-all mis-routes sibling paths.
+ */
+const { getSupabase } = require('../lib/photo-critique/supabase');
 const {
   requireVerifiedAdmin,
   setCors,
   corsAllowed,
   readBody
-} = require('../../lib/photo-critique/member-auth');
+} = require('../lib/photo-critique/member-auth');
 const {
   adminGrant,
   balanceOf,
   ensureMonthlyGrant,
   londonMonthKey
-} = require('../../lib/photo-critique/credits');
+} = require('../lib/photo-critique/credits');
 
 module.exports = async (req, res) => {
-  res.setHeader('x-ar-handler', 'photo-critique-admin-credits');
+  res.setHeader('x-ar-handler', 'pc-admin-credits');
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.headers['x-ar-probe'] === '1') {
+    return res.status(200).json({ handler: 'pc-admin-credits', ok: true });
+  }
   if (req.headers.origin && !corsAllowed(req, res)) {
     return res.status(403).json({ error: 'Origin not allowed' });
   }
@@ -78,7 +85,7 @@ module.exports = async (req, res) => {
       .gte('created_at', `${monthKey}-01`);
     summary.api_cost_pence = (costRows || []).reduce((s, r) => s + (Number(r.cost_pence) || 0), 0);
 
-    return res.status(200).json({ accounts: rows, summary, handler: 'photo-critique-admin-credits' });
+    return res.status(200).json({ accounts: rows, summary, handler: 'pc-admin-credits' });
   }
 
   if (req.method === 'POST') {
