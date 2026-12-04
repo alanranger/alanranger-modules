@@ -1,15 +1,13 @@
 // /api/exams/whoami.js
 // Returns the logged-in Memberstack member identity (or 401).
-// Rejects unauthenticated callers before any Memberstack Admin work.
+// Dual-accept: verified Bearer preferred; legacy X-Memberstack-Id still allowed.
 
-const memberstackAdmin = require("@memberstack/admin");
 const {
   setCorsHeaders,
   handlePreflight,
-  getMemberstackToken,
-  getMemberstackMemberId,
   requestHasAuthEvidence
 } = require("./_cors");
+const { resolveDualMemberIdentity } = require("../../lib/dualMemberIdentity");
 
 module.exports = async (req, res) => {
   if (handlePreflight(req, res)) return;
@@ -19,48 +17,46 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  // Hard stop: no token, member-id header, or _ms-mid cookie → no Admin API / no log spam.
   if (!requestHasAuthEvidence(req)) {
     return res.status(401).json({ error: "Not logged in" });
   }
 
   try {
-    const memberstack = memberstackAdmin.init(process.env.MEMBERSTACK_SECRET_KEY);
-
-    const token = getMemberstackToken(req);
-    if (token) {
-      try {
-        const { id } = await memberstack.verifyToken({ token });
-        const { data } = await memberstack.members.retrieve({ id });
-        return res.status(200).json({
-          memberstack_id: data?.id,
-          email: data?.auth?.email || null,
-          permissions: data?.permissions || [],
-          planConnections: data?.planConnections || []
-        });
-      } catch (e) {
-        console.error("[whoami] Token verification failed");
-      }
+    const auth = await resolveDualMemberIdentity(req, { route: "exams/whoami" });
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || "Not logged in" });
     }
 
-    const memberId = getMemberstackMemberId(req);
-    if (memberId) {
+    if (auth.member) {
+      return res.status(200).json({
+        memberstack_id: auth.member.id,
+        email: auth.member.auth?.email || auth.email || null,
+        permissions: auth.member.permissions || [],
+        planConnections: auth.member.planConnections || [],
+        identity_via: auth.via
+      });
+    }
+
+    if (auth.memberstack) {
       try {
-        const { data } = await memberstack.members.retrieve({ id: memberId });
+        const { data } = await auth.memberstack.members.retrieve({ id: auth.memberId });
         return res.status(200).json({
           memberstack_id: data?.id,
           email: data?.auth?.email || null,
           permissions: data?.permissions || [],
-          planConnections: data?.planConnections || []
+          planConnections: data?.planConnections || [],
+          identity_via: auth.via
         });
-      } catch (e) {
-        console.error("[whoami] Member ID retrieval failed");
-        return res.status(401).json({ error: "Invalid member ID" });
+      } catch (_e) {
+        if (auth.via === "legacy") {
+          return res.status(401).json({ error: "Invalid member ID" });
+        }
+        return res.status(401).json({ error: "Invalid session" });
       }
     }
 
     return res.status(401).json({ error: "Not logged in" });
-  } catch (e) {
+  } catch (_e) {
     console.error("[whoami] Error");
     return res.status(401).json({ error: "Unauthorized" });
   }

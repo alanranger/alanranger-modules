@@ -3,7 +3,7 @@
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
-const { setCorsHeaders, handlePreflight, getMemberstackToken, getMemberstackMemberId } = require("./_cors");
+const { setCorsHeaders, handlePreflight } = require("./_cors");
 
 module.exports = async (req, res) => {
   // Handle OPTIONS preflight
@@ -18,46 +18,28 @@ module.exports = async (req, res) => {
     }
 
     const memberstack = memberstackAdmin.init(process.env.MEMBERSTACK_SECRET_KEY);
-    
-    // Try token-based auth first
-    let memberId = null;
-    let member = null;
-    
-    const token = getMemberstackToken(req);
-    if (token) {
-      try {
-        const { id } = await memberstack.verifyToken({ token });
-        memberId = id;
-        const { data } = await memberstack.members.retrieve({ id });
-        member = data;
-      } catch (e) {
-        console.error("[save] Token verification failed:", e.message);
-        // Fall through to member ID fallback
-      }
-    }
-    
-    // Fallback: Use member ID header
-    if (!memberId) {
-      memberId = getMemberstackMemberId(req);
-      if (memberId) {
-        try {
-          const { data } = await memberstack.members.retrieve({ id: memberId });
-          member = data;
-        } catch (e) {
-          console.error("[save] Member ID retrieval failed:", e.message);
-          // Don't return error - continue with memberId only
-          console.warn("[save] Continuing with memberId only (no member object)");
-        }
-      }
-    }
-    
-    if (!memberId) {
-      return res.status(401).json({ error: "Not logged in - no member ID" });
-    }
-    
-    // Parse request body once
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
     const { module_id, score_percent, passed, attempt, details, email: bodyEmail } = body || {};
+
+    const { resolveDualMemberIdentity } = require("../../lib/dualMemberIdentity");
+    const auth = await resolveDualMemberIdentity(req, {
+      route: "exams/save",
+      memberstack,
+      claimedMemberId: body?.member_id || body?.memberId || null
+    });
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || "Not logged in - no member ID" });
+    }
+    const memberId = auth.memberId;
+    let member = auth.member;
+    if (!member && auth.memberstack) {
+      try {
+        const { data } = await auth.memberstack.members.retrieve({ id: memberId });
+        member = data;
+      } catch (e) {
+        console.warn("[save] Member retrieve failed:", e.message);
+      }
+    }
     
     // Log received payload for debugging
     console.log("[save] Received payload:", {

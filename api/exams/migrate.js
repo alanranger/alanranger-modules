@@ -3,7 +3,8 @@
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
-const { setCorsHeaders, handlePreflight, getMemberstackToken, getMemberstackMemberId } = require("./_cors");
+const { setCorsHeaders, handlePreflight } = require("./_cors");
+const { resolveDualMemberIdentity } = require("../../lib/dualMemberIdentity");
 
 module.exports = async (req, res) => {
   // Handle OPTIONS preflight
@@ -17,112 +18,28 @@ module.exports = async (req, res) => {
       return res.status(405).json({ error: "Method Not Allowed" });
     }
 
-    // Log all headers for debugging (Vercel serverless functions)
-    // Note: Vercel lowercases all header names
-    console.log("[migrate] === REQUEST DEBUG ===");
-    console.log("[migrate] Method:", req.method);
-    console.log("[migrate] All header keys:", Object.keys(req.headers || {}));
-    console.log("[migrate] Authorization header:", req.headers.authorization ? "FOUND (length: " + req.headers.authorization.length + ")" : "NOT FOUND");
-    console.log("[migrate] x-memberstack-id (lowercase, Vercel standard):", req.headers["x-memberstack-id"] || "NOT FOUND");
-    
-    // Try multiple header name variations (Vercel might handle differently)
-    const memberIdFromHeader = req.headers["x-memberstack-id"] 
-      || req.headers["X-Memberstack-Id"] 
-      || req.headers["x-memberstackid"]
-      || req.headers["X-MemberstackId"]
-      || null;
-    console.log("[migrate] Member ID from header (all variations checked):", memberIdFromHeader || "NOT FOUND");
-    
-    // Log all headers that start with 'x-' to see what's available
-    const xHeaders = Object.keys(req.headers || {}).filter(k => k.toLowerCase().startsWith('x-'));
-    console.log("[migrate] All X- headers:", xHeaders);
-
-    const memberstack = memberstackAdmin.init(process.env.MEMBERSTACK_SECRET_KEY);
-    
-    // Try token-based auth first
-    let memberId = null;
-    let member = null;
-    
-    const token = getMemberstackToken(req);
-    console.log("[migrate] Token from getMemberstackToken:", token ? "FOUND (length: " + token.length + ")" : "NOT FOUND");
-    if (token) {
-      try {
-        const verifyResult = await memberstack.verifyToken({ token });
-        console.log("[migrate] Token verification result:", JSON.stringify(verifyResult, null, 2));
-        memberId = verifyResult.id;
-        
-        const { data } = await memberstack.members.retrieve({ id: memberId });
-        if (data && (data.id || data.auth)) {
-          member = data;
-          console.log("[migrate] Token auth successful, member ID:", memberId, "email:", member?.auth?.email);
-        } else {
-          console.error("[migrate] Member retrieve returned no data (token path)");
-        }
-      } catch (e) {
-        console.error("[migrate] Token verification failed:", e.message);
-        console.error("[migrate] Token error stack:", e.stack);
-        // Fall through to member ID fallback
-      }
-    }
-    
-    // Fallback: Use member ID header
-    if (!memberId) {
-      // Try getMemberstackMemberId helper first
-      memberId = getMemberstackMemberId(req);
-      console.log("[migrate] Member ID from getMemberstackMemberId():", memberId || "NOT FOUND");
-      
-      // If helper didn't find it, try direct header access (Vercel lowercases headers)
-      if (!memberId) {
-        memberId = req.headers["x-memberstack-id"] || null;
-        console.log("[migrate] Member ID from direct header access:", memberId || "NOT FOUND");
-      }
-      
-      if (memberId) {
-        try {
-          console.log("[migrate] Attempting to retrieve member with ID:", memberId);
-          console.log("[migrate] Memberstack secret key exists:", !!process.env.MEMBERSTACK_SECRET_KEY);
-          console.log("[migrate] Memberstack secret key length:", process.env.MEMBERSTACK_SECRET_KEY?.length);
-          
-          // Use same pattern as whoami.js and save.js
-          const result = await memberstack.members.retrieve({ id: memberId });
-          console.log("[migrate] Full API response:", JSON.stringify(result, null, 2));
-          
-          // Handle response - could be { data: {...} } or direct member object
-          const data = result?.data !== undefined ? result.data : result;
-          console.log("[migrate] Extracted data:", data ? "EXISTS" : "NULL/UNDEFINED");
-          console.log("[migrate] Data type:", typeof data);
-          console.log("[migrate] Data keys:", data ? Object.keys(data) : "N/A");
-          
-          if (data && (data.id || data.auth)) {
-            member = data;
-            console.log("[migrate] ✅ Member retrieved successfully:", member?.auth?.email);
-          } else if (data === null) {
-            // If data is explicitly null, log warning but continue - we'll use email from request body
-            console.warn("[migrate] ⚠️ Member data is null, but continuing with email from request body");
-            console.warn("[migrate] ⚠️ This may indicate API key issue, but migration can proceed with email");
-            // Don't return error - continue to email fallback logic below
-            member = null; // Explicitly set to null so fallback logic triggers
-          } else {
-            console.error("[migrate] ❌ Member data is invalid:", data);
-            return res.status(401).json({ error: "Member not found in Memberstack", debug: { memberId, dataType: typeof data, dataValue: data } });
-          }
-        } catch (e) {
-          console.error("[migrate] ❌ Member ID retrieval failed:", e.message);
-          console.error("[migrate] ❌ Error stack:", e.stack);
-          console.error("[migrate] ❌ Error name:", e.name);
-          return res.status(401).json({ error: "Invalid member ID", details: e.message });
-        }
-      } else {
-        console.error("[migrate] ❌ No token and no member ID header found");
-        console.error("[migrate] All headers:", JSON.stringify(req.headers, null, 2));
-        return res.status(401).json({ error: "Not logged in - no token or member ID" });
-      }
-    }
-    
-    // Parse request body first (needed for email fallback)
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    console.log("[migrate] Request body:", JSON.stringify(body, null, 2));
-    
+    const memberstack = memberstackAdmin.init(process.env.MEMBERSTACK_SECRET_KEY);
+    const auth = await resolveDualMemberIdentity(req, {
+      route: "exams/migrate",
+      memberstack,
+      claimedMemberId: body?.member_id || body?.memberId || null
+    });
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || "Not logged in - no token or member ID" });
+    }
+
+    const memberId = auth.memberId;
+    let member = auth.member;
+    if (!member && auth.memberstack) {
+      try {
+        const { data } = await auth.memberstack.members.retrieve({ id: memberId });
+        member = data || null;
+      } catch (e) {
+        console.warn("[migrate] Member retrieve failed:", e.message);
+      }
+    }
+
     // Get email from member object OR request body (fallback)
     let email = null;
     if (member && member.auth && member.auth.email) {

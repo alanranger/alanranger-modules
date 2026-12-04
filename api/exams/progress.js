@@ -3,7 +3,7 @@
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
-const { setCorsHeaders, handlePreflight, getMemberstackToken, getMemberstackMemberId } = require("./_cors");
+const { setCorsHeaders, handlePreflight } = require("./_cors");
 const { getTrack, getTrackKeys } = require("../../lib/academy-exam-modules");
 
 function buildMemberModuleMap(allExams) {
@@ -114,22 +114,15 @@ module.exports = async (req, res) => {
       console.warn("[progress] Memberstack admin init failed (non-critical):", e.message);
     }
 
-    let memberId = null;
-    const token = getMemberstackToken(req);
-    if (token && memberstack) {
-      try {
-        const { id } = await memberstack.verifyToken({ token });
-        memberId = id;
-      } catch (e) {
-        console.warn("[progress] Token verification failed (non-critical):", e.message);
-      }
+    const { resolveDualMemberIdentity } = require("../../lib/dualMemberIdentity");
+    const auth = await resolveDualMemberIdentity(req, {
+      route: "exams/progress",
+      memberstack
+    });
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || "Not logged in" });
     }
-    if (!memberId) {
-      memberId = getMemberstackMemberId(req);
-    }
-    if (!memberId) {
-      return res.status(401).json({ error: "Not logged in" });
-    }
+    const memberId = auth.memberId;
 
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
     let { data: allExams, error: examError } = await supabase

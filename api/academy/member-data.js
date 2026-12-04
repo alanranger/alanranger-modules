@@ -1,5 +1,7 @@
 // API endpoint to fetch member data including photography style
+// Dual-accept: verified Bearer preferred; legacy ?memberId= still allowed.
 const { createClient } = require("@supabase/supabase-js");
+const { resolveDualMemberIdentity } = require("../../lib/dualMemberIdentity");
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://dqrtcsvqsfgbqmnonkpt.supabase.co";
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -22,10 +24,9 @@ function pickLatestLoginPerDay(timestamps, limit = 5) {
 }
 
 module.exports = async function handler(req, res) {
-  // CORS headers for Squarespace
   res.setHeader('Access-Control-Allow-Origin', 'https://www.alanranger.com');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Memberstack-Id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Memberstack-Id');
   res.setHeader('Access-Control-Allow-Credentials', 'true');
 
   if (req.method === "OPTIONS") {
@@ -37,13 +38,19 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { memberId } = req.query;
+    const auth = await resolveDualMemberIdentity(req, {
+      route: "academy/member-data",
+      claimedMemberId: req.query.memberId || null
+    });
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || "Not authenticated" });
+    }
 
+    const memberId = auth.memberId;
     if (!memberId) {
       return res.status(400).json({ error: "memberId is required" });
     }
 
-    // Fetch member data from Supabase
     const { data, error } = await supabase
       .from("ms_members_cache")
       .select("*")
@@ -62,7 +69,6 @@ module.exports = async function handler(req, res) {
       return res.status(404).json({ error: "Member not found" });
     }
 
-    // Fetch recent login events — pull enough rows to find 5 distinct calendar days.
     const { data: loginEvents, error: loginError } = await supabase
       .from("academy_events")
       .select("created_at")
@@ -71,20 +77,13 @@ module.exports = async function handler(req, res) {
       .order("created_at", { ascending: false })
       .limit(60);
 
-    // Add login metadata to response
-    // Priority for last_login:
-    // 1) Previous login event (if current login is within 2 minutes and we have older events)
-    // 2) Most recent login event
-    // 3) updated_at from cache
-    const response = { ...data };
+    const response = { ...data, identity_via: auth.via };
     if (loginError) {
       console.error("[member-data] Error fetching last login:", loginError);
     }
 
     const loginTimestamps = Array.isArray(loginEvents)
-      ? loginEvents
-          .map((event) => event?.created_at)
-          .filter(Boolean)
+      ? loginEvents.map((event) => event?.created_at).filter(Boolean)
       : [];
 
     if (loginTimestamps.length > 0) {
@@ -93,7 +92,6 @@ module.exports = async function handler(req, res) {
       const timeSinceMostRecent = now.getTime() - mostRecent.getTime();
       const twoMinutesAgo = 2 * 60 * 1000;
 
-      // If most recent looks like "current login", drop it from list and use previous as last_login.
       let cleanedLogins = loginTimestamps.slice();
       if (cleanedLogins.length >= 2 && timeSinceMostRecent < twoMinutesAgo) {
         response.last_login = cleanedLogins[1];
@@ -104,14 +102,12 @@ module.exports = async function handler(req, res) {
 
       response.last_logins = pickLatestLoginPerDay(cleanedLogins, 5);
     } else if (data.updated_at) {
-      // Fallback to updated_at as proxy for last login (gets updated on member sync/login)
       response.last_login = data.updated_at;
       response.last_logins = [data.updated_at];
     } else {
       response.last_logins = [];
     }
-    
-    // Also check raw JSONB for lastLogin if present
+
     if (!response.last_login && data.raw && typeof data.raw === 'object') {
       if (data.raw.lastLogin) {
         response.last_login = data.raw.lastLogin;
@@ -129,4 +125,4 @@ module.exports = async function handler(req, res) {
       details: error.message,
     });
   }
-}
+};

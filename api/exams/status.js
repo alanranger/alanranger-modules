@@ -3,7 +3,7 @@
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
-const { setCorsHeaders, handlePreflight, getMemberstackToken, getMemberstackMemberId } = require("./_cors");
+const { setCorsHeaders, handlePreflight } = require("./_cors");
 
 module.exports = async (req, res) => {
   // Handle OPTIONS preflight
@@ -14,31 +14,15 @@ module.exports = async (req, res) => {
 
   try {
     const memberstack = memberstackAdmin.init(process.env.MEMBERSTACK_SECRET_KEY);
-    
-    // Try token-based auth first
-    let memberId = null;
-    
-    const token = getMemberstackToken(req);
-    if (token) {
-      try {
-        const { id } = await memberstack.verifyToken({ token });
-        memberId = id;
-      } catch (e) {
-        console.error("[status] Token verification failed:", e.message);
-        // Fall through to member ID fallback
-      }
+    const { resolveDualMemberIdentity } = require("../../lib/dualMemberIdentity");
+    const auth = await resolveDualMemberIdentity(req, {
+      route: "exams/status",
+      memberstack
+    });
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || "Not logged in" });
     }
-    
-    // Fallback: Use member ID header
-    if (!memberId) {
-      memberId = getMemberstackMemberId(req);
-      // Don't verify member exists - just use the memberId to query results
-      // If memberId is invalid, the query will just return empty results
-    }
-    
-    if (!memberId) {
-      return res.status(401).json({ error: "Not logged in" });
-    }
+    const memberId = auth.memberId;
 
     const moduleId = req.query.moduleId;
     if (!moduleId) {
