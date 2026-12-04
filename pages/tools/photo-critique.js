@@ -47,6 +47,23 @@ function statusLabel(status) {
   return status || 'Working';
 }
 
+function intentionSourceTag(src) {
+  const m = String(src || '').match(/^suggested_([123])$/);
+  if (m) return `Suggested by the critique · you chose option ${m[1]}`;
+  return 'Your own words';
+}
+
+function reeditCreditLine(allowance) {
+  if (!allowance) return 'Uses 1 critique.';
+  if (allowance.unlimited) return 'Uses 1 critique (unlimited — admin).';
+  const remaining = Math.max(0, allowance.remaining ?? allowance.left ?? 0);
+  const total = allowance.allowance ?? 0;
+  const period = allowance.period_label || 'this month';
+  if (allowance.plan === 'annual') return `Uses 1 critique (${remaining} of ${total} left in ${period}).`;
+  if (remaining > 0) return `Uses 1 critique (${remaining} left).`;
+  return 'Uses 1 critique.';
+}
+
 export default function PhotoCritiqueUploadPage() {
   const router = useRouter();
   const [intention, setIntention] = useState('');
@@ -70,6 +87,7 @@ export default function PhotoCritiqueUploadPage() {
   const [ownIntention, setOwnIntention] = useState('');
   const [selectedChoice, setSelectedChoice] = useState(null);
   const [loggedIn, setLoggedIn] = useState(null);
+  const [reedit, setReedit] = useState(null);
   const lastProgress = useRef(Date.now());
   const thumbObj = useRef(null);
 
@@ -158,6 +176,36 @@ export default function PhotoCritiqueUploadPage() {
   useEffect(() => () => {
     if (thumbObj.current) URL.revokeObjectURL(thumbObj.current);
   }, []);
+
+  // Re-edit mode: ?parent=<id>. Only engages when the parent belongs to the signed-in
+  // member (the API 403s otherwise) and is a completed critique with an intention.
+  useEffect(() => {
+    if (!router.isReady) return undefined;
+    const pid = router.query.parent;
+    if (!pid) { setReedit(null); return undefined; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const headers = await authHeaders();
+        if (!headers.Authorization) return;
+        const res = await fetch(`/api/photo-critique/${pid}`, { headers });
+        if (!res.ok) return; // not owned / not found → ignore, run a normal upload
+        const data = await res.json();
+        const row = data.critique;
+        if (cancelled || !row || row.status !== 'complete' || !row.intention) return;
+        setReedit({
+          id: row.id,
+          title: (row.critique && row.critique.title) || 'your photo',
+          created_at: row.created_at,
+          intention: row.intention,
+          intention_source: row.intention_source || null
+        });
+        setIntention(row.intention);
+        setEdited('yes');
+      } catch (_e) { /* ignore → normal upload */ }
+    })();
+    return () => { cancelled = true; };
+  }, [router.isReady, router.query.parent]);
 
   function bumpProgress(nextStep, nextPct) {
     setStep(nextStep);
@@ -319,7 +367,7 @@ export default function PhotoCritiqueUploadPage() {
       const upRes = await fetch('/api/photo-critique/upload-urls', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ edited: edited === 'yes' })
+        body: JSON.stringify({ edited: edited === 'yes', parent_critique_id: reedit?.id || null })
       });
       const up = await upRes.json();
       if (!upRes.ok) throw new Error(up.error || 'Upload setup failed');
@@ -372,10 +420,10 @@ export default function PhotoCritiqueUploadPage() {
       const headers = await authHeaders();
       if (!headers.Authorization) throw new Error('Please log in to the Academy');
       await runPipeline(id, headers, tick, {
-        intention: intention.trim() || null,
-        intention_source: intention.trim() ? 'own_upload' : null,
+        intention: reedit ? reedit.intention : (intention.trim() || null),
+        intention_source: reedit ? reedit.intention_source : (intention.trim() ? 'own_upload' : null),
         genre: genre || null,
-        edited: edited === 'yes'
+        edited: reedit ? true : edited === 'yes'
       });
     } catch (err) {
       setError(err.message || String(err));
@@ -467,6 +515,21 @@ export default function PhotoCritiqueUploadPage() {
           <h1 className={styles.title}>Photo Critique</h1>
           <p className={styles.sub}>Upload a JPG. Preparation stays on your device. <span className={styles.allowance}>{leftLabel}</span>{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p>
 
+          {reedit && loggedIn ? (
+            <div style={{ border: '1.5px solid #E57200', borderRadius: 12, padding: '16px 18px', background: '#141008', marginBottom: 16 }}>
+              <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#E57200' }}>
+                Re-edit of &ldquo;{reedit.title}&rdquo;
+                {reedit.created_at ? <span style={{ color: '#9ca3af', fontWeight: 400 }}> · critiqued {new Date(reedit.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span> : null}
+              </p>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: '#9ca3af' }}>
+                Your re-edit will be judged against the same intention, and compared with your first version. {reeditCreditLine(allowance)}
+              </p>
+              <a href="/tools/photo-critique" style={{ display: 'inline-block', marginTop: 8, fontSize: 13, color: '#E57200' }}>
+                Want a different intention? Start a new critique instead.
+              </a>
+            </div>
+          ) : null}
+
           {loggedIn === false ? (
             <div className={styles.card}>
               <p>Please log in to the Academy to use Photo Critique.</p>
@@ -498,6 +561,20 @@ export default function PhotoCritiqueUploadPage() {
               ) : null}
             </div>
 
+            {reedit ? (
+              <div style={{ marginTop: 16 }}>
+                <label className={styles.label}>Your intention (kept from your first critique)</label>
+                <div style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: '12px 14px' }}>
+                  <p style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>&ldquo;{reedit.intention}&rdquo;</p>
+                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#9ca3af' }}>
+                    {intentionSourceTag(reedit.intention_source)} · not editable here.
+                  </p>
+                </div>
+                <p style={{ margin: '10px 0 0', fontSize: 13, color: '#9ca3af' }}>
+                  Already edited: <strong style={{ color: '#f9fafb' }}>yes</strong> (set automatically for re-edits). No intention step — straight to the critique.
+                </p>
+              </div>
+            ) : (
             <div className={!uploaded || busy || awaitingIntention ? styles.dimmed : undefined} style={{ marginTop: 16 }}>
               <label className={styles.label}>Step 3: Your intention (optional)</label>
               <textarea
@@ -525,6 +602,7 @@ export default function PhotoCritiqueUploadPage() {
               </div>
               {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
             </div>
+            )}
 
             {error ? <div className={styles.error}>{error}</div> : null}
 
@@ -536,7 +614,7 @@ export default function PhotoCritiqueUploadPage() {
                 disabled={!canStart}
                 onClick={() => startCritique()}
               >
-                {busy && uploaded && !awaitingIntention ? 'Working…' : 'Step 4: Start critique'}
+                {busy && uploaded && !awaitingIntention ? 'Working…' : (reedit ? 'Start re-edit critique' : 'Step 4: Start critique')}
               </button>
               {retryId && !busy && !awaitingIntention ? (
                 <button className={styles.btnGhost} onClick={() => tryAgain()}>

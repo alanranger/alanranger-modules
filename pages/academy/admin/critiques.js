@@ -107,7 +107,18 @@ function photoCell(it) {
 function critiqueCell(it) {
   return (
     <div>
-      <div style={{ fontWeight: 700 }}>{it.title || '(untitled)'}</div>
+      <div style={{ fontWeight: 700 }}>
+        {it.title || '(untitled)'}
+        {it.parent_critique_id ? (
+          <Link
+            href={`/academy/admin/critiques/${it.parent_critique_id}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: '1px solid #1e3a8a', color: '#93c5fd' }}
+          >
+            Re-edit → first version
+          </Link>
+        ) : null}
+      </div>
       {it.main_issue ? <span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>Main issue: {it.main_issue}</span> : null}
     </div>
   );

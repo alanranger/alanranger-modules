@@ -137,6 +137,51 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
   );
 }
 
+const REEDIT_STATUS = { fixed: 'fixed', largely_fixed: 'largely fixed', partly: 'partly', not_yet: 'not yet' };
+
+function dayLabel(d) {
+  return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+}
+
+function CompareImg({ src, cap }) {
+  return (
+    <div>
+      {src
+        ? <img src={src} alt={cap} style={{ width: '100%', aspectRatio: '3/2', objectFit: 'contain', background: '#000', borderRadius: 8, display: 'block' }} />
+        : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
+      <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '6px 0 0' }}>{cap}</p>
+    </div>
+  );
+}
+
+function ReeditCompareCard({ parent, photo, afterDate, c }) {
+  const cmp = c && c.comparison;
+  if (!parent && !cmp) return null;
+  const status = cmp ? (REEDIT_STATUS[cmp.parent_issue_status] || cmp.parent_issue_status) : '';
+  return (
+    <div style={CARD}>
+      <h2 style={H2}>Re-edit — before / after</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <CompareImg src={parent?.image} cap={`Before · ${dayLabel(parent?.created_at)}`} />
+        <CompareImg src={photo} cap={`Re-edit · ${dayLabel(afterDate)}`} />
+      </div>
+      {cmp ? (
+        <div style={{ marginTop: 12, fontSize: 13 }}>
+          <p style={{ margin: '0 0 6px', color: 'var(--ar-text-muted)' }}>
+            First main issue: <i>{cmp.parent_issue_summary}</i> — <b style={{ color: 'var(--ar-orange)' }}>{status}</b> · Edits tried {cmp.edits_tried} of {cmp.edits_total}
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+            <div><strong style={{ color: '#22c55e' }}>Improved</strong><ul style={{ margin: '4px 0 0 16px', padding: 0 }}>{asArray(cmp.improved).map((t, i) => <li key={i}>{t}</li>)}</ul></div>
+            <div><strong style={{ color: '#f59e0b' }}>Still holding</strong><ul style={{ margin: '4px 0 0 16px', padding: 0 }}>{asArray(cmp.still_holding).map((t, i) => <li key={i}>{t}</li>)}</ul></div>
+            <div><strong style={{ color: 'var(--ar-orange)' }}>Next step</strong><p style={{ margin: '4px 0 0' }}>{cmp.next_step}</p></div>
+          </div>
+        </div>
+      ) : null}
+      {parent ? <p style={{ margin: '10px 0 0', fontSize: 13 }}><Link href={`/academy/admin/critiques/${parent.id}`}>Open first version →</Link></p> : null}
+    </div>
+  );
+}
+
 function ReviewPanel({ verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy }) {
   const seg = { border: '1px solid var(--ar-border)', borderRadius: 8, padding: '6px 14px', fontWeight: 700, cursor: 'pointer', background: 'transparent', color: 'var(--ar-text)' };
   const segOn = { ...seg, background: 'var(--ar-orange)', color: '#111', borderColor: 'var(--ar-orange)' };
@@ -244,6 +289,7 @@ export default function AdminCritiqueDetailPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,1fr)', gap: 16 }} className="ar-critique-detail-grid">
         <div>
           <PhotoCard photo={photo} annotations={annotations} setAnnotations={setAnnotations} />
+          <ReeditCompareCard parent={detail.parent} photo={photo} afterDate={critique.created_at} c={c} />
           <div style={CARD}>
             <h2 style={H2}>What the member was told</h2>
             <WhatMemberWasTold critique={critique} c={c} />

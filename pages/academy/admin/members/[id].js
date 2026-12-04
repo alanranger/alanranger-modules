@@ -10,11 +10,65 @@ import SortableTable from '../../../../components/admin/SortableTable';
 import { adminFetch } from '../../../../lib/photo-critique/client-session';
 import { ukDate, intentionTag, feedbackMeta, verdictMeta } from '../../../../lib/photo-critique/critique-ui';
 
+/** Order critiques as first version → its re-edits (re-edit of a re-edit nests too). */
+function groupCritiques(list) {
+  const items = Array.isArray(list) ? list : [];
+  const byId = new Map(items.map((c) => [c.id, c]));
+  const childrenOf = new Map();
+  for (const c of items) {
+    const pid = c.parent_critique_id && byId.has(c.parent_critique_id) ? c.parent_critique_id : null;
+    if (!pid) continue;
+    if (!childrenOf.has(pid)) childrenOf.set(pid, []);
+    childrenOf.get(pid).push(c);
+  }
+  const roots = items
+    .filter((c) => !(c.parent_critique_id && byId.has(c.parent_critique_id)))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const out = [];
+  const walk = (c, depth) => {
+    out.push({ ...c, depth });
+    (childrenOf.get(c.id) || [])
+      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+      .forEach((kid) => walk(kid, depth + 1));
+  };
+  roots.forEach((r) => walk(r, 0));
+  return out;
+}
+
+function GroupedCritiqueTable({ rows }) {
+  const tag = (meta) => (
+    <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${meta.border}`, color: meta.color }}>{meta.label}</span>
+  );
+  return (
+    <table className="ar-admin-table" style={{ width: '100%' }}>
+      <thead><tr><th>Date</th><th>Photo</th><th>Title</th><th>Route</th><th>Feedback</th><th>Your review</th></tr></thead>
+      <tbody>
+        {rows.map((c) => (
+          <tr key={c.id}>
+            <td>{ukDate(c.created_at)}</td>
+            <td>{c.thumb_url ? <img src={c.thumb_url} alt="" style={{ width: 72, height: 48, objectFit: 'contain', background: '#000', borderRadius: 4, display: 'block' }} /> : '—'}</td>
+            <td style={{ paddingLeft: c.depth ? 18 + c.depth * 14 : undefined }}>
+              {c.depth ? <span style={{ color: 'var(--ar-text-muted)' }}>↳ </span> : null}
+              <Link href={`/academy/admin/critiques/${c.id}`}>{c.title || '(untitled)'}</Link>
+              {c.depth ? tag({ color: '#93c5fd', border: '#1e3a8a', label: 'RE-EDIT' }) : null}
+            </td>
+            <td>{intentionTag(c.route, c.intention_source)}</td>
+            <td>{tag(feedbackMeta(c.member_feedback))}</td>
+            <td>{tag(verdictMeta(c.verdict, c.reviewed))}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function PhotoCritiquesSection({ data }) {
   if (!data) return null;
   const tag = (meta) => (
     <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${meta.border}`, color: meta.color }}>{meta.label}</span>
   );
+  const grouped = groupCritiques(data.critiques);
+  const hasReedits = grouped.some((c) => c.depth > 0);
   return (
     <div className="ar-admin-card" style={{ marginBottom: '24px' }}>
       <h2 className="ar-admin-card-title">
@@ -28,6 +82,8 @@ function PhotoCritiquesSection({ data }) {
       </div>
       {(data.critiques || []).length === 0 ? (
         <div style={{ padding: '16px', color: 'var(--ar-text-muted)' }}>No critiques yet</div>
+      ) : hasReedits ? (
+        <GroupedCritiqueTable rows={grouped} />
       ) : (
         <SortableTable
           columns={[

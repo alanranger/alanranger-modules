@@ -446,6 +446,73 @@ function FeedbackCard({ id, initialFeedback, initialNote }) {
   );
 }
 
+const REEDIT_STATUS = {
+  fixed: 'fixed',
+  largely_fixed: 'largely fixed',
+  partly: 'partly',
+  not_yet: 'not yet'
+};
+
+function fmtDay(d) {
+  return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+}
+
+function PairCell({ src, cap, onOpen }) {
+  if (!src) return <div><div style={{ aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 10 }} /><p className="ar-pc-cap">{cap}</p></div>;
+  return (
+    <div>
+      <button type="button" onClick={() => onOpen({ src, label: cap })} style={{ padding: 0, border: 0, background: 'transparent', cursor: 'pointer', width: '100%', display: 'block' }}>
+        <img src={src} alt={cap} style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', borderRadius: 10, display: 'block', background: '#0b0f14' }} />
+      </button>
+      <p className="ar-pc-cap" style={{ margin: '6px 0 0', fontSize: 12, letterSpacing: '.06em', textTransform: 'uppercase', color: '#9ca3af' }}>{cap}</p>
+    </div>
+  );
+}
+
+function ReeditPair({ before, beforeDate, after, afterDate, onOpen }) {
+  return (
+    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 18 }}>
+      <div className="ar-pc-pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+        <PairCell src={before} cap={`Before · ${fmtDay(beforeDate)}`} onOpen={onOpen} />
+        <PairCell src={after} cap={`Re-edit · ${fmtDay(afterDate)}`} onOpen={onOpen} />
+      </div>
+      <p style={{ margin: '8px 0 0', fontSize: 13, color: '#9ca3af' }}>Tap either photo to view it full size. On phones they stack.</p>
+    </div>
+  );
+}
+
+function SinceColumn({ title, color, items }) {
+  return (
+    <div>
+      <h3 style={{ margin: '0 0 8px', fontSize: 15, color }}>{title}</h3>
+      <ul style={{ margin: 0, paddingLeft: 18 }}>
+        {(items || []).filter(Boolean).map((t, i) => <li key={i} style={{ marginBottom: 5 }}>{t}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+function SinceFirstVersion({ cmp }) {
+  const status = REEDIT_STATUS[cmp.parent_issue_status] || cmp.parent_issue_status;
+  return (
+    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 18 }}>
+      <h2 style={{ margin: '0 0 4px', fontSize: 'clamp(18px,1.5vw,22px)', color: '#f9fafb' }}>Since your first version</h2>
+      <p style={{ margin: '0 0 12px', fontSize: 13, color: '#9ca3af' }}>
+        Judged against the same intention. Your first critique&apos;s main issue was: <i>{cmp.parent_issue_summary}</i>
+      </p>
+      <div className="ar-pc-tech" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 12 }}>
+        <SinceColumn title="✓ What improved" color="#22c55e" items={cmp.improved} />
+        <SinceColumn title="! Still holding it back" color="#f59e0b" items={cmp.still_holding} />
+        <SinceColumn title="→ One next step" color={ORANGE} items={[cmp.next_step]} />
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+        <span style={{ border: '1px solid #374151', borderRadius: 999, padding: '3px 10px', fontSize: 12, color: '#cbd5e1' }}>Main issue from first critique: <b style={{ color: '#22c55e' }}>{status}</b></span>
+        <span style={{ border: '1px solid #374151', borderRadius: 999, padding: '3px 10px', fontSize: 12, color: '#cbd5e1' }}>Edits tried: {cmp.edits_tried} of {cmp.edits_total}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function PhotoCritiqueDetailPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -567,6 +634,7 @@ export default function PhotoCritiqueDetailPage() {
             .ar-pc-fw{flex-direction:column !important}
             .ar-pc-take{grid-template-columns:1fr !important}
             .ar-pc-tech{grid-template-columns:1fr !important}
+            .ar-pc-pair{grid-template-columns:1fr !important}
           }
           @media print{
             .ar-pc-crops > *:not(summary),
@@ -579,6 +647,19 @@ export default function PhotoCritiqueDetailPage() {
       <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", padding: '40px 24px', boxSizing: 'border-box' }}>
         <div style={{ width: 'min(1440px, 94vw)', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 'clamp(15px, 1.15vw, 18px)', lineHeight: 1.6, color: '#e5e7eb' }}>
           <a href="/tools/photo-critique" style={{ fontSize: 'clamp(14px,1.05vw,17px)', textDecoration: 'none', color: ORANGE }}>← New critique</a>
+
+          {data.parent && c.comparison ? (
+            <>
+              <ReeditPair
+                before={data.parent.image}
+                beforeDate={data.parent.created_at}
+                after={photo}
+                afterDate={row.created_at}
+                onOpen={setLightbox}
+              />
+              <SinceFirstVersion cmp={c.comparison} />
+            </>
+          ) : null}
 
           <div className="ar-pc-hero" style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
             {photo ? (

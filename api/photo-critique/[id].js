@@ -83,5 +83,32 @@ module.exports = async (req, res) => {
     urls[img.kind] = await signedReadUrl(sb, img.bucket, img.storage_path);
   }
 
-  return res.status(200).json({ critique, images: urls });
+  const parent = await parentSummary(sb, critique.parent_critique_id);
+  return res.status(200).json({ critique, images: urls, parent });
+};
+
+/** For re-edits: the immediate parent's title, date and whole-frame image (display → thumb). */
+async function parentSummary(sb, parentId) {
+  if (!parentId) return null;
+  const { data: p } = await sb
+    .from('critiques')
+    .select('id, created_at, intention, critique')
+    .eq('id', parentId)
+    .maybeSingle();
+  if (!p) return null;
+  const { data: imgs } = await sb
+    .from('critique_images')
+    .select('kind, bucket, storage_path, deleted_at')
+    .eq('critique_id', parentId)
+    .in('kind', ['display', 'thumb']);
+  const byKind = {};
+  for (const im of imgs || []) { if (!im.deleted_at) byKind[im.kind] = im; }
+  const pick = byKind.display || byKind.thumb;
+  const image = pick ? await signedReadUrl(sb, pick.bucket, pick.storage_path) : null;
+  return {
+    id: p.id,
+    created_at: p.created_at,
+    title: (p.critique && p.critique.title) || null,
+    image
+  };
 };
