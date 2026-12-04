@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import AdminTabs from '../../../../components/admin/AdminTabs';
 import BadgeLevelCell from '../../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../../components/admin/SortableTable';
 import { adminFetch } from '../../../../lib/photo-critique/client-session';
@@ -107,63 +108,7 @@ export default function MemberDetail() {
 
   return (
     <div className="ar-admin-container">
-      {/* Navigation Tabs */}
-      <div style={{ 
-        display: 'flex', 
-        gap: '8px', 
-        marginBottom: '24px',
-        borderBottom: '1px solid var(--ar-border)',
-        paddingBottom: '12px'
-      }}>
-        <Link href="/academy/admin" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Overview
-        </Link>
-        <Link href="/academy/admin/members" style={{
-          padding: '8px 16px',
-          background: 'var(--ar-card)',
-          border: '1px solid var(--ar-border)',
-          borderRadius: '6px',
-          color: 'var(--ar-text)',
-          textDecoration: 'none',
-          fontWeight: 600,
-          fontSize: '14px'
-        }}>
-          Members
-        </Link>
-        <Link href="/academy/admin/activity" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Activity
-        </Link>
-        <Link href="/academy/admin/exams" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Exams
-        </Link>
-      </div>
+      <AdminTabs />
 
       {/* Back Button */}
       <div style={{ marginBottom: '24px' }}>

@@ -1,51 +1,10 @@
 ﻿import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { adminFetch } from '../../../lib/photo-critique/client-session';
+import AdminTabs from '../../../components/admin/AdminTabs';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../components/admin/SortableTable';
-
-const TABS = [
-  { href: '/academy/admin', label: 'Overview' },
-  { href: '/academy/admin/members', label: 'Members' },
-  { href: '/academy/admin/activity', label: 'Activity' },
-  { href: '/academy/admin/exams', label: 'Exams' },
-  { href: '/academy/admin/ghost', label: 'Ghost' },
-  { href: '/academy/admin/qa', label: 'Q&A' },
-  { href: '/academy/admin/engagement', label: 'Engagement' },
-  { href: '/academy/admin/emails', label: 'Emails' },
-];
-
-function NavTabs({ active }) {
-  return (
-    <div style={{
-      display: 'flex',
-      gap: '8px',
-      marginBottom: '24px',
-      borderBottom: '1px solid var(--ar-border)',
-      paddingBottom: '12px',
-      flexWrap: 'wrap',
-    }}>
-      {TABS.map(tab => {
-        const isActive = tab.href === active;
-        return (
-          <Link key={tab.href} href={tab.href} style={{
-            padding: '8px 16px',
-            background: isActive ? 'var(--ar-card)' : 'transparent',
-            border: isActive ? '1px solid var(--ar-border)' : '1px solid transparent',
-            borderRadius: '6px',
-            color: isActive ? 'var(--ar-text)' : 'var(--ar-text-muted)',
-            textDecoration: 'none',
-            fontWeight: isActive ? 600 : 500,
-            fontSize: '14px',
-          }}>
-            {tab.label}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
+import { adminFetch } from '../../../lib/photo-critique/client-session';
 
 function Tile({ label, value, hint }) {
   return (
@@ -765,7 +724,7 @@ export default function EngagementPage() {
       <div className="ar-admin-header">
         <h1 className="ar-admin-title">Engagement</h1>
         <p className="ar-admin-subtitle">Academy usage metrics: logins, sessions, module opens, exams</p>
-        <NavTabs active="/academy/admin/engagement" />
+        <AdminTabs />
       </div>
 
       <div className="ar-admin-filters">

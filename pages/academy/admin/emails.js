@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import AdminTabs from '../../../components/admin/AdminTabs';
 import { EMAIL_STAGES } from '../../../lib/emailStages';
 import { STAGE_SCHEDULE_AUDIT } from '../../../lib/stageScheduleUi';
 import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
@@ -44,19 +45,6 @@ const TILE_GRID_STYLE = {
   gap: 12,
 };
 
-const TABS = [
-  { href: '/academy/admin', label: 'Overview' },
-  { href: '/academy/admin/members', label: 'Members' },
-  { href: '/academy/admin/activity', label: 'Activity' },
-  { href: '/academy/admin/exams', label: 'Exams' },
-  { href: '/academy/admin/ghost', label: 'Ghost' },
-  { href: '/academy/admin/qa', label: 'Q&A' },
-  { href: '/academy/admin/engagement', label: 'Engagement' },
-  { href: '/academy/admin/emails', label: 'Emails' },
-  { href: '/academy/admin/critiques', label: 'Critiques' },
-  { href: '/academy/admin/critique-rules', label: 'Critique rules' },
-  { href: '/academy/admin/credits', label: 'Credits' },
-];
 
 // ─────────────────────────────────────────────────────────────────────────
 // Small formatters
@@ -328,33 +316,6 @@ function isRowEligibleForStage(row, stageKey, nowMs) {
 // ─────────────────────────────────────────────────────────────────────────
 // Components
 // ─────────────────────────────────────────────────────────────────────────
-
-function NavTabs({ active }) {
-  return (
-    <div style={{
-      display: 'flex', gap: 8, marginBottom: 24,
-      borderBottom: '1px solid var(--ar-border)', paddingBottom: 12, flexWrap: 'wrap',
-    }}>
-      {TABS.map((tab) => {
-        const isActive = tab.href === active;
-        return (
-          <Link key={tab.href} href={tab.href} style={{
-            padding: '8px 16px',
-            background: isActive ? 'var(--ar-card)' : 'transparent',
-            border: isActive ? '1px solid var(--ar-border)' : '1px solid transparent',
-            borderRadius: 6,
-            color: isActive ? 'var(--ar-text)' : 'var(--ar-text-muted)',
-            textDecoration: 'none',
-            fontWeight: isActive ? 600 : 500,
-            fontSize: 14,
-          }}>
-            {tab.label}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
 
 function firingStateBadge(stats) {
   const state = stats?.firing_state;
@@ -1577,7 +1538,7 @@ export default function EmailsAdmin() {
   return (
     <div className="ar-admin-container" style={{ padding: 24 }}>
       <h1 style={{ marginBottom: 16 }}>Email Campaigns</h1>
-      <NavTabs active="/academy/admin/emails" />
+      <AdminTabs />
 
       {anyError ? (
         <div style={{ padding: 12, color: 'var(--ar-danger, #d33)', fontSize: 13, marginBottom: 12 }}>

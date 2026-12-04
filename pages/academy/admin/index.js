@@ -1,8 +1,14 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import AdminTabs from '../../../components/admin/AdminTabs';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../components/admin/SortableTable';
-import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
+import {
+  adminFetch,
+  asArray,
+  beginAdminHandoff,
+  getAdminSession,
+} from '../../../lib/photo-critique/client-session';
 
 /** RAG vs Academy 3% trial→annual target (opportunity tile). Red below target, amber on/near, green clear of 5%. */
 function trialConversionRagColor(ratePct) {
@@ -192,6 +198,26 @@ export default function AdminDashboard() {
             <p className="ar-admin-subtitle" style={{ margin: 0 }}>Academy activity and engagement metrics</p>
           </div>
           <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+            <button
+              type="button"
+              onClick={() => {
+                const session = getAdminSession();
+                if (!session) {
+                  beginAdminHandoff();
+                  return;
+                }
+                // Same admin critique_session into critique tool keys via ?session=
+                window.open(
+                  `/tools/photo-critique?session=${encodeURIComponent(session)}`,
+                  '_blank',
+                  'noopener,noreferrer'
+                );
+              }}
+              className="ar-admin-btn"
+              style={{ minWidth: '160px' }}
+            >
+              Open photo critique ↗
+            </button>
             <button
               onClick={() => setShowDebugPanel(!showDebugPanel)}
               className="ar-admin-btn-secondary"
@@ -507,111 +533,7 @@ export default function AdminDashboard() {
         </>
       )}
 
-      {/* Navigation Tabs */}
-      <div style={{ 
-        display: 'flex', 
-        gap: '8px', 
-        marginBottom: '20px',
-        borderBottom: '1px solid var(--ar-border)',
-        paddingBottom: '10px'
-      }}>
-        <Link href="/academy/admin" style={{
-          padding: '8px 16px',
-          background: 'var(--ar-card)',
-          border: '1px solid var(--ar-border)',
-          borderRadius: '6px',
-          color: 'var(--ar-text)',
-          textDecoration: 'none',
-          fontWeight: 600,
-          fontSize: '14px'
-        }}>
-          Overview
-        </Link>
-        <Link href="/academy/admin/members" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Members
-        </Link>
-        <Link href="/academy/admin/activity" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Activity
-        </Link>
-        <Link href="/academy/admin/exams" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Exams
-        </Link>
-        <Link href="/academy/admin/ghost" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Ghost
-        </Link>
-        <Link href="/academy/admin/qa" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Q&A
-        </Link>
-        <Link href="/academy/admin/engagement" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Engagement
-        </Link>
-        <Link href="/academy/admin/emails" style={{
-          padding: '8px 16px',
-          background: 'transparent',
-          border: '1px solid transparent',
-          borderRadius: '6px',
-          color: 'var(--ar-text-muted)',
-          textDecoration: 'none',
-          fontWeight: 500,
-          fontSize: '14px'
-        }}>
-          Emails
-        </Link>
-      </div>
+      <AdminTabs />
 
       {/* Member Counts Row */}
       <div className="ar-admin-kpi-grid">

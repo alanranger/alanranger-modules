@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ADMIN_TABS } from '../../../lib/photo-critique/admin-tabs';
+import AdminTabs from '../../../components/admin/AdminTabs';
 import { prepareJpeg, putSigned } from '../../../lib/photo-critique/prepare-client';
 import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 
@@ -160,11 +160,7 @@ export default function AdminCritiquesPage() {
 
   return (
     <div className="ar-admin-container ar-admin-container--wide">
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-        {ADMIN_TABS.map((t) => (
-          <Link key={t.href} href={t.href} style={{ color: t.href.includes('critiques') && !t.href.includes('rules') ? 'var(--ar-orange)' : 'var(--ar-muted)' }}>{t.label}</Link>
-        ))}
-      </div>
+      <AdminTabs />
       <h1 className="ar-admin-title">Critique review</h1>
       {error ? <p style={{ color: '#f87171' }}>{error}</p> : null}
 
