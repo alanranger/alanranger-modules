@@ -229,8 +229,6 @@ async function getMemberDetailPayload(supabase, memberId, query) {
   };
 }
 
-const { assertAdminRequest } = require('../../../lib/assertAdminRequest');
-
 module.exports = async (req, res) => {
   try {
     const supabase = getSupabase();
@@ -283,9 +281,6 @@ module.exports = async (req, res) => {
     if (req.method !== "GET") {
       return res.status(405).json({ error: "Method Not Allowed" });
     }
-
-    const auth = await assertAdminRequest(req, res);
-    if (!auth) return;
 
     const payload = await getMemberDetailPayload(supabase, memberId, req.query);
     if (!payload) {

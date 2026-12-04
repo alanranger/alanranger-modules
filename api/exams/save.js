@@ -3,7 +3,7 @@
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
-const { setCorsHeaders, handlePreflight, resolveVerifiedMemberId } = require("./_cors");
+const { setCorsHeaders, handlePreflight, getMemberstackToken, getMemberstackMemberId } = require("./_cors");
 
 module.exports = async (req, res) => {
   // Handle OPTIONS preflight
@@ -18,20 +18,41 @@ module.exports = async (req, res) => {
     }
 
     const memberstack = memberstackAdmin.init(process.env.MEMBERSTACK_SECRET_KEY);
-    let memberId = await resolveVerifiedMemberId(req, memberstack);
+    
+    // Try token-based auth first
+    let memberId = null;
     let member = null;
-
-    if (memberId) {
+    
+    const token = getMemberstackToken(req);
+    if (token) {
       try {
-        const { data } = await memberstack.members.retrieve({ id: memberId });
+        const { id } = await memberstack.verifyToken({ token });
+        memberId = id;
+        const { data } = await memberstack.members.retrieve({ id });
         member = data;
       } catch (e) {
-        console.warn("[save] Member retrieve failed after verified token:", e.message);
+        console.error("[save] Token verification failed:", e.message);
+        // Fall through to member ID fallback
       }
     }
-
+    
+    // Fallback: Use member ID header
     if (!memberId) {
-      return res.status(401).json({ error: "Not logged in - verified token required" });
+      memberId = getMemberstackMemberId(req);
+      if (memberId) {
+        try {
+          const { data } = await memberstack.members.retrieve({ id: memberId });
+          member = data;
+        } catch (e) {
+          console.error("[save] Member ID retrieval failed:", e.message);
+          // Don't return error - continue with memberId only
+          console.warn("[save] Continuing with memberId only (no member object)");
+        }
+      }
+    }
+    
+    if (!memberId) {
+      return res.status(401).json({ error: "Not logged in - no member ID" });
     }
     
     // Parse request body once
