@@ -7,7 +7,97 @@ const {
   readBody
 } = require('../../lib/photo-critique/member-auth');
 const { buildCritiqueListItems } = require('../../lib/photo-critique/critique-admin');
+const { enqueueBatch, pollAllQueued, pollBatchProvider, rerunMisses } = require('../../lib/photo-critique/batch');
+const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
 const { randomUUID } = require('crypto');
+
+const LIST_SELECT = 'id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, batch_id, batch_label, parent_critique_id, critique, critique_reviews(verdict, is_worked_example)';
+
+/** Admin list shows every complete/reviewed critique PLUS all test_batch rows (so queued/failed
+ *  test photos are visible with a "Queued in batch…" status until the batch finishes). */
+function isListable(r) {
+  if (r.source === 'test_batch') return true;
+  if (r.status === 'complete') return true;
+  return !!(r.critique_reviews && (Array.isArray(r.critique_reviews) ? r.critique_reviews.length : true));
+}
+
+async function handleGet(sb, res) {
+  const { data: rows, error } = await sb
+    .from('critiques')
+    .select(LIST_SELECT)
+    .order('created_at', { ascending: false })
+    .limit(400);
+  if (error) return res.status(500).json({ error: error.message });
+  const items = await buildCritiqueListItems(sb, (rows || []).filter(isListable));
+  return res.status(200).json({ items });
+}
+
+function photosFromBody(body) {
+  if (Array.isArray(body.photos) && body.photos.length) return body.photos;
+  const count = Math.max(1, Math.min(30, Number(body.count) || 1));
+  return Array.from({ length: count }, () => ({ intention: body.intention || null, genre: body.genre || null, edited: !!body.edited }));
+}
+
+/** Create the critique rows + signed upload plans for an admin test batch (one row per photo). */
+async function createTestBatch(sb, auth, body, res) {
+  const batch_id = randomUUID();
+  const batch_label = String(body.batch_label || '').trim() || null;
+  const created = [];
+  for (const photo of photosFromBody(body)) {
+    const intention = String(photo.intention || '').trim() || null;
+    const genre = String(photo.genre || '').trim() || null;
+    const { data: critique, error } = await sb.from('critiques').insert({
+      member_id: auth.memberId,
+      source: 'test_batch',
+      batch_id,
+      batch_label,
+      route: intention ? 'A' : 'B',
+      intention,
+      genre,
+      edited: !!photo.edited,
+      status: 'uploading'
+    }).select('id').single();
+    if (error) return res.status(500).json({ error: error.message });
+    const uploads = await createUploadPlan(sb, critique.id);
+    created.push({ critique_id: critique.id, uploads });
+  }
+  return res.status(200).json({ batch_id, batch_label, items: created });
+}
+
+/** Re-queue a single failed test critique individually via the normal (synchronous) pipeline. */
+async function rerunFailed(sb, critiqueId, res) {
+  const { data: c } = await sb.from('critiques').select('*').eq('id', critiqueId).maybeSingle();
+  if (!c) return res.status(404).json({ error: 'Not found' });
+  await sb.from('critiques').update({ status: 'critiquing', last_error: null }).eq('id', critiqueId);
+  try {
+    const result = await runCritiquePipeline(sb, { ...c, status: 'critiquing' }, { keepWorking: true });
+    return res.status(200).json({ id: critiqueId, status: result.status, cost_pence: result.cost_pence });
+  } catch (e) {
+    return res.status(500).json({ error: e.message || String(e) });
+  }
+}
+
+async function handlePost(sb, auth, body, res) {
+  if (body.action === 'test_batch') return createTestBatch(sb, auth, body, res);
+  if (body.action === 'enqueue_batch') {
+    if (!body.batch_id) return res.status(400).json({ error: 'batch_id required' });
+    return res.status(200).json(await enqueueBatch(sb, body.batch_id));
+  }
+  if (body.action === 'poll_batches') {
+    const r = body.provider_id ? await pollBatchProvider(sb, body.provider_id) : await pollAllQueued(sb);
+    return res.status(200).json(r);
+  }
+  if (body.action === 'rerun_misses') {
+    if (!body.batch_id) return res.status(400).json({ error: 'batch_id required' });
+    const r = await rerunMisses(sb, body.batch_id);
+    return res.status(r.error ? 400 : 200).json(r);
+  }
+  if (body.action === 'rerun_failed') {
+    if (!body.critique_id) return res.status(400).json({ error: 'critique_id required' });
+    return rerunFailed(sb, body.critique_id, res);
+  }
+  return res.status(400).json({ error: 'Unknown action' });
+}
 
 module.exports = async (req, res) => {
   setCors(req, res);
@@ -22,48 +112,7 @@ module.exports = async (req, res) => {
   const sb = getSupabase();
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
 
-  if (req.method === 'GET') {
-    // Return every complete (or already-reviewed) critique; the UI handles
-    // tabs, search, member type, route and feedback filters + tiles client-side.
-    const { data: rows, error } = await sb
-      .from('critiques')
-      .select('id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, critique, critique_reviews(verdict, is_worked_example)')
-      .order('created_at', { ascending: false })
-      .limit(300);
-    if (error) return res.status(500).json({ error: error.message });
-
-    const reviewable = (rows || []).filter(
-      (r) => r.status === 'complete' || (r.critique_reviews && (Array.isArray(r.critique_reviews) ? r.critique_reviews.length : true))
-    );
-    const items = await buildCritiqueListItems(sb, reviewable);
-    return res.status(200).json({ items });
-  }
-
-  if (req.method === 'POST') {
-    const body = readBody(req);
-    if (body.action === 'test_batch') {
-      const batch_id = randomUUID();
-      const count = Math.max(1, Math.min(20, Number(body.count) || 1));
-      const created = [];
-      for (let i = 0; i < count; i += 1) {
-        const { data: critique, error } = await sb.from('critiques').insert({
-          member_id: auth.memberId,
-          source: 'test_batch',
-          batch_id,
-          route: body.intention ? 'A' : 'B',
-          intention: body.intention || null,
-          genre: body.genre || null,
-          edited: !!body.edited,
-          status: 'uploading'
-        }).select('*').single();
-        if (error) return res.status(500).json({ error: error.message });
-        const uploads = await createUploadPlan(sb, critique.id);
-        created.push({ critique_id: critique.id, uploads });
-      }
-      return res.status(200).json({ batch_id, items: created });
-    }
-    return res.status(400).json({ error: 'Unknown action' });
-  }
-
+  if (req.method === 'GET') return handleGet(sb, res);
+  if (req.method === 'POST') return handlePost(sb, auth, readBody(req), res);
   return res.status(405).json({ error: 'Method not allowed' });
 };

@@ -5,6 +5,7 @@ import AdminTabs from '../../../components/admin/AdminTabs';
 import SortableTable from '../../../components/admin/SortableTable';
 import { prepareJpeg, putSigned } from '../../../lib/photo-critique/prepare-client';
 import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
+import { BatchUploadForm, BatchSummaryCard } from '../../../components/admin/CritiqueBatchControls';
 import {
   gbp,
   ukDate,
@@ -12,7 +13,10 @@ import {
   intentionTag,
   feedbackMeta,
   verdictMeta,
-  monthKeyOf
+  monthKeyOf,
+  statusMeta,
+  distinctBatches,
+  batchSummary
 } from '../../../lib/photo-critique/critique-ui';
 
 const TABS = [['to_review', 'To review'], ['reviewed', 'Reviewed'], ['not_really', "Members' \u201cNot really\u201d"], ['all', 'All']];
@@ -51,6 +55,7 @@ function applyFilters(items, f) {
   return items.filter((it) => matchesTab(it, f.tab)
     && matchesWho(it, f.who)
     && (f.route === 'any' || it.route === f.route)
+    && (f.batch === 'any' || it.batch_label === f.batch)
     && (f.feedback === 'any' || (f.feedback === 'none' ? !it.member_feedback : it.member_feedback === f.feedback))
     && matchesSearch(it, needle));
 }
@@ -143,6 +148,11 @@ function feedbackCell(it) {
   );
 }
 
+function reviewCell(it) {
+  const sMeta = it.status && it.status !== 'complete' ? statusMeta(it.status) : null;
+  return sMeta ? <Tag meta={sMeta} /> : <Tag meta={verdictMeta(it.verdict, it.reviewed)} />;
+}
+
 function buildColumns() {
   return [
     { key: 'created_at', label: 'Date / time', sortValue: (it) => it.created_at, render: (it) => (<span>{ukDate(it.created_at)}<br /><span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>{ukTime(it.created_at)}</span></span>) },
@@ -153,7 +163,7 @@ function buildColumns() {
     { key: 'genre', label: 'Genre', sortValue: (it) => it.genre || '', render: (it) => it.genre || '—' },
     { key: 'cost_pence', label: 'Cost', sortValue: (it) => Number(it.cost_pence) || 0, render: (it) => gbp(it.cost_pence) },
     { key: 'member_feedback', label: 'Member feedback', sortValue: (it) => feedbackMeta(it.member_feedback).label, render: feedbackCell },
-    { key: 'verdict', label: 'Your review', sortValue: (it) => verdictMeta(it.verdict, it.reviewed).label, render: (it) => <Tag meta={verdictMeta(it.verdict, it.reviewed)} /> },
+    { key: 'verdict', label: 'Status / review', sortValue: (it) => verdictMeta(it.verdict, it.reviewed).label, render: reviewCell },
     { key: 'review', label: '', sortValue: () => 0, render: (it) => (<Link href={`/academy/admin/critiques/${it.id}`} className="ar-admin-btn" style={{ padding: '6px 12px', fontSize: 13 }}>Review</Link>) }
   ];
 }
@@ -167,6 +177,7 @@ export default function AdminCritiquesPage() {
   const [who, setWho] = useState('everyone');
   const [route, setRoute] = useState('any');
   const [feedback, setFeedback] = useState('any');
+  const [batch, setBatch] = useState('any');
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState('');
 
@@ -188,40 +199,69 @@ export default function AdminCritiquesPage() {
   useEffect(() => { loadList().catch((e) => setError(e.message)); }, []);
 
   const tiles = useMemo(() => computeTiles(items), [items]);
+  const batches = useMemo(() => distinctBatches(items), [items]);
   const filtered = useMemo(
-    () => applyFilters(items, { tab, search, who, route, feedback }),
-    [items, tab, search, who, route, feedback]
+    () => applyFilters(items, { tab, search, who, route, feedback, batch }),
+    [items, tab, search, who, route, feedback, batch]
   );
+  const summary = useMemo(() => (batch !== 'any' ? batchSummary(items, batch) : null), [items, batch]);
   const columns = useMemo(() => buildColumns(), []);
 
-  async function uploadBatch(files) {
-    if (!files?.length) return;
+  async function uploadFiles(items_, rows) {
+    for (let i = 0; i < items_.length; i += 1) {
+      setBatchProgress(`Uploading photo ${i + 1} of ${items_.length}…`);
+      const prepared = await prepareJpeg(rows[i].file);
+      const byKind = Object.fromEntries(asArray(items_[i].uploads).map((u) => [u.kind, u]));
+      await putSigned(byKind.working.signedUrl, prepared.working, byKind.working.token);
+      await putSigned(byKind.thumb.signedUrl, prepared.thumb, byKind.thumb.token);
+      for (let c = 0; c < 9; c += 1) await putSigned(byKind[`crop_${c}`].signedUrl, prepared.crops[c], byKind[`crop_${c}`].token);
+    }
+  }
+
+  async function uploadAndQueue(batchName, rows) {
     setBatchBusy(true);
     setError('');
     try {
-      const res = await adminFetch('/api/admin/critiques', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'test_batch', count: files.length, intention: 'Test batch brief', genre: 'Landscape' })
-      });
+      const photos = rows.map((r) => ({ intention: r.intention, genre: r.genre, edited: r.edited }));
+      const res = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'test_batch', batch_label: batchName, photos }) });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 403) throw new Error('Not an admin');
-      if (!res.ok) throw new Error(data.error || 'Batch failed');
-      const batchItems = asArray(data.items);
-      for (let i = 0; i < batchItems.length; i += 1) {
-        setBatchProgress(`File ${i + 1} of ${files.length}: preparing`);
-        const prepared = await prepareJpeg(files[i]);
-        const byKind = Object.fromEntries(asArray(batchItems[i].uploads).map((u) => [u.kind, u]));
-        setBatchProgress(`File ${i + 1} of ${files.length}: uploading`);
-        await putSigned(byKind.working.signedUrl, prepared.working, byKind.working.token);
-        await putSigned(byKind.thumb.signedUrl, prepared.thumb, byKind.thumb.token);
-        for (let c = 0; c < 9; c += 1) await putSigned(byKind[`crop_${c}`].signedUrl, prepared.crops[c], byKind[`crop_${c}`].token);
-        setBatchProgress(`File ${i + 1} of ${files.length}: critiquing`);
-        await adminFetch('/api/photo-critique/run', {
-          method: 'POST',
-          body: JSON.stringify({ critique_id: batchItems[i].critique_id })
-        });
-      }
-      setBatchProgress('Batch complete');
+      if (!res.ok) throw new Error(data.error || 'Batch create failed');
+      await uploadFiles(asArray(data.items), rows);
+      setBatchProgress('Queuing batch with Anthropic (half price)…');
+      const enq = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'enqueue_batch', batch_id: data.batch_id }) });
+      const enqData = await enq.json().catch(() => ({}));
+      if (!enq.ok) throw new Error(enqData.error || 'Enqueue failed');
+      setBatchProgress(`Queued ${enqData.queued || 0} photo(s) (batch ${enqData.provider_id || '—'}). Results arrive within the hour.`);
+      if (batchName) setBatch(batchName);
+      await loadList();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
+  async function pollBatches() {
+    setBatchBusy(true);
+    try {
+      await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'poll_batches' }) });
+      await loadList();
+      setBatchProgress('Checked batch status.');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
+  async function rerunMisses(batchId) {
+    setBatchBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'rerun_misses', batch_id: batchId }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Re-run failed');
+      setBatchProgress(`Re-run queued: ${data.label} (${data.reran || 0} photo(s)).`);
+      if (data.label) setBatch(data.label);
       await loadList();
     } catch (e) {
       setError(e.message);
@@ -270,7 +310,13 @@ export default function AdminCritiquesPage() {
             <option value="not_really">Not really</option>
             <option value="none">No answer</option>
           </select>
+          <select value={batch} onChange={(e) => setBatch(e.target.value)} style={selectStyle}>
+            <option value="any">Any batch</option>
+            {batches.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
         </div>
+
+        {summary ? <BatchSummaryCard summary={summary} onRerun={rerunMisses} onPoll={pollBatches} busy={batchBusy} /> : null}
 
         <SortableTable
           columns={columns}
@@ -284,12 +330,7 @@ export default function AdminCritiquesPage() {
           emptyMessage="No critiques match these filters."
         />
 
-        <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--ar-border)' }}>
-          <label style={{ fontSize: 13, color: 'var(--ar-text-muted)' }}>Upload test batch (JPGs)</label>
-          <div><input type="file" accept=".jpg,.jpeg,image/jpeg" multiple disabled={batchBusy} onChange={(e) => uploadBatch([...e.target.files])} /></div>
-          {batchProgress ? <p style={{ fontSize: 13 }}>{batchProgress}</p> : null}
-          <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '6px 0 0' }}>Tests are tagged TEST and can be hidden with the &ldquo;Real members only&rdquo; filter.</p>
-        </div>
+        <BatchUploadForm busy={batchBusy} progress={batchProgress} onQueue={uploadAndQueue} />
       </div>
     </div>
   );

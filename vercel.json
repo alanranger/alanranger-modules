@@ -7,6 +7,8 @@
     "api/photo-critique/run.js": { "maxDuration": 300 },
     "api/photo-critique/choose-intention.js": { "maxDuration": 300 },
     "api/photo-critique/pick-intention.js": { "maxDuration": 300 },
+    "api/photo-critique/batch-poll.js": { "maxDuration": 300 },
+    "api/admin/critiques.js": { "maxDuration": 300 },
     "api/photo-critique/admin-credits.js": { "maxDuration": 60 },
     "api/pc-choose-intention.js": { "maxDuration": 300 },
     "api/pc-admin-credits.js": { "maxDuration": 60 },
@@ -23,6 +25,10 @@
     {
       "path": "/api/photo-critique/cleanup-failed",
       "schedule": "15 3 * * *"
+    },
+    {
+      "path": "/api/photo-critique/batch-poll",
+      "schedule": "*/15 * * * *"
     },
     {
       "path": "/api/admin/cleanup-cron",

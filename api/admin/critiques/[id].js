@@ -89,7 +89,8 @@ module.exports = async (req, res) => {
     if (error) return res.status(500).json({ error: error.message });
 
     const { data: critique } = await sb.from('critiques').select('source').eq('id', id).maybeSingle();
-    if (critique?.source === 'test_batch' || critique?.source === 'member') {
+    // Keep test_batch working/crops after review so "Re-run misses" can clone them; only trim members.
+    if (critique?.source === 'member') {
       try { await deleteWorkingAndCrops(sb, id); } catch (_e) { /* keep review even if cleanup fails */ }
     }
     return res.status(200).json({ review: data });
