@@ -53,8 +53,20 @@ module.exports = async (req, res) => {
     });
   }
 
+  let intention_source = body.intention_source || null;
+  const allowed = ['own_written', 'suggested_1', 'suggested_2', 'suggested_3'];
+  if (intention_source && !allowed.includes(intention_source)) intention_source = null;
+  if (!intention_source) {
+    const suggestions = critique.suggested_intentions
+      || critique.critique?.suggested_intentions
+      || [];
+    const idx = suggestions.findIndex((s) => String(s).trim() === intention);
+    intention_source = idx >= 0 ? `suggested_${idx + 1}` : 'own_written';
+  }
+
   const { error: upErr } = await sb.from('critiques').update({
     intention,
+    intention_source,
     route: 'B',
     status: 'critiquing'
   }).eq('id', critiqueId);
@@ -62,7 +74,7 @@ module.exports = async (req, res) => {
 
   try {
     const { data: fresh } = await sb.from('critiques').select('*').eq('id', critiqueId).single();
-    const updated = { ...(fresh || critique), intention, route: 'B', status: 'critiquing' };
+    const updated = { ...(fresh || critique), intention, intention_source, route: 'B', status: 'critiquing' };
     const result = await runCritiquePipeline(sb, updated, { keepWorking: critique.source === 'test_batch' });
     return res.status(200).json({
       id: critiqueId,
