@@ -55,8 +55,10 @@ test('merged A+B mock critique passes full validation', () => {
   const mock = mockCritique({ intention: 'quiet light', genre: 'Wildlife' });
   expect(validateCritique(mock)).toBeNull();
   expect(mock.step1.why_it_matters).toBeTruthy();
-  expect(mock.step1.lesson_link.url).toMatch(/^https?:/);
-  expect(mock.four_questions.every((q) => q.step >= 1)).toBe(true);
+  expect(mock.step1.lesson_id).toBeTruthy();
+  expect(mock.step1.question_id).toBe('matters');
+  expect(mock.four_questions.matters.step).toBe(1);
+  expect(mock.judgement_areas.attention_structure.status).toBe('main_issue');
   expect(mergeCritiqueParts(
     {
       title: mock.title,

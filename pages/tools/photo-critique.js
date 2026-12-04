@@ -35,7 +35,8 @@ function statusLabel(status) {
   if (status === 'awaiting_intention') return 'Waiting for your intention';
   if (status === 'complete') return 'Complete';
   if (status === 'failed') return 'Failed';
-  if (['uploading', 'measuring', 'critiquing'].includes(status)) return 'Working';
+  if (status === 'uploading') return 'Uploaded – not started';
+  if (['measuring', 'critiquing'].includes(status)) return 'Working';
   return status || 'Working';
 }
 
@@ -176,14 +177,14 @@ export default function PhotoCritiqueUploadPage() {
 
   function ProgressBlock() {
     if (!(busy || step)) return null;
+    const uploadedDone = step === 'done' && pct >= 100 && !busy;
+    const line = uploadedDone
+      ? 'Uploaded ✓'
+      : `${STEP_LABELS[step] || step || '…'} · ${pct}%${eta ? ` · ${eta}` : ''} · ${alive ? 'alive' : 'stalled'}${step === 'failed' ? ' · failure' : ''}`;
     return (
       <div className={styles.progressWrap}>
         <div className={styles.bar}><div className={styles.fill} style={{ width: `${pct}%` }} /></div>
-        <div className={styles.stepLine}>
-          {STEP_LABELS[step] || step || '…'} · {pct}% · {eta || '…'} · {alive ? 'alive' : 'stalled'}
-          {step === 'done' ? ' · success' : ''}
-          {step === 'failed' ? ' · failure' : ''}
-        </div>
+        <div className={styles.stepLine}>{line}</div>
       </div>
     );
   }
@@ -486,7 +487,19 @@ export default function PhotoCritiqueUploadPage() {
                 disabled={busy}
                 style={{ opacity: busy && !(selectedChoice && !choices.includes(selectedChoice)) ? 0.4 : 1 }}
               />
-              <button className={styles.btn} style={{ marginTop: 10 }} disabled={busy || !ownIntention.trim()} onClick={() => pickIntention(ownIntention.trim())}>
+              <button
+                className={styles.btn}
+                style={{
+                  marginTop: 10,
+                  opacity: busy || !ownIntention.trim() ? 0.45 : 1,
+                  background: busy || !ownIntention.trim() ? 'transparent' : undefined,
+                  color: busy || !ownIntention.trim() ? '#9ca3af' : undefined,
+                  border: busy || !ownIntention.trim() ? '1px solid #374151' : undefined,
+                  cursor: busy || !ownIntention.trim() ? 'default' : 'pointer'
+                }}
+                disabled={busy || !ownIntention.trim()}
+                onClick={() => pickIntention(ownIntention.trim())}
+              >
                 Continue with my intention
               </button>
               {choiceError ? <div className={styles.error}>{choiceError}</div> : null}

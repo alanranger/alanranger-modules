@@ -6,10 +6,15 @@ import {
   FOUR_QUESTIONS,
   JUDGEMENT_AREAS,
   GLANCE_META,
-  shortText,
   glanceVerdict,
   judgementVerdict,
-  lessonLabel
+  lessonOf,
+  lessonChipLabel,
+  questionById,
+  areaById,
+  frameworkAnswers,
+  stripIntentionRepeat,
+  cropThumbsFromImages
 } from '../../../lib/photo-critique/result-framework';
 
 const ORANGE = '#ff8c42';
@@ -18,34 +23,146 @@ const chip = { border: '1px solid #374151', borderRadius: 999, padding: '2px 10p
 const chipMain = { border: `1px solid ${ORANGE_DK}`, borderRadius: 999, padding: '2px 10px', color: ORANGE };
 const outlineBtn = {
   background: 'transparent', border: '1px solid #374151', color: '#f9fafb', borderRadius: 10,
-  font: 'inherit', fontSize: 15, padding: '12px 22px', minHeight: 44, cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center'
+  font: 'inherit', fontSize: 'clamp(14px,1.05vw,17px)', padding: '12px 22px', minHeight: 44, cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center'
 };
-const outlineBtnSm = { ...outlineBtn, borderRadius: 8, fontSize: 14, padding: '10px 18px' };
+const outlineBtnSm = { ...outlineBtn, borderRadius: 8, fontSize: 'clamp(13px,1vw,16px)', padding: '10px 18px' };
 
-function WhyLesson({ why, link }) {
-  if (!why && !link?.url) return null;
-  const label = lessonLabel(link);
+function WhyLesson({ why, lessonId }) {
+  const lesson = lessonOf(lessonId);
+  const label = lessonChipLabel(lesson);
+  if (!why && !lesson) return null;
   return (
-    <p style={{ margin: 0, fontSize: 14, color: '#cbd5e1' }}>
+    <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)', color: '#cbd5e1' }}>
       <strong style={{ color: '#f9fafb' }}>Why it matters:</strong> {why || ''}
-      {link?.url ? (
+      {lesson?.url ? (
         <>
           {' '}
-          <a href={link.url} target="_blank" rel="noreferrer" style={{ color: ORANGE, textDecoration: 'none' }}>{label}</a>
+          <a href={lesson.url} target="_blank" rel="noreferrer" style={{ color: ORANGE, textDecoration: 'none' }}>{label}</a>
         </>
       ) : null}
     </p>
   );
 }
 
-function TagRow({ tags, mainIssue }) {
-  if (!tags) return null;
+function StepChips({ questionId, areaIds, areas }) {
+  const q = questionById(questionId);
+  const ids = Array.isArray(areaIds) ? areaIds : [];
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 12 }}>
-      {tags.question ? <span style={chip}>Alan&apos;s question: {tags.question}</span> : null}
-      {tags.judgement_area ? (
-        <span style={mainIssue ? chipMain : chip}>{tags.judgement_area}</span>
-      ) : null}
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 'clamp(12px,.9vw,14px)' }}>
+      {q ? <span style={chip}>Alan&apos;s question: {q.label}</span> : null}
+      {ids.map((aid) => {
+        const meta = areaById(aid);
+        const raw = areas?.ja?.(aid) || {};
+        const v = judgementVerdict(raw);
+        return (
+          <span key={aid} style={v.main ? chipMain : chip}>
+            {meta?.name || aid} {v.icon} {v.label.toLowerCase()}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function AwaitingIntention({ row, images, onDone }) {
+  const [choices, setChoices] = useState([]);
+  const [own, setOwn] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [err, setErr] = useState('');
+  const thumb = images.thumb || images.working;
+
+  useEffect(() => {
+    const fromCol = Array.isArray(row.suggested_intentions) ? row.suggested_intentions : null;
+    const fromJson = Array.isArray(row.critique?.suggested_intentions) ? row.critique.suggested_intentions : null;
+    setChoices(fromCol || fromJson || []);
+  }, [row]);
+
+  async function pick(text) {
+    if (!text?.trim() || busy) return;
+    setSelected(text.trim());
+    setBusy(true);
+    setErr('');
+    try {
+      const headers = await authHeaders();
+      const res = await fetch('/api/pc-choose-intention', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ critique_id: row.id, intention: text.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not finish critique');
+      onDone?.();
+    } catch (e) {
+      setErr(e.message || String(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <a href="/tools/photo-critique" style={{ fontSize: 'clamp(14px,1.05vw,17px)', textDecoration: 'none', color: ORANGE }}>← New critique</a>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
+        {thumb ? (
+          <img src={thumb} alt="" style={{ width: 'min(320px,90vw)', height: 'min(320px,90vw)', objectFit: 'cover', borderRadius: 12 }} />
+        ) : null}
+        <div style={{ flex: '1 1 280px' }}>
+          <h1 style={{ margin: 0, fontSize: 'clamp(24px,2vw,32px)' }}>Choose an intention</h1>
+          <p style={{ margin: '8px 0 0', color: '#cbd5e1' }}>Pick the one closest to what made you stop, or write your own</p>
+        </div>
+      </div>
+      {choices.map((c, i) => {
+        const isSel = busy && selected === c;
+        const dim = busy && selected && selected !== c;
+        return (
+          <button
+            key={`${i}-${c.slice(0, 20)}`}
+            type="button"
+            disabled={busy}
+            onClick={() => pick(c)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
+              border: isSel ? `2px solid ${ORANGE_DK}` : '1px solid #1f2937',
+              background: isSel ? '#1c1408' : '#111827',
+              borderRadius: 10, padding: '14px 18px', color: dim ? '#cbd5e1' : '#f9fafb',
+              opacity: dim ? 0.4 : 1, cursor: busy ? 'default' : 'pointer', font: 'inherit', fontSize: 'clamp(14px,1.05vw,17px)'
+            }}
+          >
+            {isSel ? <span style={{ color: ORANGE_DK, fontWeight: 800 }}>✓</span> : null}
+            <span><strong style={{ color: isSel ? ORANGE : undefined }}>{i + 1}.</strong> {c}</span>
+            {isSel ? <span style={{ marginLeft: 'auto', fontSize: 12, color: ORANGE, fontWeight: 700 }}>YOUR CHOICE</span> : null}
+          </button>
+        );
+      })}
+      <label style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af', opacity: busy ? 0.4 : 1 }}>Or write my own</label>
+      <textarea
+        value={own}
+        onChange={(e) => setOwn(e.target.value)}
+        disabled={busy}
+        style={{
+          width: '100%', minHeight: 80, background: '#0b0f14', color: '#f9fafb', border: '1px solid #1f2937',
+          borderRadius: 10, padding: 12, font: 'inherit', opacity: busy ? 0.4 : 1, boxSizing: 'border-box'
+        }}
+      />
+      <button
+        type="button"
+        disabled={busy || !own.trim()}
+        onClick={() => pick(own.trim())}
+        style={{
+          ...outlineBtn,
+          background: busy || !own.trim() ? 'transparent' : ORANGE_DK,
+          color: busy || !own.trim() ? '#9ca3af' : '#0b0f14',
+          borderColor: busy || !own.trim() ? '#374151' : ORANGE_DK,
+          opacity: busy ? 0.45 : 1,
+          fontWeight: 700,
+          alignSelf: 'flex-start',
+          cursor: busy || !own.trim() ? 'default' : 'pointer'
+        }}
+      >
+        Continue with my intention
+      </button>
+      {err ? <p style={{ color: '#f87171' }}>{err}</p> : null}
+      {busy ? <p style={{ color: '#9ca3af' }}>Writing the critique…</p> : null}
     </div>
   );
 }
@@ -57,6 +174,26 @@ export default function PhotoCritiqueDetailPage() {
   const [error, setError] = useState('');
   const [showCrops, setShowCrops] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [lightbox, setLightbox] = useState(null);
+
+  async function load() {
+    if (!id) return;
+    try {
+      await ensureSession();
+      const headers = await authHeaders();
+      if (!headers.Authorization) {
+        setError('Please log in to the Academy');
+        return;
+      }
+      const res = await fetch(`/api/photo-critique/${id}`, { headers });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to load');
+      setData(json);
+      setFeedback(json.critique?.member_feedback || '');
+    } catch (e) {
+      setError(e.message);
+    }
+  }
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -66,26 +203,7 @@ export default function PhotoCritiqueDetailPage() {
     }
   }, [router.isReady]);
 
-  useEffect(() => {
-    if (!id) return;
-    (async () => {
-      try {
-        await ensureSession();
-        const headers = await authHeaders();
-        if (!headers.Authorization) {
-          setError('Please log in to the Academy');
-          return;
-        }
-        const res = await fetch(`/api/photo-critique/${id}`, { headers });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'Failed to load');
-        setData(json);
-        setFeedback(json.critique?.member_feedback || '');
-      } catch (e) {
-        setError(e.message);
-      }
-    })();
-  }, [id]);
+  useEffect(() => { load(); }, [id]);
 
   async function sendFeedback(value) {
     const headers = await authHeaders();
@@ -115,29 +233,31 @@ export default function PhotoCritiqueDetailPage() {
   const c = row.critique || {};
   const images = data.images || {};
   const photo = images.working || images.thumb;
+
+  if (row.status === 'awaiting_intention') {
+    return (
+      <>
+        <Head><title>Choose intention | Alan Ranger Academy</title></Head>
+        <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", padding: '40px 24px', boxSizing: 'border-box' }}>
+          <div style={{ width: 'min(1440px, 94vw)', margin: '0 auto', fontSize: 'clamp(15px, 1.15vw, 18px)', lineHeight: 1.6 }}>
+            <AwaitingIntention
+              row={row}
+              images={images}
+              onDone={() => router.replace(`/tools/photo-critique/${id}`).then(() => load())}
+            />
+          </div>
+        </div>
+      </>
+    );
+  }
+
   const dateLabel = row.created_at
     ? new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : '';
-  const fq = c.four_questions || [];
-  const ja = c.judgement_areas || [];
-  const fqByStep = (step) => fq.find((q) => Number(q.step) === step) || fq[step - 1] || {};
-  const jaPick = (pred, fallback) => ja.find(pred) || ja[fallback] || {};
+  const fw = frameworkAnswers(c);
   const intention = row.intention || '';
-  const takeawayQs = [
-    { ...FOUR_QUESTIONS[0], answer: shortText(fqByStep(1).answer || intention, 90) },
-    { ...FOUR_QUESTIONS[1], answer: shortText(fqByStep(2).answer, 90) },
-    { ...FOUR_QUESTIONS[2], answer: shortText(fqByStep(5).answer || (c.edits || []).slice(0, 2).join('; '), 90) },
-    { ...FOUR_QUESTIONS[3], answer: shortText(fqByStep(4).answer, 90) }
-  ];
-  const takeawayJa = [
-    { ...JUDGEMENT_AREAS[0], raw: jaPick((j) => /purpose|feeling/i.test(j.area || ''), 2) },
-    { ...JUDGEMENT_AREAS[1], raw: jaPick((j) => /attention|structure|edge/i.test(j.area || ''), 1) },
-    { ...JUDGEMENT_AREAS[2], raw: jaPick((j) => /relation|evidence/i.test(j.area || ''), 2) },
-    { ...JUDGEMENT_AREAS[3], raw: jaPick((j) => /review|refin|improve|technical/i.test(j.area || ''), 0) }
-  ];
-  // Prefer Evidence as Purpose when named that way in older rows
-  if (/evidence/i.test(ja[2]?.area || '')) takeawayJa[0].raw = ja[2];
-  if (/technical/i.test(ja[0]?.area || '')) takeawayJa[3].raw = ja[0];
+  const step1Body = stripIntentionRepeat(c.step1?.body, intention);
+  const crops = cropThumbsFromImages(images);
 
   return (
     <>
@@ -148,29 +268,31 @@ export default function PhotoCritiqueDetailPage() {
           a{color:${ORANGE};text-decoration:none}a:hover{color:${ORANGE_DK}}
           button{font:inherit}
           @media (max-width:700px){
+            .ar-pc-hero{flex-direction:column !important}
+            .ar-pc-hero-img{width:100% !important;height:auto !important;aspect-ratio:1;max-width:100% !important}
             .ar-pc-glance{grid-template-columns:1fr !important}
             .ar-pc-glance a{border-right:0 !important;border-bottom:1px solid #1f2937}
-            .ar-pc-tech{grid-template-columns:1fr !important}
+            .ar-pc-fw{flex-direction:column !important}
             .ar-pc-take{grid-template-columns:1fr !important}
-            .ar-pc-hero-img{width:100% !important;height:auto !important;aspect-ratio:1}
+            .ar-pc-tech{grid-template-columns:1fr !important}
           }
         `}</style>
       </Head>
       <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", padding: '40px 24px', boxSizing: 'border-box' }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 24, fontSize: 15, lineHeight: 1.6, color: '#e5e7eb' }}>
-          <a href="/tools/photo-critique" style={{ fontSize: 14, textDecoration: 'none', color: ORANGE }}>← New critique</a>
+        <div style={{ width: 'min(1440px, 94vw)', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 'clamp(15px, 1.15vw, 18px)', lineHeight: 1.6, color: '#e5e7eb' }}>
+          <a href="/tools/photo-critique" style={{ fontSize: 'clamp(14px,1.05vw,17px)', textDecoration: 'none', color: ORANGE }}>← New critique</a>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
+          <div className="ar-pc-hero" style={{ display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
             {photo ? (
-              <img className="ar-pc-hero-img" src={photo} alt="" style={{ width: 340, maxWidth: '100%', height: 340, objectFit: 'cover', borderRadius: 12, flex: '0 0 auto' }} />
+              <img className="ar-pc-hero-img" src={photo} alt="" style={{ width: 'min(480px, 36vw)', height: 'min(480px, 36vw)', objectFit: 'cover', borderRadius: 12, flex: '0 0 auto' }} />
             ) : (
-              <div style={{ flex: '1 1 340px', aspectRatio: '1', background: '#1f2937', borderRadius: 12 }} />
+              <div style={{ width: 'min(480px, 36vw)', aspectRatio: '1', background: '#1f2937', borderRadius: 12 }} />
             )}
             <div style={{ flex: '1 1 400px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <p style={{ margin: 0, fontSize: 13, letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE, fontWeight: 600 }}>
+              <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,16px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE, fontWeight: 600 }}>
                 Your critique · {dateLabel}
               </p>
-              <h1 style={{ margin: 0, fontSize: 30, lineHeight: 1.2, fontWeight: 700, color: '#f9fafb' }}>{c.title || 'Your critique'}</h1>
+              <h1 style={{ margin: 0, fontSize: 'clamp(26px,2.2vw,36px)', lineHeight: 1.2, fontWeight: 700, color: '#f9fafb' }}>{c.title || 'Your critique'}</h1>
               <p style={{ margin: 0, color: '#cbd5e1' }}>
                 Alan judges every photograph in three stages, in this order: what you{' '}
                 <strong style={{ color: ORANGE }}>saw</strong>, whether that{' '}
@@ -181,7 +303,7 @@ export default function PhotoCritiqueDetailPage() {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <p style={{ margin: 0, fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>At a glance</p>
+            <p style={{ margin: 0, fontSize: 'clamp(12px,.9vw,14px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>At a glance</p>
             <div className="ar-pc-glance" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
               {['see', 'feel', 'technique'].map((k, i) => {
                 const st = c.at_a_glance?.[k] || {};
@@ -196,156 +318,48 @@ export default function PhotoCritiqueDetailPage() {
                       borderRight: i < 2 ? '1px solid #1f2937' : undefined, textDecoration: 'none', color: '#e5e7eb'
                     }}
                   >
-                    <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
+                    <span style={{ fontSize: 'clamp(18px,1.5vw,24px)', fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
                       {meta.title}{meta.arrow ? <span style={{ color: '#6b7280', fontWeight: 400 }}> →</span> : null}
                     </span>
-                    <span style={{ fontSize: 13, color: '#9ca3af' }}>{meta.sub}</span>
-                    <span>{shortText(st.sentence, 120)}</span>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: v.color }}>{v.icon} {v.label} · {meta.steps}</span>
+                    <span style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}>{meta.sub}</span>
+                    <span>{st.sentence || ''}</span>
+                    <span style={{ fontSize: 'clamp(13px,1vw,16px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label} · {meta.steps}</span>
                   </a>
                 );
               })}
             </div>
           </div>
 
-          <p style={{ margin: '8px 0 0', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>Your review, step by step</p>
-
-          <section id="see" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
-            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
-                SEE <span style={{ fontSize: 15, fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.see.stageSub}</span>
-              </h2>
-              {(() => {
-                const v = glanceVerdict('see', c.at_a_glance?.see);
-                return <span style={{ fontSize: 14, fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {shortText(c.at_a_glance?.see?.sentence, 80)}</span>;
-              })()}
-            </div>
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div id="step1" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <h3 style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>1. What you were after</h3>
-                <p style={{ margin: 0 }}>
-                  {intention ? `"${intention}"` : null}
-                  {intention && c.step1?.body ? ' ' : null}
-                  {c.step1?.body || ''}
-                </p>
-                <WhyLesson why={c.step1?.why_it_matters} link={c.step1?.lesson_link} />
-                <TagRow tags={c.step1?.tags || { question: 'What matters to you?' }} />
-              </div>
-              <div id="step2" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <h3 style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>2. Where the eye goes</h3>
-                <p style={{ margin: 0 }}>{c.step2?.body}</p>
-                <WhyLesson why={c.step2?.why_it_matters} link={c.step2?.lesson_link} />
-                <TagRow tags={c.step2?.tags} />
-              </div>
-            </div>
-          </section>
-
-          <section id="feel" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
-            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
-                FEEL <span style={{ fontSize: 15, fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.feel.stageSub}</span>
-              </h2>
-              {(() => {
-                const v = glanceVerdict('feel', c.at_a_glance?.feel);
-                return <span style={{ fontSize: 14, fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {shortText(c.at_a_glance?.feel?.sentence, 80)}</span>;
-              })()}
-            </div>
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div id="step3" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <h3 style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>3. What&apos;s working</h3>
-                <p style={{ margin: 0 }}>{c.step3?.body}</p>
-                <WhyLesson why={c.step3?.why_it_matters} link={c.step3?.lesson_link} />
-                <TagRow tags={c.step3?.tags} />
-              </div>
-              <div id="step4" style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#0b0f14', border: `1px solid ${ORANGE_DK}`, borderRadius: 10, padding: 16 }}>
-                <h3 style={{ margin: 0, fontSize: 16, color: ORANGE }}>4. The one thing holding it back</h3>
-                <p style={{ margin: 0 }}>{c.step4?.body}</p>
-                <WhyLesson why={c.step4?.why_it_matters} link={c.step4?.lesson_link} />
-                <TagRow tags={c.step4?.tags} mainIssue />
-              </div>
-            </div>
-          </section>
-
-          <section id="technique" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
-            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
-                TECHNIQUE <span style={{ fontSize: 15, fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.technique.stageSub}</span>
-              </h2>
-              {(() => {
-                const v = glanceVerdict('technique', c.at_a_glance?.technique);
-                return <span style={{ fontSize: 14, fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {shortText(c.at_a_glance?.technique?.sentence, 80)}</span>;
-              })()}
-            </div>
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <h3 style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>Technique check</h3>
-                <ul className="ar-pc-tech" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px 20px', fontSize: 14, color: '#cbd5e1' }}>
-                  {(c.technique_lines || []).map((line, i) => (
-                    <li key={i} style={{ display: 'flex', gap: 10 }}>
-                      <span style={{ color: line.ok ? '#10b981' : '#fbbf24', fontWeight: 700 }}>{line.ok ? '✓' : '!'}</span>
-                      <span style={{ color: '#cbd5e1' }}>{shortText(line.text, 70)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <details style={{ fontSize: 13, color: '#9ca3af' }} open={showCrops} onToggle={(e) => setShowCrops(e.target.open)}>
-                  <summary style={{ cursor: 'pointer', color: '#cbd5e1' }}>▾ See the 100% detail crops we checked</summary>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 96px)', gap: 6, marginTop: 10 }}>
-                    {Array.from({ length: 9 }, (_, i) => images[`crop_${i}`]).filter(Boolean).map((src, i) => (
-                      <img key={i} src={src} alt="" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 4 }} />
-                    ))}
-                  </div>
-                </details>
-              </div>
-
-              <div id="step5" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <h3 style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>5. Improve this photograph: edits, in order</h3>
-                <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {(c.edits || []).map((e, i) => <li key={i}>{e}</li>)}
-                </ol>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 12 }}>
-                  <span style={chip}>Alan&apos;s question: What could you leave out?</span>
-                  <span style={chip}>Review &amp; refinement ! room to improve</span>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 16 }}>
-                <h3 style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>Next time you shoot</h3>
-                <p style={{ margin: 0 }}>{c.next_time_habit}</p>
-              </div>
-              <p style={{ margin: 0, fontSize: 14, color: '#9ca3af' }}>
-                Then judge your re-edit against the same intention{intention ? `: does “${shortText(intention, 60)}” come through first?` : '.'}
-              </p>
-            </div>
-          </section>
-
-          <p style={{ margin: '8px 0 0', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>
-            What to take away: your photo through Alan&apos;s framework
+          <p style={{ margin: '8px 0 0', fontSize: 'clamp(12px,.9vw,14px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>
+            Your photo through Alan&apos;s framework: the headline
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
+          <div className="ar-pc-fw" style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
             <div style={{ flex: '1 1 360px', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#f9fafb' }}>Four questions Alan asks of every photo</h2>
-              <p style={{ margin: 0, fontSize: 13, color: '#9ca3af' }}>Ask these yourself next time, before you press the shutter.</p>
+              <h2 style={{ margin: 0, fontSize: 'clamp(17px,1.3vw,21px)', fontWeight: 700, color: '#f9fafb' }}>Four questions Alan asks of every photo</h2>
+              <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}>Ask these yourself next time, before you press the shutter.</p>
               <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-                {takeawayQs.map((q) => (
-                  <a key={q.label} href={q.href} style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, textDecoration: 'none', color: '#e5e7eb' }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: ORANGE }}>{q.label}</span>
-                    <span style={{ fontSize: 13 }}>{q.answer}</span>
-                    <span style={{ fontSize: 12, color: '#9ca3af' }}>{q.stepHint}</span>
-                  </a>
-                ))}
+                {FOUR_QUESTIONS.map((q, i) => {
+                  const raw = fw.fq(q.id, i);
+                  return (
+                    <a key={q.id} href={q.href} style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, textDecoration: 'none', color: '#e5e7eb' }}>
+                      <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: ORANGE }}>{q.label}</span>
+                      <span style={{ fontSize: 'clamp(13px,1vw,16px)' }}>{raw.answer || ''}</span>
+                      <span style={{ fontSize: 'clamp(12px,.9vw,14px)', color: '#9ca3af' }}>{q.stepHint}</span>
+                    </a>
+                  );
+                })}
               </div>
             </div>
             <div style={{ flex: '1 1 360px', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#f9fafb' }}>The four judgement areas</h2>
-              <p style={{ margin: 0, fontSize: 13, color: '#9ca3af' }}>How your photo did in each area Alan judges.</p>
-              <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, fontSize: 13 }}>
-                {takeawayJa.map((area, i) => {
-                  const raw = area.raw || {};
+              <h2 style={{ margin: 0, fontSize: 'clamp(17px,1.3vw,21px)', fontWeight: 700, color: '#f9fafb' }}>The four judgement areas</h2>
+              <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}>How your photo did in each area Alan judges.</p>
+              <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, fontSize: 'clamp(13px,1vw,16px)' }}>
+                {JUDGEMENT_AREAS.map((area, i) => {
+                  const raw = fw.ja(area.id, i);
                   const v = judgementVerdict(raw);
-                  const defaultStep = [3, 4, 2, 5][i];
                   return (
                     <a
-                      key={area.name}
+                      key={area.id}
                       href={area.href}
                       style={{
                         background: '#0b0f14',
@@ -354,13 +368,13 @@ export default function PhotoCritiqueDetailPage() {
                         textDecoration: 'none', color: '#cbd5e1'
                       }}
                     >
-                      <strong style={{ color: v.main ? ORANGE : '#f9fafb', fontSize: 14 }}>{area.name}</strong>
+                      <strong style={{ color: v.main ? ORANGE : '#f9fafb', fontSize: 'clamp(14px,1.05vw,17px)' }}>{area.name}</strong>
                       <span style={{ color: '#9ca3af' }}>{area.prompt}</span>
                       <span>
                         <span style={{ color: v.color, fontWeight: 700 }}>{v.icon} {v.label}.</span>{' '}
-                        {shortText(raw.answer, 80)}
+                        {raw.answer || ''}
                       </span>
-                      <span style={{ color: ORANGE, fontWeight: 600 }}>→ Step {raw.step || defaultStep}</span>
+                      <span style={{ color: ORANGE, fontWeight: 600 }}>→ Step {raw.step || ''}</span>
                     </a>
                   );
                 })}
@@ -368,8 +382,124 @@ export default function PhotoCritiqueDetailPage() {
             </div>
           </div>
 
+          <p style={{ margin: '8px 0 0', fontSize: 'clamp(12px,.9vw,14px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>Your review, step by step</p>
+
+          <section id="see" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 'clamp(20px,1.6vw,26px)', fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
+                SEE <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.see.stageSub}</span>
+              </h2>
+              {(() => {
+                const v = glanceVerdict('see', c.at_a_glance?.see);
+                return <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.see?.sentence || ''}</span>;
+              })()}
+            </div>
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div id="step1" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>1. What you were after</h3>
+                <p style={{ margin: 0 }}>
+                  {intention ? <>&ldquo;{intention}&rdquo;{step1Body ? ' ' : ''}</> : null}
+                  {step1Body}
+                </p>
+                <WhyLesson why={c.step1?.why_it_matters} lessonId={c.step1?.lesson_id} />
+                <StepChips questionId={c.step1?.question_id || 'matters'} areaIds={c.step1?.area_ids} areas={fw} />
+              </div>
+              <div id="step2" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>2. Where the eye goes</h3>
+                <p style={{ margin: 0 }}>{c.step2?.body}</p>
+                <WhyLesson why={c.step2?.why_it_matters} lessonId={c.step2?.lesson_id} />
+                <StepChips questionId={c.step2?.question_id} areaIds={c.step2?.area_ids} areas={fw} />
+              </div>
+            </div>
+          </section>
+
+          <section id="feel" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 'clamp(20px,1.6vw,26px)', fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
+                FEEL <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.feel.stageSub}</span>
+              </h2>
+              {(() => {
+                const v = glanceVerdict('feel', c.at_a_glance?.feel);
+                return <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.feel?.sentence || ''}</span>;
+              })()}
+            </div>
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div id="step3" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>3. What&apos;s working</h3>
+                <p style={{ margin: 0 }}>{c.step3?.body}</p>
+                <WhyLesson why={c.step3?.why_it_matters} lessonId={c.step3?.lesson_id} />
+                <StepChips questionId={c.step3?.question_id} areaIds={c.step3?.area_ids} areas={fw} />
+              </div>
+              <div id="step4" style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#0b0f14', border: `1px solid ${ORANGE_DK}`, borderRadius: 10, padding: 16 }}>
+                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: ORANGE }}>4. The one thing holding it back</h3>
+                <p style={{ margin: 0 }}>{c.step4?.body}</p>
+                <WhyLesson why={c.step4?.why_it_matters} lessonId={c.step4?.lesson_id} />
+                <StepChips questionId={c.step4?.question_id} areaIds={c.step4?.area_ids} areas={fw} />
+              </div>
+            </div>
+          </section>
+
+          <section id="technique" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 'clamp(20px,1.6vw,26px)', fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
+                TECHNIQUE <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.technique.stageSub}</span>
+              </h2>
+              {(() => {
+                const v = glanceVerdict('technique', c.at_a_glance?.technique);
+                return <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.technique?.sentence || ''}</span>;
+              })()}
+            </div>
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>Technique check</h3>
+                <ul className="ar-pc-tech" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px 20px', fontSize: 'clamp(14px,1.05vw,17px)', color: '#cbd5e1' }}>
+                  {(c.technique_lines || []).map((line, i) => (
+                    <li key={i} style={{ display: 'flex', gap: 10 }}>
+                      <span style={{ color: line.ok ? '#10b981' : '#fbbf24', fontWeight: 700 }}>{line.ok ? '✓' : '!'}</span>
+                      <span style={{ color: '#cbd5e1' }}>{line.text}</span>
+                    </li>
+                  ))}
+                </ul>
+                {crops.length ? (
+                  <details style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }} open={showCrops} onToggle={(e) => setShowCrops(e.target.open)}>
+                    <summary style={{ cursor: 'pointer', color: '#cbd5e1' }}>▾ See the 100% detail crops we checked</summary>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 96px)', gap: 8, marginTop: 10 }}>
+                      {crops.map((cr) => (
+                        <button
+                          key={cr.i}
+                          type="button"
+                          onClick={() => setLightbox(cr)}
+                          style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: '#9ca3af' }}
+                        >
+                          <img src={cr.src} alt={cr.label} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 4, display: 'block' }} />
+                          <span style={{ fontSize: 11, display: 'block', marginTop: 4 }}>{cr.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                ) : null}
+              </div>
+
+              <div id="step5" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>5. Improve this photograph: edits, in order</h3>
+                <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(c.edits || []).map((e, i) => <li key={i}>{e}</li>)}
+                </ol>
+                <StepChips questionId="leave_out" areaIds={['review_refinement']} areas={fw} />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 16 }}>
+                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>Next time you shoot</h3>
+                <p style={{ margin: 0 }}>{c.next_time_habit}</p>
+              </div>
+              <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)', color: '#9ca3af' }}>
+                Then judge your re-edit against the same intention{intention ? `: does “${intention}” come through first?` : '.'}
+              </p>
+            </div>
+          </section>
+
           <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ margin: 0, fontSize: 15 }}>Was this critique useful?</p>
+            <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)' }}>Was this critique useful?</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               {[
                 ['yes', 'Yes, spot on'],
@@ -392,7 +522,7 @@ export default function PhotoCritiqueDetailPage() {
             </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            <a href={`/tools/photo-critique?parent=${id}`} style={{ background: ORANGE_DK, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 15, fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+            <a href={`/tools/photo-critique?parent=${id}`} style={{ background: ORANGE_DK, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
               Upload my re-edit
             </a>
             <a href="https://www.alanranger.com/book-a-photography-course-near-me" style={outlineBtn}>Book a 1-2-1 on this photo</a>
@@ -400,6 +530,19 @@ export default function PhotoCritiqueDetailPage() {
           </div>
         </div>
       </div>
+      {lightbox ? (
+        <div
+          role="dialog"
+          onClick={() => setLightbox(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 24 }}
+        >
+          <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '90vw', maxHeight: '90vh', textAlign: 'center' }}>
+            <img src={lightbox.src} alt={lightbox.label} style={{ maxWidth: '90vw', maxHeight: '80vh', borderRadius: 8 }} />
+            <p style={{ color: '#cbd5e1', marginTop: 12 }}>{lightbox.label}</p>
+            <button type="button" onClick={() => setLightbox(null)} style={{ ...outlineBtnSm, marginTop: 8 }}>Close</button>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
