@@ -72,12 +72,71 @@ module.exports = async (req, res) => {
       if (r.reason === 'expiry') summary.expired += Math.abs(r.delta);
     }
 
+    const monthStart = `${monthKey}-01`;
     const { data: costRows } = await sb
       .from('critiques')
-      .select('cost_pence')
-      .eq('status', 'complete')
-      .gte('created_at', `${monthKey}-01`);
-    summary.api_cost_pence = (costRows || []).reduce((s, r) => s + (Number(r.cost_pence) || 0), 0);
+      .select('cost_pence, status, intention_source')
+      .gte('created_at', monthStart);
+
+    let completePence = 0;
+    let unfinishedPence = 0;
+    let completeN = 0;
+    let unfinishedN = 0;
+    let routeAPence = 0;
+    let routeACount = 0;
+    let routeBPence = 0;
+    let routeBCount = 0;
+    for (const r of costRows || []) {
+      const p = Number(r.cost_pence) || 0;
+      if (r.status === 'complete') {
+        completePence += p;
+        completeN += 1;
+        const src = String(r.intention_source || '');
+        if (src.startsWith('own')) {
+          routeAPence += p;
+          routeACount += 1;
+        } else if (src.startsWith('suggested')) {
+          routeBPence += p;
+          routeBCount += 1;
+        }
+      } else {
+        unfinishedPence += p;
+        unfinishedN += 1;
+      }
+    }
+
+    summary.api_cost_pence = Math.round(completePence * 100) / 100;
+    summary.api_cost_pounds = Math.round(completePence) / 100;
+    summary.completed_count = completeN;
+    summary.avg_cost_pence = completeN ? Math.round((completePence / completeN) * 100) / 100 : 0;
+    summary.avg_cost_pounds = Math.round(summary.avg_cost_pence) / 100;
+    summary.avg_route_a_pounds = routeACount ? Math.round(routeAPence / routeACount) / 100 : 0;
+    summary.avg_route_b_pounds = routeBCount ? Math.round(routeBPence / routeBCount) / 100 : 0;
+    summary.unfinished_cost_pence = Math.round(unfinishedPence * 100) / 100;
+    summary.unfinished_cost_pounds = Math.round(unfinishedPence) / 100;
+    summary.unfinished_count = unfinishedN;
+    summary.month_spend_pence = Math.round((completePence + unfinishedPence) * 100) / 100;
+    summary.month_spend_pounds = Math.round(completePence + unfinishedPence) / 100;
+
+    const { data: budgetRow } = await sb
+      .from('academy_config')
+      .select('key, value_int, value_text')
+      .eq('key', 'critique_monthly_api_budget_pence')
+      .maybeSingle();
+    const budgetPence = budgetRow?.value_int != null ? Number(budgetRow.value_int) : null;
+    summary.budget_pence = Number.isFinite(budgetPence) ? budgetPence : null;
+    summary.budget_pounds = summary.budget_pence != null ? Math.round(summary.budget_pence) / 100 : null;
+    if (summary.budget_pence != null) {
+      summary.budget_left_pence = Math.round((summary.budget_pence - summary.month_spend_pence) * 100) / 100;
+      summary.budget_left_pounds = Math.round(summary.budget_left_pence) / 100;
+      summary.budget_used_pct = summary.budget_pence > 0
+        ? Math.round((summary.month_spend_pence / summary.budget_pence) * 1000) / 10
+        : 0;
+    } else {
+      summary.budget_left_pence = null;
+      summary.budget_left_pounds = null;
+      summary.budget_used_pct = null;
+    }
 
     return res.status(200).json({ accounts: rows, summary });
   }
@@ -113,6 +172,27 @@ module.exports = async (req, res) => {
         .eq('id', body.account_id);
       if (error) return res.status(500).json({ error: error.message });
       return res.status(200).json({ ok: true });
+    }
+    if (body.action === 'set_monthly_budget') {
+      const pounds = Number(body.budget_pounds);
+      if (!Number.isFinite(pounds) || pounds < 0) {
+        return res.status(400).json({ error: 'budget_pounds must be a non-negative number' });
+      }
+      const pence = Math.round(pounds * 100);
+      const row = {
+        key: 'critique_monthly_api_budget_pence',
+        value_int: pence,
+        value_text: String(pounds),
+        description: 'Monthly Anthropic API budget for photo critiques (£), stored as pence',
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await sb.from('academy_config').upsert(row, { onConflict: 'key' });
+      if (error) return res.status(500).json({ error: error.message });
+      return res.status(200).json({
+        ok: true,
+        budget_pence: pence,
+        budget_pounds: Math.round(pence) / 100
+      });
     }
     return res.status(400).json({ error: 'Unknown action' });
   }

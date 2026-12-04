@@ -12,6 +12,12 @@ export default function AdminCreditsPage() {
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({ delta: '3', reason: 'promo', note: '' });
+  const [budgetInput, setBudgetInput] = useState('');
+
+  function gbp(n) {
+    if (n == null || !Number.isFinite(Number(n))) return '—';
+    return `£${Number(n).toFixed(2)}`;
+  }
 
   async function load() {
     const res = await adminFetch('/api/photo-critique/admin-credits');
@@ -19,6 +25,9 @@ export default function AdminCreditsPage() {
     if (res.status === 403) throw new Error('Not an admin');
     if (!res.ok) throw new Error(json.error || 'Failed');
     setData(json);
+    if (json?.summary?.budget_pounds != null) {
+      setBudgetInput(String(json.summary.budget_pounds));
+    }
   }
 
   useEffect(() => {
@@ -67,8 +76,39 @@ export default function AdminCreditsPage() {
     }
   }
 
+  async function saveBudget() {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await adminFetch('/api/photo-critique/admin-credits', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'set_monthly_budget',
+          budget_pounds: Number(budgetInput)
+        })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
+      if (!res.ok) throw new Error(json.error || 'Failed');
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const s = data?.summary || {};
   const detail = (data?.accounts || []).find((a) => a.id === selected) || null;
+  const leftPct = s.budget_pence != null && s.budget_pence > 0
+    ? Math.max(0, 100 - (Number(s.budget_used_pct) || 0))
+    : null;
+  let budgetColor = 'var(--ar-orange)';
+  if (leftPct != null) {
+    if (leftPct < 10 || (s.budget_left_pounds != null && s.budget_left_pounds < 0)) budgetColor = '#ef4444';
+    else if (leftPct < 25) budgetColor = '#f59e0b';
+  }
+  const usedBar = Math.min(100, Math.max(0, Number(s.budget_used_pct) || 0));
 
   return (
     <div className="ar-admin-container">
@@ -80,7 +120,48 @@ export default function AdminCreditsPage() {
         <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Month</div><div className="ar-admin-kpi-value">{s.month_key || '—'}</div></div>
         <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Granted</div><div className="ar-admin-kpi-value">{s.granted ?? '—'}</div></div>
         <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Used</div><div className="ar-admin-kpi-value">{s.used ?? '—'}</div></div>
-        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">API cost (p)</div><div className="ar-admin-kpi-value">{s.api_cost_pence ?? '—'}</div></div>
+        <div className="ar-admin-kpi-tile">
+          <div className="ar-admin-kpi-label">API cost</div>
+          <div className="ar-admin-kpi-value">{gbp(s.api_cost_pounds)}</div>
+          <div className="ar-admin-kpi-period">This month, completed critiques</div>
+        </div>
+        <div className="ar-admin-kpi-tile">
+          <div className="ar-admin-kpi-label">Avg cost per critique</div>
+          <div className="ar-admin-kpi-value">{gbp(s.avg_cost_pounds)}</div>
+          <div className="ar-admin-kpi-period">Route A {gbp(s.avg_route_a_pounds)} · Route B {gbp(s.avg_route_b_pounds)}</div>
+        </div>
+        <div className="ar-admin-kpi-tile">
+          <div className="ar-admin-kpi-label">Unfinished runs</div>
+          <div className="ar-admin-kpi-value">{gbp(s.unfinished_cost_pounds)}</div>
+          <div className="ar-admin-kpi-period">{s.unfinished_count ?? 0} runs, no credit used</div>
+        </div>
+        <div className="ar-admin-kpi-tile">
+          <div className="ar-admin-kpi-label">Monthly budget</div>
+          {s.budget_pounds == null ? (
+            <div className="ar-admin-kpi-value" style={{ fontSize: 18 }}>Set a budget</div>
+          ) : (
+            <>
+              <div className="ar-admin-kpi-value" style={{ color: budgetColor }}>
+                {gbp(s.budget_left_pounds)} left of {gbp(s.budget_pounds)}
+              </div>
+              <div style={{ marginTop: 8, height: 8, borderRadius: 999, background: '#1f2937', overflow: 'hidden' }}>
+                <div style={{ width: `${usedBar}%`, height: '100%', background: budgetColor }} />
+              </div>
+            </>
+          )}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
+            <label style={{ fontSize: 12, color: 'var(--ar-muted)' }}>Monthly API budget (£)</label>
+            <input
+              value={budgetInput}
+              onChange={(e) => setBudgetInput(e.target.value)}
+              placeholder="e.g. 20"
+              style={{ width: 88, padding: 6, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }}
+            />
+            <button type="button" disabled={busy} onClick={saveBudget} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '6px 10px', fontWeight: 700 }}>
+              Save
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="ar-admin-card" style={{ marginBottom: 16 }}>
