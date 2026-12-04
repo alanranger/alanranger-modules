@@ -18,9 +18,10 @@ const RESERVED = {
   run: require('./run'),
   'upload-urls': require('./upload-urls'),
   'choose-intention': require('./choose-intention'),
-  'pick-intention': require('./choose-intention'),
-  'create-session': require('./session'),
-  'cleanup-failed': require('./cleanup-failed')
+  'pick-intention': require('./pick-intention'),
+  'create-session': require('./create-session'),
+  'cleanup-failed': require('./cleanup-failed'),
+  'admin-credits': require('./admin-credits')
 };
 
 function idFromReq(req) {
@@ -33,9 +34,11 @@ function idFromReq(req) {
 module.exports = async (req, res) => {
   const id = idFromReq(req);
   if (id && RESERVED[id]) {
+    // Safety net only — static sibling files should win in routing.
     return RESERVED[id](req, res);
   }
 
+  try { res.setHeader('x-ar-route', 'api/photo-critique/[id].js'); } catch (_e) { /* ignore */ }
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.headers.origin && !corsAllowed(req, res)) {

@@ -8,6 +8,7 @@ const {
 } = require('../../lib/photo-critique/member-auth');
 
 module.exports = async (req, res) => {
+  res.setHeader('x-ar-route', 'api/photo-critique/list.js');
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.headers.origin && !corsAllowed(req, res)) {

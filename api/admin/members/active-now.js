@@ -1,25 +1,22 @@
-// pages/api/admin/members/active-now.js
-// Returns count of members who are currently logged in
-// A member is "logged in" if their most recent login is after their most recent logout (or they have no logout)
-
+// /api/admin/members/active-now — count of currently logged-in members
 const { createClient } = require("@supabase/supabase-js");
 
-export default async function handler(req, res) {
-  // Log incoming request for debugging
+module.exports = async function handler(req, res) {
+  res.setHeader('x-ar-route', 'api/admin/members/active-now.js');
   console.log('[active-now-api] Request received:', {
     method: req.method,
     url: req.url,
-    endpoint: 'pages/api/admin/members/active-now'
+    endpoint: 'api/admin/members/active-now'
   });
 
   try {
     if (req.method !== "GET") {
       console.error('[active-now-api] Method not allowed:', req.method);
-      return res.status(405).json({ 
+      return res.status(405).json({
         error: "Method Not Allowed",
         received: req.method,
         expected: "GET",
-        endpoint: 'pages/api/admin/members/active-now'
+        endpoint: 'api/admin/members/active-now'
       });
     }
 

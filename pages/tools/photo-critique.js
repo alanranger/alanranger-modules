@@ -427,8 +427,7 @@ export default function PhotoCritiqueUploadPage() {
     try {
       const headers = opts.headers || await authHeaders();
       if (!headers.Authorization) throw new Error('Please log in to the Academy');
-      // Top-level /api/pc-choose-intention — photo-critique/* still misroutes to run.js.
-      const res = await fetch('/api/pc-choose-intention', {
+      const res = await fetch('/api/photo-critique/choose-intention', {
         method: 'POST',
         headers,
         body: JSON.stringify({

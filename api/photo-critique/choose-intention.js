@@ -10,12 +10,9 @@ const {
 } = require('../../lib/photo-critique/member-auth');
 
 module.exports = async (req, res) => {
-  res.setHeader('x-ar-handler', 'choose-intention');
+  res.setHeader('x-ar-route', 'api/photo-critique/choose-intention.js');
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.headers['x-ar-probe'] === 'choose-intention') {
-    return res.status(200).json({ handler: 'choose-intention', ok: true });
-  }
   if (req.headers.origin && !corsAllowed(req, res)) {
     return res.status(403).json({ error: 'Origin not allowed' });
   }

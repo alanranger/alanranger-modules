@@ -177,7 +177,7 @@ function AwaitingIntention({ row, images, onDone }) {
     setErr('');
     try {
       const headers = await authHeaders();
-      const res = await fetch('/api/pc-choose-intention', {
+      const res = await fetch('/api/photo-critique/choose-intention', {
         method: 'POST',
         headers,
         body: JSON.stringify({ critique_id: row.id, intention: text.trim(), intention_source })
