@@ -1,13 +1,17 @@
 # Live exams page export
 
-**Exported:** 2026-06-10  
+> **SUPERSEDED 2026-12-04 for paste work.**  
+> Canonical pasteables are now under `Squarespace Snippets/academy-exams-page-*`  
+> (live re-capture + Bearer v2). Keep these root files as historical snapshots only.
+
+**Exported:** 2026-06-10 (root snapshots; Oct 2026 copies on disk)  
 **Source URL:** https://www.alanranger.com/academy/photography-exams-certification  
-**Canonical files:**
+**Canonical files (legacy — do not paste for Bearer changeover):**
 
 | File | Purpose |
 |------|---------|
-| `squarespace-exams-page-LIVE.html` | Timestamped live snapshot |
-| `squarespace-exams-page-LATEST.html` | Same content — use this name when linking docs |
+| `squarespace-exams-page-LIVE.html` | Timestamped live snapshot (superseded) |
+| `squarespace-exams-page-LATEST.html` | Same content — use this name when linking docs (superseded) |
 
 ## What this is
 

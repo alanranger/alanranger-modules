@@ -3,7 +3,22 @@
 Standing map of every file in `Squarespace Snippets/`.  
 **Git push does not go live** — Alan must paste into Squarespace.
 
-Updated: 2026-12-04 (Bearer changeover + lesson Section Loader page documented).
+Updated: 2026-12-04 (Bearer changeover + exams page blocks documented).
+
+## Exams & certification page
+
+**URL:** https://www.alanranger.com/academy/photography-exams-certification  
+**Installed as:** three page Code Blocks (not site-wide Code Injection).  
+Live order verified 2026-12-04 (curl HTML; page is Memberstack-gated in-browser):
+
+| # | Starts with | Paste file (current) | API calls? |
+|---|---|---|---|
+| 1 | `Exams page top header — Layout 1 v2` | `academy-exams-page-header-squarespace-snippet-v1.html` | No (HTML/CSS only) |
+| 2 | `EXPORT: squarespace-exams-page-LATEST.html` / `#ar-modgrid` / AR Assessment v2.66 | **`academy-exams-page-snippet-v2-sends-bearer-token.html`** (paste) | whoami, status, save, migrate, ghost-login |
+| 3 | `EXPORT squarespace-exams-cert2-LATEST.html v1.0.1` / `#ar-modgrid-c2` | **`academy-exams-page-cert2-snippet-v2-sends-bearer-token.html`** (after Foundation verified) | whoami, status, save |
+
+**Superseded root snapshots (do not paste for new work):**  
+`squarespace-exams-page-LIVE.html`, `squarespace-exams-page-LATEST.html`, `squarespace-exams-cert2-LATEST.html` — Oct 2026 repo copies; live Foundation/Cert2 differed (whoami/auth evidence path). Canonical pasteables now live under `Squarespace Snippets/academy-exams-page-*`.
 
 ## Lesson Section Loader page (bookmark / footer / open-tracking)
 
@@ -44,6 +59,11 @@ Live code-block order on that page (verified 2026-12-04):
 | `academy-signup-source-capture-snippet-v1.html` | Signup source capture | Signup / free-course pages (see file) | Signup flows | v1 |
 | `academy-questions-answers-squarespace-snippet-v1.html` | Q&A UI | Q&A page Code Block | That page | v1 |
 | `photo-critique-launcher-code-block.html` | Photo critique app launcher | Hidden critique launcher page Code Block | That page | as pasted |
+| `academy-exams-page-header-squarespace-snippet-v1.html` | Exams page top header (Layout 1 v2) | `/academy/photography-exams-certification` → Code Block **1** | That page | Layout 1 v2 live |
+| `academy-exams-page-squarespace-snippet-v1.html` | Foundation exams monolith (legacy / rollback) | Same page → Code Block **2** | That page | live **v2.66** snapshot 2026-12-04 |
+| `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation + Bearer via `getMemberCookie` first | Same page → Code Block **2** | That page | **E v2.0.0** ready to paste |
+| `academy-exams-page-cert2-squarespace-snippet-v1.html` | Certificate 2 monolith (legacy / rollback) | Same page → Code Block **3** | That page | live **v1.0.1** snapshot 2026-12-04 |
+| `academy-exams-page-cert2-snippet-v2-sends-bearer-token.html` | Cert2 + Bearer via `getMemberCookie` first | Same page → Code Block **3** | That page | **E2 v2.0.0** ready after Foundation |
 
 ## Paste order for Bearer lesson changeover (1145)
 
