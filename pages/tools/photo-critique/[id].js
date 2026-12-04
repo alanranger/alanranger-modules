@@ -120,7 +120,24 @@ export default function PhotoCritiqueDetailPage() {
     : '';
   const fq = c.four_questions || [];
   const ja = c.judgement_areas || [];
+  const fqByStep = (step) => fq.find((q) => Number(q.step) === step) || fq[step - 1] || {};
+  const jaPick = (pred, fallback) => ja.find(pred) || ja[fallback] || {};
   const intention = row.intention || '';
+  const takeawayQs = [
+    { ...FOUR_QUESTIONS[0], answer: shortText(fqByStep(1).answer || intention, 90) },
+    { ...FOUR_QUESTIONS[1], answer: shortText(fqByStep(2).answer, 90) },
+    { ...FOUR_QUESTIONS[2], answer: shortText(fqByStep(5).answer || (c.edits || []).slice(0, 2).join('; '), 90) },
+    { ...FOUR_QUESTIONS[3], answer: shortText(fqByStep(4).answer, 90) }
+  ];
+  const takeawayJa = [
+    { ...JUDGEMENT_AREAS[0], raw: jaPick((j) => /purpose|feeling/i.test(j.area || ''), 2) },
+    { ...JUDGEMENT_AREAS[1], raw: jaPick((j) => /attention|structure|edge/i.test(j.area || ''), 1) },
+    { ...JUDGEMENT_AREAS[2], raw: jaPick((j) => /relation|evidence/i.test(j.area || ''), 2) },
+    { ...JUDGEMENT_AREAS[3], raw: jaPick((j) => /review|refin|improve|technical/i.test(j.area || ''), 0) }
+  ];
+  // Prefer Evidence as Purpose when named that way in older rows
+  if (/evidence/i.test(ja[2]?.area || '')) takeawayJa[0].raw = ja[2];
+  if (/technical/i.test(ja[0]?.area || '')) takeawayJa[3].raw = ja[0];
 
   return (
     <>
@@ -309,10 +326,10 @@ export default function PhotoCritiqueDetailPage() {
               <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#f9fafb' }}>Four questions Alan asks of every photo</h2>
               <p style={{ margin: 0, fontSize: 13, color: '#9ca3af' }}>Ask these yourself next time, before you press the shutter.</p>
               <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-                {FOUR_QUESTIONS.map((q, i) => (
+                {takeawayQs.map((q) => (
                   <a key={q.label} href={q.href} style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, textDecoration: 'none', color: '#e5e7eb' }}>
                     <span style={{ fontSize: 14, fontWeight: 700, color: ORANGE }}>{q.label}</span>
-                    <span style={{ fontSize: 13 }}>{shortText(fq[i]?.answer, 90)}</span>
+                    <span style={{ fontSize: 13 }}>{q.answer}</span>
                     <span style={{ fontSize: 12, color: '#9ca3af' }}>{q.stepHint}</span>
                   </a>
                 ))}
@@ -322,9 +339,10 @@ export default function PhotoCritiqueDetailPage() {
               <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#f9fafb' }}>The four judgement areas</h2>
               <p style={{ margin: 0, fontSize: 13, color: '#9ca3af' }}>How your photo did in each area Alan judges.</p>
               <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, fontSize: 13 }}>
-                {JUDGEMENT_AREAS.map((area, i) => {
-                  const raw = ja[i] || {};
+                {takeawayJa.map((area, i) => {
+                  const raw = area.raw || {};
                   const v = judgementVerdict(raw);
+                  const defaultStep = [3, 4, 2, 5][i];
                   return (
                     <a
                       key={area.name}
@@ -342,7 +360,7 @@ export default function PhotoCritiqueDetailPage() {
                         <span style={{ color: v.color, fontWeight: 700 }}>{v.icon} {v.label}.</span>{' '}
                         {shortText(raw.answer, 80)}
                       </span>
-                      <span style={{ color: ORANGE, fontWeight: 600 }}>→ Step {raw.step || (i === 0 ? 3 : i === 1 ? 4 : i === 2 ? 2 : 5)}</span>
+                      <span style={{ color: ORANGE, fontWeight: 600 }}>→ Step {raw.step || defaultStep}</span>
                     </a>
                   );
                 })}
