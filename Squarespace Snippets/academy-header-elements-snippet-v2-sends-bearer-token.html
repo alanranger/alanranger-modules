@@ -1,21 +1,16 @@
 <!--
 =============================================================================
-PASTE INSTRUCTIONS (header elements v2 — sends Bearer) — SITE-WIDE
+PASTE INSTRUCTIONS (header elements v2 — sends Bearer)
 =============================================================================
-INSTALLED AT: Settings → Code Injection → Header — site-wide on alanranger.com.
-  Runs on every page (Academy chrome mounts only on Academy routes).
+INSTALLED AT: https://www.alanranger.com/academy/dashboard → page Code Block
+  (Academy Header Elements). Not site-wide Code Injection.
+  Runs with the dashboard page blocks (alongside do-next strip + dashboard D).
 
-IMPORTANT: The Header injection box also contains OTHER site code (Memberstack,
-  GTM, Will Myers loaders, schema, etc.). Replace ONLY this Academy Header block:
+Which block: Code Block that starts with
+  Academy Header Elements — Squarespace Code Block
+  (or "H 1.4.38" / version stamp under the logo).
 
-  START: the comment that begins
-    Academy Header Elements — Squarespace Code Block
-  END: the comment
-    END: Academy Header Elements
-
-Do not replace the whole Header injection box.
-
-Action: Replace that whole block with this file (all of it).
+Action: Replace the ENTIRE code block with this file (all of it).
 
 Rollback: paste back
   Squarespace Snippets/academy-header-elements-squarespace-snippet-v1.html
@@ -26,13 +21,12 @@ How to test:
 2. Confirm header + version stamp H 2.0.0 · S 2.0.0 · D 2.0.0 · B 2.0.0 · F 2.0.0.
 3. DevTools → Network: member-data shows Authorization Bearer (+ X-Memberstack-Id).
 4. Do not rely on track-login/logout POSTs for this check.
-5. If anything breaks, paste v1 back into Header injection immediately.
+5. If anything breaks, paste v1 back on the dashboard page immediately.
 
 Server keeps dual-accept; this paste only upgrades this snippet's headers.
 =============================================================================
 Academy Header Elements — H v2.0.0 / based on 1.4.38 (snippet version stamp under brand logo)
-INSTALLED AT: Settings → Code Injection → Header — site-wide
-For injection into Squarespace Header (Code Injection → Header)
+INSTALLED AT: /academy/dashboard page Code Block (not site-wide Header injection)
 Displays: Welcome message, Academy Dashboard title (centered), Logo & Logout (right)
 
 Snippet versions shown live (update when re-pasting blocks):
