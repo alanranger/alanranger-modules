@@ -198,6 +198,7 @@ export default function PhotoCritiqueUploadPage() {
       body: JSON.stringify({
         critique_id: id,
         intention: meta?.intention,
+        intention_source: meta?.intention_source,
         genre: meta?.genre,
         edited: meta?.edited
       })
@@ -285,6 +286,7 @@ export default function PhotoCritiqueUploadPage() {
       if (!headers.Authorization) throw new Error('Please log in to the Academy');
       await runPipeline(critiqueId, headers, tick, {
         intention: intention.trim() || null,
+        intention_source: intention.trim() ? 'own_upload' : null,
         genre: genre || null,
         edited: edited === 'yes'
       });
@@ -347,7 +349,11 @@ export default function PhotoCritiqueUploadPage() {
       const res = await fetch('/api/pc-choose-intention', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ critique_id: id, intention: String(text).trim() })
+        body: JSON.stringify({
+          critique_id: id,
+          intention: String(text).trim(),
+          intention_source: opts.intention_source || 'own_written'
+        })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -464,7 +470,7 @@ export default function PhotoCritiqueUploadPage() {
                     key={`${i}-${c.slice(0, 24)}`}
                     type="button"
                     disabled={busy}
-                    onClick={() => pickIntention(c)}
+                    onClick={() => pickIntention(c, { intention_source: `suggested_${i + 1}` })}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
                       border: selected ? '2px solid #E57200' : '1px solid #1f2937',
@@ -498,7 +504,7 @@ export default function PhotoCritiqueUploadPage() {
                   cursor: busy || !ownIntention.trim() ? 'default' : 'pointer'
                 }}
                 disabled={busy || !ownIntention.trim()}
-                onClick={() => pickIntention(ownIntention.trim())}
+                onClick={() => pickIntention(ownIntention.trim(), { intention_source: 'own_written' })}
               >
                 Continue with my intention
               </button>

@@ -157,7 +157,7 @@ function AwaitingIntention({ row, images, onDone }) {
     setChoices(fromCol || fromJson || []);
   }, [row]);
 
-  async function pick(text) {
+  async function pick(text, intention_source = 'own_written') {
     if (!text?.trim() || busy) return;
     setSelected(text.trim());
     setBusy(true);
@@ -167,7 +167,7 @@ function AwaitingIntention({ row, images, onDone }) {
       const res = await fetch('/api/pc-choose-intention', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ critique_id: row.id, intention: text.trim() })
+        body: JSON.stringify({ critique_id: row.id, intention: text.trim(), intention_source })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not finish critique');
@@ -198,7 +198,7 @@ function AwaitingIntention({ row, images, onDone }) {
             key={`${i}-${c.slice(0, 20)}`}
             type="button"
             disabled={busy}
-            onClick={() => pick(c)}
+            onClick={() => pick(c, `suggested_${i + 1}`)}
             style={{
               display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
               border: isSel ? `2px solid ${ORANGE_DK}` : '1px solid #1f2937',
@@ -226,7 +226,7 @@ function AwaitingIntention({ row, images, onDone }) {
       <button
         type="button"
         disabled={busy || !own.trim()}
-        onClick={() => pick(own.trim())}
+        onClick={() => pick(own.trim(), 'own_written')}
         style={{
           ...outlineBtn,
           background: busy || !own.trim() ? 'transparent' : ORANGE_DK,
@@ -373,7 +373,48 @@ export default function PhotoCritiqueDetailPage() {
               <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,16px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE, fontWeight: 600 }}>
                 Your critique · {dateLabel}
               </p>
-              <h1 style={{ margin: 0, fontSize: 'clamp(26px,2.2vw,36px)', lineHeight: 1.2, fontWeight: 700, color: '#f9fafb' }}>{c.title || 'Your critique'}</h1>
+              <h1 style={{ margin: 0, fontSize: 'clamp(17px,1.3vw,21px)', lineHeight: 1.3, fontWeight: 600, color: '#cbd5e1' }}>
+                {c.title || 'Your critique'}
+              </h1>
+              {intention ? (
+                <div style={{
+                  margin: '6px 0 4px',
+                  background: '#111827',
+                  border: `1px solid ${ORANGE_DK}`,
+                  borderRadius: 12,
+                  padding: '16px 20px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8
+                }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 'clamp(12px,.9vw,14px)', letterSpacing: '.08em', textTransform: 'uppercase', color: ORANGE, fontWeight: 700 }}>
+                      Judged against your intention
+                    </span>
+                    {(() => {
+                      const src = row.intention_source;
+                      if (!src) return null;
+                      let tag = 'Your own words';
+                      const m = String(src).match(/^suggested_([123])$/);
+                      if (m) tag = `Suggested by the critique · you chose option ${m[1]}`;
+                      else if (src === 'own_upload' || src === 'own_written') tag = 'Your own words';
+                      else return null;
+                      return (
+                        <span style={{ fontSize: 'clamp(12px,.9vw,14px)', border: '1px solid #374151', borderRadius: 999, padding: '2px 10px', color: '#cbd5e1' }}>
+                          {tag}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <p style={{ margin: 0, fontSize: 'clamp(19px,1.6vw,26px)', lineHeight: 1.35, fontWeight: 700, color: '#f9fafb' }}>
+                    &ldquo;{intention}&rdquo;
+                  </p>
+                  <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,15px)', color: '#9ca3af' }}>
+                    Everything below is judged against this.
+                  </p>
+                </div>
+              ) : null}
               <p style={{ margin: 0, color: '#cbd5e1' }}>
                 Alan judges every photograph in three stages, in this order: what you{' '}
                 <strong style={{ color: ORANGE }}>saw</strong>, whether that{' '}
@@ -486,10 +527,7 @@ export default function PhotoCritiqueDetailPage() {
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <StepHeading n={1} title="What you were after" areasById={areasById} />
-                <p style={{ margin: 0 }}>
-                  {intention ? <>&ldquo;{intention}&rdquo;{step1Body ? ' ' : ''}</> : null}
-                  {step1Body}
-                </p>
+                <p style={{ margin: 0 }}>{step1Body}</p>
                 <WhyLesson why={c.step1?.why_it_matters} lessonId={c.step1?.lesson_id} />
                 <StepChips questionId={c.step1?.question_id || 'matters'} areaIds={c.step1?.area_ids} areas={fw} />
               </div>
@@ -587,7 +625,7 @@ export default function PhotoCritiqueDetailPage() {
                 <p style={{ margin: 0 }}>{c.next_time_habit}</p>
               </div>
               <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)', color: '#9ca3af' }}>
-                Then judge your re-edit against the same intention{intention ? `: does “${intention}” come through first?` : '.'}
+                Then judge your re-edit against the same intention: does it come through first?
               </p>
             </div>
           </section>

@@ -47,11 +47,15 @@ module.exports = async (req, res) => {
   const genre = (!genreRaw || /^not sure/i.test(genreRaw)) ? null : genreRaw;
   const edited = body.edited !== undefined ? body.edited === true : !!critique.edited;
   const route = intention ? 'A' : 'B';
+  const intention_source = intention
+    ? (critique.intention_source || body.intention_source || 'own_upload')
+    : null;
 
   await sb.from('critiques').update({
     status: 'measuring',
     last_error: null,
     intention,
+    intention_source,
     genre,
     edited,
     route
@@ -60,7 +64,7 @@ module.exports = async (req, res) => {
   try {
     await sb.from('critiques').update({ status: 'critiquing' }).eq('id', critiqueId);
     const keepWorking = critique.source === 'test_batch' || !intention;
-    const fresh = { ...critique, status: 'critiquing', intention, genre, edited, route };
+    const fresh = { ...critique, status: 'critiquing', intention, intention_source, genre, edited, route };
     const result = await runCritiquePipeline(sb, fresh, { keepWorking });
     return res.status(200).json({
       id: result.id,
