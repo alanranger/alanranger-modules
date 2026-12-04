@@ -5,6 +5,12 @@ const {
   corsAllowed
 } = require('../../lib/photo-critique/member-auth');
 const { londonMonthKey } = require('../../lib/photo-critique/credits');
+const {
+  adminEmailSet,
+  fetchTestMemberIds,
+  fetchMemberMap,
+  isTestMember
+} = require('../../lib/photo-critique/critique-admin');
 
 module.exports = async (req, res) => {
   setCors(req, res);
@@ -24,9 +30,17 @@ module.exports = async (req, res) => {
 
   const { data: rows, error } = await sb
     .from('critiques')
-    .select('member_id, status, created_at, cost_pence, member_feedback, critique_reviews(id)')
+    .select('member_id, source, status, created_at, cost_pence, member_feedback, critique_reviews(id)')
     .limit(2000);
   if (error) return res.status(500).json({ error: error.message });
+
+  // Test accounts (admin emails, seeded test ids, smoke) are excluded from the
+  // real-member tiles below, but still count towards monthly cost (req 4).
+  const admins = adminEmailSet();
+  const testIds = await fetchTestMemberIds(sb);
+  const memberMap = await fetchMemberMap(sb, (rows || []).map((r) => r.member_id));
+  const isTest = (r) => r.source === 'test_batch'
+    || isTestMember(r.member_id, (memberMap.get(r.member_id) || {}).email, admins, testIds);
 
   let monthCount = 0;
   let monthPence = 0;
@@ -34,14 +48,15 @@ module.exports = async (req, res) => {
   const usersLast30 = new Set();
   for (const r of rows || []) {
     const reviewed = r.critique_reviews && (Array.isArray(r.critique_reviews) ? r.critique_reviews.length : true);
+    const test = isTest(r);
     if (r.status === 'complete') {
       if (String(r.created_at || '').slice(0, 7) === monthKey) {
         monthCount += 1;
         monthPence += Number(r.cost_pence) || 0;
       }
-      if (r.created_at >= since30 && r.member_id) usersLast30.add(r.member_id);
+      if (r.created_at >= since30 && r.member_id && !test) usersLast30.add(r.member_id);
     }
-    if (r.member_feedback === 'not_really' && !reviewed) notReallyWaiting += 1;
+    if (r.member_feedback === 'not_really' && !reviewed && !test) notReallyWaiting += 1;
   }
 
   return res.status(200).json({

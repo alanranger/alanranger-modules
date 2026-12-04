@@ -57,9 +57,11 @@ function applyFilters(items, f) {
 
 function computeTiles(items) {
   const monthKey = monthKeyOf(new Date().toISOString());
+  // Members' feedback is a real-member engagement stat, so tests are excluded.
+  const real = items.filter((i) => !i.is_test);
   const toReview = items.filter((i) => !i.reviewed);
-  const answered = items.filter((i) => i.member_feedback);
-  const notReally = items.filter((i) => i.member_feedback === 'not_really');
+  const answered = real.filter((i) => i.member_feedback);
+  const notReally = real.filter((i) => i.member_feedback === 'not_really');
   const reviewed = items.filter((i) => i.reviewed);
   const month = items.filter((i) => monthKeyOf(i.created_at) === monthKey);
   const monthPence = month.reduce((s, i) => s + (Number(i.cost_pence) || 0), 0);
@@ -67,7 +69,7 @@ function computeTiles(items) {
   return {
     toReview: toReview.length,
     answered: answered.length,
-    total: items.length,
+    total: real.length,
     notReally: notReally.length,
     verdicts: reviewed.length,
     match: reviewed.filter((i) => i.verdict === 'match').length,
@@ -241,7 +243,7 @@ export default function AdminCritiquesPage() {
         <Tile label="Members' feedback" value={`${tiles.answered} / ${tiles.total}`} sub={`answered · ${tiles.notReally} "Not really"`} />
         <Tile label="Your verdicts" value={tiles.verdicts} sub={`${tiles.match} match / ${tiles.partial} partly / ${tiles.miss} miss`} />
         <Tile label="This month" value={tiles.monthCost} sub={`${tiles.monthCount} critiques · avg ${tiles.monthAvg}`} />
-        <Tile label="Test vs real" value={`${tiles.tests} / ${tiles.real}`} sub="admin tests / member critiques" />
+        <Tile label="Test vs real" value={`${tiles.tests} / ${tiles.real}`} sub="tests (admin + test accounts) / real members" />
       </div>
 
       <div className="ar-admin-card">
@@ -254,7 +256,7 @@ export default function AdminCritiquesPage() {
           <select value={who} onChange={(e) => setWho(e.target.value)} style={selectStyle}>
             <option value="everyone">Everyone</option>
             <option value="real">Real members only</option>
-            <option value="test">Admin tests only</option>
+            <option value="test">Tests (admin + test accounts)</option>
           </select>
           <select value={route} onChange={(e) => setRoute(e.target.value)} style={selectStyle}>
             <option value="any">Any route</option>

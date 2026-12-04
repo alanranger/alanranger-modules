@@ -17,6 +17,13 @@ const {
   londonMonthKey
 } = require('../../lib/photo-critique/credits');
 const { setArRoute } = require('../../lib/photo-critique/ar-route');
+const {
+  adminEmailSet,
+  fetchTestMemberIds,
+  fetchMemberMap,
+  isTestMember,
+  setTestMemberId
+} = require('../../lib/photo-critique/critique-admin');
 
 const HIDDEN_MEMBER_IDS = new Set(['live-scenario-admin']);
 
@@ -52,7 +59,7 @@ async function fetchCritiqueActivity(sb, monthKey) {
   return { used, last };
 }
 
-function accountRow({ account, member, allowance, allowanceLbl, used, lastAt, balance }) {
+function accountRow({ account, member, allowance, allowanceLbl, used, lastAt, balance, isTest }) {
   const unlimited = !!(account && account.is_unlimited);
   const plan = member ? member.plan : null;
   return {
@@ -61,6 +68,7 @@ function accountRow({ account, member, allowance, allowanceLbl, used, lastAt, ba
     email: (account && account.email) || (member && member.email) || null,
     name: member ? member.name : null,
     plan,
+    is_test: !!isTest,
     is_unlimited: unlimited,
     allowance: unlimited ? null : allowance,
     allowance_label: unlimited ? '∞' : allowanceLbl,
@@ -103,6 +111,9 @@ module.exports = async (req, res) => {
     const monthKey = londonMonthKey();
     const activity = await fetchCritiqueActivity(sb, monthKey);
     const members = await fetchToolMembers(sb);
+    const admins = adminEmailSet();
+    const testIds = await fetchTestMemberIds(sb);
+    const testOf = (memberId, email) => isTestMember(memberId, email, admins, testIds);
 
     // Enrich real credit_accounts (balance + ledger), excluding hidden test accounts.
     const accountByMember = new Map();
@@ -124,7 +135,8 @@ module.exports = async (req, res) => {
       const row = accountRow({
         account: { ...a, by_reason: byReason, ledger: ledger || [] },
         member, allowance: allowOf(member?.plan), allowanceLbl: labelOf(member?.plan),
-        used, lastAt: activity.last.get(a.memberstack_id), balance
+        used, lastAt: activity.last.get(a.memberstack_id), balance,
+        isTest: testOf(a.memberstack_id, a.email || member?.email)
       });
       rows.push(row);
       if (a.memberstack_id) accountByMember.set(a.memberstack_id, row);
@@ -137,7 +149,8 @@ module.exports = async (req, res) => {
       const allowance = allowOf(member.plan);
       rows.push(accountRow({
         account: null, member, allowance, allowanceLbl: labelOf(member.plan),
-        used, lastAt: activity.last.get(memberId), balance: Math.max(0, allowance - used)
+        used, lastAt: activity.last.get(memberId), balance: Math.max(0, allowance - used),
+        isTest: testOf(memberId, member.email)
       }));
     }
 
@@ -157,10 +170,16 @@ module.exports = async (req, res) => {
     const monthStart = `${monthKey}-01`;
     const { data: costRows } = await sb
       .from('critiques')
-      .select('cost_pence, status, intention_source')
+      .select('cost_pence, status, intention_source, member_id, source')
       .gte('created_at', monthStart);
 
+    // Emails for cost rows so we can split test spend from the (all-inclusive) total.
+    const costMemberMap = await fetchMemberMap(sb, (costRows || []).map((r) => r.member_id));
+    const costIsTest = (r) => r.source === 'test_batch'
+      || testOf(r.member_id, (costMemberMap.get(r.member_id) || {}).email);
+
     let completePence = 0;
+    let testCompletePence = 0;
     let unfinishedPence = 0;
     let completeN = 0;
     let unfinishedN = 0;
@@ -172,6 +191,7 @@ module.exports = async (req, res) => {
       const p = Number(r.cost_pence) || 0;
       if (r.status === 'complete') {
         completePence += p;
+        if (costIsTest(r)) testCompletePence += p;
         completeN += 1;
         const src = String(r.intention_source || '');
         if (src.startsWith('own')) {
@@ -189,6 +209,8 @@ module.exports = async (req, res) => {
 
     summary.api_cost_pence = Math.round(completePence * 100) / 100;
     summary.api_cost_pounds = Math.round(completePence) / 100;
+    summary.api_cost_tests_pence = Math.round(testCompletePence * 100) / 100;
+    summary.api_cost_tests_pounds = Math.round(testCompletePence) / 100;
     summary.completed_count = completeN;
     summary.avg_cost_pence = completeN ? Math.round((completePence / completeN) * 100) / 100 : 0;
     summary.avg_cost_pounds = Math.round(summary.avg_cost_pence) / 100;
@@ -254,6 +276,16 @@ module.exports = async (req, res) => {
         .eq('id', body.account_id);
       if (error) return res.status(500).json({ error: error.message });
       return res.status(200).json({ ok: true });
+    }
+    if (body.action === 'set_test_account') {
+      const memberId = String(body.memberstack_id || '').trim();
+      if (!memberId) return res.status(400).json({ error: 'memberstack_id required' });
+      try {
+        const ids = await setTestMemberId(sb, memberId, !!body.is_test);
+        return res.status(200).json({ ok: true, is_test: !!body.is_test, test_member_ids: ids });
+      } catch (e) {
+        return res.status(400).json({ error: e.message });
+      }
     }
     if (body.action === 'set_monthly_budget') {
       const pounds = Number(body.budget_pounds);

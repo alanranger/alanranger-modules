@@ -3,7 +3,12 @@
 // DELETE: remove member from Supabase cache + related analytics (not Memberstack)
 
 const { createClient } = require("@supabase/supabase-js");
-const { buildCritiqueListItems } = require("../../../lib/photo-critique/critique-admin");
+const {
+  buildCritiqueListItems,
+  adminEmailSet,
+  fetchTestMemberIds,
+  isTestMember,
+} = require("../../../lib/photo-critique/critique-admin");
 const { balanceOf, creditsPerMonth, londonMonthKey } = require("../../../lib/photo-critique/credits");
 
 function getSupabase() {
@@ -14,7 +19,10 @@ function getSupabase() {
 }
 
 /** Photo-critique summary + list for one member (admin member profile). */
-async function getPhotoCritiques(supabase, memberId) {
+async function getPhotoCritiques(supabase, memberId, email) {
+  const admins = adminEmailSet();
+  const testIds = await fetchTestMemberIds(supabase);
+  const isTest = isTestMember(memberId, email, admins, testIds);
   const { data: account } = await supabase
     .from("credit_accounts")
     .select("id, is_unlimited")
@@ -38,6 +46,7 @@ async function getPhotoCritiques(supabase, memberId) {
   const critiques = await buildCritiqueListItems(supabase, rows || []);
   return {
     unlimited,
+    is_test: isTest,
     allowance: unlimited ? null : limit,
     balance,
     used_this_month: usedThisMonth,
@@ -228,7 +237,7 @@ async function getMemberDetailPayload(supabase, memberId, query) {
 
   let photoCritiques = null;
   try {
-    photoCritiques = await getPhotoCritiques(supabase, memberId);
+    photoCritiques = await getPhotoCritiques(supabase, memberId, member.email);
   } catch (e) {
     console.warn("[members/:id] photo critiques failed:", e.message);
   }

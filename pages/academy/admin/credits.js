@@ -16,6 +16,7 @@ export default function AdminCreditsPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
+  const [who, setWho] = useState('all');
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({ delta: '3', reason: 'promo', note: '' });
   const [budgetInput, setBudgetInput] = useState('');
@@ -48,14 +49,16 @@ export default function AdminCreditsPage() {
   const accounts = useMemo(() => {
     const list = data?.accounts || [];
     const needle = q.trim().toLowerCase();
-    if (!needle) return list;
-    return list.filter((a) =>
-      String(a.email || '').toLowerCase().includes(needle)
-      || String(a.name || '').toLowerCase().includes(needle)
-      || String(a.memberstack_id || '').toLowerCase().includes(needle)
-      || String(a.id || '').toLowerCase().includes(needle)
-    );
-  }, [data, q]);
+    return list.filter((a) => {
+      if (who === 'real' && a.is_test) return false;
+      if (who === 'test' && !a.is_test) return false;
+      if (!needle) return true;
+      return String(a.email || '').toLowerCase().includes(needle)
+        || String(a.name || '').toLowerCase().includes(needle)
+        || String(a.memberstack_id || '').toLowerCase().includes(needle)
+        || String(a.id || '').toLowerCase().includes(needle);
+    });
+  }, [data, q, who]);
 
   async function addCredits() {
     if (!selected) return;
@@ -105,6 +108,30 @@ export default function AdminCreditsPage() {
     }
   }
 
+  async function toggleTest(account) {
+    if (!account?.memberstack_id) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await adminFetch('/api/photo-critique/admin-credits', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'set_test_account',
+          memberstack_id: account.memberstack_id,
+          is_test: !account.is_test
+        })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
+      if (!res.ok) throw new Error(json.error || 'Failed');
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const s = data?.summary || {};
   const detail = (data?.accounts || []).find((a) => a.id === selected) || null;
   const leftPct = s.budget_pence != null && s.budget_pence > 0
@@ -131,6 +158,7 @@ export default function AdminCreditsPage() {
           <div className="ar-admin-kpi-label">API cost</div>
           <div className="ar-admin-kpi-value">{gbp(s.api_cost_pounds)}</div>
           <div className="ar-admin-kpi-period">This month, completed critiques</div>
+          <div className="ar-admin-kpi-period">of which tests {gbp(s.api_cost_tests_pounds)}</div>
         </div>
         <div className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">Avg cost per critique</div>
@@ -173,12 +201,23 @@ export default function AdminCreditsPage() {
 
       <div className="ar-admin-card" style={{ marginBottom: 16 }}>
         <h2 className="ar-admin-card-title">Accounts</h2>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Filter by email or member id"
-          style={{ width: '100%', maxWidth: 360, marginBottom: 12, padding: 8, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }}
-        />
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Filter by email or member id"
+            style={{ width: '100%', maxWidth: 360, padding: 8, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }}
+          />
+          <select
+            value={who}
+            onChange={(e) => setWho(e.target.value)}
+            style={{ padding: 8, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }}
+          >
+            <option value="all">All</option>
+            <option value="real">Real members</option>
+            <option value="test">Test accounts</option>
+          </select>
+        </div>
         <SortableTable
           columns={[
             { key: 'member', label: 'Member', sortValue: (a) => a.name || a.email || a.memberstack_id || '', render: (a) => (<div><div>{a.name || a.email || '—'}</div><div style={{ color: 'var(--ar-muted)', fontSize: 12 }}>{a.email && a.name ? a.email : (a.memberstack_id || a.id)}</div></div>) },
@@ -188,6 +227,17 @@ export default function AdminCreditsPage() {
             { key: 'balance', label: 'Balance', sortValue: (a) => (a.is_unlimited ? Infinity : (a.balance ?? 0)), render: (a) => (a.is_unlimited ? '∞' : a.balance ?? '—') },
             { key: 'is_unlimited', label: 'Unlimited', sortValue: (a) => (a.is_unlimited ? 1 : 0), render: (a) => (a.is_unlimited ? 'yes' : 'no') },
             { key: 'last_critique_at', label: 'Last critique', sortValue: (a) => a.last_critique_at || '', render: (a) => critiqueDateLabel(a.last_critique_at) },
+            { key: 'is_test', label: 'Test account', sortValue: (a) => (a.is_test ? 1 : 0), render: (a) => (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => toggleTest(a)}
+                title={a.is_test ? 'Counts as a test — click to make real' : 'Counts as a real member — click to mark as test'}
+                style={{ background: a.is_test ? '#1e3a8a' : 'transparent', color: a.is_test ? '#93c5fd' : 'var(--ar-muted)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '4px 10px', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
+              >
+                {a.is_test ? 'TEST ✓' : 'Mark test'}
+              </button>
+            ) },
             { key: 'open', label: '', sortValue: () => 0, render: (a) => (a.has_account ? <button type="button" onClick={() => setSelected(a.id)} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '6px 10px', fontWeight: 700, cursor: 'pointer' }}>Open</button> : <span style={{ color: 'var(--ar-muted)', fontSize: 12 }}>No credits yet</span>) }
           ]}
           rows={accounts}

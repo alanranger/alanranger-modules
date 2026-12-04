@@ -17,7 +17,10 @@ function PhotoCritiquesSection({ data }) {
   );
   return (
     <div className="ar-admin-card" style={{ marginBottom: '24px' }}>
-      <h2 className="ar-admin-card-title">Photo critiques</h2>
+      <h2 className="ar-admin-card-title">
+        Photo critiques{' '}
+        {data.is_test ? tag({ color: '#93c5fd', border: '#1e3a8a', label: 'TEST ACCOUNT' }) : null}
+      </h2>
       <div className="ar-admin-kpi-grid" style={{ marginBottom: 16 }}>
         <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}><div className="ar-admin-kpi-label">Credit balance</div><div className="ar-admin-kpi-value">{data.unlimited ? '∞' : (data.balance ?? '—')}</div></div>
         <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}><div className="ar-admin-kpi-label">Monthly allowance</div><div className="ar-admin-kpi-value">{data.unlimited ? '∞' : (data.allowance ?? '—')}</div></div>
