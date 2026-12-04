@@ -81,7 +81,8 @@ async function handlePost(sb, auth, body, res) {
   if (body.action === 'test_batch') return createTestBatch(sb, auth, body, res);
   if (body.action === 'enqueue_batch') {
     if (!body.batch_id) return res.status(400).json({ error: 'batch_id required' });
-    return res.status(200).json(await enqueueBatch(sb, body.batch_id));
+    const r = await enqueueBatch(sb, body.batch_id);
+    return res.status(r.error ? 502 : 200).json(r);
   }
   if (body.action === 'poll_batches') {
     const r = body.provider_id ? await pollBatchProvider(sb, body.provider_id) : await pollAllQueued(sb);
@@ -112,7 +113,11 @@ module.exports = async (req, res) => {
   const sb = getSupabase();
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
 
-  if (req.method === 'GET') return handleGet(sb, res);
-  if (req.method === 'POST') return handlePost(sb, auth, readBody(req), res);
-  return res.status(405).json({ error: 'Method not allowed' });
+  try {
+    if (req.method === 'GET') return await handleGet(sb, res);
+    if (req.method === 'POST') return await handlePost(sb, auth, readBody(req), res);
+    return res.status(405).json({ error: 'Method not allowed' });
+  } catch (e) {
+    return res.status(500).json({ error: String((e && e.message) || e).slice(0, 500) });
+  }
 };
