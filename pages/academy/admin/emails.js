@@ -54,6 +54,7 @@ const TABS = [
   { href: '/academy/admin/emails', label: 'Emails' },
   { href: '/academy/admin/critiques', label: 'Critiques' },
   { href: '/academy/admin/critique-rules', label: 'Critique rules' },
+  { href: '/academy/admin/credits', label: 'Credits' },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────

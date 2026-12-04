@@ -69,13 +69,22 @@ export default function PhotoCritiqueUploadPage() {
   const leftLabel = useMemo(() => {
     if (!allowance) return '';
     if (allowance.unlimited) return 'Unlimited (admin)';
-    return `${allowance.left} of ${allowance.limit} left`;
+    const monthly = allowance.monthly_left != null ? allowance.monthly_left : allowance.left;
+    const purchased = allowance.purchased_left || 0;
+    if (allowance.left <= 0) {
+      return `No critiques left this month. Your allowance resets on ${allowance.reset_label || 'the 1st'}.`;
+    }
+    if (purchased > 0) {
+      return `${monthly} left this month · ${purchased} purchased`;
+    }
+    return `${monthly} of ${allowance.limit} left this month`;
   }, [allowance]);
 
+  const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
   const uploaded = !!critiqueId;
   const awaitingIntention = Array.isArray(choices) && choices.length > 0 && !!pendingId;
-  const canUpload = !!file && !busy && !uploaded;
-  const canStart = uploaded && !busy && !awaitingIntention;
+  const canUpload = !!file && !busy && !uploaded && hasCredits;
+  const canStart = uploaded && !busy && !awaitingIntention && hasCredits;
 
   async function refreshList() {
     const headers = await authHeaders();

@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
   if (!auth.ok) return res.status(auth.status || 401).json({ error: auth.error || 'Not authenticated' });
 
   const memberId = auth.memberId;
-  const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin });
+  const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin, email: auth.email || null });
   const { data, error } = await sb
     .from('critiques')
     .select('id, created_at, status, genre, intention, route, source')

@@ -25,9 +25,12 @@ module.exports = async (req, res) => {
   const body = readBody(req);
   const memberId = auth.memberId;
 
-  const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin });
+  const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin, email: auth.email || null });
   if (!allowance.unlimited && allowance.left <= 0) {
-    return res.status(429).json({ error: 'Monthly critique allowance used', allowance });
+    return res.status(429).json({
+      error: `No critiques left this month. Your allowance resets on ${allowance.reset_label || 'the 1st'}.`,
+      allowance
+    });
   }
 
   const source = body.source === 'test_batch' ? 'test_batch' : 'member';

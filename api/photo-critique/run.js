@@ -1,5 +1,6 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
+const { assertHasCredit } = require('../../lib/photo-critique/credits');
 const {
   requireVerifiedMember,
   canAccessCritique,
@@ -50,6 +51,17 @@ module.exports = async (req, res) => {
   const intention_source = intention
     ? (critique.intention_source || body.intention_source || 'own_upload')
     : null;
+
+  if ((critique.source || 'member') === 'member') {
+    try {
+      await assertHasCredit(sb, critique.member_id, { unlimited: auth.isAdmin, email: auth.email });
+    } catch (e) {
+      if (e.code === 'NO_CREDITS') {
+        return res.status(429).json({ error: e.message, allowance: e.allowance });
+      }
+      throw e;
+    }
+  }
 
   await sb.from('critiques').update({
     status: 'measuring',
