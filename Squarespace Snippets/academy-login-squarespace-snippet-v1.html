@@ -1,184 +1,240 @@
 <!--
-Academy Login — Squarespace Code Block (v4.0 - NO Planless Signup Possible)
-Page: /academy/login
+  Academy Login - Squarespace Code Block (v4 - Native Memberstack signup modal)
+  Page: /academy/login
 
-CORE CHANGE:
-- Removed ms.signupMemberEmailPassword() entirely.
-- Trial signup is now handled by Memberstack's Signup Modal WITH data-ms-price:add="prc_30-day-free-trial-mg18p0u9z".
-  This prevents creating a member unless a plan/checkout flow is attached.
+  Trial flow
+  ----------
+  Trial button uses the same data-ms-modal="signup" + data-ms-price:add pattern
+  as the Annual button. No custom JS form, no orphan accounts.
+  Price ID is legacy-named "30-day-free-trial" but the live trial duration is
+  14 days, enforced in Supabase academy_config. Do NOT rename the price ID -
+  it is referenced from /free-photography-course, /free-online-photography-course
+  and academy-dashboard-squarespace-snippet-v1.html.
 
-Also:
-- /academy/login?start=trial auto-opens the trial join modal (and scrolls into view).
-- Existing planless members are blocked with a clear message + logout.
-- Name Gate still enforces First/Last name for members who DO have a plan.
+  Companion edits (done in Squarespace section editor, not in this block)
+  ----------------------------------------------------------------------
+  1. Delete the left "Login options & membership terms" FAQ block - all its
+     wording is now covered by the price strip + 3-paragraph reassurance below.
+  2. Delete the orange "IMPORTANT: Your trial is only activated after you
+     complete the £0 Stripe checkout..." text block under the buttons - the
+     3-paragraph reassurance inside this snippet replaces it.
 
-IDs:
-- Trial priceId:  prc_30-day-free-trial-mg18p0u9z
-- Annual priceId: prc_annual-membership-jj7y0h89
+  Cursor note (2026-12-04): keep this live UI as-is. Extra logic only:
+  - ?redirect= after login (admin hand-off)
+  - name gate / planless block / signup-source / ?start=trial (unchanged behaviour)
 -->
-<div id="arp-academy-login" style="max-width:720px;margin:0 auto;padding:28px 18px;text-align:center;">
-  <style>
-    :root{
-      --arp-orange:#E57200;
-      --arp-blue:#2563eb;
-      --arp-red-bg:#fdecec;
-      --arp-border: rgba(17, 24, 39, 0.14);
-      --arp-text:#111827;
-      --arp-muted:#6b7280;
-    }
 
+<div id="arp-academy-login">
+  <style>
     #arp-academy-login{
-      border: 1px solid var(--arp-border);
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 28px 22px;
+      text-align: center;
+      border: 1px solid rgba(17, 24, 39, 0.14);
       border-radius: 16px;
       background: #fff;
       box-shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
       transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1f2937;
     }
     #arp-academy-login:hover{
       transform: translateY(-2px);
-      border-color: rgba(229,114,0,0.30);
+      border-color: rgba(241, 90, 34, 0.30);
       box-shadow: 0 18px 46px rgba(17, 24, 39, 0.14);
     }
 
-    #arp-academy-login #arpLoginBtn,
-    #arp-academy-login #arpTrialBtn,
-    #arp-academy-login #arpAnnualBtn,
-    #arp-academy-login #arpNameGate button[type="submit"],
-    #arp-academy-login #arpLogoutInlineBtn{
-      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    #arp-academy-login .arp-banner-title{
+      display: block;
+      margin: 0 0 16px 0;
+      padding: 14px 18px;
+      background: #111111;
+      color: #f15a22;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: .5px;
+      line-height: 1.15;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid #f15a22;
+      text-transform: none;
+    }
+    #arp-academy-login .arp-lede{
+      margin: 0 0 14px 0;
+      color: #555;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    @media (max-width: 540px){
+      #arp-academy-login .arp-banner-title{ font-size: 24px; padding: 12px 14px; }
+    }
+
+    #arp-academy-login .arp-price-strip{
+      margin: 0 0 18px 0;
+      padding: 10px 14px;
+      font-size: 0.98rem;
+      color: #1f2937;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 10px;
+      line-height: 1.5;
+    }
+    #arp-academy-login .arp-price-strip strong{ color: #9a3412; }
+
+    #arp-academy-login .arp-cta-row{
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #arp-academy-login .arp-cta{
+      background: #E57200;
+      color: #fff;
+      padding: 14px 28px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.2;
+      cursor: pointer;
+      box-shadow: rgba(0,0,0,0.18) 0px 2px 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 180px;
+      font-family: inherit;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
       will-change: transform;
     }
-    #arp-academy-login #arpLoginBtn:hover,
-    #arp-academy-login #arpLoginBtn:focus-visible,
-    #arp-academy-login #arpTrialBtn:hover,
-    #arp-academy-login #arpTrialBtn:focus-visible,
-    #arp-academy-login #arpAnnualBtn:hover,
-    #arp-academy-login #arpAnnualBtn:focus-visible,
-    #arp-academy-login #arpNameGate button[type="submit"]:hover,
-    #arp-academy-login #arpNameGate button[type="submit"]:focus-visible,
-    #arp-academy-login #arpLogoutInlineBtn:hover,
-    #arp-academy-login #arpLogoutInlineBtn:focus-visible{
+    #arp-academy-login .arp-cta--trial{ background: #2563eb; }
+    #arp-academy-login .arp-cta:hover,
+    #arp-academy-login .arp-cta:focus-visible{
       transform: translateY(-2px) scale(1.02);
       box-shadow: rgba(0,0,0,0.22) 0px 10px 26px;
+      animation: arp-wiggle 0.45s ease-in-out;
       outline: none;
     }
+    @keyframes arp-wiggle{
+      0%, 100% { transform: translateY(-2px) scale(1.02) rotate(0deg); }
+      25% { transform: translateY(-2px) scale(1.02) rotate(-0.8deg); }
+      75% { transform: translateY(-2px) scale(1.02) rotate(0.8deg); }
+    }
     @media (prefers-reduced-motion: reduce){
-      #arp-academy-login *{ animation:none !important; }
+      #arp-academy-login .arp-cta:hover,
+      #arp-academy-login .arp-cta:focus-visible{ animation: none; }
     }
 
-    #arp-academy-login .arp-warning{
-      margin: 18px auto 10px auto;
-      padding: 16px 16px 14px 16px;
-      border-radius: 14px;
-      border: 2px solid rgba(34, 197, 94, 0.35);
-      background: rgba(220, 252, 231, 0.6);
-      color: #166534;
-      font-weight: 900;
-      line-height: 1.35;
-      text-align: center;
-      max-width: 640px;
+    #arp-academy-login #arpLoginBtn{
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      position: relative !important;
+      z-index: 9999 !important;
     }
-    #arp-academy-login .arp-warning .arp-warning-sub{
-      display:block;
-      margin-top: 8px;
-      font-weight: 800;
-      color:#166534;
-      font-size: 15px;
-    }
-    #arp-academy-login .arp-warning u{ text-underline-offset: 3px; }
 
+    #arp-academy-login .arp-fud{
+      margin: 18px 0 0 0;
+      padding: 0.95rem 1.05rem;
+      font-size: 0.92rem;
+      color: #78350f;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      line-height: 1.6;
+      text-align: left;
+    }
+    #arp-academy-login .arp-fud strong{ color: #92400e; }
+    #arp-academy-login .arp-fud p{ margin: 0; }
+    #arp-academy-login .arp-fud p + p{ margin-top: 0.75rem; }
+
+    #arp-academy-login .arp-forgot{
+      margin-top: 14px;
+      color: #666;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Hidden-until-needed status / member line (do not change the main card look) */
     #arp-academy-login #arpStatus{
       display:none;
-      margin: 12px auto 0 auto;
-      padding: 12px 12px;
-      border-radius: 12px;
+      margin: 14px 0 0 0;
+      padding: 12px;
+      border-radius: 10px;
       border: 1px solid rgba(180,35,24,0.35);
       background: rgba(180,35,24,0.08);
       color: #7a1a12;
-      font-weight: 800;
+      font-weight: 700;
       text-align: left;
-      max-width: 640px;
+      font-size: 14px;
+      line-height: 1.45;
     }
     #arp-academy-login #arpStatus.is-visible{ display:block; }
     #arp-academy-login #arpStatus.is-info{
-      border-color: rgba(37, 99, 235, 0.28);
-      background: rgba(37, 99, 235, 0.07);
+      border-color: rgba(37, 99, 235, 0.35);
+      background: rgba(37, 99, 235, 0.08);
       color: #1e3a8a;
-      font-weight: 800;
     }
-
     #arp-academy-login #arpMemberLine{
       display:none;
-      margin-top: 10px;
-      color: var(--arp-muted);
-      font-weight: 700;
-      font-size: 13px;
+      margin: 12px 0 0 0;
+      font-size: 14px;
+      color: #374151;
+      font-weight: 600;
     }
     #arp-academy-login #arpMemberLine.is-visible{ display:block; }
-
-    #arpLogoutInlineBtn{
+    #arp-academy-login #arpLogoutInlineBtn{
       display:none;
       margin: 10px auto 0 auto;
-      background:#111827;
-      color:#fff;
-      padding: 10px 16px;
-      border:none;
-      border-radius: 10px;
-      font-weight: 900;
-      cursor:pointer;
+      background: transparent;
+      color: #E57200;
+      border: 2px solid #E57200;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
     }
-    #arpLogoutInlineBtn.is-visible{ display:inline-flex; }
+    #arp-academy-login #arpLogoutInlineBtn.is-visible{ display:inline-flex; }
 
-    #arpNameGate{
-      display:none;
-      position:fixed;
-      inset:0;
-      z-index:999999;
-      background:rgba(0,0,0,0.55);
-      align-items:center;
-      justify-content:center;
-      padding:16px;
+    @media (max-width: 540px){
+      #arp-academy-login .arp-cta{ min-width: 0; width: 100%; }
     }
-    #arpNameGate.is-visible{ display:flex; }
+
+    /* Name gate overlay (unchanged behaviour; not part of the card chrome) */
     #arpNameGate .gate-card{
-      width:100%;
-      max-width:520px;
-      background:#fff;
-      border: 1px solid var(--arp-border);
-      border-radius: 16px;
+      width: min(440px, 100%);
+      background: #fff;
+      border-radius: 14px;
+      padding: 22px 20px;
       box-shadow: 0 18px 46px rgba(17, 24, 39, 0.22);
-      padding:18px;
-      text-align:left;
+      text-align: left;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-    #arpNameGate .gate-title{ font-size:20px; font-weight:900; margin:0 0 6px 0; color:var(--arp-text); }
-    #arpNameGate .gate-sub{ font-size:14px; font-weight:800; margin:0 0 14px 0; color:var(--arp-muted); }
-    #arpNameGate .gate-row{ margin-bottom:14px; }
-    #arpNameGate label{ display:block; margin-bottom:6px; font-weight:900; font-size:13px; color:var(--arp-text); }
+    #arpNameGate .gate-title{ font-size: 20px; font-weight: 800; color: #111827; margin: 0 0 6px 0; }
+    #arpNameGate .gate-sub{ font-size: 14px; color: #6b7280; margin: 0 0 16px 0; line-height: 1.45; }
+    #arpNameGate .gate-row{ margin: 0 0 12px 0; }
+    #arpNameGate label{ display:block; font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 6px; }
     #arpNameGate input{
-      width:100%;
-      padding:10px 12px;
-      border:1px solid #ddd;
-      border-radius:10px;
-      font-size:15px;
-      box-sizing:border-box;
-      background:#fff;
-    }
-    #arpNameGate input:focus{
-      outline:none;
-      border-color: var(--arp-orange);
-      box-shadow: 0 0 0 3px rgba(229,114,0,0.14);
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid rgba(17,24,39,0.18);
+      border-radius: 8px;
+      font-size: 15px;
     }
     #arpNameGate button[type="submit"]{
-      width:100%;
-      background: var(--arp-orange);
-      color:#fff;
-      padding:14px 18px;
-      border:none;
-      border-radius:12px;
-      font-weight:900;
-      font-size:16px;
-      cursor:pointer;
-      box-shadow: rgba(0,0,0,0.18) 0px 2px 6px;
+      width: 100%;
+      margin-top: 6px;
+      background: #E57200;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 15px;
     }
     #arpNameGate .gate-error{
       display:none;
@@ -186,69 +242,72 @@ IDs:
       padding:10px;
       background: rgba(239, 68, 68, 0.1);
       border: 1px solid rgba(239, 68, 68, 0.3);
-      border-radius: 12px;
+      border-radius: 10px;
       color: #dc2626;
-      font-weight:900;
+      font-weight:700;
       font-size:13px;
     }
     #arpNameGate .gate-error.is-visible{ display:block; }
   </style>
 
-  <h1 style="margin:0 0 10px 0;font-size:34px;letter-spacing:.5px;">Academy Login / Join</h1>
-  <p style="margin:0 0 10px 0;color:#555;font-size:16px;line-height:1.6;">
+  <h2 class="arp-banner-title">Academy Login / Join</h2>
+  <p class="arp-lede">
     Log in to access your modules, exams, downloads, practice packs, and membership status.
   </p>
 
-  <div style="display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px;">
-    <!-- Existing members only -->
+  <p class="arp-price-strip">
+    <strong>14 days free</strong> &middot; <strong>&pound;79/year</strong> only if you choose to continue &middot; <strong>No auto-billing</strong>
+  </p>
+
+  <div class="arp-cta-row">
     <button
       id="arpLoginBtn"
       type="button"
+      class="arp-cta"
       data-ms-modal="login"
+      data-cta="login-existing"
       aria-label="Log in to the Academy"
-      style="background:var(--arp-orange);color:#fff;padding:14px 34px;border:none;border-radius:10px;font-weight:900;font-size:16px;line-height:1.2;cursor:pointer;box-shadow:rgba(0,0,0,0.18) 0px 2px 6px;display:inline-flex !important;align-items:center;justify-content:center;min-width:180px;opacity:1 !important;visibility:visible !important;pointer-events:auto !important;position:relative !important;z-index:9999 !important;"
     >
       Log in
     </button>
 
-    <!-- Trial join MUST include plan (price add) -->
     <button
       id="arpTrialBtn"
       type="button"
+      class="arp-cta arp-cta--trial"
       data-ms-modal="signup"
       data-ms-price:add="prc_30-day-free-trial-mg18p0u9z"
-      aria-label="Start 30-Day Free Trial"
-      style="background:var(--arp-blue);color:#fff;padding:14px 34px;border:none;border-radius:10px;font-weight:900;font-size:16px;line-height:1.2;cursor:pointer;box-shadow:rgba(0,0,0,0.18) 0px 2px 6px;display:inline-flex;align-items:center;justify-content:center;min-width:180px;"
+      data-cta="login-start-trial"
+      aria-label="Start 14-day free trial"
     >
-      Start 30-Day Free Trial
+      Start 14-Day Free Trial
     </button>
 
-    <!-- Annual join already attaches plan -->
     <button
       id="arpAnnualBtn"
       type="button"
+      class="arp-cta"
       data-ms-modal="signup"
       data-ms-price:add="prc_annual-membership-jj7y0h89"
-      style="background:var(--arp-orange);color:#fff;padding:14px 34px;border:none;border-radius:10px;font-weight:900;font-size:16px;line-height:1.2;cursor:pointer;box-shadow:rgba(0,0,0,0.18) 0px 2px 6px;display:inline-flex;align-items:center;justify-content:center;min-width:180px;"
+      data-cta="login-annual"
+      aria-label="Buy annual membership"
     >
       Annual Membership
     </button>
   </div>
 
-  <div class="arp-warning" role="note" aria-label="Trial activation notice">
-    IMPORTANT: Your trial is <u>only activated</u> after you complete the £0 Stripe checkout.
-    <br/>If you close or leave the checkout window, your plan will NOT be created and you will NOT have Academy access.
-    <span class="arp-warning-sub">Reassurance: no card details are required for the trial — you must still complete the £0 checkout.</span>
-    <span class="arp-warning-sub" style="display:block;margin-top:8px;">You can cancel anytime — there is no obligation and you can cancel before your trial ends or let your account expire. No charge will be made automatically on a free trial plan.</span>
+  <div class="arp-fud">
+    <p><strong>No card. No auto-billing.</strong> Your trial starts after a quick &pound;0 Stripe checkout &mdash; that step only creates your Academy login (no card details asked). Closed the checkout window? Tap the button above and try again.</p>
+    <p>When your 14-day trial ends, <strong>nothing is charged automatically</strong>. Access simply pauses until you consciously choose annual membership (&pound;79/year). You only pay when you upgrade yourself &mdash; there is no hidden renewal and nothing to dispute from a trial you never opted into.</p>
+    <p><strong>Why a full year is worth it:</strong> twelve months is plenty of time to work through all 60 modules, sit the exams, complete the practical practice packs and assignments, and use the built-in tools and photographer-rights guides at your own pace &mdash; a structured path from novice habits to confident intermediate work (and serious hobbyist or pro-level skills if you keep practising).</p>
   </div>
 
   <div id="arpStatus"></div>
-
   <div id="arpMemberLine"></div>
   <button id="arpLogoutInlineBtn" type="button" aria-label="Log out">Log out</button>
 
-  <div style="margin-top:14px;color:#666;font-size:14px;line-height:1.6;">
-    Forgot your password? Use <strong>"Forgot Password"</strong> in the login form.
+  <div class="arp-forgot">
+    Forgot your password? Use <strong>&quot;Forgot Password&quot;</strong> in the login form.
   </div>
 </div>
 
@@ -279,9 +338,31 @@ IDs:
 
 <script>
 (function () {
+  function keepVisible() {
+    var btn = document.getElementById("arpLoginBtn");
+    if (!btn) return;
+    btn.style.setProperty("display", "inline-flex", "important");
+    btn.style.setProperty("opacity", "1", "important");
+    btn.style.setProperty("visibility", "visible", "important");
+    btn.style.setProperty("pointer-events", "auto", "important");
+    btn.style.setProperty("position", "relative", "important");
+    btn.style.setProperty("z-index", "9999", "important");
+  }
+
+  keepVisible();
+  window.addEventListener("load", function () {
+    setTimeout(keepVisible, 0);
+    setTimeout(keepVisible, 250);
+  });
+
+  var root = document.documentElement || document.body;
+  if (root && root.nodeType === 1) {
+    var mo = new MutationObserver(function () { keepVisible(); });
+    mo.observe(root, { childList: true, subtree: true });
+  }
+
   function norm(s){ return (s || "").toString().trim(); }
 
-  // Safety: ensure no "allow signup" attribute exists anywhere (belt-and-braces)
   (function removeAllowSignupAttr(){
     try{
       var els = document.querySelectorAll("[data-ms-social-auth-allow-signup]");
@@ -347,7 +428,6 @@ IDs:
   var logoutBtn = document.getElementById("arpLogoutInlineBtn");
   if (logoutBtn) logoutBtn.addEventListener("click", function(e){ e.preventDefault(); doLogout(); });
 
-  // Name gate (only enforced once a plan exists)
   var gateWrap = document.getElementById("arpNameGate");
   var gateForm = document.getElementById("arpNameGateForm");
   var gateFirst = document.getElementById("arpGateFirstName");
@@ -423,7 +503,6 @@ IDs:
     });
   }
 
-  // Capture first-touch ?src= for trial attribution (fail-safe; never blocks signup)
   (function captureSignupSource(){
     try {
       var STORAGE_KEY = "arp_signup_source_v1";
@@ -469,7 +548,6 @@ IDs:
     } catch (e) {}
   }
 
-  // Auto-open Trial flow from query param
   (function autoOpenTrialFromQuery(){
     try{
       var qp = new URLSearchParams(window.location.search || "");
@@ -485,16 +563,14 @@ IDs:
     try {
       var u = new URL(raw, window.location.origin);
       if (u.origin !== window.location.origin) return false;
-      // Admin hand-off launcher (and same-site return paths only).
-      if (u.pathname.indexOf('/photo-critique-test') === 0) return true;
-      if (u.pathname.indexOf('/academy/') === 0) return true;
+      if (u.pathname.indexOf("/photo-critique-test") === 0) return true;
+      if (u.pathname.indexOf("/academy/") === 0) return true;
       return false;
     } catch (e) {
       return false;
     }
   }
 
-  // Show member line + block planless members
   (async function initMemberState(){
     var ms = await waitForMemberstack();
     if (!ms) return;
@@ -502,7 +578,6 @@ IDs:
     var member = await getCurrentMemberData(ms);
     var qp = new URLSearchParams(window.location.search || "");
     if (!member) {
-      // If someone landed here after cancelling checkout, show a nudge (optional)
       if (qp.get("trial") === "not-activated") {
         showStatus("Your trial was not activated because the £0 Stripe checkout was not completed. Please try again and complete the checkout (no card details required).");
       }
@@ -511,7 +586,7 @@ IDs:
 
     flushSignupSource(ms, member);
 
-    // After login (or already logged in): honour ?redirect= back to admin hand-off.
+    // Admin hand-off: after login, return to ?redirect= (same-origin allowlist only).
     var redirectTo = qp.get("redirect");
     if (redirectTo && isAllowedLoginRedirect(redirectTo)) {
       window.location.assign(redirectTo);
@@ -536,6 +611,5 @@ IDs:
     clearStatus();
     enforceNameIfMissing(member).catch(function(){});
   })();
-
 })();
 </script>
