@@ -105,17 +105,37 @@ function photoCell(it) {
 }
 
 function critiqueCell(it) {
+  const isReedit = !!it.parent_critique_id;
+  const isRerun = !!it.replaces_critique_id;
   return (
     <div>
       <div style={{ fontWeight: 700 }}>
         {it.title || '(untitled)'}
-        {it.parent_critique_id ? (
+        {isReedit ? (
           <Link
             href={`/academy/admin/critiques/${it.parent_critique_id}`}
             onClick={(e) => e.stopPropagation()}
             style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: '1px solid #1e3a8a', color: '#93c5fd' }}
           >
             Re-edit → first version
+          </Link>
+        ) : null}
+        {isRerun ? (
+          <Link
+            href={`/academy/admin/critiques/${it.replaces_critique_id}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: '1px solid #4b5563', color: '#d1d5db' }}
+          >
+            Re-run → previous result
+          </Link>
+        ) : null}
+        {!isReedit && !isRerun && it.latest_replacement_id ? (
+          <Link
+            href={`/academy/admin/critiques/${it.latest_replacement_id}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: '1px solid #4b5563', color: '#d1d5db' }}
+          >
+            Replaced by →
           </Link>
         ) : null}
       </div>

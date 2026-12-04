@@ -36,7 +36,7 @@ async function getPhotoCritiques(supabase, memberId, email) {
   }
   const { data: rows } = await supabase
     .from("critiques")
-    .select("id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, cost_pence, parent_critique_id, critique, critique_reviews(verdict, is_worked_example)")
+    .select("id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, cost_pence, parent_critique_id, replaces_critique_id, critique, critique_reviews(verdict, is_worked_example)")
     .eq("member_id", memberId)
     .eq("status", "complete")
     .order("created_at", { ascending: false })

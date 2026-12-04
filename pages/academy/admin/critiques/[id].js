@@ -182,6 +182,39 @@ function ReeditCompareCard({ parent, photo, afterDate, c }) {
   );
 }
 
+function verdictLabel(verdict) {
+  if (verdict === 'match') return 'Match';
+  if (verdict === 'partial') return 'Partial';
+  if (verdict === 'miss') return 'Miss';
+  return verdict || 'Not reviewed';
+}
+
+function RerunCard({ replaces, replacedBy }) {
+  if (!replaces && !replacedBy) return null;
+  return (
+    <div style={CARD}>
+      <h2 style={H2}>Test re-run</h2>
+      {replaces ? (
+        <p style={{ margin: '0 0 8px' }}>
+          Re-run of <Link href={`/academy/admin/critiques/${replaces.id}`}>{replaces.title || replaces.id}</Link>
+          {' '}from {ukDateTime(replaces.created_at)}.
+        </p>
+      ) : null}
+      {replaces?.verdict ? (
+        <p style={{ margin: '0 0 8px', color: 'var(--ar-text-muted)' }}>
+          Original verdict: <strong style={{ color: 'var(--ar-text)' }}>{verdictLabel(replaces.verdict.verdict)}</strong>
+        </p>
+      ) : null}
+      {replacedBy ? (
+        <p style={{ margin: 0, color: 'var(--ar-text-muted)' }}>
+          Latest replacement: <Link href={`/academy/admin/critiques/${replacedBy.id}`}>{replacedBy.title || replacedBy.id}</Link>
+          {' '}({ukDateTime(replacedBy.created_at)}{replacedBy.verdict ? ` · ${verdictLabel(replacedBy.verdict.verdict)}` : ''})
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function ReviewPanel({ verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy }) {
   const seg = { border: '1px solid var(--ar-border)', borderRadius: 8, padding: '6px 14px', fontWeight: 700, cursor: 'pointer', background: 'transparent', color: 'var(--ar-text)' };
   const segOn = { ...seg, background: 'var(--ar-orange)', color: '#111', borderColor: 'var(--ar-orange)' };
@@ -276,6 +309,7 @@ export default function AdminCritiqueDetailPage() {
   const memberLabel = detail.member?.name || detail.member?.email || critique.member_id;
   const email = detail.member?.email ? ` (${detail.member.email})` : '';
   const version = critique.critique_criteria_versions?.version_label || '—';
+  const isReedit = !!critique.parent_critique_id;
 
   return (
     <div className="ar-admin-container ar-admin-container--wide">
@@ -289,7 +323,8 @@ export default function AdminCritiqueDetailPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,1fr)', gap: 16 }} className="ar-critique-detail-grid">
         <div>
           <PhotoCard photo={photo} annotations={annotations} setAnnotations={setAnnotations} />
-          <ReeditCompareCard parent={detail.parent} photo={photo} afterDate={critique.created_at} c={c} />
+          {isReedit ? <ReeditCompareCard parent={detail.parent} photo={photo} afterDate={critique.created_at} c={c} /> : null}
+          <RerunCard replaces={detail.replaces} replacedBy={!isReedit ? detail.replaced_by : null} />
           <div style={CARD}>
             <h2 style={H2}>What the member was told</h2>
             <WhatMemberWasTold critique={critique} c={c} />

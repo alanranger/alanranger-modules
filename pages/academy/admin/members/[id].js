@@ -51,6 +51,7 @@ function GroupedCritiqueTable({ rows }) {
               {c.depth ? <span style={{ color: 'var(--ar-text-muted)' }}>↳ </span> : null}
               <Link href={`/academy/admin/critiques/${c.id}`}>{c.title || '(untitled)'}</Link>
               {c.depth ? tag({ color: '#93c5fd', border: '#1e3a8a', label: 'RE-EDIT' }) : null}
+              {!c.depth && c.replaces_critique_id ? tag({ color: '#d1d5db', border: '#4b5563', label: 'RE-RUN' }) : null}
             </td>
             <td>{intentionTag(c.route, c.intention_source)}</td>
             <td>{tag(feedbackMeta(c.member_feedback))}</td>
@@ -89,7 +90,7 @@ function PhotoCritiquesSection({ data }) {
           columns={[
             { key: 'created_at', label: 'Date', sortValue: (c) => c.created_at, render: (c) => ukDate(c.created_at) },
             { key: 'photo', label: 'Photo', sortValue: () => 0, render: (c) => (c.thumb_url ? <img src={c.thumb_url} alt="" style={{ width: 72, height: 48, objectFit: 'contain', background: '#000', borderRadius: 4, display: 'block' }} /> : '—') },
-            { key: 'title', label: 'Title', sortValue: (c) => c.title || '', render: (c) => <Link href={`/academy/admin/critiques/${c.id}`}>{c.title || '(untitled)'}</Link> },
+            { key: 'title', label: 'Title', sortValue: (c) => c.title || '', render: (c) => <span><Link href={`/academy/admin/critiques/${c.id}`}>{c.title || '(untitled)'}</Link>{c.replaces_critique_id ? ` ` : ''}{c.replaces_critique_id ? tag({ color: '#d1d5db', border: '#4b5563', label: 'RE-RUN' }) : null}</span> },
             { key: 'route', label: 'Route', sortValue: (c) => intentionTag(c.route, c.intention_source), render: (c) => intentionTag(c.route, c.intention_source) },
             { key: 'feedback', label: 'Feedback', sortValue: (c) => feedbackMeta(c.member_feedback).label, render: (c) => tag(feedbackMeta(c.member_feedback)) },
             { key: 'verdict', label: 'Your review', sortValue: (c) => verdictMeta(c.verdict, c.reviewed).label, render: (c) => tag(verdictMeta(c.verdict, c.reviewed)) }

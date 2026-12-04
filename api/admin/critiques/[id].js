@@ -59,6 +59,50 @@ async function reeditsFor(sb, id) {
   }));
 }
 
+async function verdictFor(sb, critiqueId) {
+  if (!critiqueId) return null;
+  const { data } = await sb
+    .from('critique_reviews')
+    .select('verdict, reviewed_at')
+    .eq('critique_id', critiqueId)
+    .maybeSingle();
+  return data || null;
+}
+
+async function replacedCritiqueFor(sb, critiqueId) {
+  if (!critiqueId) return null;
+  const { data } = await sb
+    .from('critiques')
+    .select('id, created_at, critique')
+    .eq('id', critiqueId)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    id: data.id,
+    created_at: data.created_at,
+    title: (data.critique && data.critique.title) || null,
+    verdict: await verdictFor(sb, data.id)
+  };
+}
+
+async function latestReplacementFor(sb, critiqueId) {
+  if (!critiqueId) return null;
+  const { data } = await sb
+    .from('critiques')
+    .select('id, created_at, critique')
+    .eq('replaces_critique_id', critiqueId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    id: data.id,
+    created_at: data.created_at,
+    title: (data.critique && data.critique.title) || null,
+    verdict: await verdictFor(sb, data.id)
+  };
+}
+
 module.exports = async (req, res) => {
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -88,7 +132,9 @@ module.exports = async (req, res) => {
     const member = await memberFor(sb, critique.member_id);
     const reedits = await reeditsFor(sb, id);
     const parent = await parentFor(sb, critique.parent_critique_id);
-    return res.status(200).json({ critique, review, images: urls, image_rows: images || [], member, reedits, parent });
+    const replaces = await replacedCritiqueFor(sb, critique.replaces_critique_id);
+    const replaced_by = await latestReplacementFor(sb, critique.id);
+    return res.status(200).json({ critique, review, images: urls, image_rows: images || [], member, reedits, parent, replaces, replaced_by });
   }
 
   if (req.method === 'PATCH') {
