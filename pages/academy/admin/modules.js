@@ -1,13 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 import SortableTable from '../../../components/admin/SortableTable';
 
 export default function ModulesPage() {
@@ -32,8 +26,12 @@ export default function ModulesPage() {
       });
       
       const res = await adminFetch(`/api/admin/modules?${params}`);
+      if (!res.ok) {
+        setModules([]);
+        return;
+      }
       const data = await res.json();
-      setModules(data);
+      setModules(asArray(data));
     } catch (error) {
       console.error('Failed to fetch modules:', error);
     } finally {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ADMIN_TABS } from '../../../lib/photo-critique/admin-tabs';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+import { adminFetch } from '../../../lib/photo-critique/client-session';
 
 export default function AdminCreditsPage() {
   const router = useRouter();
@@ -14,10 +14,9 @@ export default function AdminCreditsPage() {
   const [form, setForm] = useState({ delta: '3', reason: 'promo', note: '' });
 
   async function load() {
-    await ensureSession();
-    const headers = await authHeaders();
-    const res = await fetch('/api/photo-critique/admin-credits', { headers });
-    const json = await res.json();
+    const res = await adminFetch('/api/photo-critique/admin-credits');
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 403) throw new Error('Not an admin');
     if (!res.ok) throw new Error(json.error || 'Failed');
     setData(json);
   }
@@ -47,10 +46,8 @@ export default function AdminCreditsPage() {
     setBusy(true);
     setError('');
     try {
-      const headers = await authHeaders();
-      const res = await fetch('/api/photo-critique/admin-credits', {
+      const res = await adminFetch('/api/photo-critique/admin-credits', {
         method: 'POST',
-        headers,
         body: JSON.stringify({
           action: 'add_credits',
           account_id: selected,
@@ -59,7 +56,8 @@ export default function AdminCreditsPage() {
           note: form.note
         })
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) throw new Error(json.error || 'Failed');
       await load();
     } catch (e) {

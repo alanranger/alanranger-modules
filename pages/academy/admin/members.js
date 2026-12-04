@@ -1,13 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 import SortableTable from '../../../../components/admin/SortableTable';
 
 export default function MembersPage() {
@@ -43,8 +37,12 @@ export default function MembersPage() {
     setLoading(true);
     try {
       const res = await adminFetch(`/api/admin/members?period=${period}`);
+      if (!res.ok) {
+        setMembers([]);
+        return;
+      }
       const data = await res.json();
-      setMembers(data);
+      setMembers(asArray(data.members || data));
     } catch (error) {
       console.error('Failed to fetch members:', error);
     } finally {

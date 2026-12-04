@@ -97,11 +97,13 @@ export default function SortableTable({
   onRowClick,
   getRowStyle,
 }) {
-  const firstSortable = defaultSort || columns?.[0]?.key;
+  const safeRows = Array.isArray(rows) ? rows : [];
+  const safeColumns = Array.isArray(columns) ? columns : [];
+  const firstSortable = defaultSort || safeColumns[0]?.key;
   const { sortColumn, sortDir, handleSort, sortedRows } = useTableSort(firstSortable, defaultDir);
   const data = useMemo(
-    () => sortedRows(rows, columns),
-    [rows, columns, sortedRows]
+    () => sortedRows(safeRows, safeColumns),
+    [safeRows, safeColumns, sortedRows]
   );
 
   const resolveKey = rowKey || ((row, i) => row.key || row.id || row.member_id || row.path || row.week || i);
@@ -110,7 +112,7 @@ export default function SortableTable({
     <table className={className} style={tableStyle}>
       <thead>
         <tr>
-          {columns.map((col) => (
+          {safeColumns.map((col) => (
             <SortableTh
               key={col.key}
               column={col.key}
@@ -127,7 +129,7 @@ export default function SortableTable({
       <tbody>
         {!data.length ? (
           <tr>
-            <td colSpan={columns.length} style={{ color: 'var(--ar-text-muted)', fontSize: 13 }}>
+            <td colSpan={Math.max(safeColumns.length, 1)} style={{ color: 'var(--ar-text-muted)', fontSize: 13 }}>
               {emptyMessage}
             </td>
           </tr>
@@ -140,7 +142,7 @@ export default function SortableTable({
               ...(getRowStyle ? getRowStyle(row) : null),
             }}
           >
-            {columns.map((col) => (
+            {safeColumns.map((col) => (
               <td key={col.key} style={col.tdStyle || col.style}>
                 {col.render ? col.render(row) : (row[col.key] ?? '—')}
               </td>

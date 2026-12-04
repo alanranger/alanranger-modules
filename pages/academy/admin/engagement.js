@@ -1,13 +1,7 @@
 ﻿import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch } from '../../../lib/photo-critique/client-session';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../components/admin/SortableTable';
 

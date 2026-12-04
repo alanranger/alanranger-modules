@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ADMIN_TABS } from '../../../lib/photo-critique/admin-tabs';
 import { prepareJpeg, putSigned } from '../../../lib/photo-critique/prepare-client';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 
 const GAP_TAGS = ['Edge control', 'Light', 'Clipping', 'Colour', 'Foreground', 'Geometry', 'Diagnosis wrong'];
 
@@ -26,12 +26,11 @@ export default function AdminCritiquesPage() {
   const current = useRef(null);
 
   async function loadList() {
-    await ensureSession();
-    const headers = await authHeaders();
-    const res = await fetch(`/api/admin/critiques?filter=${filter}`, { headers });
-    const data = await res.json();
+    const res = await adminFetch(`/api/admin/critiques?filter=${filter}`);
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 403) throw new Error('Not an admin');
     if (!res.ok) throw new Error(data.error || 'Failed');
-    setItems(data.items || []);
+    setItems(asArray(data.items));
   }
 
   useEffect(() => {
@@ -45,16 +44,16 @@ export default function AdminCritiquesPage() {
 
   async function openDetail(id) {
     setSelected(id);
-    const headers = await authHeaders();
-    const res = await fetch(`/api/admin/critiques/${id}`, { headers });
-    const data = await res.json();
+    const res = await adminFetch(`/api/admin/critiques/${id}`);
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 403) return setError('Not an admin');
     if (!res.ok) return setError(data.error || 'Failed');
     setDetail(data);
     setVerdict(data.review?.verdict || 'partial');
     setMissed(data.review?.missed_notes || '');
-    setGaps(data.review?.gap_tags || []);
+    setGaps(asArray(data.review?.gap_tags));
     setMarks(data.review?.finding_marks || {});
-    setAnnotations(data.review?.annotations || []);
+    setAnnotations(asArray(data.review?.annotations));
   }
 
   useEffect(() => {
@@ -97,10 +96,8 @@ export default function AdminCritiquesPage() {
   }
 
   async function saveReview({ worked = false, next = false } = {}) {
-    const headers = await authHeaders();
-    const res = await fetch(`/api/admin/critiques/${selected}`, {
+    const res = await adminFetch(`/api/admin/critiques/${selected}`, {
       method: 'PATCH',
-      headers,
       body: JSON.stringify({
         verdict,
         missed_notes: missed,
@@ -110,7 +107,8 @@ export default function AdminCritiquesPage() {
         is_worked_example: worked || !!detail?.review?.is_worked_example
       })
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 403) return setError('Not an admin');
     if (!res.ok) return setError(data.error || 'Save failed');
     await loadList();
     if (next) {
@@ -127,27 +125,26 @@ export default function AdminCritiquesPage() {
     setBatchBusy(true);
     setError('');
     try {
-      const headers = await authHeaders();
-      const res = await fetch('/api/admin/critiques', {
+      const res = await adminFetch('/api/admin/critiques', {
         method: 'POST',
-        headers,
         body: JSON.stringify({ action: 'test_batch', count: files.length, intention: 'Test batch brief', genre: 'Landscape' })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) throw new Error(data.error || 'Batch failed');
-      for (let i = 0; i < data.items.length; i += 1) {
+      const batchItems = asArray(data.items);
+      for (let i = 0; i < batchItems.length; i += 1) {
         setBatchProgress(`File ${i + 1} of ${files.length}: preparing`);
         const prepared = await prepareJpeg(files[i]);
-        const byKind = Object.fromEntries(data.items[i].uploads.map((u) => [u.kind, u]));
+        const byKind = Object.fromEntries(asArray(batchItems[i].uploads).map((u) => [u.kind, u]));
         setBatchProgress(`File ${i + 1} of ${files.length}: uploading`);
         await putSigned(byKind.working.signedUrl, prepared.working, byKind.working.token);
         await putSigned(byKind.thumb.signedUrl, prepared.thumb, byKind.thumb.token);
         for (let c = 0; c < 9; c += 1) await putSigned(byKind[`crop_${c}`].signedUrl, prepared.crops[c], byKind[`crop_${c}`].token);
         setBatchProgress(`File ${i + 1} of ${files.length}: critiquing`);
-        await fetch('/api/photo-critique/run', {
+        await adminFetch('/api/photo-critique/run', {
           method: 'POST',
-          headers,
-          body: JSON.stringify({ critique_id: data.items[i].critique_id })
+          body: JSON.stringify({ critique_id: batchItems[i].critique_id })
         });
       }
       setBatchProgress('Batch complete');

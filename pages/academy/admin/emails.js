@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { EMAIL_STAGES } from '../../../lib/emailStages';
 import { STAGE_SCHEDULE_AUDIT } from '../../../lib/stageScheduleUi';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 
 function mapStageForUi(stage) {
   const preview = stage.preview || {};
@@ -169,58 +169,52 @@ const TEMPLATE_PREVIEW_VARS = Object.freeze({
 // ─────────────────────────────────────────────────────────────────────────
 
 async function loadStats() {
-  await ensureSession();
-  const headers = await authHeaders();
-  const res = await fetch('/api/admin/emails-stats', { headers });
+  const res = await adminFetch('/api/admin/emails-stats');
+  if (res.status === 403) throw new Error('Not an admin');
   if (!res.ok) throw new Error(`stats HTTP ${res.status}`);
   const data = await res.json();
   return {
-    stages: Array.isArray(data.stages) ? data.stages : [],
+    stages: asArray(data.stages),
     manualSends: data.manual_sends || null,
     summaryByCategory: data.summary_by_category || null,
   };
 }
 
 async function loadTableRows(days = 'all', limit = 2000) {
-  await ensureSession();
-  const headers = await authHeaders();
-  const res = await fetch(
-    `/api/admin/emails-members?days=${encodeURIComponent(days)}&limit=${limit}`,
-    { headers }
+  const res = await adminFetch(
+    `/api/admin/emails-members?days=${encodeURIComponent(days)}&limit=${limit}`
   );
+  if (res.status === 403) throw new Error('Not an admin');
   if (!res.ok) throw new Error(`members-table HTTP ${res.status}`);
   const data = await res.json();
   return {
-    rows: Array.isArray(data.rows) ? data.rows : [],
+    rows: asArray(data.rows),
     attributionWindowDays: data.attribution_window_days || 14,
     generatedAt: data.generated_at,
   };
 }
 
 async function loadTemplates() {
-  await ensureSession();
-  const headers = await authHeaders();
-  const res = await fetch('/api/admin/emails-templates', { headers });
+  const res = await adminFetch('/api/admin/emails-templates');
+  if (res.status === 403) throw new Error('Not an admin');
   if (!res.ok) throw new Error(`templates HTTP ${res.status}`);
   const data = await res.json();
   return {
-    stages: Array.isArray(data.stages) ? data.stages : [],
-    mergeTags: Array.isArray(data.merge_tags) ? data.merge_tags : [],
+    stages: asArray(data.stages),
+    mergeTags: asArray(data.merge_tags),
   };
 }
 
 async function saveTemplate({ stageKey, subject, bodyMd, revert }) {
-  await ensureSession();
-  const headers = await authHeaders();
   const payload = revert
     ? { stage_key: stageKey, revert: true }
     : { stage_key: stageKey, subject, body_md: bodyMd };
-  const res = await fetch('/api/admin/emails-templates-save', {
+  const res = await adminFetch('/api/admin/emails-templates-save', {
     method: 'POST',
-    headers,
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 403) throw new Error('Not an admin');
   if (!res.ok || data.success === false) {
     throw new Error(data.error || `save HTTP ${res.status}`);
   }

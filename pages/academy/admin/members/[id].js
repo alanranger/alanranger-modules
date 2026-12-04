@@ -6,13 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import BadgeLevelCell from '../../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../../components/admin/SortableTable';
-import { authHeaders, ensureSession } from '../../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch } from '../../../../lib/photo-critique/client-session';
 
 export default function MemberDetail() {
   const router = useRouter();

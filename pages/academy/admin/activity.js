@@ -1,13 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 
 export default function ActivityPage() {
   const router = useRouter();
@@ -42,8 +36,12 @@ export default function ActivityPage() {
       });
       
       const res = await adminFetch(`/api/admin/activity?${params}`);
+      if (!res.ok) {
+        setEvents([]);
+        return;
+      }
       const data = await res.json();
-      setEvents(data);
+      setEvents(asArray(data.events || data));
     } catch (error) {
       console.error('Failed to fetch events:', error);
     } finally {
@@ -81,7 +79,7 @@ export default function ActivityPage() {
     setSortConfig(newSortConfig);
     
     // Sort events locally
-    const sorted = [...events].sort((a, b) => {
+    const sorted = [...asArray(events)].sort((a, b) => {
       let aVal = a[field];
       let bVal = b[field];
       

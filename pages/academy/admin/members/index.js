@@ -3,13 +3,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { authHeaders, ensureSession } from '../../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch, asArray } from '../../../../lib/photo-critique/client-session';
 import { useRouter } from 'next/router';
 import BadgeLevelCell from '../../../../components/admin/BadgeLevelCell';
 import { useAdminSessionCache } from '../../../../components/admin/AdminSessionCacheProvider';
@@ -236,28 +230,14 @@ export default function MembersDirectory() {
   async function fetchActiveNow() {
     setActiveNowLoading(true);
     try {
-      const url = '/api/admin/members-active-now';
-      console.log('[fetchActiveNow] Calling:', url);
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store' // Prevent caching
-      });
-      
-      console.log('[fetchActiveNow] Response status:', res.status, res.statusText);
-      console.log('[fetchActiveNow] Response URL:', res.url);
-      
+      const res = await adminFetch('/api/admin/members-active-now', { cache: 'no-store' });
       if (!res.ok) {
         const errorText = await res.text();
-        console.error('[fetchActiveNow] API error:', res.status, errorText);
         throw new Error(`HTTP ${res.status}: ${errorText}`);
       }
       const data = await res.json();
-      console.log('[fetchActiveNow] Active now response:', data);
       setActiveNowCount(data.count || 0);
-      setActiveNowMembers(Array.isArray(data.members) ? data.members : []);
+      setActiveNowMembers(asArray(data.members));
       const win = Number(data.activity_window_minutes);
       setActiveNowWindowMinutes(Number.isFinite(win) && win > 0 ? win : 30);
       setLastUpdated(data.last_updated ? new Date(data.last_updated) : new Date());

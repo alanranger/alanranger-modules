@@ -181,6 +181,79 @@ Does NOT change the Academy dashboard snippet.
       window.location.assign(url);
     }
 
+    function isAllowedAdminReturn(raw) {
+      try {
+        var u = new URL(raw);
+        return u.origin === APP && u.pathname.indexOf('/academy/admin') === 0;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    async function waitForMemberCookie(msApi, timeoutMs) {
+      var start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        try {
+          var t = await msApi.getMemberCookie();
+          if (t) return t;
+        } catch (e) { /* keep waiting */ }
+        await sleep(400);
+      }
+      return null;
+    }
+
+    /** Auto admin hand-off: ?return=https://alanranger-modules.vercel.app/academy/admin… */
+    async function runReturnHandoff(returnTo) {
+      if (!isAllowedAdminReturn(returnTo)) {
+        setStatus('Invalid return URL (admin hand-off rejected).', 'error');
+        outEl.hidden = false;
+        inEl.hidden = true;
+        return;
+      }
+      busy = true;
+      try {
+        setStatus('Signing you into admin…');
+        var ms = await waitForMemberstack(10000);
+        if (!ms) {
+          setStatus('Memberstack did not load. Refresh while logged in.', 'error');
+          outEl.hidden = false;
+          return;
+        }
+        var token = await ms.getMemberCookie();
+        if (!token) {
+          setStatus('Log in to continue to admin…');
+          outEl.hidden = false;
+          inEl.hidden = true;
+          if (typeof ms.openModal === 'function') {
+            try { await ms.openModal('LOGIN'); } catch (e) { /* fall through */ }
+            token = await waitForMemberCookie(ms, 120000);
+          }
+          if (!token) {
+            // Stay on this page after login: send user to login, then they re-open / return via bookmark.
+            // Prefer same-page modal; if unavailable, bounce through login and back here.
+            var backHere = window.location.href;
+            window.location.assign(LOGIN_URL + (LOGIN_URL.indexOf('?') >= 0 ? '&' : '?') + 'redirect=' + encodeURIComponent(backHere));
+            return;
+          }
+        }
+        setStatus('Creating session…');
+        var session = await createSession(token);
+        if (!session || !session.token) throw new Error('No session token returned');
+        setStatus('Opening admin…', 'ok');
+        var dest = new URL(returnTo);
+        dest.searchParams.set('session', session.token);
+        window.location.assign(dest.toString());
+      } catch (e) {
+        setStatus((e && e.message) || 'Admin hand-off failed', 'error');
+        outEl.hidden = false;
+        busy = false;
+      }
+    }
+
     async function onOpen(path) {
       if (busy) return;
       busy = true;
@@ -207,6 +280,12 @@ Does NOT change the Academy dashboard snippet.
 
     async function boot() {
       try {
+        var returnTo = new URLSearchParams(window.location.search).get('return');
+        if (returnTo) {
+          await runReturnHandoff(returnTo);
+          return;
+        }
+
         setStatus('Checking login…');
         var ms = await waitForMemberstack(10000);
         if (!ms) {

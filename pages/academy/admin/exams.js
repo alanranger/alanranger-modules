@@ -1,13 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 
 export default function ExamsPage() {
@@ -31,8 +25,12 @@ export default function ExamsPage() {
       const params = new URLSearchParams({ period, sort });
       if (searchParam) params.append('search', searchParam);
       const res = await adminFetch(`/api/admin/progress?${params}`);
+      if (!res.ok) {
+        setProgress([]);
+        return;
+      }
       const data = await res.json();
-      setProgress(data);
+      setProgress(asArray(data.progress || data));
     } catch (error) {
       console.error('Failed to fetch progress:', error);
     } finally {

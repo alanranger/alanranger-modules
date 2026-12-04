@@ -4,13 +4,7 @@
 
 import { useState, useEffect, Fragment } from 'react';
 import Link from 'next/link';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import { useAdminSessionCache } from '../../../components/admin/AdminSessionCacheProvider';
 
@@ -211,7 +205,7 @@ export default function GhostLogin() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = await res.json();
-      const list = data.members || [];
+      const list = asArray(data.members);
       setMembers(list);
       cache?.setGhost?.(list);
     } catch (error) {

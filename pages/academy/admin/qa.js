@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 
 export default function QAPage() {
   const router = useRouter();
@@ -36,12 +37,8 @@ export default function QAPage() {
 
   async function fetchStats() {
     try {
-      const res = await fetch('/api/academy/qa/admin/stats?range=30d', {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
+      const res = await adminFetch('/api/academy/qa/admin/stats?range=30d');
+      if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
         throw new Error(errorData.error || `HTTP ${res.status}`);
@@ -74,19 +71,15 @@ export default function QAPage() {
         params.append('q', searchQuery);
       }
 
-      const res = await fetch(`/api/academy/qa/admin/questions?${params}`, {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
+      const res = await adminFetch(`/api/academy/qa/admin/questions?${params}`);
+      if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
         console.error('Failed to fetch questions:', errorData);
         throw new Error(errorData.error || `HTTP ${res.status}`);
       }
       const data = await res.json();
-      setQuestions(data.questions || []);
+      setQuestions(asArray(data.questions));
       setTotalQuestions(data.total || 0);
     } catch (error) {
       console.error('Failed to fetch questions:', error);
@@ -259,10 +252,8 @@ export default function QAPage() {
     
     setGeneratingAI(true);
     try {
-      const res = await fetch('/api/academy/qa/admin/ai-suggest', {
+      const res = await adminFetch('/api/academy/qa/admin/ai-suggest', {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question_id: selectedQuestion.id,
           question: selectedQuestion.question,
@@ -293,10 +284,8 @@ export default function QAPage() {
     
     setSaving(true);
     try {
-      const res = await fetch('/api/academy/qa/admin/publish-ai', {
+      const res = await adminFetch('/api/academy/qa/admin/publish-ai', {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question_id: selectedQuestion.id,
           notify_member: notifyMember
@@ -336,10 +325,8 @@ export default function QAPage() {
 
     setSaving(true);
     try {
-      const res = await fetch(`/api/academy/qa/admin/questions/${selectedQuestion.id}`, {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' }
+      const res = await adminFetch(`/api/academy/qa/admin/questions/${selectedQuestion.id}`, {
+        method: 'DELETE'
       });
 
       if (!res.ok) {
@@ -368,10 +355,8 @@ export default function QAPage() {
     
     setSaving(true);
     try {
-      const res = await fetch('/api/academy/qa/admin/answer', {
+      const res = await adminFetch('/api/academy/qa/admin/answer', {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question_id: selectedQuestion.id,
           answer: answerText,

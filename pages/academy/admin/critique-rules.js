@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ADMIN_TABS } from '../../../lib/photo-critique/admin-tabs';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+import { adminFetch } from '../../../lib/photo-critique/client-session';
 
 export default function AdminCritiqueRulesPage() {
   const router = useRouter();
@@ -11,10 +11,9 @@ export default function AdminCritiqueRulesPage() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
-    await ensureSession();
-    const headers = await authHeaders();
-    const res = await fetch('/api/admin/critique-rules', { headers });
-    const json = await res.json();
+    const res = await adminFetch('/api/admin/critique-rules');
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 403) throw new Error('Not an admin');
     if (!res.ok) throw new Error(json.error || 'Failed');
     setData(json);
   }
@@ -32,13 +31,12 @@ export default function AdminCritiqueRulesPage() {
     setBusy(true);
     setError('');
     try {
-      const headers = await authHeaders();
-      const res = await fetch('/api/admin/critique-rules', {
+      const res = await adminFetch('/api/admin/critique-rules', {
         method: 'POST',
-        headers,
         body: JSON.stringify(body)
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) throw new Error(json.error || 'Failed');
       await load();
       return json;

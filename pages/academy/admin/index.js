@@ -2,13 +2,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../components/admin/SortableTable';
-import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
-
-async function adminFetch(url, opts = {}) {
-  await ensureSession();
-  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
-  return fetch(url, { ...opts, headers });
-}
+import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
 
 /** RAG vs Academy 3% trial→annual target (opportunity tile). Red below target, amber on/near, green clear of 5%. */
 function trialConversionRagColor(ratePct) {
@@ -46,23 +40,21 @@ export default function AdminDashboard() {
   async function fetchKPIs(forceStripeRefresh = false) {
     try {
       addDebugLog('Fetching KPIs...');
-      await ensureSession();
-      const headers = await authHeaders();
-      // If forcing refresh, also refresh Stripe metrics cache
       if (forceStripeRefresh) {
         try {
-          await adminFetch('/api/stripe/metrics?force=1', { headers });
+          await adminFetch('/api/stripe/metrics?force=1');
           addDebugLog('Stripe metrics cache refreshed');
         } catch (err) {
           console.warn('Failed to refresh Stripe cache:', err);
         }
       }
-      const res = await adminFetch('/api/admin/overview', { headers });
+      const res = await adminFetch('/api/admin/overview');
+      if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       let nextData = data;
       try {
-        const netRes = await adminFetch('/api/admin/members?filter=net_member_growth_30d&limit=1', { headers });
+        const netRes = await adminFetch('/api/admin/members?filter=net_member_growth_30d&limit=1');
         if (netRes.ok) {
           const netData = await netRes.json();
           const netTotal = netData?.pagination?.total;
@@ -92,9 +84,7 @@ export default function AdminDashboard() {
 
   async function prefetchMembersList() {
     try {
-      await ensureSession();
-      const headers = await authHeaders();
-      await adminFetch('/api/admin/members?limit=50', { headers });
+      await adminFetch('/api/admin/members?limit=50');
     } catch (error) {
       console.warn('[admin] Members prefetch failed:', error.message);
     }
@@ -144,11 +134,8 @@ export default function AdminDashboard() {
       addDebugLog('Refreshing data from Memberstack');
       
       // Refresh endpoint now handles both member sync and module events
-      await ensureSession();
-      const headers = await authHeaders();
-      const res = await adminFetch('/api/admin/refresh', { 
+      const res = await adminFetch('/api/admin/refresh', {
         method: 'POST',
-        headers
       });
       
       setRefreshProgress({ step: 'Processing response...', progress: 70 });
@@ -1182,8 +1169,12 @@ function TopModulesList({ refreshTrigger }) {
     setLoading(true);
     try {
       const res = await adminFetch('/api/admin/top-modules?limit=20&period=30d');
+      if (!res.ok) {
+        setModules([]);
+        return;
+      }
       const data = await res.json();
-      setModules(data);
+      setModules(asArray(data));
     } catch (err) {
       console.error('Failed to fetch top modules:', err);
     } finally {
@@ -1278,8 +1269,12 @@ function TopMembersList({ refreshTrigger }) {
     setLoading(true);
     try {
       const res = await adminFetch('/api/admin/top-members?limit=20&period=30d');
+      if (!res.ok) {
+        setMembers([]);
+        return;
+      }
       const data = await res.json();
-      setMembers(data);
+      setMembers(asArray(data));
     } catch (err) {
       console.error('Failed to fetch top members:', err);
     } finally {
@@ -1299,9 +1294,10 @@ function TopMembersList({ refreshTrigger }) {
   }
 
   function getSortedMembers() {
-    if (!sortColumn) return members;
+    const list = asArray(members);
+    if (!sortColumn) return list;
 
-    const sorted = [...members].sort((a, b) => {
+    const sorted = [...list].sort((a, b) => {
       let aVal, bVal;
 
       switch (sortColumn) {
@@ -1375,7 +1371,7 @@ function TopMembersList({ refreshTrigger }) {
   }
 
   if (loading) return <div className="ar-admin-loading">Loading...</div>;
-  if (members.length === 0) return <div className="ar-admin-empty">No data available</div>;
+  if (asArray(members).length === 0) return <div className="ar-admin-empty">No data available</div>;
 
   function formatDate(dateString) {
     if (!dateString) return 'Never';
