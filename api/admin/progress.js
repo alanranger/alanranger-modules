@@ -24,7 +24,11 @@ const ALL_MODULES = [
   'module-15-focal'
 ];
 
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 module.exports = async (req, res) => {
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
   try {
     const { period = 'lifetime', sort = 'progress_asc', search = '' } = req.query;
     

@@ -1,6 +1,13 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 import SortableTable from '../../../../components/admin/SortableTable';
 
 export default function MembersPage() {
@@ -35,7 +42,7 @@ export default function MembersPage() {
   async function fetchMembers() {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/members?period=${period}`);
+      const res = await adminFetch(`/api/admin/members?period=${period}`);
       const data = await res.json();
       setMembers(data);
     } catch (error) {
@@ -48,7 +55,7 @@ export default function MembersPage() {
   async function fetchActiveNow() {
     setActiveNowLoading(true);
     try {
-      const res = await fetch('/api/admin/members/active-now');
+      const res = await adminFetch('/api/admin/members/active-now');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setActiveNowCount(data.count || 0);
@@ -62,7 +69,7 @@ export default function MembersPage() {
 
   async function fetchMemberDetails(memberId) {
     try {
-      const res = await fetch(`/api/admin/members/detail?memberId=${encodeURIComponent(memberId)}&period=${period}`);
+      const res = await adminFetch(`/api/admin/members/detail?memberId=${encodeURIComponent(memberId)}&period=${period}`);
       const data = await res.json();
       setMemberDetails(data);
     } catch (error) {
@@ -263,3 +270,4 @@ export default function MembersPage() {
     </div>
   );
 }
+

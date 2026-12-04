@@ -1,6 +1,13 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 
 export default function ActivityPage() {
   const router = useRouter();
@@ -34,7 +41,7 @@ export default function ActivityPage() {
         ...(filters.path && { path: filters.path })
       });
       
-      const res = await fetch(`/api/admin/activity?${params}`);
+      const res = await adminFetch(`/api/admin/activity?${params}`);
       const data = await res.json();
       setEvents(data);
     } catch (error) {
@@ -46,7 +53,7 @@ export default function ActivityPage() {
 
   async function fetchKPIs() {
     try {
-      const res = await fetch('/api/admin/overview');
+      const res = await adminFetch('/api/admin/overview');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setKpis(data);
@@ -436,3 +443,4 @@ export default function ActivityPage() {
     </div>
   );
 }
+

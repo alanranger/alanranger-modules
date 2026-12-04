@@ -6,6 +6,8 @@
 const { createClient } = require("@supabase/supabase-js");
 const { attachTableBadgeFields, tallyExamPassCountsFromRows } = require("../../lib/admin-gate-stats");
 
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 module.exports = async (req, res) => {
   // Log incoming request for debugging
   console.log('[active-now-vercel-api] Request received:', {
@@ -13,6 +15,9 @@ module.exports = async (req, res) => {
     url: req.url,
     endpoint: 'api/admin/members-active-now'
   });
+
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
 
   try {
     if (req.method !== "GET") {

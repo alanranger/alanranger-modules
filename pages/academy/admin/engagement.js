@@ -1,6 +1,13 @@
-import { useMemo, useState, useEffect } from 'react';
+﻿import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../components/admin/SortableTable';
 
@@ -733,7 +740,7 @@ export default function EngagementPage() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/admin/engagement?period=${encodeURIComponent(period)}`);
+        const res = await adminFetch(`/api/admin/engagement?period=${encodeURIComponent(period)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (!cancelled) setData(json);
@@ -981,3 +988,4 @@ export default function EngagementPage() {
     </div>
   );
 }
+

@@ -1,6 +1,8 @@
 // /api/admin/members/active-now — count of currently logged-in members
 const { createClient } = require("@supabase/supabase-js");
 
+const { assertAdminRequest } = require('../../../lib/assertAdminRequest');
+
 module.exports = async function handler(req, res) {
   res.setHeader('x-ar-route', 'api/admin/members/active-now.js');
   console.log('[active-now-api] Request received:', {
@@ -8,6 +10,9 @@ module.exports = async function handler(req, res) {
     url: req.url,
     endpoint: 'api/admin/members/active-now'
   });
+
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
 
   try {
     if (req.method !== "GET") {

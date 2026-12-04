@@ -1,8 +1,15 @@
-// /pages/academy/admin/members/index.js
+﻿// /pages/academy/admin/members/index.js
 // Members directory page with filters and table
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { authHeaders, ensureSession } from '../../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 import { useRouter } from 'next/router';
 import BadgeLevelCell from '../../../../components/admin/BadgeLevelCell';
 import { useAdminSessionCache } from '../../../../components/admin/AdminSessionCacheProvider';
@@ -203,7 +210,7 @@ export default function MembersDirectory() {
     try {
       const params = new URLSearchParams(paramsKey);
 
-      const res = await fetch(`/api/admin/members?${params.toString()}`);
+      const res = await adminFetch(`/api/admin/members?${params.toString()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = await res.json();
@@ -1002,3 +1009,4 @@ export default function MembersDirectory() {
     </div>
   );
 }
+

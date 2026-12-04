@@ -17,7 +17,10 @@ const buildOrigin = (req) => {
 const fetchMembersTotal = async (req, query) => {
   try {
     const origin = buildOrigin(req);
-    const res = await fetch(`${origin}/api/admin/members?${query}`);
+    const headers = {};
+    if (req.headers.authorization) headers.Authorization = req.headers.authorization;
+    if (req.headers.cookie) headers.Cookie = req.headers.cookie;
+    const res = await fetch(`${origin}/api/admin/members?${query}`, { headers });
     if (!res.ok) return null;
     const data = await res.json();
     return data?.pagination?.total ?? null;
@@ -47,7 +50,12 @@ function isActiveTrialPlan(plan, nowDate, trialPlanId) {
   return true;
 }
 
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 module.exports = async (req, res) => {
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
+
   try {
     if (req.method !== "GET") {
       return res.status(405).json({ error: "Method Not Allowed" });

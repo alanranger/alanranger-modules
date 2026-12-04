@@ -89,11 +89,15 @@ function buildStageRow(stageKey, templatesMap, schedulesMap) {
   };
 }
 
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
   if (!supabase) {
     return res
       .status(500)

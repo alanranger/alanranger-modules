@@ -1380,18 +1380,12 @@ async function handleMembers(req, res) {
       return res.status(405).json({ error: "Method Not Allowed" });
     }
 
+    const { assertAdminRequest } = require("../../lib/assertAdminRequest");
+    const auth = await assertAdminRequest(req, res);
+    if (!auth) return;
+
     const forGhostList = req.query.for_ghost === "true" || req.query.for_ghost === "1";
 
-    if (forGhostList) {
-      const { checkAdminAccess } = require("./_auth");
-      const { isAdmin, error: authError } = await checkAdminAccess(req);
-      if (!isAdmin) {
-        return res.status(403).json({
-          error: "Admin access required",
-          details: authError || "Not authorized"
-        });
-      }
-    }
 
     const cachedResponse = getCachedMembersResponse(req);
     if (cachedResponse) {

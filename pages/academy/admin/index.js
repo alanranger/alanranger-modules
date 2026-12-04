@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../components/admin/SortableTable';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 
 /** RAG vs Academy 3% trial→annual target (opportunity tile). Red below target, amber on/near, green clear of 5%. */
 function trialConversionRagColor(ratePct) {
@@ -39,21 +46,23 @@ export default function AdminDashboard() {
   async function fetchKPIs(forceStripeRefresh = false) {
     try {
       addDebugLog('Fetching KPIs...');
+      await ensureSession();
+      const headers = await authHeaders();
       // If forcing refresh, also refresh Stripe metrics cache
       if (forceStripeRefresh) {
         try {
-          await fetch('/api/stripe/metrics?force=1');
+          await adminFetch('/api/stripe/metrics?force=1', { headers });
           addDebugLog('Stripe metrics cache refreshed');
         } catch (err) {
           console.warn('Failed to refresh Stripe cache:', err);
         }
       }
-      const res = await fetch('/api/admin/overview');
+      const res = await adminFetch('/api/admin/overview', { headers });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       let nextData = data;
       try {
-        const netRes = await fetch('/api/admin/members?filter=net_member_growth_30d&limit=1');
+        const netRes = await adminFetch('/api/admin/members?filter=net_member_growth_30d&limit=1', { headers });
         if (netRes.ok) {
           const netData = await netRes.json();
           const netTotal = netData?.pagination?.total;
@@ -83,7 +92,9 @@ export default function AdminDashboard() {
 
   async function prefetchMembersList() {
     try {
-      await fetch('/api/admin/members?limit=50');
+      await ensureSession();
+      const headers = await authHeaders();
+      await adminFetch('/api/admin/members?limit=50', { headers });
     } catch (error) {
       console.warn('[admin] Members prefetch failed:', error.message);
     }
@@ -133,9 +144,11 @@ export default function AdminDashboard() {
       addDebugLog('Refreshing data from Memberstack');
       
       // Refresh endpoint now handles both member sync and module events
-      const res = await fetch('/api/admin/refresh', { 
+      await ensureSession();
+      const headers = await authHeaders();
+      const res = await adminFetch('/api/admin/refresh', { 
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        headers
       });
       
       setRefreshProgress({ step: 'Processing response...', progress: 70 });
@@ -1168,7 +1181,7 @@ function TopModulesList({ refreshTrigger }) {
   async function fetchModules() {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/top-modules?limit=20&period=30d');
+      const res = await adminFetch('/api/admin/top-modules?limit=20&period=30d');
       const data = await res.json();
       setModules(data);
     } catch (err) {
@@ -1207,7 +1220,7 @@ function VersionBadge() {
 
   useEffect(() => {
     // Fetch version from API endpoint (Vercel env vars are server-side only)
-    fetch('/api/admin/version')
+    adminFetch('/api/admin/version')
       .then(res => res.json())
       .then(data => {
         if (data.version && data.version !== 'dev') {
@@ -1264,7 +1277,7 @@ function TopMembersList({ refreshTrigger }) {
   async function fetchMembers() {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/top-members?limit=20&period=30d');
+      const res = await adminFetch('/api/admin/top-members?limit=20&period=30d');
       const data = await res.json();
       setMembers(data);
     } catch (err) {

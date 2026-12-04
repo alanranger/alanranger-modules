@@ -3,7 +3,12 @@
 
 const { createClient } = require("@supabase/supabase-js");
 
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 module.exports = async (req, res) => {
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
+
   try {
     const { period = '30d', event_type, category, member_id, path, limit = 1000 } = req.query;
     

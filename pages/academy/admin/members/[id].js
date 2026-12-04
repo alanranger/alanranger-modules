@@ -6,6 +6,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import BadgeLevelCell from '../../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../../components/admin/SortableTable';
+import { authHeaders, ensureSession } from '../../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 
 export default function MemberDetail() {
   const router = useRouter();
@@ -24,7 +31,7 @@ export default function MemberDetail() {
   async function fetchMember() {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/members/${id}?activity_page=${activityPage}&activity_limit=20`);
+      const res = await adminFetch(`/api/admin/members/${id}?activity_page=${activityPage}&activity_limit=20`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setMember(data);
@@ -53,7 +60,7 @@ export default function MemberDetail() {
 
     setDeleting(true);
     try {
-      const res = await fetch(`/api/admin/members/${id}`, {
+      const res = await adminFetch(`/api/admin/members/${id}`, {
         method: 'DELETE',
         credentials: 'include',
       });

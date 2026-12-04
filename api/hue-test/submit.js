@@ -56,32 +56,8 @@ module.exports = async (req, res) => {
   }
 
   if (isLatestPath) {
-    if (req.method !== "GET") {
-      return res.status(405).json({ error: "Method not allowed" });
-    }
-
-    const memberId =
-      url?.searchParams.get("member_id") || (req.query && req.query.member_id);
-
-    if (!memberId) {
-      return res.status(400).json({ error: "member_id is required" });
-    }
-
-    const { data, error } = await supabase
-      .from("academy_hue_test_results")
-      .select("id, created_at, total_score, row_scores, band_errors, source")
-      .eq("member_id", memberId)
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (error) {
-      console.error("[hue-test] Latest fetch error", error);
-      return res.status(500).json({ error: "Failed to fetch result" });
-    }
-
-    res.setHeader("Cache-Control", "no-store");
-    const latest = data?.length ? data[0] : null;
-    return res.status(200).json({ data: latest });
+    // Delegate to dedicated latest handler (verified-member identity).
+    return require('./latest')(req, res);
   }
 
   if (req.method !== "POST") {
@@ -95,7 +71,7 @@ module.exports = async (req, res) => {
 
   const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
   const {
-    member_id: memberId,
+    member_id: bodyMemberId,
     source,
     total_score: totalScore,
     row_scores: rowScores,
@@ -112,6 +88,17 @@ module.exports = async (req, res) => {
   if (source && source !== "public" && source !== "academy") {
     return res.status(400).json({ error: "Invalid source" });
   }
+
+  let memberId = null;
+  if (bodyMemberId || source === 'academy') {
+    const { requireVerifiedMember } = require('../../lib/photo-critique/member-auth');
+    const auth = await requireVerifiedMember(req);
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || 'Not authenticated' });
+    }
+    memberId = auth.memberId;
+  }
+
   if (memberId && shouldRateLimit(`member:${memberId}`, 10, 60 * 1000)) {
     return res.status(429).json({ error: "Too many requests" });
   }

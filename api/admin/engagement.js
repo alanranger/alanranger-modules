@@ -409,7 +409,12 @@ async function buildWeeklySeries(supabase, period) {
   };
 }
 
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 async function handleEngagement(req, res) {
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
+
   try {
     const period = req.query?.period || 'all';
     const since = parsePeriod(period);

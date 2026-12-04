@@ -1,6 +1,13 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 import SortableTable from '../../../components/admin/SortableTable';
 
 export default function ModulesPage() {
@@ -24,7 +31,7 @@ export default function ModulesPage() {
         ...(category && { category })
       });
       
-      const res = await fetch(`/api/admin/modules?${params}`);
+      const res = await adminFetch(`/api/admin/modules?${params}`);
       const data = await res.json();
       setModules(data);
     } catch (error) {
@@ -36,7 +43,7 @@ export default function ModulesPage() {
 
   async function fetchModuleDetails(path) {
     try {
-      const res = await fetch(`/api/admin/modules/detail?path=${encodeURIComponent(path)}&period=${period}`);
+      const res = await adminFetch(`/api/admin/modules/detail?path=${encodeURIComponent(path)}&period=${period}`);
       const data = await res.json();
       setModuleDetails(data);
     } catch (error) {
@@ -168,3 +175,4 @@ export default function ModulesPage() {
     </div>
   );
 }
+

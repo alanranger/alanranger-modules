@@ -1001,12 +1001,16 @@ async function calculateStripeMetrics(forceRefresh = false) {
   }
 }
 
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 // API route handler
 module.exports = async (req, res) => {
   try {
     if (req.method !== 'GET') {
       return res.status(405).json({ error: 'Method Not Allowed' });
     }
+    const auth = await assertAdminRequest(req, res);
+    if (!auth) return;
 
     const forceRefresh = req.query.force === '1';
     const metrics = await calculateStripeMetrics(forceRefresh);

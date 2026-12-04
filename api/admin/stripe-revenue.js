@@ -182,10 +182,14 @@ async function calculateStripeRevenue() {
 }
 
 // Export API route handler
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 const handler = async (req, res) => {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
 
   const result = await calculateStripeRevenue();
   return res.status(200).json(result);

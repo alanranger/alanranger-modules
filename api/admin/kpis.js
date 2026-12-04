@@ -3,10 +3,12 @@
 
 const { createClient } = require("@supabase/supabase-js");
 
+const { assertAdminRequest } = require('../../lib/assertAdminRequest');
+
 module.exports = async (req, res) => {
-  // Security: Add admin authentication check here
-  // For now, this is a placeholder - add proper auth in production
-  
+  const auth = await assertAdminRequest(req, res);
+  if (!auth) return;
+
   try {
     const supabase = createClient(
       process.env.SUPABASE_URL,

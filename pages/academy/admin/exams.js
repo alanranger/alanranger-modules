@@ -1,6 +1,13 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 
 export default function ExamsPage() {
@@ -23,7 +30,7 @@ export default function ExamsPage() {
     try {
       const params = new URLSearchParams({ period, sort });
       if (searchParam) params.append('search', searchParam);
-      const res = await fetch(`/api/admin/progress?${params}`);
+      const res = await adminFetch(`/api/admin/progress?${params}`);
       const data = await res.json();
       setProgress(data);
     } catch (error) {
@@ -35,7 +42,7 @@ export default function ExamsPage() {
 
   async function fetchKPIs() {
     try {
-      const res = await fetch('/api/admin/overview');
+      const res = await adminFetch('/api/admin/overview');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setKpis(data);
@@ -596,3 +603,4 @@ export default function ExamsPage() {
     </div>
   );
 }
+

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { EMAIL_STAGES } from '../../../lib/emailStages';
 import { STAGE_SCHEDULE_AUDIT } from '../../../lib/stageScheduleUi';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
 
 function mapStageForUi(stage) {
   const preview = stage.preview || {};
@@ -168,7 +169,9 @@ const TEMPLATE_PREVIEW_VARS = Object.freeze({
 // ─────────────────────────────────────────────────────────────────────────
 
 async function loadStats() {
-  const res = await fetch('/api/admin/emails-stats');
+  await ensureSession();
+  const headers = await authHeaders();
+  const res = await fetch('/api/admin/emails-stats', { headers });
   if (!res.ok) throw new Error(`stats HTTP ${res.status}`);
   const data = await res.json();
   return {
@@ -179,8 +182,11 @@ async function loadStats() {
 }
 
 async function loadTableRows(days = 'all', limit = 2000) {
+  await ensureSession();
+  const headers = await authHeaders();
   const res = await fetch(
-    `/api/admin/emails-members?days=${encodeURIComponent(days)}&limit=${limit}`
+    `/api/admin/emails-members?days=${encodeURIComponent(days)}&limit=${limit}`,
+    { headers }
   );
   if (!res.ok) throw new Error(`members-table HTTP ${res.status}`);
   const data = await res.json();
@@ -192,7 +198,9 @@ async function loadTableRows(days = 'all', limit = 2000) {
 }
 
 async function loadTemplates() {
-  const res = await fetch('/api/admin/emails-templates');
+  await ensureSession();
+  const headers = await authHeaders();
+  const res = await fetch('/api/admin/emails-templates', { headers });
   if (!res.ok) throw new Error(`templates HTTP ${res.status}`);
   const data = await res.json();
   return {
@@ -202,12 +210,14 @@ async function loadTemplates() {
 }
 
 async function saveTemplate({ stageKey, subject, bodyMd, revert }) {
+  await ensureSession();
+  const headers = await authHeaders();
   const payload = revert
     ? { stage_key: stageKey, revert: true }
     : { stage_key: stageKey, subject, body_md: bodyMd };
   const res = await fetch('/api/admin/emails-templates-save', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));

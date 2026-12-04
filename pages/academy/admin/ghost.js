@@ -1,9 +1,16 @@
-// /pages/academy/admin/ghost.js
+﻿// /pages/academy/admin/ghost.js
 // Ghost Login - View any member's dashboard as they see it
 // v1.2.0 — faster Ghost load: shared admin session cache + stale-while-revalidate
 
 import { useState, useEffect, Fragment } from 'react';
 import Link from 'next/link';
+import { authHeaders, ensureSession } from '../../../lib/photo-critique/client-session';
+
+async function adminFetch(url, opts = {}) {
+  await ensureSession();
+  const headers = { ...(opts.headers || {}), ...(await authHeaders()) };
+  return fetch(url, { ...opts, headers });
+}
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import { useAdminSessionCache } from '../../../components/admin/AdminSessionCacheProvider';
 
@@ -200,7 +207,7 @@ export default function GhostLogin() {
     }
 
     try {
-      const res = await fetch('/api/admin/members?for_ghost=1&limit=2500');
+      const res = await adminFetch('/api/admin/members?for_ghost=1&limit=2500');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = await res.json();
@@ -241,7 +248,7 @@ export default function GhostLogin() {
     }));
 
     try {
-      const res = await fetch(`/api/admin/member-badge-breakdown?memberId=${encodeURIComponent(id)}`);
+      const res = await adminFetch(`/api/admin/member-badge-breakdown?memberId=${encodeURIComponent(id)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setBreakdownById((prev) => ({
@@ -611,3 +618,4 @@ export default function GhostLogin() {
     </div>
   );
 }
+
