@@ -126,7 +126,18 @@ export default function PhotoCritiqueDetailPage() {
     <>
       <Head>
         <title>{c.title || 'Critique'} | Alan Ranger Academy</title>
-        <style>{`html,body{margin:0;background:#0b0f14}a{color:${ORANGE}}a:hover{color:${ORANGE_DK}}button{font:inherit}`}</style>
+        <style>{`
+          html,body{margin:0;background:#0b0f14}
+          a{color:${ORANGE};text-decoration:none}a:hover{color:${ORANGE_DK}}
+          button{font:inherit}
+          @media (max-width:700px){
+            .ar-pc-glance{grid-template-columns:1fr !important}
+            .ar-pc-glance a{border-right:0 !important;border-bottom:1px solid #1f2937}
+            .ar-pc-tech{grid-template-columns:1fr !important}
+            .ar-pc-take{grid-template-columns:1fr !important}
+            .ar-pc-hero-img{width:100% !important;height:auto !important;aspect-ratio:1}
+          }
+        `}</style>
       </Head>
       <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", padding: '40px 24px', boxSizing: 'border-box' }}>
         <div style={{ maxWidth: 1000, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 24, fontSize: 15, lineHeight: 1.6, color: '#e5e7eb' }}>
@@ -134,7 +145,7 @@ export default function PhotoCritiqueDetailPage() {
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
             {photo ? (
-              <img src={photo} alt="" style={{ width: 340, maxWidth: '100%', height: 340, objectFit: 'cover', borderRadius: 12 }} />
+              <img className="ar-pc-hero-img" src={photo} alt="" style={{ width: 340, maxWidth: '100%', height: 340, objectFit: 'cover', borderRadius: 12, flex: '0 0 auto' }} />
             ) : (
               <div style={{ flex: '1 1 340px', aspectRatio: '1', background: '#1f2937', borderRadius: 12 }} />
             )}
@@ -154,7 +165,7 @@ export default function PhotoCritiqueDetailPage() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <p style={{ margin: 0, fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>At a glance</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
+            <div className="ar-pc-glance" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
               {['see', 'feel', 'technique'].map((k, i) => {
                 const st = c.at_a_glance?.[k] || {};
                 const meta = GLANCE_META[k];
@@ -251,15 +262,15 @@ export default function PhotoCritiqueDetailPage() {
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <h3 style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>Technique check</h3>
-                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '6px 20px', fontSize: 14, color: '#cbd5e1' }}>
+                <ul className="ar-pc-tech" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px 20px', fontSize: 14, color: '#cbd5e1' }}>
                   {(c.technique_lines || []).map((line, i) => (
                     <li key={i} style={{ display: 'flex', gap: 10 }}>
                       <span style={{ color: line.ok ? '#10b981' : '#fbbf24', fontWeight: 700 }}>{line.ok ? '✓' : '!'}</span>
-                      <span style={{ color: '#cbd5e1' }}>{shortText(line.text, 90)}</span>
+                      <span style={{ color: '#cbd5e1' }}>{shortText(line.text, 70)}</span>
                     </li>
                   ))}
                 </ul>
-                <details open={showCrops} style={{ fontSize: 13, color: '#9ca3af' }} onToggle={(e) => setShowCrops(e.target.open)}>
+                <details style={{ fontSize: 13, color: '#9ca3af' }} open={showCrops} onToggle={(e) => setShowCrops(e.target.open)}>
                   <summary style={{ cursor: 'pointer', color: '#cbd5e1' }}>▾ See the 100% detail crops we checked</summary>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 96px)', gap: 6, marginTop: 10 }}>
                     {Array.from({ length: 9 }, (_, i) => images[`crop_${i}`]).filter(Boolean).map((src, i) => (
@@ -297,7 +308,7 @@ export default function PhotoCritiqueDetailPage() {
             <div style={{ flex: '1 1 360px', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
               <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#f9fafb' }}>Four questions Alan asks of every photo</h2>
               <p style={{ margin: 0, fontSize: 13, color: '#9ca3af' }}>Ask these yourself next time, before you press the shutter.</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                 {FOUR_QUESTIONS.map((q, i) => (
                   <a key={q.label} href={q.href} style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, textDecoration: 'none', color: '#e5e7eb' }}>
                     <span style={{ fontSize: 14, fontWeight: 700, color: ORANGE }}>{q.label}</span>
@@ -310,7 +321,7 @@ export default function PhotoCritiqueDetailPage() {
             <div style={{ flex: '1 1 360px', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
               <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#f9fafb' }}>The four judgement areas</h2>
               <p style={{ margin: 0, fontSize: 13, color: '#9ca3af' }}>How your photo did in each area Alan judges.</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, fontSize: 13 }}>
+              <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, fontSize: 13 }}>
                 {JUDGEMENT_AREAS.map((area, i) => {
                   const raw = ja[i] || {};
                   const v = judgementVerdict(raw);
