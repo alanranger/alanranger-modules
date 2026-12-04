@@ -110,6 +110,8 @@ function MeasurementsBox({ lines, defaultOpen = false }) {
 function WhyLesson({ why, lessonId }) {
   const lesson = lessonOf(lessonId);
   const label = lessonChipLabel(lesson);
+  // Prompt may set "See Step 4." when why would only restate the diagnosis — drop the line (mock).
+  if (/^see step 4\.?$/i.test(String(why || '').trim())) return null;
   if (!why && !lesson) return null;
   return (
     <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)', color: '#cbd5e1' }}>
