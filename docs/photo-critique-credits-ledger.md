@@ -19,4 +19,4 @@ Replaces `academy_config.photo_critique_monthly_limit` counter (kept readable; u
 - Grant on first use each Europe/London month (idempotent)
 - Assert credit before Opus (`run` / `choose-intention`)
 - Deduct only when status → `complete` (failed / Try again / Route B suggestions do not spend)
-- Admin UI: `/academy/admin/credits`
+- Admin UI: `/academy/admin/credits` (API: `/api/admin/critique-credits`)
