@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { authHeaders, ensureSession, LOGIN_URL } from '../../../lib/photo-critique/client-session';
 import {
@@ -94,6 +94,7 @@ function MeasurementsBox({ lines, defaultOpen = false }) {
   if (!items.length) return null;
   return (
     <details
+      className="ar-pc-meas"
       open={defaultOpen || undefined}
       style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af', marginTop: 4 }}
     >
@@ -198,7 +199,7 @@ function AwaitingIntention({ row, images, onDone }) {
       <a href="/tools/photo-critique" style={{ fontSize: 'clamp(14px,1.05vw,17px)', textDecoration: 'none', color: ORANGE }}>← New critique</a>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
         {thumb ? (
-          <img src={thumb} alt="" style={{ width: 'min(320px,90vw)', height: 'min(320px,90vw)', objectFit: 'cover', borderRadius: 12 }} />
+          <img src={thumb} alt="" style={{ width: 'min(320px,90vw)', height: 'auto', maxHeight: '70vh', objectFit: 'contain', borderRadius: 12, display: 'block' }} />
         ) : null}
         <div style={{ flex: '1 1 280px' }}>
           <h1 style={{ margin: 0, fontSize: 'clamp(24px,2vw,32px)' }}>Choose an intention</h1>
@@ -284,11 +285,13 @@ export default function PhotoCritiqueDetailPage() {
   const { id } = router.query;
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [showCrops, setShowCrops] = useState(false);
+  const [showCrops, setShowCrops] = useState(true);
+  const showCropsRef = useRef(true);
   const [feedback, setFeedback] = useState('');
   const [feedbackSaving, setFeedbackSaving] = useState(false);
   const [feedbackNote, setFeedbackNote] = useState('');
   const [lightbox, setLightbox] = useState(null);
+  showCropsRef.current = showCrops;
 
   async function load() {
     if (!id) return;
@@ -318,6 +321,27 @@ export default function PhotoCritiqueDetailPage() {
   }, [router.isReady]);
 
   useEffect(() => { load(); }, [id]);
+
+  // PDF/print: force crops + measurement <details> open, then restore.
+  useEffect(() => {
+    let prevCrops = true;
+    const openAll = () => {
+      prevCrops = showCropsRef.current;
+      setShowCrops(true);
+      document.querySelectorAll('details.ar-pc-meas, details.ar-pc-crops').forEach((el) => {
+        el.setAttribute('open', '');
+      });
+    };
+    const restore = () => {
+      setShowCrops(prevCrops);
+    };
+    window.addEventListener('beforeprint', openAll);
+    window.addEventListener('afterprint', restore);
+    return () => {
+      window.removeEventListener('beforeprint', openAll);
+      window.removeEventListener('afterprint', restore);
+    };
+  }, []);
 
   async function sendFeedback(value) {
     if (feedbackSaving) return;
@@ -397,13 +421,18 @@ export default function PhotoCritiqueDetailPage() {
           a.ar-pc-step-chip:hover{filter:brightness(1.15)}
           button{font:inherit}
           @media (max-width:700px){
-            .ar-pc-hero{flex-direction:column !important}
-            .ar-pc-hero-img{width:100% !important;height:auto !important;aspect-ratio:1;max-width:100% !important}
+            .ar-pc-hero{flex-direction:column !important;align-items:flex-start !important}
+            .ar-pc-hero-img{width:100% !important;height:auto !important;max-height:70vh !important;max-width:100% !important;object-fit:contain !important}
             .ar-pc-glance{grid-template-columns:1fr !important}
             .ar-pc-glance a{border-right:0 !important;border-bottom:1px solid #1f2937}
             .ar-pc-fw{flex-direction:column !important}
             .ar-pc-take{grid-template-columns:1fr !important}
             .ar-pc-tech{grid-template-columns:1fr !important}
+          }
+          @media print{
+            .ar-pc-crops > *:not(summary),
+            .ar-pc-meas > *:not(summary){display:block !important}
+            .ar-pc-crops summary,.ar-pc-meas summary{display:list-item}
           }
         `}</style>
       </Head>
@@ -411,11 +440,25 @@ export default function PhotoCritiqueDetailPage() {
         <div style={{ width: 'min(1440px, 94vw)', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 'clamp(15px, 1.15vw, 18px)', lineHeight: 1.6, color: '#e5e7eb' }}>
           <a href="/tools/photo-critique" style={{ fontSize: 'clamp(14px,1.05vw,17px)', textDecoration: 'none', color: ORANGE }}>← New critique</a>
 
-          <div className="ar-pc-hero" style={{ display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="ar-pc-hero" style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
             {photo ? (
-              <img className="ar-pc-hero-img" src={photo} alt="" style={{ width: 'min(480px, 36vw)', height: 'min(480px, 36vw)', objectFit: 'cover', borderRadius: 12, flex: '0 0 auto' }} />
+              <img
+                className="ar-pc-hero-img"
+                src={photo}
+                alt=""
+                style={{
+                  width: 'min(480px, 36vw)',
+                  height: 'auto',
+                  maxHeight: '70vh',
+                  objectFit: 'contain',
+                  borderRadius: 12,
+                  flex: '0 0 auto',
+                  display: 'block',
+                  background: '#0b0f14'
+                }}
+              />
             ) : (
-              <div style={{ width: 'min(480px, 36vw)', aspectRatio: '1', background: '#1f2937', borderRadius: 12 }} />
+              <div style={{ width: 'min(480px, 36vw)', aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 12 }} />
             )}
             <div style={{ flex: '1 1 400px', display: 'flex', flexDirection: 'column', gap: 10 }}>
               <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,16px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE, fontWeight: 600 }}>
@@ -649,9 +692,16 @@ export default function PhotoCritiqueDetailPage() {
                   })}
                 />
                 {crops.length ? (
-                  <details style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }} open={showCrops} onToggle={(e) => setShowCrops(e.target.open)}>
-                    <summary style={{ cursor: 'pointer', color: '#cbd5e1' }}>▾ See the 100% detail crops we checked</summary>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 96px)', gap: 8, marginTop: 10 }}>
+                  <details
+                    className="ar-pc-crops"
+                    style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}
+                    open={showCrops}
+                    onToggle={(e) => setShowCrops(e.target.open)}
+                  >
+                    <summary style={{ cursor: 'pointer', color: '#cbd5e1' }}>
+                      {showCrops ? '▾' : '▸'} See the 100% detail crops we checked
+                    </summary>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 250px))', gap: 12, marginTop: 10 }}>
                       {crops.map((cr) => (
                         <button
                           key={cr.i}
@@ -659,8 +709,8 @@ export default function PhotoCritiqueDetailPage() {
                           onClick={() => setLightbox(cr)}
                           style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: '#9ca3af' }}
                         >
-                          <img src={cr.src} alt={cr.label} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 4, display: 'block' }} />
-                          <span style={{ fontSize: 11, display: 'block', marginTop: 4 }}>{cr.label}</span>
+                          <img src={cr.src} alt={cr.label} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 4, display: 'block' }} />
+                          <span style={{ fontSize: 12, display: 'block', marginTop: 4 }}>{cr.label}</span>
                         </button>
                       ))}
                     </div>
