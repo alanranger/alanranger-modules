@@ -57,7 +57,7 @@ test('merged A+B mock critique passes full validation', () => {
   expect(mock.step1.why_it_matters).toBeTruthy();
   expect(mock.step1.lesson_id).toBeTruthy();
   expect(mock.step1.question_id).toBe('matters');
-  expect(mock.four_questions.matters.step).toBe(1);
+  expect(mock.four_questions.matters.steps).toContain(1);
   expect(mock.judgement_areas.attention_structure.status).toBe('main_issue');
   expect(mergeCritiqueParts(
     {

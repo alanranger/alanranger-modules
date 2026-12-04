@@ -6,7 +6,10 @@ import {
   FOUR_QUESTIONS,
   JUDGEMENT_AREAS,
   GLANCE_META,
-  glanceVerdict,
+  AREA_IDS,
+  stageVerdictFromAreas,
+  stepHeadingMeta,
+  normalizeSteps,
   judgementVerdict,
   lessonOf,
   lessonChipLabel,
@@ -26,6 +29,57 @@ const outlineBtn = {
   font: 'inherit', fontSize: 'clamp(14px,1.05vw,17px)', padding: '12px 22px', minHeight: 44, cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center'
 };
 const outlineBtnSm = { ...outlineBtn, borderRadius: 8, fontSize: 'clamp(13px,1vw,16px)', padding: '10px 18px' };
+
+function StepChip({ n, color }) {
+  return (
+    <a
+      href={`#step${n}`}
+      style={{
+        border: `1px solid ${color || 'currentColor'}`,
+        borderRadius: 999,
+        padding: '0 8px',
+        textDecoration: 'none',
+        color: color || 'inherit',
+        fontWeight: 700,
+        fontSize: 'clamp(12px,.9vw,14px)'
+      }}
+    >
+      Step {n}
+    </a>
+  );
+}
+
+function StepHeading({ n, title, areasById }) {
+  const m = stepHeadingMeta(n, areasById);
+  return (
+    <div
+      id={`step${n}`}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        flexWrap: 'wrap',
+        borderLeft: `4px solid ${m.bar}`,
+        paddingLeft: 12
+      }}
+    >
+      <span style={{
+        background: m.badgeBg,
+        color: m.badgeFg,
+        fontWeight: 800,
+        fontSize: 'clamp(12px,.9vw,14px)',
+        letterSpacing: '.08em',
+        borderRadius: 6,
+        padding: '3px 10px'
+      }}
+      >
+        STEP {n}
+      </span>
+      <h3 style={{ margin: 0, fontSize: 'clamp(19px,1.5vw,24px)', fontWeight: 800, color: '#f9fafb' }}>{title}</h3>
+      <span style={{ marginLeft: 'auto', fontSize: 'clamp(13px,1vw,15px)', fontWeight: 700, color: m.labelColor }}>{m.label}</span>
+    </div>
+  );
+}
 
 function WhyLesson({ why, lessonId }) {
   const lesson = lessonOf(lessonId);
@@ -255,6 +309,7 @@ export default function PhotoCritiqueDetailPage() {
     ? new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : '';
   const fw = frameworkAnswers(c);
+  const areasById = Object.fromEntries(AREA_IDS.map((aid) => [aid, fw.ja(aid)]));
   const intention = row.intention || '';
   const step1Body = stripIntentionRepeat(c.step1?.body, intention);
   const crops = cropThumbsFromImages(images);
@@ -308,7 +363,7 @@ export default function PhotoCritiqueDetailPage() {
               {['see', 'feel', 'technique'].map((k, i) => {
                 const st = c.at_a_glance?.[k] || {};
                 const meta = GLANCE_META[k];
-                const v = glanceVerdict(k, st);
+                const v = stageVerdictFromAreas(k, areasById, c.technique_lines);
                 return (
                   <a
                     key={k}
@@ -323,7 +378,10 @@ export default function PhotoCritiqueDetailPage() {
                     </span>
                     <span style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}>{meta.sub}</span>
                     <span>{st.sentence || ''}</span>
-                    <span style={{ fontSize: 'clamp(13px,1vw,16px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label} · {meta.steps}</span>
+                    <span style={{ fontSize: 'clamp(13px,1vw,16px)', fontWeight: 700, color: v.color, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                      <span>{v.icon} {v.label}</span>
+                      {(meta.stepNums || []).map((n) => <StepChip key={n} n={n} color={v.color} />)}
+                    </span>
                   </a>
                 );
               })}
@@ -340,12 +398,15 @@ export default function PhotoCritiqueDetailPage() {
               <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                 {FOUR_QUESTIONS.map((q, i) => {
                   const raw = fw.fq(q.id, i);
+                  const steps = normalizeSteps(raw, q.defaultSteps);
                   return (
-                    <a key={q.id} href={q.href} style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, textDecoration: 'none', color: '#e5e7eb' }}>
+                    <div key={q.id} style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, color: '#e5e7eb' }}>
                       <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: ORANGE }}>{q.label}</span>
                       <span style={{ fontSize: 'clamp(13px,1vw,16px)' }}>{raw.answer || ''}</span>
-                      <span style={{ fontSize: 'clamp(12px,.9vw,14px)', color: '#9ca3af' }}>{q.stepHint}</span>
-                    </a>
+                      <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {steps.map((n) => <StepChip key={n} n={n} color="#9ca3af" />)}
+                      </span>
+                    </div>
                   );
                 })}
               </div>
@@ -357,15 +418,15 @@ export default function PhotoCritiqueDetailPage() {
                 {JUDGEMENT_AREAS.map((area, i) => {
                   const raw = fw.ja(area.id, i);
                   const v = judgementVerdict(raw);
+                  const steps = normalizeSteps(raw, area.defaultSteps);
                   return (
-                    <a
+                    <div
                       key={area.id}
-                      href={area.href}
                       style={{
                         background: '#0b0f14',
                         border: v.main ? `1px solid ${ORANGE_DK}` : '1px solid #1f2937',
                         borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4,
-                        textDecoration: 'none', color: '#cbd5e1'
+                        color: '#cbd5e1'
                       }}
                     >
                       <strong style={{ color: v.main ? ORANGE : '#f9fafb', fontSize: 'clamp(14px,1.05vw,17px)' }}>{area.name}</strong>
@@ -374,8 +435,10 @@ export default function PhotoCritiqueDetailPage() {
                         <span style={{ color: v.color, fontWeight: 700 }}>{v.icon} {v.label}.</span>{' '}
                         {raw.answer || ''}
                       </span>
-                      <span style={{ color: ORANGE, fontWeight: 600 }}>→ Step {raw.step || ''}</span>
-                    </a>
+                      <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {steps.map((n) => <StepChip key={n} n={n} color={v.main ? ORANGE_DK : '#9ca3af'} />)}
+                      </span>
+                    </div>
                   );
                 })}
               </div>
@@ -390,13 +453,13 @@ export default function PhotoCritiqueDetailPage() {
                 SEE <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.see.stageSub}</span>
               </h2>
               {(() => {
-                const v = glanceVerdict('see', c.at_a_glance?.see);
+                const v = stageVerdictFromAreas('see', areasById, c.technique_lines);
                 return <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.see?.sentence || ''}</span>;
               })()}
             </div>
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div id="step1" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>1. What you were after</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <StepHeading n={1} title="What you were after" areasById={areasById} />
                 <p style={{ margin: 0 }}>
                   {intention ? <>&ldquo;{intention}&rdquo;{step1Body ? ' ' : ''}</> : null}
                   {step1Body}
@@ -404,8 +467,8 @@ export default function PhotoCritiqueDetailPage() {
                 <WhyLesson why={c.step1?.why_it_matters} lessonId={c.step1?.lesson_id} />
                 <StepChips questionId={c.step1?.question_id || 'matters'} areaIds={c.step1?.area_ids} areas={fw} />
               </div>
-              <div id="step2" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>2. Where the eye goes</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <StepHeading n={2} title="Where the eye goes" areasById={areasById} />
                 <p style={{ margin: 0 }}>{c.step2?.body}</p>
                 <WhyLesson why={c.step2?.why_it_matters} lessonId={c.step2?.lesson_id} />
                 <StepChips questionId={c.step2?.question_id} areaIds={c.step2?.area_ids} areas={fw} />
@@ -419,19 +482,19 @@ export default function PhotoCritiqueDetailPage() {
                 FEEL <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.feel.stageSub}</span>
               </h2>
               {(() => {
-                const v = glanceVerdict('feel', c.at_a_glance?.feel);
+                const v = stageVerdictFromAreas('feel', areasById, c.technique_lines);
                 return <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.feel?.sentence || ''}</span>;
               })()}
             </div>
             <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div id="step3" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>3. What&apos;s working</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <StepHeading n={3} title="What's working" areasById={areasById} />
                 <p style={{ margin: 0 }}>{c.step3?.body}</p>
                 <WhyLesson why={c.step3?.why_it_matters} lessonId={c.step3?.lesson_id} />
                 <StepChips questionId={c.step3?.question_id} areaIds={c.step3?.area_ids} areas={fw} />
               </div>
-              <div id="step4" style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#0b0f14', border: `1px solid ${ORANGE_DK}`, borderRadius: 10, padding: 16 }}>
-                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: ORANGE }}>4. The one thing holding it back</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#0b0f14', border: `1px solid ${ORANGE_DK}`, borderRadius: 10, padding: 16 }}>
+                <StepHeading n={4} title="The one thing holding it back" areasById={areasById} />
                 <p style={{ margin: 0 }}>{c.step4?.body}</p>
                 <WhyLesson why={c.step4?.why_it_matters} lessonId={c.step4?.lesson_id} />
                 <StepChips questionId={c.step4?.question_id} areaIds={c.step4?.area_ids} areas={fw} />
@@ -445,7 +508,7 @@ export default function PhotoCritiqueDetailPage() {
                 TECHNIQUE <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.technique.stageSub}</span>
               </h2>
               {(() => {
-                const v = glanceVerdict('technique', c.at_a_glance?.technique);
+                const v = stageVerdictFromAreas('technique', areasById, c.technique_lines);
                 return <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.technique?.sentence || ''}</span>;
               })()}
             </div>
@@ -480,8 +543,8 @@ export default function PhotoCritiqueDetailPage() {
                 ) : null}
               </div>
 
-              <div id="step5" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>5. Improve this photograph: edits, in order</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <StepHeading n={5} title="Improve this photograph: edits, in order" areasById={areasById} />
                 <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {(c.edits || []).map((e, i) => <li key={i}>{e}</li>)}
                 </ol>
