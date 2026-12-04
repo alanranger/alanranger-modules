@@ -1122,25 +1122,11 @@ function isNineAmLondon() {
   return Number.parseInt(hourStr, 10) === 9;
 }
 
-// Accept either the new Vercel Cron `authorization: Bearer CRON_SECRET` header
-// (set automatically by Vercel on scheduled invocations) or the existing
-// `?secret=ORPHANED_WEBHOOK_SECRET` query param / `x-webhook-secret` header
-// used by Zapier and manual tests.
-//
-// Returns one of: "ok" | "unauthorized" | "open" (open = secret configured
-// but caller didn't provide one; we log and allow, matching the pre-Cron
-// behaviour so existing Zapier Zaps and manual curl tests don't break).
+const { authorizeSideEffect } = require("../../lib/adminSideEffectAuth");
+
+/** @returns {"ok"|"unauthorized"} — fail closed; no open/compat branch. */
 function isRequestAuthorized(req) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const authHeader = req.headers["authorization"] || "";
-    if (authHeader === `Bearer ${cronSecret}`) return "ok";
-  }
-  const webhookSecret = process.env.ORPHANED_WEBHOOK_SECRET;
-  if (!webhookSecret) return "ok";
-  const providedSecret = req.query.secret || req.headers["x-webhook-secret"];
-  if (!providedSecret) return "open";
-  return providedSecret === webhookSecret ? "ok" : "unauthorized";
+  return authorizeSideEffect(req).ok ? "ok" : "unauthorized";
 }
 
 module.exports = async (req, res) => {
@@ -1152,15 +1138,6 @@ module.exports = async (req, res) => {
   if (authResult === "unauthorized") {
     console.log("[trial-expiry-reminder] Unauthorized request");
     return res.status(401).json({ error: "Unauthorized" });
-  }
-  if (authResult === "open") {
-    // Informational only. The Vercel Cron invocations authenticate via the
-    // `authorization: Bearer ${CRON_SECRET}` header (set automatically by
-    // Vercel), so production cron runs never hit this branch. This log fires
-    // only for manual curl tests or legacy Zapier calls without ?secret=,
-    // which is why it's demoted from warn → log and tagged `auth=open` so
-    // it's easy to grep when auditing logs.
-    console.log("[trial-expiry-reminder] auth=open (no secret provided; allowing for backwards compatibility)");
   }
 
   const doSendEmail = shouldSendEmailFromRequest(req);

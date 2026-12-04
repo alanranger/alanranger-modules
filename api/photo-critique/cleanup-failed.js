@@ -22,10 +22,9 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const cronSecret = process.env.CRON_SECRET || process.env.CLEANUP_SECRET;
-  const headerSecret = req.headers['x-cron-secret'] || req.headers.authorization?.replace(/^Bearer\s+/i, '');
-  let allowed = cronSecret && headerSecret && headerSecret === cronSecret;
-  if (!allowed && req.headers.authorization) {
+  const { authorizeSideEffect } = require('../../lib/adminSideEffectAuth');
+  let allowed = authorizeSideEffect(req).ok;
+  if (!allowed) {
     const auth = await requireVerifiedAdmin(req);
     allowed = auth.ok;
   }

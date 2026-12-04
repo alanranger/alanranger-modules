@@ -72,20 +72,10 @@ function parseBool(v, defaultVal) {
   return defaultVal;
 }
 
-// Same dual-auth as trial-expiry-reminder-webhook / lapsed-trial-reengagement-webhook.
-// Vercel Cron injects Authorization: Bearer ${CRON_SECRET}; manual calls use
-// ?secret= or x-webhook-secret = ORPHANED_WEBHOOK_SECRET.
+const { authorizeSideEffect } = require("../../lib/adminSideEffectAuth");
+
 function isRequestAuthorized(req) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const authHeader = req.headers.authorization || "";
-    if (authHeader === `Bearer ${cronSecret}`) return "ok";
-  }
-  const webhookSecret = process.env.ORPHANED_WEBHOOK_SECRET;
-  if (!webhookSecret) return "ok";
-  const provided = req.query.secret || req.headers["x-webhook-secret"];
-  if (!provided) return "open";
-  return provided === webhookSecret ? "ok" : "unauthorized";
+  return authorizeSideEffect(req).ok ? "ok" : "unauthorized";
 }
 
 // paid-badge-earned scans every paid member (expensive). Keep it on its own

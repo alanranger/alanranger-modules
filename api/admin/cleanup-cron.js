@@ -15,17 +15,16 @@ if (!fs.existsSync(scriptPath)) {
 
 const { cleanupMembersWithoutPlans } = require(scriptPath);
 
+const { authorizeSideEffect } = require("../../lib/adminSideEffectAuth");
+
 module.exports = async (req, res) => {
   // Only allow POST requests (cron jobs typically use GET, but we'll allow both for flexibility)
   if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  // Optional: Add a secret token for security (set in Vercel environment variables)
-  const cronSecret = process.env.CRON_SECRET;
-  const providedSecret = req.query.secret || req.headers["x-cron-secret"];
-
-  if (cronSecret && providedSecret !== cronSecret) {
+  const auth = authorizeSideEffect(req);
+  if (!auth.ok) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

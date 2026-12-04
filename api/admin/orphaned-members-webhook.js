@@ -1,14 +1,18 @@
-// API endpoint to identify orphaned members and send emails directly
-// This endpoint identifies members without plans and emails them automatically
-// Designed to be called by Zapier every 2 hours (2-step Zap: Schedule → Webhook)
-// Handles both finding orphaned members AND sending emails (no Gmail step needed)
-
+/**
+ * Orphaned signup nudge: Memberstack accounts with no plan, created in the last 48h.
+ * Callers: Zapier (Schedule → Webhook). Auth: ORPHANED_WEBHOOK_SECRET or CRON_SECRET.
+ */
 const memberstackAdmin = require("@memberstack/admin");
 const nodemailer = require("nodemailer");
+const { createClient } = require("@supabase/supabase-js");
 const { LIFECYCLE_BCC, lifecycleSmtpIdentity } = require("../../lib/lifecycleEmailConfig");
+const { authorizeSideEffect } = require("../../lib/adminSideEffectAuth");
+const { logEmailEvent } = require("../../lib/emailEvents");
 
-// Get Memberstack key from environment
 const MEMBERSTACK_SECRET_KEY = process.env.MEMBERSTACK_SECRET_KEY;
+const STAGE_KEY = "orphaned-signup";
+const MAX_AGE_HOURS = 48;
+const MIN_AGE_HOURS = 2;
 
 if (!MEMBERSTACK_SECRET_KEY) {
   console.error("Error: MEMBERSTACK_SECRET_KEY must be set in environment variables");
@@ -27,15 +31,45 @@ if (_smtp.user && _smtp.pass) {
   });
 }
 
+function getSupabase() {
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key);
+}
+
+function greetingName(name) {
+  const n = String(name || "").trim();
+  if (!n || /^n\/?a$/i.test(n) || n === "-") return null;
+  return n;
+}
+
+async function alreadySent(supabase, memberId, email) {
+  if (!supabase) return false;
+  let q = supabase
+    .from("academy_email_events")
+    .select("id")
+    .eq("stage_key", STAGE_KEY)
+    .eq("status", "sent")
+    .eq("dry_run", false)
+    .limit(1);
+  if (memberId) q = q.eq("member_id", memberId);
+  else q = q.eq("email", String(email || "").toLowerCase());
+  const { data } = await q.maybeSingle();
+  return !!data;
+}
+
 async function sendEmailToOrphanedMember(member) {
   if (!emailTransporter) {
     console.warn("[orphaned-webhook] Email not configured - skipping email send");
     return { sent: false, error: "Email not configured" };
   }
 
+  const name = greetingName(member.name);
+  const hi = name ? `Hi ${name},` : "Hi,";
   const emailSubject = "Complete Your Academy Signup - Action Required";
   const emailBody = `
-Hi ${member.name || "there"},
+${hi}
 
 We noticed you started creating an account with Alan Ranger Photography Academy but didn't complete the checkout process.
 
@@ -54,7 +88,7 @@ Best regards,
 Alan Ranger Photography Academy
 
 ---
-This is an automated message. Your account was created ${member.hours_since_creation || "recently"} hours ago.
+This is an automated message.
   `.trim();
 
   try {
@@ -66,198 +100,89 @@ This is an automated message. Your account was created ${member.hours_since_crea
       text: emailBody,
       html: emailBody.replace(/\n/g, "<br>")
     });
-
-    console.log(`[orphaned-webhook] Email sent to ${member.email}: ${info.messageId}`);
     return { sent: true, messageId: info.messageId };
   } catch (error) {
-    console.error(`[orphaned-webhook] Error sending email to ${member.email}:`, error.message);
+    console.error(`[orphaned-webhook] Error sending email:`, error.message);
     return { sent: false, error: error.message };
   }
+}
+
+function hasActivePlan(member) {
+  if (member.planConnections) {
+    if (Array.isArray(member.planConnections)) {
+      return member.planConnections.length > 0 &&
+        member.planConnections.some((plan) => {
+          const status = (plan?.status || "").toUpperCase();
+          return status === "ACTIVE" || status === "TRIALING";
+        });
+    }
+    if (typeof member.planConnections === "object") {
+      const connections = member.planConnections.data || member.planConnections.items || [];
+      return Array.isArray(connections) && connections.length > 0 &&
+        connections.some((plan) => {
+          const status = (plan?.status || "").toUpperCase();
+          return status === "ACTIVE" || status === "TRIALING";
+        });
+    }
+  }
+  if (member.plans) {
+    const plans = Array.isArray(member.plans) ? member.plans : [];
+    return plans.length > 0 && plans.some((plan) => {
+      const status = (plan?.status || "").toUpperCase();
+      return status === "ACTIVE" || status === "TRIALING";
+    });
+  }
+  return false;
 }
 
 async function getOrphanedMembers() {
   const orphanedMembers = [];
   const now = new Date();
+  const memberstackMembers = [];
+  let after = null;
+  const limit = 100;
 
-  try {
-    // Step 1: Get all members from Memberstack
-    console.log("[orphaned-webhook] Fetching all members from Memberstack...");
-    const memberstackMembers = [];
-    let after = null;
-    const limit = 100;
-    let totalFetched = 0;
-
-    while (true) {
-      try {
-        const params = { limit };
-        if (after) params.after = after;
-
-        const { data: members, error: listError } = await memberstack.members.list(params);
-
-        if (listError) {
-          console.error("[orphaned-webhook] Error listing members:", listError);
-          break;
-        }
-
-        if (!members || members.length === 0) {
-          break;
-        }
-
-        memberstackMembers.push(...members);
-        totalFetched += members.length;
-        console.log(`[orphaned-webhook] Fetched ${totalFetched} members...`);
-
-        if (members.length < limit) {
-          break;
-        }
-
-        after = members[members.length - 1]?.id || null;
-        if (!after) break;
-      } catch (error) {
-        console.error("[orphaned-webhook] Error fetching from Memberstack:", error.message);
-        break;
-      }
-    }
-
-    console.log(`[orphaned-webhook] Found ${memberstackMembers.length} total members in Memberstack`);
-
-    // Step 2: Identify members without plans and filter by timing
-    console.log("[orphaned-webhook] Identifying members without plans...");
-    for (const member of memberstackMembers) {
-      const email = member.auth?.email || member.email || "";
-      const memberId = member.id;
-      const name = member.name || "N/A";
-      const createdAt = member.createdAt ? new Date(member.createdAt) : null;
-      
-      // Check if member has any active plans
-      // Members without plans will have planConnections as null, undefined, or empty array
-      let hasActivePlan = false;
-      
-      // Check planConnections field (primary check)
-      if (member.planConnections) {
-        if (Array.isArray(member.planConnections)) {
-          // Standard array format - check if any plan is ACTIVE or TRIALING
-          hasActivePlan = member.planConnections.length > 0 &&
-            member.planConnections.some(plan => {
-              const status = (plan?.status || plan.status || "").toUpperCase();
-              return status === "ACTIVE" || status === "TRIALING";
-            });
-        } else if (typeof member.planConnections === 'object') {
-          // Might be an object with nested structure
-          const connections = member.planConnections.data || member.planConnections.items || [];
-          hasActivePlan = Array.isArray(connections) && connections.length > 0 &&
-            connections.some(plan => {
-              const status = (plan?.status || plan.status || "").toUpperCase();
-              return status === "ACTIVE" || status === "TRIALING";
-            });
-        }
-      }
-      
-      // Also check if member has plans in other possible fields
-      if (!hasActivePlan && member.plans) {
-        const plans = Array.isArray(member.plans) ? member.plans : [];
-        hasActivePlan = plans.length > 0 && plans.some(plan => {
-          const status = (plan?.status || plan.status || "").toUpperCase();
-          return status === "ACTIVE" || status === "TRIALING";
-        });
-      }
-      
-      // If planConnections is null/undefined/empty, member has no active plan
-      // This is the key check for orphaned members
-
-      if (!hasActivePlan && email) {
-        // Only include members created more than 2 hours ago
-        // This prevents emailing immediately after signup
-        // Cleanup runs every 8 hours, so this gives them time to complete signup
-        const hoursSinceCreation = createdAt 
-          ? (now - createdAt) / (1000 * 60 * 60)
-          : 999; // If no creation date, include them (edge case)
-        
-        // Debug logging
-        console.log(`[orphaned-webhook] Member ${email}: hasActivePlan=${hasActivePlan}, hoursSinceCreation=${Math.round(hoursSinceCreation * 10) / 10}, createdAt=${member.createdAt}`);
-        
-        // Only email if account was created 2+ hours ago
-        // This ensures we don't email immediately and gives them time to complete signup
-        if (hoursSinceCreation >= 2) {
-          orphanedMembers.push({
-            member_id: memberId,
-            email: email,
-            name: name,
-            created_at: member.createdAt || null,
-            last_login: member.lastLoginAt || null,
-            hours_since_creation: Math.round(hoursSinceCreation * 10) / 10
-          });
-          console.log(`[orphaned-webhook] ✅ Added orphaned member: ${email} (${Math.round(hoursSinceCreation * 10) / 10} hours old)`);
-        } else {
-          console.log(`[orphaned-webhook] ⏳ Skipping ${email} - created ${Math.round(hoursSinceCreation * 10) / 10} hours ago (too recent, need 2+ hours)`);
-        }
-      } else if (!hasActivePlan && !email) {
-        console.log(`[orphaned-webhook] ⚠️ Member ${memberId} has no active plan but also no email - skipping`);
-      }
-    }
-
-    console.log(`[orphaned-webhook] Found ${orphanedMembers.length} orphaned members (no active plans, created 2+ hours ago)`);
-    
-    // Debug: Log all members without plans (regardless of timing)
-    const allMembersWithoutPlans = memberstackMembers.filter(m => {
-      const hasActivePlan = m.planConnections && 
-        Array.isArray(m.planConnections) && 
-        m.planConnections.length > 0 &&
-        m.planConnections.some(plan => {
-          const status = (plan.status || "").toUpperCase();
-          return status === "ACTIVE" || status === "TRIALING";
-        });
-      return !hasActivePlan && (m.auth?.email || m.email);
-    });
-    console.log(`[orphaned-webhook] Total members without plans (all ages): ${allMembersWithoutPlans.length}`);
-    allMembersWithoutPlans.forEach(m => {
-      const email = m.auth?.email || m.email || "";
-      const createdAt = m.createdAt ? new Date(m.createdAt) : null;
-      const hoursSinceCreation = createdAt ? (now - createdAt) / (1000 * 60 * 60) : 999;
-      console.log(`[orphaned-webhook]   - ${email}: ${Math.round(hoursSinceCreation * 10) / 10} hours old`);
-    });
-
-    return orphanedMembers;
-
-  } catch (error) {
-    console.error("[orphaned-webhook] Fatal error:", error);
-    throw error;
+  while (true) {
+    const params = { limit };
+    if (after) params.after = after;
+    const { data: members, error: listError } = await memberstack.members.list(params);
+    if (listError || !members || members.length === 0) break;
+    memberstackMembers.push(...members);
+    if (members.length < limit) break;
+    after = members[members.length - 1]?.id || null;
+    if (!after) break;
   }
+
+  for (const member of memberstackMembers) {
+    const email = member.auth?.email || member.email || "";
+    if (!email || hasActivePlan(member)) continue;
+    const createdAt = member.createdAt ? new Date(member.createdAt) : null;
+    if (!createdAt || Number.isNaN(createdAt.getTime())) continue;
+    const hoursSinceCreation = (now - createdAt) / (1000 * 60 * 60);
+    if (hoursSinceCreation < MIN_AGE_HOURS || hoursSinceCreation > MAX_AGE_HOURS) continue;
+    orphanedMembers.push({
+      member_id: member.id,
+      email,
+      name: member.name || null,
+      created_at: member.createdAt || null,
+      hours_since_creation: Math.round(hoursSinceCreation * 10) / 10
+    });
+  }
+  return orphanedMembers;
 }
 
 module.exports = async (req, res) => {
-  // Allow GET and POST requests
   if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  // Optional: Add a secret token for security
-  // Only enforce if secret is set AND a secret is provided
-  // If no secret is set, allow access (for easier Zapier setup)
-  const webhookSecret = process.env.ORPHANED_WEBHOOK_SECRET;
-  const providedSecret = req.query.secret || req.headers["x-webhook-secret"];
-
-  // Only check secret if BOTH are present (secret is configured AND provided)
-  // This allows the endpoint to work without a secret if not configured
-  if (webhookSecret && providedSecret && providedSecret !== webhookSecret) {
-    console.log("[orphaned-webhook] Invalid webhook secret provided");
+  const auth = authorizeSideEffect(req);
+  if (!auth.ok) {
     return res.status(401).json({ error: "Unauthorized" });
-  }
-  
-  // If secret is configured but not provided, warn but allow (for Zapier compatibility)
-  // You can enforce this by uncommenting the return below
-  if (webhookSecret && !providedSecret) {
-    console.warn("[orphaned-webhook] Webhook secret configured but not provided in request");
-    // Uncomment below to enforce secret requirement:
-    // return res.status(401).json({ error: "Unauthorized - secret required" });
   }
 
   try {
-    console.log(`[orphaned-webhook] Request received at ${new Date().toISOString()}`);
-
-    // Check if Memberstack key is configured
     if (!MEMBERSTACK_SECRET_KEY) {
-      console.error("[orphaned-webhook] MEMBERSTACK_SECRET_KEY not configured");
       return res.status(500).json({
         success: false,
         error: "MEMBERSTACK_SECRET_KEY not configured",
@@ -265,70 +190,59 @@ module.exports = async (req, res) => {
       });
     }
 
+    const supabase = getSupabase();
     const orphanedMembers = await getOrphanedMembers();
-
-    // Send emails to all orphaned members
     const emailResults = [];
     let emailsSent = 0;
     let emailsFailed = 0;
+    let emailsSkipped = 0;
 
-    if (orphanedMembers.length > 0) {
-      console.log(`[orphaned-webhook] Sending emails to ${orphanedMembers.length} orphaned members...`);
-      
-      for (const member of orphanedMembers) {
-        try {
-          const result = await sendEmailToOrphanedMember(member);
-          emailResults.push({
-            email: member.email,
-            name: member.name,
-            sent: result.sent,
-            error: result.error || null
-          });
-          
-          if (result.sent) {
-            emailsSent++;
-          } else {
-            emailsFailed++;
-          }
-        } catch (emailError) {
-          console.error(`[orphaned-webhook] Error sending email to ${member.email}:`, emailError.message);
-          emailResults.push({
-            email: member.email,
-            name: member.name,
-            sent: false,
-            error: emailError.message
-          });
-          emailsFailed++;
-        }
+    for (const member of orphanedMembers) {
+      if (await alreadySent(supabase, member.member_id, member.email)) {
+        emailsSkipped++;
+        emailResults.push({ member_id: member.member_id, sent: false, skipped: true, reason: "already_sent" });
+        continue;
       }
-    } else {
-      console.log("[orphaned-webhook] No orphaned members to email");
+      const result = await sendEmailToOrphanedMember(member);
+      emailResults.push({
+        member_id: member.member_id,
+        sent: result.sent,
+        error: result.error || null
+      });
+      if (result.sent) {
+        emailsSent++;
+        await logEmailEvent(supabase, {
+          member_id: member.member_id,
+          email: member.email,
+          stage_key: STAGE_KEY,
+          status: "sent",
+          messageId: result.messageId || null,
+          subject: "Complete Your Academy Signup - Action Required",
+          dryRun: false,
+          sendSource: "automated",
+          eventDetail: "orphaned-members-webhook"
+        });
+      } else {
+        emailsFailed++;
+      }
     }
 
-    // Always return success (even if no members found or emails failed)
-    // This allows Zapier to complete successfully
     return res.status(200).json({
       success: true,
       timestamp: new Date().toISOString(),
       orphaned_members_found: orphanedMembers.length,
       emails_sent: emailsSent,
       emails_failed: emailsFailed,
+      emails_skipped: emailsSkipped,
       email_configured: !!emailTransporter,
-      email_results: emailResults,
-      orphaned_members: orphanedMembers
+      auth_via: auth.via
     });
-
   } catch (error) {
     console.error(`[orphaned-webhook] Failed:`, error);
-    // Return 200 with error details so Zapier doesn't fail
-    // This allows the Zap to complete even if there's an issue
-    return res.status(200).json({
+    return res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString(),
-      orphaned_members_found: 0,
-      emails_sent: 0,
-      emails_failed: 0
+      timestamp: new Date().toISOString()
     });
   }
 };

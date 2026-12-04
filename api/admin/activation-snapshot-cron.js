@@ -3,15 +3,15 @@
 
 const { createClient } = require("@supabase/supabase-js");
 const { writeActivationSnapshots } = require("../../lib/activationMetricSnapshots");
+const { authorizeSideEffect } = require("../../lib/adminSideEffectAuth");
 
 module.exports = async (req, res) => {
   if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  const cronSecret = process.env.CRON_SECRET;
-  const providedSecret = req.query.secret || req.headers["x-cron-secret"];
-  if (cronSecret && providedSecret !== cronSecret) {
+  const auth = authorizeSideEffect(req);
+  if (!auth.ok) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

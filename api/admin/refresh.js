@@ -295,13 +295,15 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (req.method === "GET") {
-      const cronSecret = process.env.CRON_SECRET;
-      const auth = String(req.headers.authorization || "");
-      const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-      const provided = bearer || req.query.secret || req.headers["x-cron-secret"];
-      if (cronSecret && provided !== cronSecret) {
-        return res.status(401).json({ error: "Unauthorized" });
+    {
+      const { authorizeSideEffect } = require("../../lib/adminSideEffectAuth");
+      const { checkAdminAccess } = require("./_auth");
+      const side = authorizeSideEffect(req);
+      if (!side.ok) {
+        const { isAdmin } = await checkAdminAccess(req);
+        if (!isAdmin) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
       }
     }
 

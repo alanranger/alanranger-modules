@@ -32,17 +32,10 @@ function parseBool(v, defaultVal) {
   return defaultVal;
 }
 
+const { authorizeSideEffect } = require("../../lib/adminSideEffectAuth");
+
 function isRequestAuthorized(req) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const authHeader = req.headers.authorization || "";
-    if (authHeader === `Bearer ${cronSecret}`) return "ok";
-  }
-  const webhookSecret = process.env.ORPHANED_WEBHOOK_SECRET;
-  if (!webhookSecret) return "ok";
-  const provided = req.query.secret || req.headers["x-webhook-secret"];
-  if (!provided) return "open";
-  return provided === webhookSecret ? "ok" : "unauthorized";
+  return authorizeSideEffect(req).ok ? "ok" : "unauthorized";
 }
 
 function shouldRunNow(req, authOk) {
