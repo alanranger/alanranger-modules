@@ -1,0 +1,252 @@
+<!--
+INSTALLED AT: Pages → Section Loader - Snippets → Online Photography Course Bookmark → code block 1 of 3
+  (page URL https://www.alanranger.com/online-photography-course-signup).
+  Runs on all /blog-on-photography/ lesson pages (and updates counters on /academy/dashboard)
+  via Will Myers section loader data-target=/online-photography-course-signup.
+  Memberstack-only — no alanranger-modules API calls; no Bearer changes needed.
+-->
+<script>
+/**
+ * AR Academy — Module Open Tracking + Dashboard Counter (v1.3.1)
+ * - Writes: arAcademy.modules.opened[path] = { cat, t, at, lastAt, opens }
+ * - Reads on /academy/dashboard and updates spans:
+ *    [data-ar-mod-opened-total]
+ *    [data-ar-mod-opened-camera]
+ *    [data-ar-mod-opened-gear]
+ *    [data-ar-mod-opened-composition]
+ *    [data-ar-mod-opened-genre]
+ *    [data-ar-mod-opened-totals]
+ *
+ * Key changes vs v1.3.0:
+ * - Adds lastAt + opens
+ * - Updates lastAt on repeat opens (does NOT create new keys, so counts remain correct)
+ * - Keeps at as first-open timestamp (backward compatible)
+ */
+(function () {
+  const TOTALS = { camera: 15, gear: 10, composition: 10, genre: 10 };
+
+  const TAG_TO_CAT = {
+    "camera settings for photography": "camera",
+    "essential gear guides": "gear",
+    "composition guide": "composition",
+    "photography genre": "genre"
+  };
+
+  const DASH_PATH = "/academy/dashboard";
+
+  function normPath(p) {
+    return (p || "").split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
+  }
+
+  function uniq(arr) {
+    return Array.from(new Set((arr || []).filter(Boolean)));
+  }
+
+  function sleep(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  async function waitForMemberstack(timeoutMs) {
+    const start = Date.now();
+    while (!window.$memberstackDom) {
+      if (Date.now() - start > timeoutMs) return null;
+      await sleep(100);
+    }
+    return window.$memberstackDom;
+  }
+
+  // --- Tag detection (kept simple + robust) ---
+  function getTagsLower() {
+    const tags = [];
+
+    // Squarespace context (if present)
+    try {
+      const ctx = window.Static && window.Static.SQUARESPACE_CONTEXT;
+      const t1 = ctx && ctx.collection && ctx.collection.tags;
+      const t2 = ctx && ctx.item && ctx.item.tags;
+      [t1, t2].forEach(t => {
+        if (Array.isArray(t)) t.forEach(x => tags.push(String(x)));
+      });
+    } catch (_) {}
+
+    // Meta keywords / article tags (if present)
+    document.querySelectorAll('meta[property="article:tag"], meta[name="keywords"]').forEach(m => {
+      const v = (m.getAttribute("content") || "").trim();
+      if (!v) return;
+      v.split(",").forEach(x => tags.push(x.trim()));
+    });
+
+    // JSON-LD keywords (if present)
+    document.querySelectorAll('script[type="application/ld+json"]').forEach(s => {
+      try {
+        const obj = JSON.parse(s.textContent || "{}");
+        const items = Array.isArray(obj) ? obj : [obj];
+        items.forEach(o => {
+          const kw = o && o.keywords;
+          if (!kw) return;
+          if (Array.isArray(kw)) kw.forEach(x => tags.push(String(x)));
+          else String(kw).split(",").forEach(x => tags.push(x.trim()));
+        });
+      } catch (_) {}
+    });
+
+    return uniq(tags.map(t => String(t).toLowerCase().trim()));
+  }
+
+  function detectCategory(tagsLower) {
+    for (const t of tagsLower) {
+      if (TAG_TO_CAT[t]) return TAG_TO_CAT[t];
+    }
+    return null;
+  }
+
+  function getPageTitle() {
+    const h1 = document.querySelector("h1");
+    const t = (h1 && h1.textContent) ? h1.textContent.trim() : "";
+    return t || document.title || "";
+  }
+
+  // --- Member JSON unwrapping / normalization ---
+  function unwrapStoredJson(obj) {
+    let cur = obj;
+    for (let i = 0; i < 10; i++) {
+      if (!cur || typeof cur !== "object") break;
+      if (!cur.data || typeof cur.data !== "object") break;
+
+      const d = cur.data;
+      const looksLikePayload =
+        (d.history && Array.isArray(d.history)) ||
+        (d.bookmarks && Array.isArray(d.bookmarks)) ||
+        (d.arAcademy && typeof d.arAcademy === "object");
+
+      if (looksLikePayload) {
+        cur = d;
+        continue;
+      }
+      break;
+    }
+    return cur || {};
+  }
+
+  async function getNormalizedMemberJson(ms) {
+    let res = await ms.getMemberJSON().catch(() => null);
+    let stored = (res && typeof res === "object" && res.data && typeof res.data === "object") ? res.data : (res || {});
+    const normalized = unwrapStoredJson(stored);
+
+    const wasWrapped = stored !== normalized;
+    if (wasWrapped) {
+      await ms.updateMemberJSON({ json: normalized }).catch(() => {});
+    }
+    return normalized;
+  }
+
+  async function saveNormalizedMemberJson(ms, json) {
+    await ms.updateMemberJSON({ json }).catch(() => {});
+  }
+
+  // --- Tracking ---
+  async function trackModuleOpen() {
+    const path = normPath(location.pathname);
+    if (!path.startsWith("/blog-on-photography/")) return;
+
+    const tagsLower = getTagsLower();
+    const cat = detectCategory(tagsLower);
+    if (!cat) return;
+
+    const ms = await waitForMemberstack(8000);
+    if (!ms) return;
+
+    const cm = await ms.getCurrentMember().catch(() => null);
+    const member = cm && cm.data;
+    if (!member) return;
+
+    const json = await getNormalizedMemberJson(ms);
+
+    json.arAcademy = json.arAcademy || {};
+    json.arAcademy.modules = json.arAcademy.modules || {};
+    json.arAcademy.modules.opened = json.arAcademy.modules.opened || {};
+
+    const key = path;
+    const now = new Date().toISOString();
+    const title = getPageTitle();
+
+    const prev = json.arAcademy.modules.opened[key];
+
+    if (!prev) {
+      json.arAcademy.modules.opened[key] = {
+        cat,
+        t: title,
+        at: now,        // first-open (backwards compatible)
+        lastAt: now,    // last-open
+        opens: 1
+      };
+      await saveNormalizedMemberJson(ms, json);
+      return;
+    }
+
+    // Update lastAt on every open; do NOT create new key, so counts stay correct.
+    const next = Object.assign({}, prev);
+    if (!next.cat) next.cat = cat;
+    if (!next.t) next.t = title;
+    if (!next.at) next.at = now;
+
+    next.lastAt = now;
+    next.opens = (typeof next.opens === "number" && isFinite(next.opens)) ? (next.opens + 1) : 2;
+
+    json.arAcademy.modules.opened[key] = next;
+    await saveNormalizedMemberJson(ms, json);
+  }
+
+  // --- Dashboard render ---
+  async function updateDashboardCounts() {
+    const path = normPath(location.pathname);
+    if (path !== DASH_PATH) return;
+
+    const ms = await waitForMemberstack(8000);
+    if (!ms) return;
+
+    const cm = await ms.getCurrentMember().catch(() => null);
+    const member = cm && cm.data;
+    if (!member) return;
+
+    const json = await getNormalizedMemberJson(ms);
+    const opened = (json.arAcademy && json.arAcademy.modules && json.arAcademy.modules.opened) || {};
+
+    const byCat = { camera: 0, gear: 0, composition: 0, genre: 0 };
+    Object.keys(opened).forEach(k => {
+      const c = opened[k] && opened[k].cat;
+      if (byCat[c] != null) byCat[c] += 1;
+    });
+
+    const totalOpened = byCat.camera + byCat.gear + byCat.composition + byCat.genre;
+
+    const elTotal = document.querySelector('[data-ar-mod-opened-total]');
+    const elCam = document.querySelector('[data-ar-mod-opened-camera]');
+    const elGear = document.querySelector('[data-ar-mod-opened-gear]');
+    const elComp = document.querySelector('[data-ar-mod-opened-composition]');
+    const elGenre = document.querySelector('[data-ar-mod-opened-genre]');
+    const elTotals = document.querySelector('[data-ar-mod-opened-totals]');
+
+    if (elTotal) elTotal.textContent = String(totalOpened);
+    if (elCam) elCam.textContent = String(byCat.camera);
+    if (elGear) elGear.textContent = String(byCat.gear);
+    if (elComp) elComp.textContent = String(byCat.composition);
+    if (elGenre) elGenre.textContent = String(byCat.genre);
+
+    if (elTotals) {
+      elTotals.textContent =
+        `Camera ${byCat.camera}/${TOTALS.camera} • ` +
+        `Gear ${byCat.gear}/${TOTALS.gear} • ` +
+        `Composition ${byCat.composition}/${TOTALS.composition} • ` +
+        `Genre ${byCat.genre}/${TOTALS.genre}`;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    trackModuleOpen().catch(() => {});
+    updateDashboardCounts().catch(() => {});
+  });
+
+  setTimeout(() => { trackModuleOpen().catch(() => {}); updateDashboardCounts().catch(() => {}); }, 1500);
+})();
+</script>

@@ -1,0 +1,51 @@
+# Squarespace snippet locations
+
+Standing map of every file in `Squarespace Snippets/`.  
+**Git push does not go live** — Alan must paste into Squarespace.
+
+Updated: 2026-12-04 (Bearer changeover + lesson Section Loader page documented).
+
+## Lesson Section Loader page (bookmark / footer / open-tracking)
+
+**Squarespace:** Pages → Section Loader - Snippets → **Online Photography Course Bookmark**  
+**URL:** https://www.alanranger.com/online-photography-course-signup  
+**Loader:** Will Myers `data-wm-plugin=load` `data-target=/online-photography-course-signup`  
+**Runs on:** all `/blog-on-photography/` Foundation lesson pages (and open-tracking also updates counters when the same block runs on `/academy/dashboard`).
+
+Live code-block order on that page (verified 2026-12-04):
+
+| # | Starts with | Paste file (current) |
+|---|---|---|
+| 1 | `AR Academy — Module Open Tracking + Dashboard Counter` | `academy-module-open-tracking-squarespace-snippet-v1.html` |
+| 2 | `AR \| BOOKMARK + BACK TO MODULES…` | **`academy-bookmark-buttons-snippet-v2-sends-bearer-token.html`** (paste next) |
+| 3 | `AR \| MODULE FOOTER CTA` | **`academy-module-footer-cta-snippet-v2-sends-bearer-token.html`** (after bookmark verified) |
+
+## All snippet files
+
+| File | What it does | Installed at | Runs on | Live version now |
+|---|---|---|---|---|
+| `academy-module-open-tracking-squarespace-snippet-v1.html` | Writes module-open stats to Memberstack; updates dashboard counters | Section Loader → Online Photography Course Bookmark → **block 1 of 3** | Lessons via loader; counter UI on `/academy/dashboard` | **v1.3.1** (live; no Bearer needed) |
+| `academy-bookmark-buttons-squarespace-snippet-v1.html` | Bookmark / nav / lesson progress strip (legacy) | Same page → **block 2 of 3** | Lessons via loader | **v1.3.18** live until v2 pasted |
+| `academy-bookmark-buttons-snippet-v2-sends-bearer-token.html` | Same as B v1 + Bearer on whoami/progress/track-* | Same page → **block 2 of 3** | Lessons via loader | **v2.0.0** ready to paste (commit `37a2a23`+) |
+| `academy-module-footer-cta-squarespace-snippet-v1.html` | End-of-lesson member/guest CTA | Same page → **block 3 of 3** | Lessons via loader | **F 1.3.3** live until v2 pasted |
+| `academy-module-footer-cta-snippet-v2-sends-bearer-token.html` | Same as F v1 + Bearer on exams/progress | Same page → **block 3 of 3** | Lessons via loader | **v2.0.0** ready to paste after bookmark |
+| `academy-do-next-strip-squarespace-snippet-v1.html` | Dashboard “Do these next” / Your Journey strip (legacy) | `/academy/dashboard` → Code block **1** | `/academy/dashboard` | **v1.3.76** until v2 pasted |
+| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Strip + Bearer (trial-status stays legacy CORS) | `/academy/dashboard` → Code block **1** | `/academy/dashboard` | **v2.0.0** (paste if not already) |
+| `academy-dashboard-squarespace-snippet-v1.html` | Academy dashboard tiles (legacy) | `/academy/dashboard` → Code block **2** | `/academy/dashboard` | **D 1.3.53** until v2 pasted |
+| `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard + Bearer (hue Bearer-only) | `/academy/dashboard` → Code block **2** | `/academy/dashboard` | **v2** (paste if not already) |
+| `academy-foundation-page-squarespace-snippet-v1.html` | Modules Map / Foundation hub (legacy) | `/academy/online-photography-course` → Code Block | That page only | **FP 1.0.60** until v2 pasted |
+| `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Foundation + Bearer | `/academy/online-photography-course` → Code Block | That page only | **v2** (paste if not already) |
+| `academy-foundation-page-SUPERSEDED-do-not-paste-LIVE-1.0.53.html` | Old FP snapshot | — | — | **SUPERSEDED — do not paste** |
+| `academy-header-elements-squarespace-snippet-v1.html` | Site-wide Academy header chrome | Settings → Code Injection → **Header** | Site-wide (Academy routes) | **H** (see stamp on live dashboard) |
+| `academy-login-squarespace-snippet-v1.html` | Academy login page UI | `/academy/login` page Code Block | Login page | login snippet v1 |
+| `academy-login-rewind-prefill-snippet.html` | Rewind / prefill helpers on login | Login-related Code Block (see file header) | Login / rewind flows | as pasted |
+| `academy-upgrade-squarespace-snippet-v1.html` | Upgrade / membership funnel | `/academy/upgrade` (or as file header) | Upgrade funnel | v1 |
+| `academy-signup-source-capture-snippet-v1.html` | Signup source capture | Signup / free-course pages (see file) | Signup flows | v1 |
+| `academy-questions-answers-squarespace-snippet-v1.html` | Q&A UI | Q&A page Code Block | That page | v1 |
+| `photo-critique-launcher-code-block.html` | Photo critique app launcher | Hidden critique launcher page Code Block | That page | as pasted |
+
+## Paste order for Bearer lesson changeover (1145)
+
+1. **Bookmark v2** (block 2) → verify whoami/progress Bearer on a lesson  
+2. **Footer CTA v2** (block 3) → verify progress Bearer  
+3. Leave **open-tracking** (block 1) on v1.3.1 (Memberstack only)
