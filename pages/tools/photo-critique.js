@@ -60,6 +60,7 @@ export default function PhotoCritiqueUploadPage() {
   const [pendingId, setPendingId] = useState(null);
   const [retryId, setRetryId] = useState(null);
   const [ownIntention, setOwnIntention] = useState('');
+  const [selectedChoice, setSelectedChoice] = useState(null);
   const [loggedIn, setLoggedIn] = useState(null);
   const lastProgress = useRef(Date.now());
   const thumbObj = useRef(null);
@@ -138,6 +139,7 @@ export default function PhotoCritiqueUploadPage() {
   function clearPending() {
     setPendingId(null);
     setChoices(null);
+    setSelectedChoice(null);
     try { window.sessionStorage.removeItem(PENDING_KEY); } catch (_e) { /* ignore */ }
   }
 
@@ -331,6 +333,7 @@ export default function PhotoCritiqueUploadPage() {
       setChoiceError('Pick a numbered suggestion or write your own intention.');
       return;
     }
+    setSelectedChoice(String(text).trim());
     setBusy(true);
     setChoiceError('');
     setError('');
@@ -449,22 +452,40 @@ export default function PhotoCritiqueUploadPage() {
           </div> : null}
 
           {awaitingIntention ? (
-            <div className={styles.card}>
-              <h2>Choose an intention</h2>
-              <p className={styles.sub}>Pick the one closest to what made you stop, or write your own</p>
-              {choices.map((c, i) => (
-                <button
-                  key={`${i}-${c.slice(0, 24)}`}
-                  className={styles.btnGhost}
-                  style={{ display: 'block', width: '100%', marginBottom: 8, textAlign: 'left' }}
-                  disabled={busy}
-                  onClick={() => pickIntention(c)}
-                >
-                  <strong>{i + 1}.</strong> {c}
-                </button>
-              ))}
-              <label className={styles.label}>Or write my own</label>
-              <textarea className={styles.textarea} value={ownIntention} onChange={(e) => setOwnIntention(e.target.value)} disabled={busy} />
+            <div className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <h2 style={{ margin: 0, fontSize: 28 }}>Choose an intention</h2>
+              <p className={styles.sub} style={{ margin: '0 0 8px' }}>Pick the one closest to what made you stop, or write your own</p>
+              {choices.map((c, i) => {
+                const selected = busy && selectedChoice === c;
+                const dimmed = busy && selectedChoice && selectedChoice !== c;
+                return (
+                  <button
+                    key={`${i}-${c.slice(0, 24)}`}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => pickIntention(c)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
+                      border: selected ? '2px solid #E57200' : '1px solid #1f2937',
+                      background: selected ? '#1c1408' : 'transparent',
+                      borderRadius: 10, padding: '14px 18px', color: dimmed ? '#cbd5e1' : '#f9fafb',
+                      opacity: dimmed ? 0.4 : 1, cursor: busy ? 'default' : 'pointer', font: 'inherit', fontSize: 15
+                    }}
+                  >
+                    {selected ? <span style={{ color: '#E57200', fontWeight: 800, fontSize: 18 }}>✓</span> : null}
+                    <span><strong style={{ color: selected ? '#ff8c42' : undefined }}>{i + 1}.</strong> {c}</span>
+                    {selected ? <span style={{ marginLeft: 'auto', fontSize: 12, color: '#ff8c42', fontWeight: 700 }}>YOUR CHOICE</span> : null}
+                  </button>
+                );
+              })}
+              <label className={styles.label} style={{ opacity: busy && selectedChoice && !choices.includes(selectedChoice) ? 1 : (busy ? 0.4 : 1) }}>Or write my own</label>
+              <textarea
+                className={styles.textarea}
+                value={ownIntention}
+                onChange={(e) => setOwnIntention(e.target.value)}
+                disabled={busy}
+                style={{ opacity: busy && !(selectedChoice && !choices.includes(selectedChoice)) ? 0.4 : 1 }}
+              />
               <button className={styles.btn} style={{ marginTop: 10 }} disabled={busy || !ownIntention.trim()} onClick={() => pickIntention(ownIntention.trim())}>
                 Continue with my intention
               </button>
