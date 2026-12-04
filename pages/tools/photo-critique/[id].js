@@ -81,6 +81,24 @@ function StepHeading({ n, title, areasById }) {
   );
 }
 
+function MeasurementsBox({ lines, defaultOpen = false }) {
+  const items = (lines || []).map((l) => String(l || '').trim()).filter(Boolean);
+  if (!items.length) return null;
+  return (
+    <details
+      open={defaultOpen || undefined}
+      style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af', marginTop: 4 }}
+    >
+      <summary style={{ cursor: 'pointer', color: '#cbd5e1', listStyle: 'none' }}>
+        ▸ Show the measurements
+      </summary>
+      <ul style={{ margin: '8px 0 0', paddingLeft: 18, color: '#9ca3af' }}>
+        {items.map((line, i) => <li key={i}>{line}</li>)}
+      </ul>
+    </details>
+  );
+}
+
 function WhyLesson({ why, lessonId }) {
   const lesson = lessonOf(lessonId);
   const label = lessonChipLabel(lesson);
@@ -470,6 +488,7 @@ export default function PhotoCritiqueDetailPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <StepHeading n={2} title="Where the eye goes" areasById={areasById} />
                 <p style={{ margin: 0 }}>{c.step2?.body}</p>
+                <MeasurementsBox lines={[c.step2?.detail]} />
                 <WhyLesson why={c.step2?.why_it_matters} lessonId={c.step2?.lesson_id} />
                 <StepChips questionId={c.step2?.question_id} areaIds={c.step2?.area_ids} areas={fw} />
               </div>
@@ -496,6 +515,7 @@ export default function PhotoCritiqueDetailPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#0b0f14', border: `1px solid ${ORANGE_DK}`, borderRadius: 10, padding: 16 }}>
                 <StepHeading n={4} title="The one thing holding it back" areasById={areasById} />
                 <p style={{ margin: 0 }}>{c.step4?.body}</p>
+                <MeasurementsBox lines={[c.step4?.detail]} />
                 <WhyLesson why={c.step4?.why_it_matters} lessonId={c.step4?.lesson_id} />
                 <StepChips questionId={c.step4?.question_id} areaIds={c.step4?.area_ids} areas={fw} />
               </div>
@@ -523,6 +543,9 @@ export default function PhotoCritiqueDetailPage() {
                     </li>
                   ))}
                 </ul>
+                <MeasurementsBox
+                  lines={(c.technique_lines || []).map((line, i) => (line?.detail ? `${line.ok ? '✓' : '!'} ${line.detail}` : ''))}
+                />
                 {crops.length ? (
                   <details style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }} open={showCrops} onToggle={(e) => setShowCrops(e.target.open)}>
                     <summary style={{ cursor: 'pointer', color: '#cbd5e1' }}>▾ See the 100% detail crops we checked</summary>

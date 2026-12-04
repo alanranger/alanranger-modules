@@ -223,9 +223,29 @@ export default function AdminCritiquesPage() {
                   />{' '}
                   {f.ok ? '✓' : '!'} {f.text}
                 </label>
+                {f.detail ? (
+                  <details open style={{ marginLeft: 24, color: 'var(--ar-muted)', fontSize: 13 }}>
+                    <summary>Show the measurements</summary>
+                    <p style={{ margin: '4px 0 8px' }}>{f.detail}</p>
+                  </details>
+                ) : null}
               </li>
             ))}
           </ul>
+          {(() => {
+            const c = detail?.critique?.critique || {};
+            const bits = [c.step2?.detail, c.step4?.detail].filter(Boolean);
+            if (!bits.length) return null;
+            return (
+              <details open style={{ marginTop: 12, color: 'var(--ar-muted)' }}>
+                <summary>Step measurement details</summary>
+                <ul>
+                  {c.step2?.detail ? <li><strong>Step 2:</strong> {c.step2.detail}</li> : null}
+                  {c.step4?.detail ? <li><strong>Step 4:</strong> {c.step4.detail}</li> : null}
+                </ul>
+              </details>
+            );
+          })()}
           <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
             {['match', 'partial', 'miss'].map((v) => (
               <button key={v} onClick={() => setVerdict(v)} style={{ background: verdict === v ? 'var(--ar-orange)' : 'transparent', color: verdict === v ? '#111' : 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '6px 10px' }}>{v}</button>
