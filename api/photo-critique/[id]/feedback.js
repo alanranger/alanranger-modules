@@ -1,4 +1,5 @@
 const { getSupabase } = require('../../../lib/photo-critique/supabase');
+const { buildFeedbackUpdate } = require('../../../lib/photo-critique/feedback-note');
 const {
   requireVerifiedMember,
   canAccessCritique,
@@ -16,7 +17,9 @@ function idFromReq(req) {
 
 /**
  * POST /api/photo-critique/:id/feedback
- * Body: { member_feedback: 'yes' | 'partly' | 'not_really' }
+ * Body: { member_feedback: 'yes' | 'partly' | 'not_really', note?: string }
+ * The optional note (<=1000 chars, HTML stripped) is saved with a timestamp
+ * only when non-empty; an answer-only save never clears an existing note.
  */
 module.exports = async (req, res) => {
   try { res.setHeader('x-ar-route', 'api/photo-critique/[id]/feedback.js'); } catch (_e) { /* ignore */ }
@@ -37,16 +40,19 @@ module.exports = async (req, res) => {
   if (!id) return res.status(400).json({ error: 'id required' });
 
   const body = readBody(req);
-  const feedback = body.member_feedback;
-  if (!['yes', 'partly', 'not_really'].includes(feedback)) {
-    return res.status(400).json({ error: 'member_feedback must be yes, partly, or not_really' });
-  }
+  const built = buildFeedbackUpdate(body);
+  if (!built.ok) return res.status(built.status || 400).json({ error: built.error });
 
   const { data: row } = await sb.from('critiques').select('id, member_id').eq('id', id).maybeSingle();
   if (!row) return res.status(404).json({ error: 'Not found' });
   if (!canAccessCritique(auth, row)) return res.status(403).json({ error: 'Forbidden' });
 
-  const { error } = await sb.from('critiques').update({ member_feedback: feedback }).eq('id', id);
+  const { error } = await sb.from('critiques').update(built.update).eq('id', id);
   if (error) return res.status(500).json({ error: error.message });
-  return res.status(200).json({ ok: true, member_feedback: feedback });
+  return res.status(200).json({
+    ok: true,
+    member_feedback: built.update.member_feedback,
+    member_feedback_note: built.update.member_feedback_note ?? null,
+    member_feedback_at: built.update.member_feedback_at ?? null
+  });
 };

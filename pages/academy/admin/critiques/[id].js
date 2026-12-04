@@ -254,8 +254,19 @@ export default function AdminCritiqueDetailPage() {
           <div style={CARD}>
             <h2 style={H2}>Member's feedback</h2>
             {critique.member_feedback
-              ? <p><span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${fb.border}`, color: fb.color }}>{fb.label}</span></p>
+              ? <p style={{ margin: 0 }}><span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${fb.border}`, color: fb.color }}>{fb.label}</span></p>
               : <p style={{ color: 'var(--ar-text-muted)' }}>No answer yet</p>}
+            {critique.member_feedback_note
+              ? (
+                <div style={{ marginTop: 10 }}>
+                  <p style={{ margin: 0, whiteSpace: 'pre-wrap', color: 'var(--ar-text)', background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, padding: 10 }}>
+                    💬 {critique.member_feedback_note}
+                  </p>
+                  {critique.member_feedback_at
+                    ? <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--ar-text-muted)' }}>{ukDateTime(critique.member_feedback_at)}</p>
+                    : null}
+                </div>
+              ) : null}
           </div>
           <ReviewPanel
             verdict={verdict} setVerdict={setVerdict}

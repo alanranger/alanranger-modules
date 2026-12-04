@@ -1,5 +1,6 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { signedReadUrl } = require('../../lib/photo-critique/storage');
+const { buildFeedbackUpdate } = require('../../lib/photo-critique/feedback-note');
 const {
   requireVerifiedMember,
   canAccessCritique,
@@ -55,14 +56,12 @@ module.exports = async (req, res) => {
 
   if (req.method === 'POST' && String(req.url || '').includes('/feedback')) {
     const body = readBody(req);
-    const feedback = body.member_feedback;
-    if (!['yes', 'partly', 'not_really'].includes(feedback)) {
-      return res.status(400).json({ error: 'member_feedback must be yes, partly, or not_really' });
-    }
+    const built = buildFeedbackUpdate(body);
+    if (!built.ok) return res.status(built.status || 400).json({ error: built.error });
     const { data: row } = await sb.from('critiques').select('id, member_id').eq('id', id).maybeSingle();
     if (!row) return res.status(404).json({ error: 'Not found' });
     if (!canAccessCritique(auth, row)) return res.status(403).json({ error: 'Forbidden' });
-    const { error } = await sb.from('critiques').update({ member_feedback: feedback }).eq('id', id);
+    const { error } = await sb.from('critiques').update(built.update).eq('id', id);
     if (error) return res.status(500).json({ error: error.message });
     return res.status(200).json({ ok: true });
   }

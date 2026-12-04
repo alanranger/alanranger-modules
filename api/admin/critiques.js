@@ -27,7 +27,7 @@ module.exports = async (req, res) => {
     // tabs, search, member type, route and feedback filters + tiles client-side.
     const { data: rows, error } = await sb
       .from('critiques')
-      .select('id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, cost_pence, critique, critique_reviews(verdict, is_worked_example)')
+      .select('id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, critique, critique_reviews(verdict, is_worked_example)')
       .order('created_at', { ascending: false })
       .limit(300);
     if (error) return res.status(500).json({ error: error.message });

@@ -41,7 +41,7 @@ function matchesWho(it, who) {
 
 function matchesSearch(it, needle) {
   if (!needle) return true;
-  const hay = [it.member_name, it.member_email, it.title, it.intention, it.main_issue]
+  const hay = [it.member_name, it.member_email, it.title, it.intention, it.main_issue, it.member_feedback_note]
     .map((v) => String(v || '').toLowerCase()).join(' ');
   return hay.includes(needle);
 }
@@ -128,6 +128,19 @@ function intentionCell(it) {
   );
 }
 
+function feedbackCell(it) {
+  const note = String(it.member_feedback_note || '').trim();
+  const snippet = note.length > 60 ? `${note.slice(0, 60).trim()}…` : note;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Tag meta={feedbackMeta(it.member_feedback)} />
+      {snippet
+        ? <span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }} title={note}>💬 {snippet}</span>
+        : null}
+    </div>
+  );
+}
+
 function buildColumns() {
   return [
     { key: 'created_at', label: 'Date / time', sortValue: (it) => it.created_at, render: (it) => (<span>{ukDate(it.created_at)}<br /><span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>{ukTime(it.created_at)}</span></span>) },
@@ -137,7 +150,7 @@ function buildColumns() {
     { key: 'intention', label: 'Intention', sortValue: (it) => intentionTag(it.route, it.intention_source), render: intentionCell },
     { key: 'genre', label: 'Genre', sortValue: (it) => it.genre || '', render: (it) => it.genre || '—' },
     { key: 'cost_pence', label: 'Cost', sortValue: (it) => Number(it.cost_pence) || 0, render: (it) => gbp(it.cost_pence) },
-    { key: 'member_feedback', label: 'Member feedback', sortValue: (it) => feedbackMeta(it.member_feedback).label, render: (it) => <Tag meta={feedbackMeta(it.member_feedback)} /> },
+    { key: 'member_feedback', label: 'Member feedback', sortValue: (it) => feedbackMeta(it.member_feedback).label, render: feedbackCell },
     { key: 'verdict', label: 'Your review', sortValue: (it) => verdictMeta(it.verdict, it.reviewed).label, render: (it) => <Tag meta={verdictMeta(it.verdict, it.reviewed)} /> },
     { key: 'review', label: '', sortValue: () => 0, render: (it) => (<Link href={`/academy/admin/critiques/${it.id}`} className="ar-admin-btn" style={{ padding: '6px 12px', fontSize: 13 }}>Review</Link>) }
   ];
