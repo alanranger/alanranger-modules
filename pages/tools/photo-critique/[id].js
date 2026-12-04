@@ -284,6 +284,8 @@ export default function PhotoCritiqueDetailPage() {
   const [error, setError] = useState('');
   const [showCrops, setShowCrops] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [feedbackSaving, setFeedbackSaving] = useState(false);
+  const [feedbackNote, setFeedbackNote] = useState('');
   const [lightbox, setLightbox] = useState(null);
 
   async function load() {
@@ -316,13 +318,26 @@ export default function PhotoCritiqueDetailPage() {
   useEffect(() => { load(); }, [id]);
 
   async function sendFeedback(value) {
-    const headers = await authHeaders();
-    const res = await fetch(`/api/photo-critique/${id}/feedback`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ member_feedback: value })
-    });
-    if (res.ok) setFeedback(value);
+    if (feedbackSaving) return;
+    setFeedbackSaving(value);
+    setFeedbackNote('');
+    try {
+      await ensureSession();
+      const headers = await authHeaders();
+      const res = await fetch(`/api/photo-critique/${id}/feedback`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ member_feedback: value })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `Couldn't save (${res.status})`);
+      setFeedback(value);
+      setFeedbackNote('Thanks — saved');
+    } catch (_e) {
+      setFeedbackNote("Couldn't save — try again");
+    } finally {
+      setFeedbackSaving(false);
+    }
   }
 
   if (error) {
@@ -670,26 +685,44 @@ export default function PhotoCritiqueDetailPage() {
           </section>
 
           <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)' }}>Was this critique useful?</p>
+            <div>
+              <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)' }}>Was this critique useful?</p>
+              {feedbackNote ? (
+                <p style={{
+                  margin: '6px 0 0',
+                  fontSize: 13,
+                  color: feedbackNote.startsWith('Thanks') ? '#86efac' : '#fca5a5'
+                }}>
+                  {feedbackNote}
+                </p>
+              ) : null}
+            </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               {[
                 ['yes', 'Yes, spot on'],
                 ['partly', 'Partly'],
                 ['not_really', 'Not really']
-              ].map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => sendFeedback(v)}
-                  style={{
-                    ...outlineBtnSm,
-                    borderColor: feedback === v ? ORANGE_DK : '#374151',
-                    color: feedback === v ? ORANGE : '#f9fafb'
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
+              ].map(([v, label]) => {
+                const saving = feedbackSaving === v;
+                const selected = feedback === v && !feedbackSaving;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    disabled={!!feedbackSaving}
+                    onClick={() => sendFeedback(v)}
+                    style={{
+                      ...outlineBtnSm,
+                      opacity: feedbackSaving && !saving ? 0.55 : 1,
+                      cursor: feedbackSaving ? 'wait' : 'pointer',
+                      borderColor: selected || saving ? ORANGE_DK : '#374151',
+                      color: selected || saving ? ORANGE : '#f9fafb'
+                    }}
+                  >
+                    {saving ? 'Saving…' : label}
+                  </button>
+                );
+              })}
             </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
