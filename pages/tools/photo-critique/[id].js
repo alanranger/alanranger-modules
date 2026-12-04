@@ -9,6 +9,7 @@ import {
   AREA_IDS,
   stageVerdictFromAreas,
   stepHeadingMeta,
+  stepColour,
   normalizeSteps,
   judgementVerdict,
   lessonOf,
@@ -30,16 +31,20 @@ const outlineBtn = {
 };
 const outlineBtnSm = { ...outlineBtn, borderRadius: 8, fontSize: 'clamp(13px,1vw,16px)', padding: '10px 18px' };
 
-function StepChip({ n, color }) {
+function StepChip({ n, areasById }) {
+  const color = stepColour(n, areasById);
   return (
     <a
       href={`#step${n}`}
+      className="ar-pc-step-chip"
+      data-step={n}
       style={{
-        border: `1px solid ${color || 'currentColor'}`,
+        border: `1px solid ${color}`,
         borderRadius: 999,
         padding: '0 8px',
         textDecoration: 'none',
-        color: color || 'inherit',
+        color,
+        background: `${color}1F`,
         fontWeight: 700,
         fontSize: 'clamp(12px,.9vw,14px)'
       }}
@@ -63,15 +68,17 @@ function StepHeading({ n, title, areasById }) {
         paddingLeft: 12
       }}
     >
-      <span style={{
-        background: m.badgeBg,
-        color: m.badgeFg,
-        fontWeight: 800,
-        fontSize: 'clamp(12px,.9vw,14px)',
-        letterSpacing: '.08em',
-        borderRadius: 6,
-        padding: '3px 10px'
-      }}
+      <span
+        data-step-badge={n}
+        style={{
+          background: m.badgeBg,
+          color: m.badgeFg,
+          fontWeight: 800,
+          fontSize: 'clamp(12px,.9vw,14px)',
+          letterSpacing: '.08em',
+          borderRadius: 6,
+          padding: '3px 10px'
+        }}
       >
         STEP {n}
       </span>
@@ -339,6 +346,7 @@ export default function PhotoCritiqueDetailPage() {
         <style>{`
           html,body{margin:0;background:#0b0f14}
           a{color:${ORANGE};text-decoration:none}a:hover{color:${ORANGE_DK}}
+          a.ar-pc-step-chip:hover{filter:brightness(1.15)}
           button{font:inherit}
           @media (max-width:700px){
             .ar-pc-hero{flex-direction:column !important}
@@ -398,7 +406,7 @@ export default function PhotoCritiqueDetailPage() {
                     <span>{st.sentence || ''}</span>
                     <span style={{ fontSize: 'clamp(13px,1vw,16px)', fontWeight: 700, color: v.color, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                       <span>{v.icon} {v.label}</span>
-                      {(meta.stepNums || []).map((n) => <StepChip key={n} n={n} color={v.color} />)}
+                      {(meta.stepNums || []).map((n) => <StepChip key={n} n={n} areasById={areasById} />)}
                     </span>
                   </a>
                 );
@@ -422,7 +430,7 @@ export default function PhotoCritiqueDetailPage() {
                       <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: ORANGE }}>{q.label}</span>
                       <span style={{ fontSize: 'clamp(13px,1vw,16px)' }}>{raw.answer || ''}</span>
                       <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {steps.map((n) => <StepChip key={n} n={n} color="#9ca3af" />)}
+                        {steps.map((n) => <StepChip key={n} n={n} areasById={areasById} />)}
                       </span>
                     </div>
                   );
@@ -454,7 +462,7 @@ export default function PhotoCritiqueDetailPage() {
                         {raw.answer || ''}
                       </span>
                       <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {steps.map((n) => <StepChip key={n} n={n} color={v.main ? ORANGE_DK : '#9ca3af'} />)}
+                        {steps.map((n) => <StepChip key={n} n={n} areasById={areasById} />)}
                       </span>
                     </div>
                   );
