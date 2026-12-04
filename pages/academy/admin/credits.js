@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AdminTabs from '../../../components/admin/AdminTabs';
+import SortableTable from '../../../components/admin/SortableTable';
 import { adminFetch } from '../../../lib/photo-critique/client-session';
+
+function critiqueDateLabel(iso) {
+  if (!iso) return 'Never';
+  return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
 
 export default function AdminCreditsPage() {
   const router = useRouter();
@@ -45,8 +51,9 @@ export default function AdminCreditsPage() {
     if (!needle) return list;
     return list.filter((a) =>
       String(a.email || '').toLowerCase().includes(needle)
+      || String(a.name || '').toLowerCase().includes(needle)
       || String(a.memberstack_id || '').toLowerCase().includes(needle)
-      || String(a.id).toLowerCase().includes(needle)
+      || String(a.id || '').toLowerCase().includes(needle)
     );
   }, [data, q]);
 
@@ -172,35 +179,25 @@ export default function AdminCreditsPage() {
           placeholder="Filter by email or member id"
           style={{ width: '100%', maxWidth: 360, marginBottom: 12, padding: 8, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }}
         />
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-            <thead>
-              <tr style={{ textAlign: 'left', color: 'var(--ar-muted)' }}>
-                <th style={{ padding: 8 }}>Email / member</th>
-                <th style={{ padding: 8 }}>Balance</th>
-                <th style={{ padding: 8 }}>Unlimited</th>
-                <th style={{ padding: 8 }} />
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((a) => (
-                <tr key={a.id} style={{ borderTop: '1px solid var(--ar-border)' }}>
-                  <td style={{ padding: 8 }}>
-                    <div>{a.email || '—'}</div>
-                    <div style={{ color: 'var(--ar-muted)', fontSize: 12 }}>{a.memberstack_id || a.id}</div>
-                  </td>
-                  <td style={{ padding: 8 }}>{a.is_unlimited ? '∞' : a.balance}</td>
-                  <td style={{ padding: 8 }}>{a.is_unlimited ? 'yes' : 'no'}</td>
-                  <td style={{ padding: 8 }}>
-                    <button type="button" onClick={() => setSelected(a.id)} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '6px 10px', fontWeight: 700 }}>
-                      Open
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <SortableTable
+          columns={[
+            { key: 'member', label: 'Member', sortValue: (a) => a.name || a.email || a.memberstack_id || '', render: (a) => (<div><div>{a.name || a.email || '—'}</div><div style={{ color: 'var(--ar-muted)', fontSize: 12 }}>{a.email && a.name ? a.email : (a.memberstack_id || a.id)}</div></div>) },
+            { key: 'plan', label: 'Plan', sortValue: (a) => a.plan || '', render: (a) => a.plan || '—' },
+            { key: 'allowance', label: 'Allowance', sortValue: (a) => (a.is_unlimited ? Infinity : (a.allowance ?? 0)), render: (a) => (a.is_unlimited ? '∞' : a.allowance ?? '—') },
+            { key: 'used_this_month', label: 'Used (month)', sortValue: (a) => a.used_this_month ?? 0, render: (a) => a.used_this_month ?? 0 },
+            { key: 'balance', label: 'Balance', sortValue: (a) => (a.is_unlimited ? Infinity : (a.balance ?? 0)), render: (a) => (a.is_unlimited ? '∞' : a.balance ?? '—') },
+            { key: 'is_unlimited', label: 'Unlimited', sortValue: (a) => (a.is_unlimited ? 1 : 0), render: (a) => (a.is_unlimited ? 'yes' : 'no') },
+            { key: 'last_critique_at', label: 'Last critique', sortValue: (a) => a.last_critique_at || '', render: (a) => critiqueDateLabel(a.last_critique_at) },
+            { key: 'open', label: '', sortValue: () => 0, render: (a) => (a.has_account ? <button type="button" onClick={() => setSelected(a.id)} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '6px 10px', fontWeight: 700, cursor: 'pointer' }}>Open</button> : <span style={{ color: 'var(--ar-muted)', fontSize: 12 }}>No credits yet</span>) }
+          ]}
+          rows={accounts}
+          rowKey={(a) => a.id || a.memberstack_id}
+          defaultSort="last_critique_at"
+          defaultDir="desc"
+          className="ar-admin-table"
+          wrapperStyle={{ overflowX: 'auto' }}
+          emptyMessage="No members with the tool available."
+        />
       </div>
 
       {detail ? (

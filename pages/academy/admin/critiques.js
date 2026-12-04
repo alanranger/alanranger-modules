@@ -1,32 +1,162 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AdminTabs from '../../../components/admin/AdminTabs';
+import SortableTable from '../../../components/admin/SortableTable';
 import { prepareJpeg, putSigned } from '../../../lib/photo-critique/prepare-client';
 import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
+import {
+  gbp,
+  ukDate,
+  ukTime,
+  intentionTag,
+  feedbackMeta,
+  verdictMeta,
+  monthKeyOf
+} from '../../../lib/photo-critique/critique-ui';
 
-const GAP_TAGS = ['Edge control', 'Light', 'Clipping', 'Colour', 'Foreground', 'Geometry', 'Diagnosis wrong'];
+const TABS = [['to_review', 'To review'], ['reviewed', 'Reviewed'], ['not_really', "Members' \u201cNot really\u201d"], ['all', 'All']];
+
+function Tag({ meta, children }) {
+  return (
+    <span style={{
+      display: 'inline-block', fontSize: 11, fontWeight: 700, padding: '1px 7px',
+      borderRadius: 5, border: `1px solid ${meta.border}`, color: meta.color
+    }}>{children || meta.label}</span>
+  );
+}
+
+function matchesTab(it, tab) {
+  if (tab === 'to_review') return !it.reviewed;
+  if (tab === 'reviewed') return it.reviewed;
+  if (tab === 'not_really') return it.member_feedback === 'not_really';
+  return true;
+}
+
+function matchesWho(it, who) {
+  if (who === 'real') return !it.is_test;
+  if (who === 'test') return it.is_test;
+  return true;
+}
+
+function matchesSearch(it, needle) {
+  if (!needle) return true;
+  const hay = [it.member_name, it.member_email, it.title, it.intention, it.main_issue]
+    .map((v) => String(v || '').toLowerCase()).join(' ');
+  return hay.includes(needle);
+}
+
+function applyFilters(items, f) {
+  const needle = f.search.trim().toLowerCase();
+  return items.filter((it) => matchesTab(it, f.tab)
+    && matchesWho(it, f.who)
+    && (f.route === 'any' || it.route === f.route)
+    && (f.feedback === 'any' || (f.feedback === 'none' ? !it.member_feedback : it.member_feedback === f.feedback))
+    && matchesSearch(it, needle));
+}
+
+function computeTiles(items) {
+  const monthKey = monthKeyOf(new Date().toISOString());
+  const toReview = items.filter((i) => !i.reviewed);
+  const answered = items.filter((i) => i.member_feedback);
+  const notReally = items.filter((i) => i.member_feedback === 'not_really');
+  const reviewed = items.filter((i) => i.reviewed);
+  const month = items.filter((i) => monthKeyOf(i.created_at) === monthKey);
+  const monthPence = month.reduce((s, i) => s + (Number(i.cost_pence) || 0), 0);
+  const tests = items.filter((i) => i.is_test);
+  return {
+    toReview: toReview.length,
+    answered: answered.length,
+    total: items.length,
+    notReally: notReally.length,
+    verdicts: reviewed.length,
+    match: reviewed.filter((i) => i.verdict === 'match').length,
+    partial: reviewed.filter((i) => i.verdict === 'partial').length,
+    miss: reviewed.filter((i) => i.verdict === 'miss').length,
+    monthCount: month.length,
+    monthCost: gbp(monthPence),
+    monthAvg: gbp(month.length ? monthPence / month.length : 0),
+    tests: tests.length,
+    real: items.length - tests.length
+  };
+}
+
+function Tile({ label, value, sub }) {
+  return (
+    <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}>
+      <div className="ar-admin-kpi-label">{label}</div>
+      <div className="ar-admin-kpi-value">{value}</div>
+      <div className="ar-admin-kpi-period">{sub}</div>
+    </div>
+  );
+}
+
+function photoCell(it) {
+  return it.thumb_url
+    ? <img src={it.thumb_url} alt="" style={{ width: 96, height: 64, objectFit: 'contain', background: '#000', borderRadius: 6, display: 'block' }} />
+    : <span style={{ color: 'var(--ar-text-muted)' }}>—</span>;
+}
+
+function critiqueCell(it) {
+  return (
+    <div>
+      <div style={{ fontWeight: 700 }}>{it.title || '(untitled)'}</div>
+      {it.main_issue ? <span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>Main issue: {it.main_issue}</span> : null}
+    </div>
+  );
+}
+
+function memberCell(it) {
+  return (
+    <div>
+      <div>
+        {it.member_name || 'Unknown'}{' '}
+        {it.is_test ? <Tag meta={{ color: '#93c5fd', border: '#1e3a8a', label: 'TEST' }} /> : null}
+      </div>
+      <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>{it.member_email || '—'}</div>
+    </div>
+  );
+}
+
+function intentionCell(it) {
+  const snippet = String(it.intention || '').slice(0, 40);
+  return (
+    <div>
+      <Tag meta={{ color: 'var(--ar-text)', border: 'var(--ar-border)' }}>{intentionTag(it.route, it.intention_source)}</Tag>
+      {snippet ? <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>&ldquo;{snippet}{it.intention && it.intention.length > 40 ? '…' : ''}&rdquo;</div> : null}
+    </div>
+  );
+}
+
+function buildColumns() {
+  return [
+    { key: 'created_at', label: 'Date / time', sortValue: (it) => it.created_at, render: (it) => (<span>{ukDate(it.created_at)}<br /><span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>{ukTime(it.created_at)}</span></span>) },
+    { key: 'photo', label: 'Photo', sortValue: () => 0, render: photoCell },
+    { key: 'title', label: 'Critique', sortValue: (it) => it.title || '', render: critiqueCell },
+    { key: 'member', label: 'Member', sortValue: (it) => it.member_name || it.member_email || '', render: memberCell },
+    { key: 'intention', label: 'Intention', sortValue: (it) => intentionTag(it.route, it.intention_source), render: intentionCell },
+    { key: 'genre', label: 'Genre', sortValue: (it) => it.genre || '', render: (it) => it.genre || '—' },
+    { key: 'cost_pence', label: 'Cost', sortValue: (it) => Number(it.cost_pence) || 0, render: (it) => gbp(it.cost_pence) },
+    { key: 'member_feedback', label: 'Member feedback', sortValue: (it) => feedbackMeta(it.member_feedback).label, render: (it) => <Tag meta={feedbackMeta(it.member_feedback)} /> },
+    { key: 'verdict', label: 'Your review', sortValue: (it) => verdictMeta(it.verdict, it.reviewed).label, render: (it) => <Tag meta={verdictMeta(it.verdict, it.reviewed)} /> },
+    { key: 'review', label: '', sortValue: () => 0, render: (it) => (<Link href={`/academy/admin/critiques/${it.id}`} className="ar-admin-btn" style={{ padding: '6px 12px', fontSize: 13 }}>Review</Link>) }
+  ];
+}
 
 export default function AdminCritiquesPage() {
   const router = useRouter();
-  const [filter, setFilter] = useState('to_review');
   const [items, setItems] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [detail, setDetail] = useState(null);
   const [error, setError] = useState('');
-  const [verdict, setVerdict] = useState('partial');
-  const [missed, setMissed] = useState('');
-  const [gaps, setGaps] = useState([]);
-  const [marks, setMarks] = useState({});
-  const [annotations, setAnnotations] = useState([]);
+  const [tab, setTab] = useState('to_review');
+  const [search, setSearch] = useState('');
+  const [who, setWho] = useState('everyone');
+  const [route, setRoute] = useState('any');
+  const [feedback, setFeedback] = useState('any');
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState('');
-  const canvasRef = useRef(null);
-  const drawing = useRef(false);
-  const current = useRef(null);
 
   async function loadList() {
-    const res = await adminFetch(`/api/admin/critiques?filter=${filter}`);
+    const res = await adminFetch('/api/admin/critiques');
     const data = await res.json().catch(() => ({}));
     if (res.status === 403) throw new Error('Not an admin');
     if (!res.ok) throw new Error(data.error || 'Failed');
@@ -40,85 +170,14 @@ export default function AdminCritiquesPage() {
     }
   }, [router.isReady]);
 
-  useEffect(() => { loadList().catch((e) => setError(e.message)); }, [filter]);
+  useEffect(() => { loadList().catch((e) => setError(e.message)); }, []);
 
-  async function openDetail(id) {
-    setSelected(id);
-    const res = await adminFetch(`/api/admin/critiques/${id}`);
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 403) return setError('Not an admin');
-    if (!res.ok) return setError(data.error || 'Failed');
-    setDetail(data);
-    setVerdict(data.review?.verdict || 'partial');
-    setMissed(data.review?.missed_notes || '');
-    setGaps(asArray(data.review?.gap_tags));
-    setMarks(data.review?.finding_marks || {});
-    setAnnotations(asArray(data.review?.annotations));
-  }
-
-  useEffect(() => {
-    if (!detail?.images?.working || !canvasRef.current) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-      for (const shape of annotations) {
-        ctx.strokeStyle = '#E57200';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(shape.x, shape.y, shape.r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    };
-    img.src = detail.images.working;
-  }, [detail, annotations]);
-
-  function onCanvasDown(e) {
-    const rect = canvasRef.current.getBoundingClientRect();
-    const scaleX = canvasRef.current.width / rect.width;
-    const scaleY = canvasRef.current.height / rect.height;
-    drawing.current = true;
-    current.current = {
-      x: (e.clientX - rect.left) * scaleX,
-      y: (e.clientY - rect.top) * scaleY,
-      r: 20
-    };
-  }
-  function onCanvasUp() {
-    if (!drawing.current || !current.current) return;
-    drawing.current = false;
-    setAnnotations((a) => [...a, current.current]);
-    current.current = null;
-  }
-
-  async function saveReview({ worked = false, next = false } = {}) {
-    const res = await adminFetch(`/api/admin/critiques/${selected}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        verdict,
-        missed_notes: missed,
-        gap_tags: gaps,
-        finding_marks: marks,
-        annotations,
-        is_worked_example: worked || !!detail?.review?.is_worked_example
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 403) return setError('Not an admin');
-    if (!res.ok) return setError(data.error || 'Save failed');
-    await loadList();
-    if (next) {
-      const nxt = items.find((i) => i.id !== selected && !i.reviewed);
-      if (nxt) openDetail(nxt.id);
-      else setSelected(null);
-    } else {
-      openDetail(selected);
-    }
-  }
+  const tiles = useMemo(() => computeTiles(items), [items]);
+  const filtered = useMemo(
+    () => applyFilters(items, { tab, search, who, route, feedback }),
+    [items, tab, search, who, route, feedback]
+  );
+  const columns = useMemo(() => buildColumns(), []);
 
   async function uploadBatch(files) {
     if (!files?.length) return;
@@ -156,7 +215,7 @@ export default function AdminCritiquesPage() {
     }
   }
 
-  const findings = detail?.critique?.critique?.technique_lines || [];
+  const selectStyle = { background: '#0b0f14', border: '1px solid var(--ar-border)', color: 'var(--ar-text)', borderRadius: 8, padding: '6px 10px', fontSize: 13 };
 
   return (
     <div className="ar-admin-container ar-admin-container--wide">
@@ -164,99 +223,59 @@ export default function AdminCritiquesPage() {
       <h1 className="ar-admin-title">Critique review</h1>
       {error ? <p style={{ color: '#f87171' }}>{error}</p> : null}
 
-      <div className="ar-admin-card">
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          {[['to_review', 'To review'], ['reviewed', 'Reviewed'], ['not_really', "Members' not really"]].map(([k, label]) => (
-            <button key={k} onClick={() => setFilter(k)} style={{ background: filter === k ? 'var(--ar-orange)' : 'transparent', color: filter === k ? '#111' : 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '6px 10px' }}>{label}</button>
-          ))}
-        </div>
-        <label>Upload test batch (JPGs)</label>
-        <input type="file" accept=".jpg,.jpeg,image/jpeg" multiple disabled={batchBusy} onChange={(e) => uploadBatch([...e.target.files])} />
-        {batchProgress ? <p>{batchProgress}</p> : null}
-        <table style={{ width: '100%', marginTop: 16, borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th align="left">Photo</th><th align="left">Source</th><th align="left">Route</th><th align="left">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((it) => (
-              <tr key={it.id} onClick={() => openDetail(it.id)} style={{ cursor: 'pointer', borderTop: '1px solid var(--ar-border)' }}>
-                <td>{it.thumb_url ? <img src={it.thumb_url} alt="" width={48} height={48} style={{ objectFit: 'cover', borderRadius: 6 }} /> : '—'}</td>
-                <td>{it.source}</td>
-                <td>{it.route || '—'}</td>
-                <td>{it.reviewed ? `Reviewed (${it.verdict})` : it.status}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="ar-admin-kpi-grid">
+        <Tile label="To review" value={tiles.toReview} sub="Not yet reviewed by you" />
+        <Tile label="Members' feedback" value={`${tiles.answered} / ${tiles.total}`} sub={`answered · ${tiles.notReally} "Not really"`} />
+        <Tile label="Your verdicts" value={tiles.verdicts} sub={`${tiles.match} match / ${tiles.partial} partly / ${tiles.miss} miss`} />
+        <Tile label="This month" value={tiles.monthCost} sub={`${tiles.monthCount} critiques · avg ${tiles.monthAvg}`} />
+        <Tile label="Test vs real" value={`${tiles.tests} / ${tiles.real}`} sub="admin tests / member critiques" />
       </div>
 
-      {detail ? (
-        <div className="ar-admin-card">
-          <h2 className="ar-admin-card-title">Detail</h2>
-          <p>Criteria {detail.critique?.critique_criteria_versions?.version_label || '—'} · Model {detail.critique?.model || '—'} · Cost {detail.critique?.cost_pence ?? '—'}p</p>
-          <p>Brief: {detail.critique?.intention || '(none)'}</p>
-          <canvas
-            ref={canvasRef}
-            style={{ maxWidth: '100%', border: '1px solid var(--ar-border)', borderRadius: 8 }}
-            onMouseDown={onCanvasDown}
-            onMouseUp={onCanvasUp}
-          />
-          <p style={{ color: 'var(--ar-muted)' }}>Click to circle what it missed.</p>
-          <h3>AI findings</h3>
-          <ul>
-            {findings.map((f, i) => (
-              <li key={i}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={marks[i] !== false}
-                    onChange={(e) => setMarks((m) => ({ ...m, [i]: e.target.checked }))}
-                  />{' '}
-                  {f.ok ? '✓' : '!'} {f.text}
-                </label>
-                {f.detail ? (
-                  <details open style={{ marginLeft: 24, color: 'var(--ar-muted)', fontSize: 13 }}>
-                    <summary>Show the measurements</summary>
-                    <p style={{ margin: '4px 0 8px' }}>{f.detail}</p>
-                  </details>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          {(() => {
-            const c = detail?.critique?.critique || {};
-            const bits = [c.step2?.detail, c.step4?.detail].filter(Boolean);
-            if (!bits.length) return null;
-            return (
-              <details open style={{ marginTop: 12, color: 'var(--ar-muted)' }}>
-                <summary>Step measurement details</summary>
-                <ul>
-                  {c.step2?.detail ? <li><strong>Step 2:</strong> {c.step2.detail}</li> : null}
-                  {c.step4?.detail ? <li><strong>Step 4:</strong> {c.step4.detail}</li> : null}
-                </ul>
-              </details>
-            );
-          })()}
-          <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
-            {['match', 'partial', 'miss'].map((v) => (
-              <button key={v} onClick={() => setVerdict(v)} style={{ background: verdict === v ? 'var(--ar-orange)' : 'transparent', color: verdict === v ? '#111' : 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '6px 10px' }}>{v}</button>
-            ))}
-          </div>
-          <label>What it missed or got wrong (one point per line)</label>
-          <textarea value={missed} onChange={(e) => setMissed(e.target.value)} rows={5} style={{ width: '100%', background: '#0b0f14', color: '#fff', border: '1px solid var(--ar-border)', borderRadius: 8, padding: 10 }} />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-            {GAP_TAGS.map((t) => (
-              <label key={t}><input type="checkbox" checked={gaps.includes(t)} onChange={(e) => setGaps((g) => e.target.checked ? [...g, t] : g.filter((x) => x !== t))} /> {t}</label>
-            ))}
-          </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-            <button onClick={() => saveReview({ next: true })} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '8px 12px', fontWeight: 700 }}>Save & next</button>
-            <button onClick={() => saveReview({ worked: true })} style={{ background: 'transparent', color: 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '8px 12px' }}>Save as worked example</button>
-          </div>
+      <div className="ar-admin-card">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
+          {TABS.map(([k, label]) => (
+            <button key={k} onClick={() => setTab(k)} style={{ background: tab === k ? 'var(--ar-orange)' : 'transparent', color: tab === k ? '#111' : 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '5px 10px', fontWeight: tab === k ? 700 : 500 }}>{label}</button>
+          ))}
+          <span style={{ flex: 1 }} />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search member, title or intention" style={{ ...selectStyle, width: 260 }} />
+          <select value={who} onChange={(e) => setWho(e.target.value)} style={selectStyle}>
+            <option value="everyone">Everyone</option>
+            <option value="real">Real members only</option>
+            <option value="test">Admin tests only</option>
+          </select>
+          <select value={route} onChange={(e) => setRoute(e.target.value)} style={selectStyle}>
+            <option value="any">Any route</option>
+            <option value="A">Route A (own intention)</option>
+            <option value="B">Route B (suggested)</option>
+          </select>
+          <select value={feedback} onChange={(e) => setFeedback(e.target.value)} style={selectStyle}>
+            <option value="any">Any feedback</option>
+            <option value="yes">Yes</option>
+            <option value="partly">Partly</option>
+            <option value="not_really">Not really</option>
+            <option value="none">No answer</option>
+          </select>
         </div>
-      ) : null}
+
+        <SortableTable
+          columns={columns}
+          rows={filtered}
+          rowKey={(it) => it.id}
+          defaultSort="created_at"
+          defaultDir="desc"
+          className="ar-admin-table"
+          wrapperStyle={{ overflowX: 'auto' }}
+          onRowClick={(it) => router.push(`/academy/admin/critiques/${it.id}`)}
+          emptyMessage="No critiques match these filters."
+        />
+
+        <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--ar-border)' }}>
+          <label style={{ fontSize: 13, color: 'var(--ar-text-muted)' }}>Upload test batch (JPGs)</label>
+          <div><input type="file" accept=".jpg,.jpeg,image/jpeg" multiple disabled={batchBusy} onChange={(e) => uploadBatch([...e.target.files])} /></div>
+          {batchProgress ? <p style={{ fontSize: 13 }}>{batchProgress}</p> : null}
+          <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '6px 0 0' }}>Tests are tagged TEST and can be hidden with the &ldquo;Real members only&rdquo; filter.</p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -21,6 +21,7 @@ function trialConversionRagColor(ratePct) {
 
 export default function AdminDashboard() {
   const [kpis, setKpis] = useState(null);
+  const [critiqueKpis, setCritiqueKpis] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
@@ -34,8 +35,18 @@ export default function AdminDashboard() {
   useEffect(() => {
     addDebugLog('Dashboard initialized');
     fetchKPIs();
+    fetchCritiqueKPIs();
     prefetchMembersList();
   }, []);
+
+  async function fetchCritiqueKPIs() {
+    try {
+      const res = await adminFetch('/api/admin/critique-overview');
+      if (res.ok) setCritiqueKpis(await res.json());
+    } catch (error) {
+      console.warn('[admin] Failed to fetch critique KPIs:', error.message);
+    }
+  }
 
   function addDebugLog(message, data = null) {
     const timestamp = new Date().toLocaleTimeString();
@@ -534,6 +545,33 @@ export default function AdminDashboard() {
       )}
 
       <AdminTabs />
+
+      {/* Photo critique Row */}
+      <div style={{ fontSize: '11px', fontWeight: 300, color: 'var(--ar-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: '4px 0 6px', opacity: 0.9 }}>
+        Photo critique
+      </div>
+      <div className="ar-admin-kpi-grid" style={{ marginBottom: '18px' }}>
+        <Link href="/academy/admin/critiques" className="ar-admin-kpi-tile">
+          <div className="ar-admin-kpi-label">Critiques this month</div>
+          <div className="ar-admin-kpi-value">{critiqueKpis?.critiques_this_month ?? 0}</div>
+          <div className="ar-admin-kpi-period">Completed</div>
+        </Link>
+        <Link href="/academy/admin/credits" className="ar-admin-kpi-tile">
+          <div className="ar-admin-kpi-label">Cost this month</div>
+          <div className="ar-admin-kpi-value">£{(critiqueKpis?.cost_this_month_pounds ?? 0).toFixed(2)}</div>
+          <div className="ar-admin-kpi-period">API spend</div>
+        </Link>
+        <Link href="/academy/admin/credits" className="ar-admin-kpi-tile">
+          <div className="ar-admin-kpi-label">Members using it</div>
+          <div className="ar-admin-kpi-value">{critiqueKpis?.members_using_30d ?? 0}</div>
+          <div className="ar-admin-kpi-period">Last 30 days</div>
+        </Link>
+        <Link href="/academy/admin/critiques" className="ar-admin-kpi-tile">
+          <div className="ar-admin-kpi-label">&ldquo;Not really&rdquo; waiting</div>
+          <div className="ar-admin-kpi-value">{critiqueKpis?.not_really_waiting ?? 0}</div>
+          <div className="ar-admin-kpi-period">Need your review</div>
+        </Link>
+      </div>
 
       {/* Member Counts Row */}
       <div className="ar-admin-kpi-grid">

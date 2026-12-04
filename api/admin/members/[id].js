@@ -3,12 +3,46 @@
 // DELETE: remove member from Supabase cache + related analytics (not Memberstack)
 
 const { createClient } = require("@supabase/supabase-js");
+const { buildCritiqueListItems } = require("../../../lib/photo-critique/critique-admin");
+const { balanceOf, creditsPerMonth, londonMonthKey } = require("../../../lib/photo-critique/credits");
 
 function getSupabase() {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return null;
   return createClient(url, key);
+}
+
+/** Photo-critique summary + list for one member (admin member profile). */
+async function getPhotoCritiques(supabase, memberId) {
+  const { data: account } = await supabase
+    .from("credit_accounts")
+    .select("id, is_unlimited")
+    .eq("memberstack_id", memberId)
+    .maybeSingle();
+  const limit = await creditsPerMonth(supabase);
+  const unlimited = !!(account && account.is_unlimited);
+  let balance = null;
+  if (account && !unlimited) {
+    try { balance = await balanceOf(supabase, account.id); } catch (_e) { balance = null; }
+  }
+  const { data: rows } = await supabase
+    .from("critiques")
+    .select("id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, cost_pence, critique, critique_reviews(verdict, is_worked_example)")
+    .eq("member_id", memberId)
+    .eq("status", "complete")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  const monthKey = londonMonthKey();
+  const usedThisMonth = (rows || []).filter((r) => String(r.created_at || "").slice(0, 7) === monthKey).length;
+  const critiques = await buildCritiqueListItems(supabase, rows || []);
+  return {
+    unlimited,
+    allowance: unlimited ? null : limit,
+    balance,
+    used_this_month: usedThisMonth,
+    critiques
+  };
 }
 
 async function assertDeleteAuthorized(req, res) {
@@ -183,7 +217,7 @@ async function getMemberDetailPayload(supabase, memberId, query) {
     .order("created_at", { ascending: false })
     .range(activityOffset, activityOffset + activityLimit - 1);
 
-  const { attachTableBadgeFields } = require("../../lib/admin-gate-stats");
+  const { attachTableBadgeFields } = require("../../../lib/admin-gate-stats");
   const badgeFields = attachTableBadgeFields(
     {},
     member.raw,
@@ -191,6 +225,13 @@ async function getMemberDetailPayload(supabase, memberId, query) {
     plan.is_paid || false,
     lastActivity?.created_at || null
   );
+
+  let photoCritiques = null;
+  try {
+    photoCritiques = await getPhotoCritiques(supabase, memberId);
+  } catch (e) {
+    console.warn("[members/:id] photo critiques failed:", e.message);
+  }
 
   return {
     member_id: member.member_id,
@@ -219,6 +260,7 @@ async function getMemberDetailPayload(supabase, memberId, query) {
       bookmarks: bookmarks,
     },
     recent_activity: recentActivity || [],
+    photo_critiques: photoCritiques,
     activity_pagination: {
       page: activityPage,
       limit: activityLimit,

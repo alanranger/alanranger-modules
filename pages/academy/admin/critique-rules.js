@@ -52,6 +52,9 @@ export default function AdminCritiqueRulesPage() {
   }
 
   const k = data.kpis || {};
+  const MIN_REVIEWS = 5;
+  const enoughReviews = (k.reviewed || 0) >= MIN_REVIEWS;
+  const rateLabel = (pct) => (enoughReviews && pct != null ? `${pct}%` : 'Needs 5 reviews');
 
   return (
     <div className="ar-admin-container">
@@ -60,8 +63,8 @@ export default function AdminCritiqueRulesPage() {
       {error ? <p style={{ color: '#f87171' }}>{error}</p> : null}
 
       <div className="ar-admin-kpi-grid">
-        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Match rate (last 20)</div><div className="ar-admin-kpi-value">{k.match_rate_last_20 ?? '—'}%</div></div>
-        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Main diagnosis agreed</div><div className="ar-admin-kpi-value">{k.diagnosis_agreed_pct ?? '—'}%</div></div>
+        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Match rate (last 20)</div><div className="ar-admin-kpi-value">{rateLabel(k.match_rate_last_20)}</div></div>
+        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Main diagnosis agreed</div><div className="ar-admin-kpi-value">{rateLabel(k.diagnosis_agreed_pct)}</div></div>
         <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Reviewed / waiting</div><div className="ar-admin-kpi-value">{k.reviewed} / {k.waiting}</div></div>
         <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Live criteria</div><div className="ar-admin-kpi-value">{k.live_version}</div></div>
       </div>
@@ -71,24 +74,32 @@ export default function AdminCritiqueRulesPage() {
         <button disabled={busy} onClick={() => post({ action: 'draft_from_corrections' })} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '8px 12px', fontWeight: 700 }}>
           Draft rule changes from recent corrections
         </button>
-        {(data.proposals || []).map((p) => (
-          <div key={p.id} style={{ borderTop: '1px solid var(--ar-border)', marginTop: 12, paddingTop: 12 }}>
-            <strong>{p.section}</strong> · {p.status}
-            <pre style={{ whiteSpace: 'pre-wrap', background: '#0b0f14', padding: 10, borderRadius: 8 }}>{p.proposed_text}</pre>
-            <p style={{ color: 'var(--ar-muted)' }}>From reviews: {(p.source_review_ids || []).join(', ')}</p>
-            <p style={{ color: 'var(--ar-muted)' }}>Would have caught: {(p.would_have_caught || []).join(', ')}</p>
-            {p.status === 'pending' ? (
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button disabled={busy} onClick={() => post({ action: 'approve', id: p.id })}>Approve</button>
-                <button disabled={busy} onClick={() => {
-                  const text = window.prompt('Edit wording', p.proposed_text);
-                  if (text != null) post({ action: 'edit', id: p.id, proposed_text: text });
-                }}>Edit wording</button>
-                <button disabled={busy} onClick={() => post({ action: 'reject', id: p.id })}>Reject</button>
-              </div>
-            ) : null}
-          </div>
-        ))}
+        {(data.proposals || []).map((p) => {
+          const sources = (p.source_review_ids || []).filter(Boolean);
+          const caught = (p.would_have_caught || []).filter(Boolean);
+          const primaryBtn = { background: 'var(--ar-orange)', color: '#111', border: 0, borderRadius: 8, padding: '7px 14px', fontWeight: 700, cursor: 'pointer' };
+          const outlineBtn = { background: 'transparent', color: 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '7px 14px', fontWeight: 600, cursor: 'pointer' };
+          return (
+            <div key={p.id} style={{ borderTop: '1px solid var(--ar-border)', marginTop: 12, paddingTop: 12 }}>
+              <strong>{p.section}</strong> · {p.status}
+              <pre style={{ whiteSpace: 'pre-wrap', background: '#0b0f14', padding: 10, borderRadius: 8 }}>{p.proposed_text}</pre>
+              {sources.length
+                ? <p style={{ color: 'var(--ar-text-muted)' }}>From reviews: {sources.join(', ')}</p>
+                : <p style={{ color: 'var(--ar-text-muted)' }}>Added by Alan</p>}
+              {caught.length ? <p style={{ color: 'var(--ar-text-muted)' }}>Would have caught: {caught.join(', ')}</p> : null}
+              {p.status === 'pending' ? (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button disabled={busy} onClick={() => post({ action: 'approve', id: p.id })} style={primaryBtn}>Approve</button>
+                  <button disabled={busy} onClick={() => {
+                    const text = window.prompt('Edit wording', p.proposed_text);
+                    if (text != null) post({ action: 'edit', id: p.id, proposed_text: text });
+                  }} style={outlineBtn}>Edit wording</button>
+                  <button disabled={busy} onClick={() => post({ action: 'reject', id: p.id })} style={outlineBtn}>Reject</button>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
 
       <div className="ar-admin-card">

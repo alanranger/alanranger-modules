@@ -9,9 +9,63 @@ const {
   adminGrant,
   balanceOf,
   ensureMonthlyGrant,
+  creditsPerMonth,
   londonMonthKey
 } = require('../../lib/photo-critique/credits');
 const { setArRoute } = require('../../lib/photo-critique/ar-route');
+
+const HIDDEN_MEMBER_IDS = new Set(['live-scenario-admin']);
+
+/** Trial + annual Academy members (everyone with the tool available). */
+async function fetchToolMembers(sb) {
+  const byId = new Map();
+  const add = (rows, plan) => {
+    for (const m of rows || []) {
+      if (!m.member_id || HIDDEN_MEMBER_IDS.has(m.member_id)) continue;
+      if (!byId.has(m.member_id)) byId.set(m.member_id, { member_id: m.member_id, name: m.name, email: m.email, plan });
+    }
+  };
+  const cols = 'member_id, name, email, plan_summary';
+  const { data: trials } = await sb.from('ms_members_cache').select(cols).contains('plan_summary', { is_trial: true });
+  add(trials, 'trial');
+  const { data: annual } = await sb.from('ms_members_cache').select(cols).contains('plan_summary', { plan_type: 'annual' });
+  add(annual, 'annual');
+  return byId;
+}
+
+/** Used-this-month + last-critique maps, keyed by member_id. */
+async function fetchCritiqueActivity(sb, monthKey) {
+  const used = new Map();
+  const last = new Map();
+  const { data } = await sb.from('critiques').select('member_id, status, created_at').limit(2000);
+  for (const r of data || []) {
+    if (!r.member_id) continue;
+    if (!last.has(r.member_id) || r.created_at > last.get(r.member_id)) last.set(r.member_id, r.created_at);
+    if (r.status === 'complete' && String(r.created_at || '').slice(0, 7) === monthKey) {
+      used.set(r.member_id, (used.get(r.member_id) || 0) + 1);
+    }
+  }
+  return { used, last };
+}
+
+function accountRow({ account, member, limit, used, lastAt, balance }) {
+  const unlimited = !!(account && account.is_unlimited);
+  return {
+    id: account ? account.id : null,
+    memberstack_id: (account && account.memberstack_id) || (member && member.member_id) || null,
+    email: (account && account.email) || (member && member.email) || null,
+    name: member ? member.name : null,
+    plan: member ? member.plan : null,
+    is_unlimited: unlimited,
+    allowance: unlimited ? null : limit,
+    used_this_month: used,
+    balance: unlimited ? null : balance,
+    last_critique_at: lastAt || null,
+    has_account: !!account,
+    by_reason: account ? account.by_reason : {},
+    ledger: account ? account.ledger : []
+  };
+}
 
 module.exports = async (req, res) => {
   setArRoute(res, 'api/photo-critique/admin-credits.js');
@@ -36,8 +90,16 @@ module.exports = async (req, res) => {
       .limit(200);
     if (error) return res.status(500).json({ error: error.message });
 
+    const limit = await creditsPerMonth(sb);
+    const monthKey = londonMonthKey();
+    const activity = await fetchCritiqueActivity(sb, monthKey);
+    const members = await fetchToolMembers(sb);
+
+    // Enrich real credit_accounts (balance + ledger), excluding hidden test accounts.
+    const accountByMember = new Map();
     const rows = [];
     for (const a of accounts || []) {
+      if (HIDDEN_MEMBER_IDS.has(a.memberstack_id)) continue;
       if (!a.is_unlimited) await ensureMonthlyGrant(sb, a);
       const balance = a.is_unlimited ? null : await balanceOf(sb, a.id);
       const { data: ledger } = await sb
@@ -47,18 +109,27 @@ module.exports = async (req, res) => {
         .order('created_at', { ascending: false })
         .limit(accountId && accountId === a.id ? 100 : 8);
       const byReason = {};
-      for (const L of ledger || []) {
-        byReason[L.reason] = (byReason[L.reason] || 0) + L.delta;
-      }
-      rows.push({
-        ...a,
-        balance,
-        by_reason: byReason,
-        ledger: ledger || []
+      for (const L of ledger || []) byReason[L.reason] = (byReason[L.reason] || 0) + L.delta;
+      const member = members.get(a.memberstack_id) || null;
+      const used = activity.used.get(a.memberstack_id) || 0;
+      const row = accountRow({
+        account: { ...a, by_reason: byReason, ledger: ledger || [] },
+        member, limit, used, lastAt: activity.last.get(a.memberstack_id), balance
       });
+      rows.push(row);
+      if (a.memberstack_id) accountByMember.set(a.memberstack_id, row);
     }
 
-    const monthKey = londonMonthKey();
+    // Add trial/annual members who have no credit_account row yet (read-only).
+    for (const [memberId, member] of members.entries()) {
+      if (accountByMember.has(memberId)) continue;
+      const used = activity.used.get(memberId) || 0;
+      rows.push(accountRow({
+        account: null, member, limit, used,
+        lastAt: activity.last.get(memberId), balance: Math.max(0, limit - used)
+      }));
+    }
+
     const { data: monthRows } = await sb
       .from('credit_ledger')
       .select('delta, reason, created_at')

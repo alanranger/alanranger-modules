@@ -14,6 +14,30 @@ function idFromReq(req) {
   return i >= 0 ? parts[i + 1] : null;
 }
 
+async function memberFor(sb, memberId) {
+  if (!memberId || memberId === 'live-scenario-admin') return { name: null, email: null };
+  const { data } = await sb
+    .from('ms_members_cache')
+    .select('name, email')
+    .eq('member_id', memberId)
+    .maybeSingle();
+  return { name: data?.name || null, email: data?.email || null };
+}
+
+/** Child re-edits (parent_critique_id = this). */
+async function reeditsFor(sb, id) {
+  const { data } = await sb
+    .from('critiques')
+    .select('id, created_at, member_feedback, critique')
+    .eq('parent_critique_id', id)
+    .order('created_at', { ascending: true });
+  return (data || []).map((r) => ({
+    id: r.id,
+    created_at: r.created_at,
+    title: (r.critique && r.critique.title) || null
+  }));
+}
+
 module.exports = async (req, res) => {
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -40,7 +64,9 @@ module.exports = async (req, res) => {
       if (img.deleted_at) continue;
       urls[img.kind] = await signedReadUrl(sb, img.bucket, img.storage_path);
     }
-    return res.status(200).json({ critique, review, images: urls, image_rows: images || [] });
+    const member = await memberFor(sb, critique.member_id);
+    const reedits = await reeditsFor(sb, id);
+    return res.status(200).json({ critique, review, images: urls, image_rows: images || [], member, reedits });
   }
 
   if (req.method === 'PATCH') {

@@ -1,5 +1,4 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
-const { signedReadUrl } = require('../../lib/photo-critique/storage');
 const { createUploadPlan } = require('../../lib/photo-critique/storage');
 const {
   requireVerifiedAdmin,
@@ -7,6 +6,7 @@ const {
   corsAllowed,
   readBody
 } = require('../../lib/photo-critique/member-auth');
+const { buildCritiqueListItems } = require('../../lib/photo-critique/critique-admin');
 const { randomUUID } = require('crypto');
 
 module.exports = async (req, res) => {
@@ -23,31 +23,20 @@ module.exports = async (req, res) => {
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
 
   if (req.method === 'GET') {
-    const filter = String(req.query?.filter || 'to_review');
+    // Return every complete (or already-reviewed) critique; the UI handles
+    // tabs, search, member type, route and feedback filters + tiles client-side.
     const { data: rows, error } = await sb
       .from('critiques')
-      .select('id, created_at, status, source, route, genre, intention, member_id, member_feedback, critique_reviews(verdict, is_worked_example)')
+      .select('id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, cost_pence, critique, critique_reviews(verdict, is_worked_example)')
       .order('created_at', { ascending: false })
-      .limit(100);
+      .limit(300);
     if (error) return res.status(500).json({ error: error.message });
 
-    let list = rows || [];
-    if (filter === 'to_review') list = list.filter((r) => !r.critique_reviews && r.status === 'complete');
-    if (filter === 'reviewed') list = list.filter((r) => !!r.critique_reviews);
-    if (filter === 'not_really') list = list.filter((r) => r.member_feedback === 'not_really');
-
-    const out = [];
-    for (const row of list) {
-      const { data: thumb } = await sb.from('critique_images').select('bucket, storage_path, deleted_at').eq('critique_id', row.id).eq('kind', 'thumb').maybeSingle();
-      const thumb_url = thumb && !thumb.deleted_at ? await signedReadUrl(sb, thumb.bucket, thumb.storage_path) : null;
-      out.push({
-        ...row,
-        thumb_url,
-        reviewed: !!row.critique_reviews,
-        verdict: row.critique_reviews?.verdict || null
-      });
-    }
-    return res.status(200).json({ items: out });
+    const reviewable = (rows || []).filter(
+      (r) => r.status === 'complete' || (r.critique_reviews && (Array.isArray(r.critique_reviews) ? r.critique_reviews.length : true))
+    );
+    const items = await buildCritiqueListItems(sb, reviewable);
+    return res.status(200).json({ items });
   }
 
   if (req.method === 'POST') {

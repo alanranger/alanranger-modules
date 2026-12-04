@@ -8,6 +8,44 @@ import AdminTabs from '../../../../components/admin/AdminTabs';
 import BadgeLevelCell from '../../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../../components/admin/SortableTable';
 import { adminFetch } from '../../../../lib/photo-critique/client-session';
+import { ukDate, intentionTag, feedbackMeta, verdictMeta } from '../../../../lib/photo-critique/critique-ui';
+
+function PhotoCritiquesSection({ data }) {
+  if (!data) return null;
+  const tag = (meta) => (
+    <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${meta.border}`, color: meta.color }}>{meta.label}</span>
+  );
+  return (
+    <div className="ar-admin-card" style={{ marginBottom: '24px' }}>
+      <h2 className="ar-admin-card-title">Photo critiques</h2>
+      <div className="ar-admin-kpi-grid" style={{ marginBottom: 16 }}>
+        <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}><div className="ar-admin-kpi-label">Credit balance</div><div className="ar-admin-kpi-value">{data.unlimited ? '∞' : (data.balance ?? '—')}</div></div>
+        <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}><div className="ar-admin-kpi-label">Monthly allowance</div><div className="ar-admin-kpi-value">{data.unlimited ? '∞' : (data.allowance ?? '—')}</div></div>
+        <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}><div className="ar-admin-kpi-label">Used this month</div><div className="ar-admin-kpi-value">{data.used_this_month ?? 0}</div></div>
+      </div>
+      {(data.critiques || []).length === 0 ? (
+        <div style={{ padding: '16px', color: 'var(--ar-text-muted)' }}>No critiques yet</div>
+      ) : (
+        <SortableTable
+          columns={[
+            { key: 'created_at', label: 'Date', sortValue: (c) => c.created_at, render: (c) => ukDate(c.created_at) },
+            { key: 'photo', label: 'Photo', sortValue: () => 0, render: (c) => (c.thumb_url ? <img src={c.thumb_url} alt="" style={{ width: 72, height: 48, objectFit: 'contain', background: '#000', borderRadius: 4, display: 'block' }} /> : '—') },
+            { key: 'title', label: 'Title', sortValue: (c) => c.title || '', render: (c) => <Link href={`/academy/admin/critiques/${c.id}`}>{c.title || '(untitled)'}</Link> },
+            { key: 'route', label: 'Route', sortValue: (c) => intentionTag(c.route, c.intention_source), render: (c) => intentionTag(c.route, c.intention_source) },
+            { key: 'feedback', label: 'Feedback', sortValue: (c) => feedbackMeta(c.member_feedback).label, render: (c) => tag(feedbackMeta(c.member_feedback)) },
+            { key: 'verdict', label: 'Your review', sortValue: (c) => verdictMeta(c.verdict, c.reviewed).label, render: (c) => tag(verdictMeta(c.verdict, c.reviewed)) }
+          ]}
+          rows={data.critiques}
+          rowKey={(c) => c.id}
+          defaultSort="created_at"
+          defaultDir="desc"
+          className="ar-admin-table"
+          wrapperStyle={{ overflowX: 'auto' }}
+        />
+      )}
+    </div>
+  );
+}
 
 export default function MemberDetail() {
   const router = useRouter();
@@ -312,6 +350,9 @@ export default function MemberDetail() {
           />
         </div>
       )}
+
+      {/* Photo critiques */}
+      <PhotoCritiquesSection data={member.photo_critiques} />
 
       {/* Recent Activity */}
       <div className="ar-admin-card">
