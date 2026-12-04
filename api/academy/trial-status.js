@@ -33,6 +33,7 @@
 //   }
 
 const { createClient } = require("@supabase/supabase-js");
+const { resolveDualMemberIdentity } = require("../../lib/dualMemberIdentity");
 
 const SAVE20_CODE = "SAVE20";
 const REWIND20_CODE = "REWIND20";
@@ -42,7 +43,7 @@ const DAY_MS = 86400000;
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "https://www.alanranger.com");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Memberstack-Id");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Memberstack-Id");
   res.setHeader("Access-Control-Allow-Credentials", "true");
 }
 
@@ -146,10 +147,19 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
 
-  const memberId = req.query?.memberId;
-  if (!memberId) return res.status(400).json({ error: "memberId is required" });
-
   try {
+    // Dual-accept: verified Bearer preferred; legacy ?memberId= / X-Memberstack-Id still allowed.
+    const auth = await resolveDualMemberIdentity(req, {
+      route: "academy/trial-status",
+      claimedMemberId: req.query?.memberId || null
+    });
+    if (!auth.ok) {
+      return res.status(auth.status || 401).json({ error: auth.error || "Not authenticated" });
+    }
+
+    const memberId = auth.memberId;
+    if (!memberId) return res.status(400).json({ error: "memberId is required" });
+
     const supabase = getSupabase();
     const latestTrial = await getLatestTrialRow(supabase, memberId);
     const status = describeStatus(latestTrial, Date.now());

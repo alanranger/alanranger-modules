@@ -2,38 +2,35 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2 — sends Bearer)
+PASTE INSTRUCTIONS (do-next strip v2.0.1 — sends Bearer incl. trial-status)
 =============================================================================
-Page URL(s) — paste on EACH page that has this strip:
-  https://www.alanranger.com/academy/dashboard
-  (This strip's JS only activates on pathname /academy/dashboard. If Alan
-  later pastes the same block elsewhere, re-paste v2 there too — currently
-  the runtime gate is dashboard-only.)
+INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
+  (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
 
-Which block: In Squarespace → Edit → find the Code Block whose text starts
-  with: AR | DASHBOARD "DO THESE NEXT" STRIP
-  (or "v1.3.76 — Journey strip").
+Which block: starts with
+  AR | DASHBOARD "DO THESE NEXT" STRIP
 
 Action: Replace the ENTIRE code block with this file (all of it).
 
-Rollback: paste back
-  Squarespace Snippets/academy-do-next-strip-squarespace-snippet-v1.html
-  (live v1.3.76).
+Rollback: v2.0.0 from git history
+  (Squarespace Snippets/academy-do-next-strip-snippet-v2-sends-bearer-token.html
+  at the commit before this v2.0.1), or paste
+  academy-do-next-strip-squarespace-snippet-v1.html (v1.3.76).
 
 How to test:
 1. Hard-refresh /academy/dashboard while logged in.
-2. Confirm the journey strip renders; DevTools → Network: whoami, progress,
-   engagement-summary show Authorization Bearer (+ X-Memberstack-Id).
-3. trial-status stays query ?memberId= only (server CORS does not allow
-   Authorization yet — see stop-and-report).
-4. If anything breaks, paste v1 back immediately.
+2. DevTools → Network: trial-status shows Authorization Bearer (+ ?memberId=).
+3. whoami / progress / engagement-summary still send Bearer.
+4. If anything breaks, paste v2.0.0 (or v1) back immediately.
 
-Server keeps dual-accept; this paste only upgrades this strip's headers.
+Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.0.0 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.0.1 / based on v1.3.76
+v2.0.1: trial-status now sends Authorization Bearer via getMsBearerToken()
+        (keeps ?memberId= + X-Memberstack-Id). Requires server CORS dual-accept.
 v2.0.0: Send Authorization Bearer via getMsBearerToken() on whoami, progress,
         engagement-summary, track-page-view, track-tile-open, ghost-login.
-        trial-status: LEGACY ONLY (CORS Allow-Headers has no Authorization).
+        trial-status: LEGACY ONLY (CORS Allow-Headers had no Authorization).
 v1.3.76 — Journey strip fits laptop / zoomed / tablet / phone widths: strip box bleeds full width like .ar-academy-dashboard and the column aligns to the dashboard's visible content, measured relative to the strip (was offset by the SQSP column left and sized wider than the strip, then clipped by overflow-x:hidden). Action cards now wrap at <=900px and stack at <=520px (those media rules were overridden by source order). Overrides header H<=1.4.38 alignStrip at runtime. Keeps live-only APPLIED_LEARNING_TOTAL declaration (49).
 v1.3.75 — COST FIX: never blind-call /api/exams/whoami without auth evidence (stops cross-origin 401 storm)
 v1.3.74 — Fix phantom 71px top gap on dashboard (SQSP nav offset 0 when Academy chrome hidden; no scroll-through above sticky header).
@@ -6173,7 +6170,19 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     try {
 
-      var res = await fetch(TRIAL_STATUS_URL + "?memberId=" + encodeURIComponent(memberId), { credentials: "omit" });
+      var bearer = await getMsBearerToken();
+
+      var trialHeaders = { "X-Memberstack-Id": memberId };
+
+      if (bearer) trialHeaders["Authorization"] = "Bearer " + bearer;
+
+      var res = await fetch(TRIAL_STATUS_URL + "?memberId=" + encodeURIComponent(memberId), {
+
+        headers: trialHeaders,
+
+        credentials: "omit"
+
+      });
 
       if (!res.ok) return false;
 

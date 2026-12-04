@@ -45,7 +45,7 @@ Live code-block order on that page (verified 2026-12-04):
 | `academy-module-footer-cta-squarespace-snippet-v1.html` | End-of-lesson member/guest CTA | Same page → **block 3 of 3** | Lessons via loader | **F 1.3.3** live until v2 pasted |
 | `academy-module-footer-cta-snippet-v2-sends-bearer-token.html` | Same as F v1 + Bearer on exams/progress | Same page → **block 3 of 3** | Lessons via loader | **v2.0.0** ready to paste after bookmark |
 | `academy-do-next-strip-squarespace-snippet-v1.html` | Dashboard “Do these next” / Your Journey strip (legacy) | `/academy/dashboard` → Code block **1** | `/academy/dashboard` | **v1.3.76** until v2 pasted |
-| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Strip + Bearer (trial-status stays legacy CORS) | `/academy/dashboard` → Code block **1** | `/academy/dashboard` | **v2.0.0** (paste if not already) |
+| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Strip + Bearer incl. trial-status | `/academy/dashboard` → Code block **1** | `/academy/dashboard` | **v2.0.1** (paste after trial-status server deploy) |
 | `academy-dashboard-squarespace-snippet-v1.html` | Academy dashboard tiles (legacy) | `/academy/dashboard` → Code block **2** | `/academy/dashboard` | **D 1.3.53** until v2 pasted |
 | `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard + Bearer (hue Bearer-only) | `/academy/dashboard` → Code block **2** | `/academy/dashboard` | **v2** (paste if not already) |
 | `academy-foundation-page-squarespace-snippet-v1.html` | Modules Map / Foundation hub (legacy) | `/academy/online-photography-course` → Code Block | That page only | **FP 1.0.60** until v2 pasted |
