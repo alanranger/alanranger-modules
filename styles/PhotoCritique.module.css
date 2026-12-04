@@ -161,6 +161,13 @@
   font-weight: 600;
 }
 
+.upgradeLink {
+  color: var(--ar-orange);
+  font-weight: 600;
+  text-decoration: underline;
+  margin-left: 4px;
+}
+
 .progressWrap {
   margin-top: 12px;
 }

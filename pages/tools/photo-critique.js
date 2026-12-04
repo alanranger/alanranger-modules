@@ -76,22 +76,27 @@ export default function PhotoCritiqueUploadPage() {
   const leftLabel = useMemo(() => {
     if (!allowance) return '';
     if (allowance.unlimited) return 'Unlimited (admin)';
-    const monthly = allowance.monthly_left != null ? allowance.monthly_left : allowance.left;
-    const purchased = allowance.purchased_left || 0;
-    const bonus = allowance.bonus_left || 0;
-    if (allowance.left <= 0) {
-      return `No critiques left this month. Your allowance resets on ${allowance.reset_label || 'the 1st'}.`;
+    const plan = allowance.plan;
+    const remaining = Math.max(0, allowance.remaining ?? 0);
+    const total = allowance.allowance ?? 0;
+    if (plan === 'trial') {
+      if (remaining > 0) return `${remaining} critique${remaining === 1 ? '' : 's'} included in your trial`;
+      return 'Your trial critique is used — join the annual membership for 3 a month';
     }
-    const parts = [`${monthly} left this month`];
-    if (bonus > 0) parts.push(`${bonus} bonus`);
-    if (purchased > 0) parts.push(`${purchased} purchased`);
-    if (parts.length === 1 && monthly === allowance.limit) {
-      return `${monthly} of ${allowance.limit} left this month`;
+    if (plan === 'annual') {
+      if (remaining > 0) return `${remaining} of ${total} critiques left in ${allowance.period_label}`;
+      return `You've used this month's ${total} critiques — they renew on ${allowance.renews_label}`;
     }
-    if (bonus === 0 && purchased === 0) {
-      return `${monthly} of ${allowance.limit} left this month`;
-    }
-    return parts.join(' · ');
+    if ((allowance.left || 0) > 0) return `${allowance.left} critique${allowance.left === 1 ? '' : 's'} left`;
+    return 'No critiques available on your current plan';
+  }, [allowance]);
+
+  const upgradeHref = useMemo(() => {
+    if (!allowance || allowance.unlimited) return null;
+    const trialUsed = allowance.plan === 'trial' && (allowance.remaining ?? 0) <= 0;
+    const noPlan = allowance.plan === 'none' && (allowance.left || 0) <= 0;
+    if (trialUsed || noPlan) return allowance.upgrade_url || 'https://www.alanranger.com/academy/dashboard';
+    return null;
   }, [allowance]);
 
   const critiqueIdRef = useRef(null);
@@ -460,7 +465,7 @@ export default function PhotoCritiqueUploadPage() {
       <div className={styles.page}>
         <div className={styles.wrap}>
           <h1 className={styles.title}>Photo Critique</h1>
-          <p className={styles.sub}>Upload a JPG. Preparation stays on your device. <span className={styles.allowance}>{leftLabel}</span></p>
+          <p className={styles.sub}>Upload a JPG. Preparation stays on your device. <span className={styles.allowance}>{leftLabel}</span>{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p>
 
           {loggedIn === false ? (
             <div className={styles.card}>

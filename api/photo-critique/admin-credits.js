@@ -8,8 +8,12 @@ const {
 const {
   adminGrant,
   balanceOf,
-  ensureMonthlyGrant,
-  creditsPerMonth,
+  ensureGrantForMember,
+  planCredits,
+  allowanceLabel,
+  allowanceForPlanKind,
+  ANNUAL_PLAN_KEY,
+  TRIAL_PLAN_KEY,
   londonMonthKey
 } = require('../../lib/photo-critique/credits');
 const { setArRoute } = require('../../lib/photo-critique/ar-route');
@@ -48,16 +52,18 @@ async function fetchCritiqueActivity(sb, monthKey) {
   return { used, last };
 }
 
-function accountRow({ account, member, limit, used, lastAt, balance }) {
+function accountRow({ account, member, allowance, allowanceLbl, used, lastAt, balance }) {
   const unlimited = !!(account && account.is_unlimited);
+  const plan = member ? member.plan : null;
   return {
     id: account ? account.id : null,
     memberstack_id: (account && account.memberstack_id) || (member && member.member_id) || null,
     email: (account && account.email) || (member && member.email) || null,
     name: member ? member.name : null,
-    plan: member ? member.plan : null,
+    plan,
     is_unlimited: unlimited,
-    allowance: unlimited ? null : limit,
+    allowance: unlimited ? null : allowance,
+    allowance_label: unlimited ? '∞' : allowanceLbl,
     used_this_month: used,
     balance: unlimited ? null : balance,
     last_critique_at: lastAt || null,
@@ -90,7 +96,10 @@ module.exports = async (req, res) => {
       .limit(200);
     if (error) return res.status(500).json({ error: error.message });
 
-    const limit = await creditsPerMonth(sb);
+    const nAnnual = await planCredits(sb, ANNUAL_PLAN_KEY, 3);
+    const nTrial = await planCredits(sb, TRIAL_PLAN_KEY, 1);
+    const allowOf = (plan) => allowanceForPlanKind(nAnnual, nTrial, plan);
+    const labelOf = (plan) => allowanceLabel(plan, allowOf(plan));
     const monthKey = londonMonthKey();
     const activity = await fetchCritiqueActivity(sb, monthKey);
     const members = await fetchToolMembers(sb);
@@ -100,7 +109,7 @@ module.exports = async (req, res) => {
     const rows = [];
     for (const a of accounts || []) {
       if (HIDDEN_MEMBER_IDS.has(a.memberstack_id)) continue;
-      if (!a.is_unlimited) await ensureMonthlyGrant(sb, a);
+      if (!a.is_unlimited) await ensureGrantForMember(sb, a);
       const balance = a.is_unlimited ? null : await balanceOf(sb, a.id);
       const { data: ledger } = await sb
         .from('credit_ledger')
@@ -114,7 +123,8 @@ module.exports = async (req, res) => {
       const used = activity.used.get(a.memberstack_id) || 0;
       const row = accountRow({
         account: { ...a, by_reason: byReason, ledger: ledger || [] },
-        member, limit, used, lastAt: activity.last.get(a.memberstack_id), balance
+        member, allowance: allowOf(member?.plan), allowanceLbl: labelOf(member?.plan),
+        used, lastAt: activity.last.get(a.memberstack_id), balance
       });
       rows.push(row);
       if (a.memberstack_id) accountByMember.set(a.memberstack_id, row);
@@ -124,9 +134,10 @@ module.exports = async (req, res) => {
     for (const [memberId, member] of members.entries()) {
       if (accountByMember.has(memberId)) continue;
       const used = activity.used.get(memberId) || 0;
+      const allowance = allowOf(member.plan);
       rows.push(accountRow({
-        account: null, member, limit, used,
-        lastAt: activity.last.get(memberId), balance: Math.max(0, limit - used)
+        account: null, member, allowance, allowanceLbl: labelOf(member.plan),
+        used, lastAt: activity.last.get(memberId), balance: Math.max(0, allowance - used)
       }));
     }
 
