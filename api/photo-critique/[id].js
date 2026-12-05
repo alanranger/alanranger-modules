@@ -66,6 +66,26 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true });
   }
 
+  // Soft-hide from Previous critiques only — no credit refund, critiqued_total unchanged.
+  if (req.method === 'DELETE') {
+    const { data: row, error: findErr } = await sb
+      .from('critiques')
+      .select('id, member_id, member_hidden_at')
+      .eq('id', id)
+      .maybeSingle();
+    if (findErr) return res.status(500).json({ error: findErr.message });
+    if (!row) return res.status(404).json({ error: 'Not found' });
+    if (!canAccessCritique(auth, row)) return res.status(403).json({ error: 'Forbidden' });
+    if (!row.member_hidden_at) {
+      const { error } = await sb
+        .from('critiques')
+        .update({ member_hidden_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) return res.status(500).json({ error: error.message });
+    }
+    return res.status(200).json({ ok: true, hidden: true });
+  }
+
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   const { data: critique, error } = await sb.from('critiques').select('*').eq('id', id).maybeSingle();

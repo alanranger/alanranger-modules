@@ -82,6 +82,10 @@ export default function PhotoCritiqueUploadPage() {
   const [allowance, setAllowance] = useState(null);
   const [critiquedTotal, setCritiquedTotal] = useState(0);
   const [items, setItems] = useState([]);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyTotalPages, setHistoryTotalPages] = useState(1);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [hidingId, setHidingId] = useState(null);
   const [choices, setChoices] = useState(null);
   const [pendingId, setPendingId] = useState(null);
   const [retryId, setRetryId] = useState(null);
@@ -146,13 +150,13 @@ export default function PhotoCritiqueUploadPage() {
   const canUpload = !!file && !busy && !uploaded && hasCredits;
   const canStart = uploaded && !busy && !awaitingIntention && hasCredits;
 
-  async function refreshList() {
+  async function refreshList(page = historyPage) {
     const headers = await authHeaders();
     if (!headers.Authorization) {
       setLoggedIn(false);
       return;
     }
-    const res = await fetch('/api/photo-critique/list', { headers });
+    const res = await fetch(`/api/photo-critique/list?page=${Math.max(1, page)}`, { headers });
     if (res.status === 401) {
       setLoggedIn(false);
       return;
@@ -163,6 +167,35 @@ export default function PhotoCritiqueUploadPage() {
     setAllowance(data.allowance);
     setCritiquedTotal(Number(data.critiqued_total) || 0);
     setItems(data.items || []);
+    const nextPage = Math.max(1, Number(data.page) || 1);
+    const pages = Math.max(1, Number(data.total_pages) || 1);
+    setHistoryPage(Math.min(nextPage, pages));
+    setHistoryTotalPages(pages);
+    setHistoryTotal(Number(data.total_visible) || 0);
+    if (nextPage > pages && page !== pages) {
+      return refreshList(pages);
+    }
+  }
+
+  async function hideCritique(id) {
+    if (!id || hidingId) return;
+    if (!window.confirm('Remove this critique from your list? This does not refund credits or change your counts.')) {
+      return;
+    }
+    setHidingId(id);
+    try {
+      const headers = await authHeaders();
+      const res = await fetch(`/api/photo-critique/${id}`, { method: 'DELETE', headers });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Could not remove critique');
+      }
+      await refreshList(historyPage);
+    } catch (err) {
+      setError(err.message || 'Could not remove critique');
+    } finally {
+      setHidingId(null);
+    }
   }
 
   useEffect(() => {
@@ -750,14 +783,49 @@ export default function PhotoCritiqueUploadPage() {
             <h2>Previous critiques</h2>
             {!items.length ? <p className={styles.listMeta}>None yet.</p> : null}
             {items.map((it) => (
-              <a key={it.id} className={styles.listItem} href={`/tools/photo-critique/${it.id}`}>
-                {it.thumb_url ? <img className={styles.thumb} src={it.thumb_url} alt="" /> : <div className={styles.thumb} />}
-                <div>
-                  <div className={styles.listTitle}>{it.genre || 'Critique'} · {statusLabel(it.status)}</div>
-                  <div className={styles.listMeta}>{new Date(it.created_at).toLocaleString()}</div>
-                </div>
-              </a>
+              <div key={it.id} className={styles.listItem}>
+                <a className={styles.listMain} href={`/tools/photo-critique/${it.id}`}>
+                  {it.thumb_url ? <img className={styles.thumb} src={it.thumb_url} alt="" /> : <div className={styles.thumb} />}
+                  <div>
+                    <div className={styles.listTitle}>{it.genre || 'Critique'} · {statusLabel(it.status)}</div>
+                    <div className={styles.listMeta}>{new Date(it.created_at).toLocaleString()}</div>
+                  </div>
+                </a>
+                <button
+                  type="button"
+                  className={styles.listDelete}
+                  disabled={!!hidingId}
+                  onClick={() => hideCritique(it.id)}
+                  aria-label="Remove from list"
+                  title="Remove from list (does not refund credits)"
+                >
+                  {hidingId === it.id ? '…' : 'Remove'}
+                </button>
+              </div>
             ))}
+            {historyTotal > 5 ? (
+              <div className={styles.pager}>
+                <button
+                  type="button"
+                  className={styles.btnGhost}
+                  disabled={historyPage <= 1 || !!hidingId}
+                  onClick={() => refreshList(historyPage - 1)}
+                >
+                  Previous
+                </button>
+                <span className={styles.pagerMeta}>
+                  Page {historyPage} of {historyTotalPages}
+                </span>
+                <button
+                  type="button"
+                  className={styles.btnGhost}
+                  disabled={historyPage >= historyTotalPages || !!hidingId}
+                  onClick={() => refreshList(historyPage + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

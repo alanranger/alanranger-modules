@@ -275,17 +275,25 @@
 
 .listItem {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
   padding: 12px 0;
   border-top: 1px solid #50575f;
-  text-decoration: none;
-  color: inherit;
 }
 
 .listItem:first-of-type {
   border-top: 0;
   padding-top: 0;
+}
+
+.listMain {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
 }
 
 .listTitle {
@@ -300,6 +308,40 @@
   color: #d0d5db;
   font-size: 13px;
   margin-top: 4px;
+}
+
+.listDelete {
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid #6b7280;
+  color: #e5e7eb;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.listDelete:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #50575f;
+}
+
+.pagerMeta {
+  color: #d0d5db;
+  font-size: 14px;
 }
 
 .thumb {

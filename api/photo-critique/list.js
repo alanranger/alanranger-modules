@@ -7,6 +7,8 @@ const {
   corsAllowed
 } = require('../../lib/photo-critique/member-auth');
 
+const PAGE_SIZE = 5;
+
 module.exports = async (req, res) => {
   res.setHeader('x-ar-route', 'api/photo-critique/list.js');
   setCors(req, res);
@@ -26,6 +28,7 @@ module.exports = async (req, res) => {
   const summaryOnly = String(req.query.summary || '') === '1';
   const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin, email: auth.email || null });
 
+  // All-time completed count — includes member-hidden rows (delete must not change counts).
   const { count: critiquedTotal, error: countErr } = await sb
     .from('critiques')
     .select('id', { count: 'exact', head: true })
@@ -39,13 +42,18 @@ module.exports = async (req, res) => {
     return res.status(200).json({ allowance, critiqued_total, items: [] });
   }
 
-  const { data, error } = await sb
+  const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const { data, error, count: visibleCount } = await sb
     .from('critiques')
-    .select('id, created_at, status, genre, intention, route, source')
+    .select('id, created_at, status, genre, intention, route, source', { count: 'exact' })
     .eq('member_id', memberId)
     .eq('source', 'member')
+    .is('member_hidden_at', null)
     .order('created_at', { ascending: false })
-    .limit(50);
+    .range(from, to);
   if (error) return res.status(500).json({ error: error.message });
 
   const items = [];
@@ -63,5 +71,16 @@ module.exports = async (req, res) => {
     items.push({ ...row, thumb_url });
   }
 
-  return res.status(200).json({ allowance, critiqued_total, items });
+  const total_visible = visibleCount || 0;
+  const total_pages = Math.max(1, Math.ceil(total_visible / PAGE_SIZE));
+
+  return res.status(200).json({
+    allowance,
+    critiqued_total,
+    items,
+    page,
+    page_size: PAGE_SIZE,
+    total_visible,
+    total_pages
+  });
 };
