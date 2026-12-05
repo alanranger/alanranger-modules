@@ -80,6 +80,7 @@ export default function PhotoCritiqueUploadPage() {
   const [eta, setEta] = useState('');
   const [alive, setAlive] = useState(true);
   const [allowance, setAllowance] = useState(null);
+  const [critiquedTotal, setCritiquedTotal] = useState(0);
   const [items, setItems] = useState([]);
   const [choices, setChoices] = useState(null);
   const [pendingId, setPendingId] = useState(null);
@@ -91,23 +92,26 @@ export default function PhotoCritiqueUploadPage() {
   const lastProgress = useRef(Date.now());
   const thumbObj = useRef(null);
 
-  const leftLabel = useMemo(() => {
-    if (!allowance) return '';
-    if (allowance.unlimited) return 'Unlimited (admin)';
-    const plan = allowance.plan;
-    const remaining = Math.max(0, allowance.remaining ?? 0);
-    const total = allowance.allowance ?? 0;
-    if (plan === 'trial') {
-      if (remaining > 0) return `${remaining} critique${remaining === 1 ? '' : 's'} included in your trial`;
-      return 'Your trial critique is used — join the annual membership for 3 a month';
+  const countLabels = useMemo(() => {
+    if (!allowance) {
+      return { critiqued: '—', remaining: '—', month: '—' };
     }
-    if (plan === 'annual') {
-      if (remaining > 0) return `${remaining} of ${total} critiques left in ${allowance.period_label}`;
-      return `You've used this month's ${total} critiques — they renew on ${allowance.renews_label}`;
+    if (allowance.unlimited) {
+      return {
+        critiqued: String(critiquedTotal || 0),
+        remaining: '∞',
+        month: '∞'
+      };
     }
-    if ((allowance.left || 0) > 0) return `${allowance.left} critique${allowance.left === 1 ? '' : 's'} left`;
-    return 'No critiques available on your current plan';
-  }, [allowance]);
+    const remaining = Math.max(0, Number(allowance.remaining ?? allowance.left) || 0);
+    const used = Math.max(0, Number(allowance.used_this_period) || 0);
+    const total = Math.max(0, Number(allowance.allowance) || 0);
+    return {
+      critiqued: String(critiquedTotal || 0),
+      remaining: String(remaining),
+      month: total ? `${used} of ${total}` : String(used)
+    };
+  }, [allowance, critiquedTotal]);
 
   const upgradeHref = useMemo(() => {
     if (!allowance || allowance.unlimited) return null;
@@ -115,6 +119,18 @@ export default function PhotoCritiqueUploadPage() {
     const noPlan = allowance.plan === 'none' && (allowance.left || 0) <= 0;
     if (trialUsed || noPlan) return allowance.upgrade_url || 'https://www.alanranger.com/academy/dashboard';
     return null;
+  }, [allowance]);
+
+  const upgradeNote = useMemo(() => {
+    if (!allowance || allowance.unlimited) return '';
+    if (allowance.plan === 'trial' && (allowance.remaining ?? 0) <= 0) {
+      return 'Your trial critique is used — join the annual membership for 3 a month.';
+    }
+    if (allowance.plan === 'annual' && (allowance.remaining ?? 0) <= 0) {
+      return `You've used this month's ${allowance.allowance || 3} critiques — they renew on ${allowance.renews_label || 'the 1st'}.`;
+    }
+    if (allowance.plan === 'none') return 'No critiques available on your current plan.';
+    return '';
   }, [allowance]);
 
   const critiqueIdRef = useRef(null);
@@ -145,6 +161,7 @@ export default function PhotoCritiqueUploadPage() {
     setLoggedIn(true);
     const data = await res.json();
     setAllowance(data.allowance);
+    setCritiquedTotal(Number(data.critiqued_total) || 0);
     setItems(data.items || []);
   }
 
@@ -464,7 +481,7 @@ export default function PhotoCritiqueUploadPage() {
   async function pickIntention(text, opts = {}) {
     const id = pendingId || critiqueId;
     if (!id) {
-      setChoiceError('No critique waiting for an intention — start again from Step 4.');
+      setChoiceError('No critique waiting for an intention — start again from Step 5.');
       return;
     }
     if (!text || !String(text).trim()) {
@@ -512,8 +529,17 @@ export default function PhotoCritiqueUploadPage() {
       <Head><title>Photo Critique | Alan Ranger Academy</title></Head>
       <div className={styles.page}>
         <div className={styles.wrap}>
-          <h1 className={styles.title}>Photo Critique</h1>
-          <p className={styles.sub}>Upload a JPG. Preparation stays on your device. <span className={styles.allowance}>{leftLabel}</span>{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p>
+          <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> Photo Critique</h1>
+          <p className={styles.sub}>Upload a JPG. Preparation stays on your device.</p>
+          {loggedIn ? (
+            <div className={styles.counts} aria-live="polite">
+              <span>Critiqued (all-time): <strong>{countLabels.critiqued}</strong></span>
+              <span>This month: <strong>{countLabels.month}</strong></span>
+              <span>Remaining credits: <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
+              {upgradeHref ? <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a> : null}
+            </div>
+          ) : null}
+          {upgradeNote ? <p className={styles.hint} style={{ marginTop: -12, marginBottom: 18 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}
 
           {reedit && loggedIn ? (
             <div style={{ border: '1.5px solid #E57200', borderRadius: 12, padding: '16px 18px', background: '#141008', marginBottom: 16 }}>
@@ -542,17 +568,24 @@ export default function PhotoCritiqueUploadPage() {
           {loggedIn ? <div className={styles.card}>
             <div className={styles.uploadLayout}>
               <div className={styles.uploadMain}>
-                <label className={styles.label}>Step 1: Choose your photo (JPG only)</label>
-                <input type="file" accept=".jpg,.jpeg,image/jpeg" onChange={onFile} disabled={busy} />
-                {!file ? <p className={styles.hint}>Choose a JPG to continue.</p> : null}
+                <div className={styles.stepBlock}>
+                  <label className={styles.stepLabel}>Step 1: Choose your photo</label>
+                  <p className={styles.stepHelp}>
+                    JPG only. Preparation stays on your device. Large photos are resized automatically for the critique
+                    (long edge capped at 4,000px) — there is no strict minimum size, but clearer detail helps.
+                  </p>
+                  <input type="file" accept=".jpg,.jpeg,image/jpeg" onChange={onFile} disabled={busy} />
+                  {!file ? <p className={styles.hint}>Choose a JPG to continue.</p> : null}
+                </div>
 
-                <div className={!file || busy ? styles.dimmed : undefined} style={{ marginTop: 16 }}>
-                  <label className={styles.label}>Step 2: Upload</label>
+                <div className={`${styles.stepBlock} ${!file || busy ? styles.dimmed : ''}`}>
+                  <label className={styles.stepLabel}>Step 2: Upload</label>
+                  <p className={styles.stepHelp}>Upload prepares the photo securely before the critique starts.</p>
                   <button className={styles.btn} disabled={!canUpload} onClick={() => uploadPhoto()}>
                     {busy && !uploaded ? 'Uploading…' : uploaded ? 'Uploaded' : 'Upload photo'}
                   </button>
                   {!file ? <p className={styles.hint}>Choose your photo first.</p> : null}
-                  {file && !uploaded && !busy ? <p className={styles.hint}>Upload before setting intention or starting.</p> : null}
+                  {file && !uploaded && !busy ? <p className={styles.hint}>Upload before continuing to Steps 3–5.</p> : null}
                   {(busy && !uploaded) || (step && !uploaded) ? <ProgressBlock /> : null}
                 </div>
               </div>
@@ -562,65 +595,90 @@ export default function PhotoCritiqueUploadPage() {
             </div>
 
             {reedit ? (
-              <div style={{ marginTop: 16 }}>
-                <label className={styles.label}>Your intention (kept from your first critique)</label>
+              <div className={styles.stepBlock}>
+                <label className={styles.stepLabel}>Steps 3–4: Locked from your first critique</label>
+                <p className={styles.stepHelp}>
+                  Genre and intention stay the same so this re-edit is judged against your original goal.
+                  Already edited is set to yes automatically.
+                </p>
                 <div style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: '12px 14px' }}>
                   <p style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>&ldquo;{reedit.intention}&rdquo;</p>
                   <p style={{ margin: '6px 0 0', fontSize: 12, color: '#9ca3af' }}>
                     {intentionSourceTag(reedit.intention_source)} · not editable here.
                   </p>
                 </div>
-                <p style={{ margin: '10px 0 0', fontSize: 13, color: '#9ca3af' }}>
-                  Already edited: <strong style={{ color: '#f9fafb' }}>yes</strong> (set automatically for re-edits). No intention step — straight to the critique.
-                </p>
               </div>
             ) : (
-            <div className={!uploaded || busy || awaitingIntention ? styles.dimmed : undefined} style={{ marginTop: 16 }}>
-              <label className={styles.label}>Step 3: Your intention (optional)</label>
-              <textarea
-                className={styles.textarea}
-                placeholder="What made you stop, and what did you want the viewer to notice or feel?"
-                value={intention}
-                onChange={(e) => setIntention(e.target.value)}
-                disabled={!uploaded || busy || awaitingIntention}
-              />
-              <div className={styles.row} style={{ marginTop: 12 }}>
-                <div style={{ flex: 1, minWidth: 180 }}>
-                  <label className={styles.label}>Genre (optional)</label>
-                  <select className={styles.select} value={genre} onChange={(e) => setGenre(e.target.value)} disabled={!uploaded || busy || awaitingIntention}>
-                    <option value="">Not sure / let the critique decide</option>
-                    {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
-                  </select>
+              <>
+                <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.dimmed : ''}`}>
+                  <label className={styles.stepLabel}>Step 3: Genre &amp; editing</label>
+                  <p className={styles.stepHelp}>
+                    Genre helps the critique use the right language for your subject. Saying whether the photo is already
+                    edited steers feedback toward composition and storytelling (if edited) or capture decisions (if not).
+                  </p>
+                  <div className={styles.row}>
+                    <div style={{ flex: 1, minWidth: 180 }}>
+                      <label className={styles.label}>Genre (optional)</label>
+                      <select className={styles.select} value={genre} onChange={(e) => setGenre(e.target.value)} disabled={!uploaded || busy || awaitingIntention}>
+                        <option value="">Not sure / let the critique decide</option>
+                        {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+                      </select>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 180 }}>
+                      <label className={styles.label}>Already edited?</label>
+                      <select className={styles.select} value={edited} onChange={(e) => setEdited(e.target.value)} disabled={!uploaded || busy || awaitingIntention}>
+                        <option value="no">No</option>
+                        <option value="yes">Yes</option>
+                      </select>
+                    </div>
+                  </div>
+                  {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
                 </div>
-                <div style={{ flex: 1, minWidth: 180 }}>
-                  <label className={styles.label}>Already edited?</label>
-                  <select className={styles.select} value={edited} onChange={(e) => setEdited(e.target.value)} disabled={!uploaded || busy || awaitingIntention}>
-                    <option value="no">No</option>
-                    <option value="yes">Yes</option>
-                  </select>
+
+                <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.dimmed : ''}`}>
+                  <label className={styles.stepLabel}>Step 4: Your intention (optional)</label>
+                  <p className={styles.stepHelp}>
+                    An intention tells the critique what you wanted the viewer to notice or feel — that keeps feedback
+                    focused on your goal, not a generic checklist. If you leave this blank, after you start Step 5 the
+                    tool will suggest 3 alternative intentions for you to choose from (or you can write your own then).
+                  </p>
+                  <textarea
+                    className={styles.textarea}
+                    placeholder="What made you stop, and what did you want the viewer to notice or feel?"
+                    value={intention}
+                    onChange={(e) => setIntention(e.target.value)}
+                    disabled={!uploaded || busy || awaitingIntention}
+                  />
+                  {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
                 </div>
-              </div>
-              {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
-            </div>
+              </>
             )}
 
             {error ? <div className={styles.error}>{error}</div> : null}
 
-            <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                className={styles.btn}
-                type="button"
-                data-start-critique
-                disabled={!canStart}
-                onClick={() => startCritique()}
-              >
-                {busy && uploaded && !awaitingIntention ? 'Working…' : (reedit ? 'Start re-edit critique' : 'Step 4: Start critique')}
-              </button>
-              {retryId && !busy && !awaitingIntention ? (
-                <button className={styles.btnGhost} onClick={() => tryAgain()}>
-                  Try again
+            <div className={styles.stepBlock}>
+              <label className={styles.stepLabel}>Step 5: Start Critique Assessment</label>
+              <p className={styles.stepHelp}>
+                {reedit
+                  ? 'Starts the re-edit critique against your locked intention from the first version.'
+                  : 'Starts the assessment. If Step 4 was left blank, you will pick from 3 suggested intentions next.'}
+              </p>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  className={styles.btn}
+                  type="button"
+                  data-start-critique
+                  disabled={!canStart}
+                  onClick={() => startCritique()}
+                >
+                  {busy && uploaded && !awaitingIntention ? 'Working…' : (reedit ? 'Start re-edit critique' : 'Start Critique Assessment')}
                 </button>
-              ) : null}
+                {retryId && !busy && !awaitingIntention ? (
+                  <button className={styles.btnGhost} onClick={() => tryAgain()}>
+                    Try again
+                  </button>
+                ) : null}
+              </div>
               {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
               {awaitingIntention ? <p className={styles.hint}>Choose an intention below.</p> : null}
             </div>
