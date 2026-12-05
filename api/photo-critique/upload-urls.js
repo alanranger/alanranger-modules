@@ -39,6 +39,9 @@ module.exports = async (req, res) => {
     return res.status(403).json({ error: 'Admin only' });
   }
 
+  const sourceWidth = Number(body.source_width) || null;
+  const sourceHeight = Number(body.source_height) || null;
+  const cropPx = Number(body.crop_px) || null;
   const row = {
     member_id: memberId,
     source,
@@ -48,7 +51,11 @@ module.exports = async (req, res) => {
     genre: body.genre || null,
     edited: body.edited === true,
     parent_critique_id: body.parent_critique_id || null,
-    status: 'uploading'
+    status: 'uploading',
+    source_width: sourceWidth,
+    source_height: sourceHeight,
+    crop_px: cropPx,
+    small_file: body.small_file === true || (cropPx != null && cropPx < 256)
   };
 
   const { data: critique, error } = await sb.from('critiques').insert(row).select('*').single();

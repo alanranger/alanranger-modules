@@ -528,7 +528,14 @@ export default function PhotoCritiqueUploadPage() {
       const upRes = await fetch('/api/photo-critique/upload-urls', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ edited: edited === 'yes', parent_critique_id: reedit?.id || null })
+        body: JSON.stringify({
+          edited: edited === 'yes',
+          parent_critique_id: reedit?.id || null,
+          source_width: prepared.width || null,
+          source_height: prepared.height || null,
+          crop_px: prepared.crop_px || null,
+          small_file: !!prepared.small_file
+        })
       });
       const up = await upRes.json();
       if (!upRes.ok) throw new Error(up.error || 'Upload setup failed');
@@ -723,6 +730,11 @@ export default function PhotoCritiqueUploadPage() {
                       JPG only. Preparation stays on your device. Large photos are resized automatically for the critique
                       (long edge capped at 4,000px) — there is no strict minimum size, but clearer detail helps.
                     </p>
+                    {fileDims && Math.max(fileDims.w, fileDims.h) < 2000 ? (
+                      <p className={styles.stepHelp} style={{ color: '#fbbf24', marginTop: 8 }}>
+                        This file is small ({Math.max(fileDims.w, fileDims.h)} px). Fine detail like sharpness can&apos;t be fully checked; upload a larger JPG for a full technique check.
+                      </p>
+                    ) : null}
                     <input
                       ref={fileInputRef}
                       className={styles.fileInputHidden}
