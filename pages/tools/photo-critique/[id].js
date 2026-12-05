@@ -1,7 +1,15 @@
 import Head from 'next/head';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { authHeaders, ensureSession, LOGIN_URL } from '../../../lib/photo-critique/client-session';
+import {
+  authHeaders,
+  ensureSession,
+  beginCritiqueHandoff,
+  hasCritiqueHandoffAttempted,
+  markCritiqueHandoffAttempted,
+  clearCritiqueHandoffAttempted,
+  critiqueHandoffHref
+} from '../../../lib/photo-critique/client-session';
 import {
   FOUR_QUESTIONS,
   JUDGEMENT_AREAS,
@@ -526,15 +534,30 @@ export default function PhotoCritiqueDetailPage() {
   async function load() {
     if (!id) return;
     try {
-      await ensureSession();
+      const token = await ensureSession();
       const headers = await authHeaders();
       if (!headers.Authorization) {
+        if (!hasCritiqueHandoffAttempted()) {
+          markCritiqueHandoffAttempted();
+          beginCritiqueHandoff(window.location.href);
+          return;
+        }
         setError('Please log in to the Academy');
         return;
       }
       const res = await fetch(`/api/photo-critique/${id}`, { headers });
+      if (res.status === 401) {
+        if (!hasCritiqueHandoffAttempted()) {
+          markCritiqueHandoffAttempted();
+          beginCritiqueHandoff(window.location.href);
+          return;
+        }
+        setError('Please log in to the Academy');
+        return;
+      }
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to load');
+      if (token || headers.Authorization) clearCritiqueHandoffAttempted();
       setData(json);
     } catch (e) {
       setError(e.message);
@@ -576,7 +599,11 @@ export default function PhotoCritiqueDetailPage() {
     return (
       <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40 }}>
         <p style={{ color: '#f87171' }}>{error}</p>
-        {error.includes('log in') ? <a href={LOGIN_URL} style={{ color: ORANGE }}>Log in to the Academy</a> : null}
+        {error.includes('log in') ? (
+          <a href={critiqueHandoffHref(typeof window !== 'undefined' ? window.location.href : undefined)} style={{ color: ORANGE }}>
+            Log in to the Academy
+          </a>
+        ) : null}
       </div>
     );
   }

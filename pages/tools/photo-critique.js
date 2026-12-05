@@ -3,7 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import styles from '../../styles/PhotoCritique.module.css';
 import { assertJpeg, prepareJpeg, putSigned } from '../../lib/photo-critique/prepare-client';
-import { authHeaders, ensureSession, LOGIN_URL } from '../../lib/photo-critique/client-session';
+import {
+  authHeaders,
+  ensureSession,
+  beginCritiqueHandoff,
+  hasCritiqueHandoffAttempted,
+  markCritiqueHandoffAttempted,
+  clearCritiqueHandoffAttempted,
+  critiqueHandoffHref
+} from '../../lib/photo-critique/client-session';
 
 const GENRES = [
   'Landscape',
@@ -163,11 +171,21 @@ export default function PhotoCritiqueUploadPage() {
   async function refreshList(page = historyPage) {
     const headers = await authHeaders();
     if (!headers.Authorization) {
+      if (!hasCritiqueHandoffAttempted()) {
+        markCritiqueHandoffAttempted();
+        beginCritiqueHandoff(window.location.href);
+        return;
+      }
       setLoggedIn(false);
       return;
     }
     const res = await fetch(`/api/photo-critique/list?page=${Math.max(1, page)}`, { headers });
     if (res.status === 401) {
+      if (!hasCritiqueHandoffAttempted()) {
+        markCritiqueHandoffAttempted();
+        beginCritiqueHandoff(window.location.href);
+        return;
+      }
       setLoggedIn(false);
       return;
     }
@@ -209,12 +227,26 @@ export default function PhotoCritiqueUploadPage() {
   }
 
   useEffect(() => {
+    if (!router.isReady) return;
     ensureSession()
-      .then(() => {
-        if (router.isReady && router.query.session) {
+      .then(async (token) => {
+        if (router.query.session) {
           const { session: _drop, ...rest } = router.query;
           router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
         }
+        if (!token) {
+          const headers = await authHeaders();
+          if (!headers.Authorization) {
+            if (!hasCritiqueHandoffAttempted()) {
+              markCritiqueHandoffAttempted();
+              beginCritiqueHandoff(window.location.href);
+              return;
+            }
+            setLoggedIn(false);
+            return;
+          }
+        }
+        clearCritiqueHandoffAttempted();
         try {
           const raw = window.sessionStorage.getItem(PENDING_KEY);
           if (raw) {
@@ -230,7 +262,14 @@ export default function PhotoCritiqueUploadPage() {
         } catch (_e) { /* ignore */ }
         return refreshList();
       })
-      .catch(() => setLoggedIn(false));
+      .catch(() => {
+        if (!hasCritiqueHandoffAttempted()) {
+          markCritiqueHandoffAttempted();
+          beginCritiqueHandoff(window.location.href);
+          return;
+        }
+        setLoggedIn(false);
+      });
   }, [router.isReady]);
 
   useEffect(() => () => {
@@ -668,7 +707,7 @@ export default function PhotoCritiqueUploadPage() {
           {loggedIn === false ? (
             <div className={styles.card}>
               <p>Please log in to the Academy to use Photo Critique.</p>
-              <a className={styles.btn} href={`${LOGIN_URL}?redirect=${encodeURIComponent('https://alanranger-modules.vercel.app/tools/photo-critique')}`}>
+              <a className={styles.btn} href={critiqueHandoffHref(typeof window !== 'undefined' ? window.location.href : undefined)}>
                 Log in to the Academy
               </a>
             </div>

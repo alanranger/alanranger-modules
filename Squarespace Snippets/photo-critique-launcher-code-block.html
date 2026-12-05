@@ -1,9 +1,12 @@
 <!--
 Photo Critique launcher — Squarespace Code Block
+INSTALLED AT: https://www.alanranger.com/photo-critique-test (hidden/unlinked Code Block)
+VERSION: 1.1.0 — member + admin ?return= hand-off (paths /tools/photo-critique… and /academy/admin…)
 Paste into a hidden, unlinked page: https://www.alanranger.com/photo-critique-test
 Does NOT change the Academy dashboard snippet.
+Visible text to find the block: heading "Photo Critique" + "Testing entry point…"
 -->
-<div id="ar-pc-launch" data-ar-pc-launch>
+<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.1.0">
   <style>
     #ar-pc-launch {
       --ar-pc-orange: #E57200;
@@ -181,10 +184,12 @@ Does NOT change the Academy dashboard snippet.
       window.location.assign(url);
     }
 
-    function isAllowedAdminReturn(raw) {
+    function isAllowedHandoffReturn(raw) {
       try {
         var u = new URL(raw);
-        return u.origin === APP && u.pathname.indexOf('/academy/admin') === 0;
+        if (u.origin !== APP) return false;
+        return u.pathname.indexOf('/academy/admin') === 0
+          || u.pathname.indexOf('/tools/photo-critique') === 0;
       } catch (e) {
         return false;
       }
@@ -222,10 +227,10 @@ Does NOT change the Academy dashboard snippet.
       }
     }
 
-    /** Auto admin hand-off: ?return=https://alanranger-modules.vercel.app/academy/admin… */
+    /** Auto hand-off: ?return=…/academy/admin… or …/tools/photo-critique… */
     async function runReturnHandoff(returnTo) {
-      if (!isAllowedAdminReturn(returnTo)) {
-        setStatus('Invalid return URL (admin hand-off rejected).', 'error');
+      if (!isAllowedHandoffReturn(returnTo)) {
+        setStatus('Invalid return URL (hand-off rejected).', 'error');
         outEl.hidden = false;
         inEl.hidden = true;
         return;
@@ -233,7 +238,7 @@ Does NOT change the Academy dashboard snippet.
       rememberReturn(returnTo);
       busy = true;
       try {
-        setStatus('Signing you into admin…');
+        setStatus('Signing you in…');
         var ms = await waitForMemberstack(10000);
         if (!ms) {
           setStatus('Memberstack did not load. Refresh while logged in.', 'error');
@@ -242,7 +247,7 @@ Does NOT change the Academy dashboard snippet.
         }
         var token = await ms.getMemberCookie();
         if (!token) {
-          setStatus('Log in to continue to admin…');
+          setStatus('Log in to continue…');
           outEl.hidden = false;
           inEl.hidden = true;
           if (typeof ms.openModal === 'function') {
@@ -261,12 +266,12 @@ Does NOT change the Academy dashboard snippet.
         var session = await createSession(token);
         if (!session || !session.token) throw new Error('No session token returned');
         try { sessionStorage.removeItem(RETURN_STORE); } catch (e) { /* ignore */ }
-        setStatus('Opening admin…', 'ok');
+        setStatus('Opening Photo Critique…', 'ok');
         var dest = new URL(returnTo);
         dest.searchParams.set('session', session.token);
         window.location.assign(dest.toString());
       } catch (e) {
-        setStatus((e && e.message) || 'Admin hand-off failed', 'error');
+        setStatus((e && e.message) || 'Hand-off failed', 'error');
         outEl.hidden = false;
         busy = false;
       }
