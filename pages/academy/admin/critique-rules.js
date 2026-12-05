@@ -9,6 +9,7 @@ export default function AdminCritiqueRulesPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [draftNote, setDraftNote] = useState('');
 
   async function load() {
     const res = await adminFetch('/api/admin/critique-rules');
@@ -71,9 +72,24 @@ export default function AdminCritiqueRulesPage() {
 
       <div className="ar-admin-card">
         <h2 className="ar-admin-card-title">Proposed rule changes</h2>
-        <button disabled={busy} onClick={() => post({ action: 'draft_from_corrections' })} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '8px 12px', fontWeight: 700 }}>
+        <button
+          disabled={busy}
+          onClick={async () => {
+            const json = await post({ action: 'draft_from_corrections' });
+            if (!json) return;
+            const pence = Number(json.draft_cost_pence) || 0;
+            const imgs = Number(json.images_sent) || 0;
+            setDraftNote(
+              imgs
+                ? `Draft used ${imgs} circle crop image(s). Added cost ~£${(pence / 100).toFixed(3)} (was £0.00 text-only).`
+                : 'Draft was text-only (no circle crops / no vision call). Added cost £0.00.'
+            );
+          }}
+          style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '8px 12px', fontWeight: 700 }}
+        >
           Draft rule changes from recent corrections
         </button>
+        {draftNote ? <p style={{ color: 'var(--ar-text-muted)', fontSize: 13 }}>{draftNote}</p> : null}
         {(data.proposals || []).map((p) => {
           const sources = (p.source_review_ids || []).filter(Boolean);
           const caught = (p.would_have_caught || []).filter(Boolean);

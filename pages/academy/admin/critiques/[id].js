@@ -84,55 +84,218 @@ function TechniqueDetails({ c }) {
   );
 }
 
+const CIRC_NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+
+function circGlyph(n) {
+  return CIRC_NUMS[Number(n) - 1] || `(${n})`;
+}
+
+function normalizeAnnotations(raw) {
+  return asArray(raw)
+    .filter((a) => a && Number(a.x) <= 1 && Number(a.y) <= 1)
+    .map((a, i) => ({
+      n: Number(a.n) || i + 1,
+      x: Number(a.x) || 0.5,
+      y: Number(a.y) || 0.5,
+      rx: Math.max(0.01, Number(a.rx) || Number(a.r) || 0.03),
+      ry: Math.max(0.01, Number(a.ry) || Number(a.r) || 0.03),
+      label: a.label || ''
+    }));
+}
+
 function PhotoCard({ photo, annotations, setAnnotations }) {
   const canvasRef = useRef(null);
-  const drawing = useRef(false);
-  const current = useRef(null);
+  const imgRef = useRef(null);
+  const drag = useRef(null);
+  const [preview, setPreview] = useState(null);
+
+  function redraw(extra) {
+    const canvas = canvasRef.current;
+    const img = imgRef.current;
+    if (!canvas || !img) return;
+    const ctx = canvas.getContext('2d');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+    const list = [...annotations, ...(extra ? [extra] : [])];
+    for (const shape of list) {
+      const cx = shape.x * canvas.width;
+      const cy = shape.y * canvas.height;
+      const rx = shape.rx * canvas.width;
+      const ry = shape.ry * canvas.height;
+      ctx.strokeStyle = '#E57200';
+      ctx.lineWidth = Math.max(2, canvas.width * 0.004);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#E57200';
+      ctx.font = `bold ${Math.max(14, Math.round(canvas.width * 0.028))}px Arial`;
+      ctx.fillText(circGlyph(shape.n), cx + rx + 6, cy - ry);
+    }
+  }
 
   useEffect(() => {
     if (!photo || !canvasRef.current) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-      for (const shape of annotations) {
-        ctx.strokeStyle = '#E57200';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(shape.x, shape.y, shape.r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      imgRef.current = img;
+      redraw(preview);
     };
     img.src = photo;
-  }, [photo, annotations]);
+  }, [photo, annotations, preview]);
 
-  function onDown(e) {
-    const rect = canvasRef.current.getBoundingClientRect();
-    drawing.current = true;
-    current.current = {
-      x: (e.clientX - rect.left) * (canvasRef.current.width / rect.width),
-      y: (e.clientY - rect.top) * (canvasRef.current.height / rect.height),
-      r: 24
+  function pointFromEvent(e) {
+    const canvas = canvasRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.clientX ?? e.touches?.[0]?.clientX;
+    const clientY = e.clientY ?? e.touches?.[0]?.clientY;
+    return {
+      x: ((clientX - rect.left) / rect.width),
+      y: ((clientY - rect.top) / rect.height)
     };
   }
+
+  function onDown(e) {
+    e.preventDefault();
+    const p = pointFromEvent(e);
+    drag.current = { x0: p.x, y0: p.y };
+    setPreview({ n: annotations.length + 1, x: p.x, y: p.y, rx: 0.03, ry: 0.03, label: '' });
+  }
+
+  function onMove(e) {
+    if (!drag.current) return;
+    e.preventDefault();
+    const p = pointFromEvent(e);
+    const rx = Math.max(0.01, Math.abs(p.x - drag.current.x0));
+    const ry = Math.max(0.01, Math.abs(p.y - drag.current.y0));
+    const tiny = rx < 0.008 && ry < 0.008;
+    setPreview({
+      n: annotations.length + 1,
+      x: drag.current.x0,
+      y: drag.current.y0,
+      rx: tiny ? 0.03 : rx,
+      ry: tiny ? 0.03 : ry,
+      label: ''
+    });
+  }
+
   function onUp() {
-    if (!drawing.current || !current.current) return;
-    drawing.current = false;
-    setAnnotations((a) => [...a, current.current]);
-    current.current = null;
+    if (!drag.current || !preview) {
+      drag.current = null;
+      setPreview(null);
+      return;
+    }
+    const next = { ...preview, n: annotations.length + 1 };
+    setAnnotations((a) => [...a, next]);
+    drag.current = null;
+    setPreview(null);
+  }
+
+  function setLabel(n, label) {
+    setAnnotations((a) => a.map((x) => (x.n === n ? { ...x, label } : x)));
+  }
+
+  function removeOne(n) {
+    setAnnotations((a) => a.filter((x) => x.n !== n).map((x, i) => ({ ...x, n: i + 1 })));
   }
 
   return (
     <div style={CARD}>
       <h2 style={H2}>The photo (whole frame)</h2>
-      {photo
-        ? <canvas ref={canvasRef} onMouseDown={onDown} onMouseUp={onUp} style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', background: '#000', borderRadius: 8, display: 'block', cursor: 'crosshair' }} />
-        : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
-      <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 0' }}>Click on the photo to circle anything the critique missed.</p>
+      {photo ? (
+        <canvas
+          ref={canvasRef}
+          onMouseDown={onDown}
+          onMouseMove={onMove}
+          onMouseUp={onUp}
+          onMouseLeave={onUp}
+          onTouchStart={onDown}
+          onTouchMove={onMove}
+          onTouchEnd={onUp}
+          style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', background: '#000', borderRadius: 8, display: 'block', cursor: 'crosshair', touchAction: 'none' }}
+        />
+      ) : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
+      <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }}>
+        Press and drag to circle what it missed (orange). Click without dragging for a default circle. Label each below.
+      </p>
+      {annotations.length ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {annotations.map((a) => (
+            <div key={a.n} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <span style={{ color: 'var(--ar-orange)', fontWeight: 800, minWidth: 28 }}>{circGlyph(a.n)}</span>
+              <input
+                value={a.label}
+                onChange={(e) => setLabel(a.n, e.target.value)}
+                placeholder="What's here? e.g. blown highlight on the beak"
+                style={{ flex: 1, background: '#000', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px' }}
+              />
+              <button type="button" aria-label={`Remove circle ${a.n}`} onClick={() => removeOne(a.n)} style={OUTLINE}>✕</button>
+            </div>
+          ))}
+          <button type="button" onClick={() => setAnnotations([])} style={{ ...OUTLINE, alignSelf: 'flex-start' }}>Clear all</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FindingsMarksCard({ rows, marks, setMarks, onWrongDiagnosis }) {
+  function markFor(row) {
+    return marks.find((m) => m.kind === row.kind && m.index === row.index) || null;
+  }
+  function setMark(row, mark) {
+    setMarks((prev) => {
+      const rest = prev.filter((m) => !(m.kind === row.kind && m.index === row.index));
+      if (!mark) return rest;
+      const existing = markFor(row);
+      const next = { kind: row.kind, index: row.index, text: row.text, mark, correction: existing?.correction || '' };
+      if (row.kind === 'diagnosis' && mark === 'wrong') onWrongDiagnosis?.();
+      return [...rest, next];
+    });
+  }
+  function setCorrection(row, correction) {
+    setMarks((prev) => {
+      const existing = markFor(row);
+      if (!existing) return prev;
+      return prev.map((m) => (m.kind === row.kind && m.index === row.index ? { ...m, correction } : m));
+    });
+  }
+  const btn = (on, ok) => ({
+    width: 36, height: 36, borderRadius: 6, cursor: 'pointer', fontWeight: 800,
+    border: `1px solid ${on ? (ok ? '#22c55e' : '#ef4444') : 'var(--ar-border)'}`,
+    background: on ? (ok ? '#14532d' : '#7f1d1d') : 'transparent',
+    color: on ? (ok ? '#86efac' : '#fecaca') : 'var(--ar-text)'
+  });
+  return (
+    <div style={CARD}>
+      <h2 style={H2}>Its findings: tick or cross each</h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {rows.map((row) => {
+          const m = markFor(row);
+          return (
+            <div key={`${row.kind}-${row.index}`} style={{ borderTop: '1px solid var(--ar-border)', paddingTop: 10 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <button type="button" aria-label="Agree" onClick={() => setMark(row, m?.mark === 'agree' ? null : 'agree')} style={btn(m?.mark === 'agree', true)}>✓</button>
+                <button type="button" aria-label="Wrong" onClick={() => setMark(row, m?.mark === 'wrong' ? null : 'wrong')} style={btn(m?.mark === 'wrong', false)}>✗</button>
+                <div style={{ flex: 1, fontSize: 13 }}>
+                  <div style={{ color: 'var(--ar-text-muted)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '.04em' }}>{row.kind}</div>
+                  <div>{row.text}</div>
+                </div>
+              </div>
+              {m?.mark === 'wrong' ? (
+                <input
+                  value={m.correction || ''}
+                  onChange={(e) => setCorrection(row, e.target.value)}
+                  placeholder="What's actually true?"
+                  style={{ width: '100%', marginTop: 8, background: '#000', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', boxSizing: 'border-box' }}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+        {!rows.length ? <p style={{ color: 'var(--ar-text-muted)', margin: 0 }}>No findings to mark.</p> : null}
+      </div>
     </div>
   );
 }
@@ -251,6 +414,7 @@ export default function AdminCritiqueDetailPage() {
   const [missed, setMissed] = useState('');
   const [gaps, setGaps] = useState([]);
   const [annotations, setAnnotations] = useState([]);
+  const [findingMarks, setFindingMarks] = useState([]);
   const [busy, setBusy] = useState(false);
   const toReview = useReviewList();
   const session = typeof window !== 'undefined' ? getAdminSession() : null;
@@ -272,7 +436,8 @@ export default function AdminCritiqueDetailPage() {
     setVerdict(data.review?.verdict || 'partial');
     setMissed(data.review?.missed_notes || '');
     setGaps(asArray(data.review?.gap_tags));
-    setAnnotations(asArray(data.review?.annotations));
+    setAnnotations(normalizeAnnotations(data.review?.annotations));
+    setFindingMarks(asArray(data.review?.finding_marks));
   }
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [id]);
@@ -281,7 +446,14 @@ export default function AdminCritiqueDetailPage() {
     setBusy(true);
     const res = await adminFetch(`/api/admin/critiques/${id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ verdict, missed_notes: missed, gap_tags: gaps, annotations, is_worked_example: worked || !!detail?.review?.is_worked_example })
+      body: JSON.stringify({
+        verdict,
+        missed_notes: missed,
+        gap_tags: gaps,
+        annotations,
+        finding_marks: findingMarks,
+        is_worked_example: worked || !!detail?.review?.is_worked_example
+      })
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
@@ -297,7 +469,18 @@ export default function AdminCritiqueDetailPage() {
   const critique = detail?.critique || {};
   const c = critique.critique || {};
   const fb = useMemo(() => feedbackMeta(critique.member_feedback), [critique.member_feedback]);
-  const photo = detail?.images?.working || detail?.images?.thumb || null;
+  const photo = detail?.images?.display || detail?.images?.working || detail?.images?.thumb || null;
+  const findingRows = useMemo(() => {
+    const rows = [];
+    if (c.step4?.body) rows.push({ kind: 'diagnosis', index: 0, text: c.step4.body });
+    asArray(c.technique_lines).forEach((f, i) => {
+      rows.push({ kind: 'technique', index: i, text: `${f.ok ? '✓' : '!'} ${f.text}${f.detail ? ` — ${f.detail}` : ''}` });
+    });
+    asArray(c.edits).forEach((e, i) => {
+      rows.push({ kind: 'edit', index: i, text: typeof e === 'string' ? e : (e?.text || e?.body || String(e)) });
+    });
+    return rows;
+  }, [c]);
 
   if (error) {
     return <div className="ar-admin-container"><AdminTabs /><p style={{ color: '#f87171' }}>{error}</p></div>;
@@ -333,7 +516,7 @@ export default function AdminCritiqueDetailPage() {
         </div>
         <div>
           <div style={CARD}>
-            <h2 style={H2}>Member's feedback</h2>
+            <h2 style={H2}>Member&apos;s feedback</h2>
             {critique.member_feedback
               ? <p style={{ margin: 0 }}><span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${fb.border}`, color: fb.color }}>{fb.label}</span></p>
               : <p style={{ color: 'var(--ar-text-muted)' }}>No answer yet</p>}
@@ -349,6 +532,12 @@ export default function AdminCritiqueDetailPage() {
                 </div>
               ) : null}
           </div>
+          <FindingsMarksCard
+            rows={findingRows}
+            marks={findingMarks}
+            setMarks={setFindingMarks}
+            onWrongDiagnosis={() => setGaps((g) => (g.includes('Diagnosis wrong') ? g : [...g, 'Diagnosis wrong']))}
+          />
           <ReviewPanel
             verdict={verdict} setVerdict={setVerdict}
             missed={missed} setMissed={setMissed}

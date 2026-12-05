@@ -1,3 +1,4 @@
+const Anthropic = require('@anthropic-ai/sdk');
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const {
   requireVerifiedAdmin,
@@ -6,6 +7,12 @@ const {
   readBody
 } = require('../../lib/photo-critique/member-auth');
 const { liveCriteria } = require('../../lib/photo-critique/run-critique');
+const {
+  circLabelLines,
+  wrongFindingLines,
+  loadDisplayBuffer,
+  cropAnnotationJpeg
+} = require('../../lib/photo-critique/review-annotations');
 
 module.exports = async (req, res) => {
   setCors(req, res);
@@ -24,7 +31,7 @@ module.exports = async (req, res) => {
     const criteria = await liveCriteria(sb);
     const { data: recent } = await sb
       .from('critique_reviews')
-      .select('id, verdict, gap_tags, critique_id, reviewed_at')
+      .select('id, verdict, gap_tags, finding_marks, critique_id, reviewed_at')
       .order('reviewed_at', { ascending: false })
       .limit(20);
     const last20 = recent || [];
@@ -41,9 +48,12 @@ module.exports = async (req, res) => {
     const { count: reviewed } = await sb.from('critique_reviews').select('id', { count: 'exact', head: true });
 
     const gapCounts = {};
+    let wrongFindings = 0;
     for (const r of last20) {
       for (const t of r.gap_tags || []) gapCounts[t] = (gapCounts[t] || 0) + 1;
+      wrongFindings += (r.finding_marks || []).filter((m) => m && m.mark === 'wrong').length;
     }
+    if (wrongFindings) gapCounts['Wrong findings'] = wrongFindings;
 
     const { data: proposals } = await sb.from('critique_rule_proposals').select('*').order('created_at', { ascending: false }).limit(50);
     const { data: history } = await sb.from('critique_criteria_versions').select('id, version_label, is_live, created_at, approved_by, notes').order('created_at', { ascending: false });
@@ -76,16 +86,58 @@ module.exports = async (req, res) => {
     if (action === 'draft_from_corrections') {
       const { data: reviews } = await sb
         .from('critique_reviews')
-        .select('id, verdict, missed_notes, gap_tags, critique_id')
+        .select('id, verdict, missed_notes, gap_tags, annotations, finding_marks, critique_id')
         .in('verdict', ['partial', 'miss'])
         .order('reviewed_at', { ascending: false })
         .limit(20);
       const created = [];
+      let draftCostPence = 0;
+      let imagesSent = 0;
       for (const r of reviews || []) {
         const notes = String(r.missed_notes || '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
-        if (!notes.length) continue;
+        const circles = circLabelLines(r.annotations);
+        const wrongs = wrongFindingLines(r.finding_marks);
+        if (!notes.length && !circles.length && !wrongs.length) continue;
         const section = (r.gap_tags && r.gap_tags[0]) || 'Technical gate';
-        const proposed_text = notes.map((n) => `- ${n}`).join('\n');
+        const parts = [];
+        if (notes.length) parts.push('Missed notes:\n' + notes.map((n) => `- ${n}`).join('\n'));
+        if (circles.length) parts.push('Circled areas:\n' + circles.map((n) => `- ${n}`).join('\n'));
+        if (wrongs.length) {
+          parts.push(`From ${wrongs.length} wrong findings:\n` + wrongs.map((n) => `- ${n}`).join('\n'));
+        }
+        let proposed_text = parts.join('\n\n');
+
+        // Optional vision pass: send padded crops of labelled circles (≤512px) when API key present.
+        const labelled = (r.annotations || []).filter((a) => a && (a.label || '').trim());
+        if (labelled.length && process.env.ANTHROPIC_API_KEY) {
+          try {
+            const displayBuf = await loadDisplayBuffer(sb, r.critique_id);
+            if (displayBuf) {
+              const content = [{ type: 'text', text: `Turn these admin corrections into 1–4 concise criteria bullets for section "${section}". Corrections:\n${proposed_text}` }];
+              for (const ann of labelled.slice(0, 4)) {
+                const crop = await cropAnnotationJpeg(displayBuf, ann);
+                content.push({
+                  type: 'image',
+                  source: { type: 'base64', media_type: 'image/jpeg', data: crop.toString('base64') }
+                });
+                imagesSent += 1;
+              }
+              const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+              const msg = await client.messages.create({
+                model: 'claude-sonnet-4-20250514',
+                max_tokens: 600,
+                messages: [{ role: 'user', content }]
+              });
+              const text = (msg.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+              if (text) proposed_text = text;
+              const inTok = msg.usage?.input_tokens || 0;
+              const outTok = msg.usage?.output_tokens || 0;
+              // Rough Sonnet list price → pence (kept for reporting only).
+              draftCostPence += Math.round(((inTok * 3) + (outTok * 15)) / 1000);
+            }
+          } catch (_e) { /* keep text-only draft */ }
+        }
+
         const { data, error } = await sb.from('critique_rule_proposals').insert({
           section,
           proposed_text,
@@ -95,7 +147,12 @@ module.exports = async (req, res) => {
         }).select('*').single();
         if (!error && data) created.push(data);
       }
-      return res.status(200).json({ proposals: created });
+      return res.status(200).json({
+        proposals: created,
+        draft_cost_pence: draftCostPence,
+        draft_cost_before_pence: 0,
+        images_sent: imagesSent
+      });
     }
 
     if (action === 'approve') {
