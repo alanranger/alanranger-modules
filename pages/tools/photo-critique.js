@@ -109,6 +109,7 @@ export default function PhotoCritiqueUploadPage() {
   const [retryId, setRetryId] = useState(null);
   const [ownIntention, setOwnIntention] = useState('');
   const [selectedChoice, setSelectedChoice] = useState(null);
+  const [intentionSource, setIntentionSource] = useState(null);
   const [loggedIn, setLoggedIn] = useState(null);
   const [reedit, setReedit] = useState(null);
   const lastProgress = useRef(Date.now());
@@ -166,7 +167,12 @@ export default function PhotoCritiqueUploadPage() {
   const uploaded = !!critiqueId && uploadReady;
   const awaitingIntention = Array.isArray(choices) && choices.length > 0 && !!pendingId;
   const canUpload = !!file && !busy && !uploaded && hasCredits;
-  const canStart = uploaded && !busy && !awaitingIntention && hasCredits;
+  const intentionReady = awaitingIntention
+    ? !!(selectedChoice || ownIntention.trim())
+    : true;
+  const canStart = uploaded && !busy && hasCredits && intentionReady;
+  const previewSrc = localPreview || thumbUrl;
+  const suggesting = busy && uploaded && !awaitingIntention && !reedit && !intention.trim();
 
   async function refreshList(page = historyPage) {
     const headers = await authHeaders();
@@ -319,6 +325,9 @@ export default function PhotoCritiqueUploadPage() {
   function savePending(id, nextChoices) {
     setPendingId(id);
     setChoices(nextChoices);
+    setSelectedChoice(null);
+    setOwnIntention('');
+    setIntentionSource(null);
     try {
       window.sessionStorage.setItem(PENDING_KEY, JSON.stringify({ id, choices: nextChoices }));
     } catch (_e) { /* ignore */ }
@@ -328,6 +337,8 @@ export default function PhotoCritiqueUploadPage() {
     setPendingId(null);
     setChoices(null);
     setSelectedChoice(null);
+    setOwnIntention('');
+    setIntentionSource(null);
     try { window.sessionStorage.removeItem(PENDING_KEY); } catch (_e) { /* ignore */ }
   }
 
@@ -412,8 +423,10 @@ export default function PhotoCritiqueUploadPage() {
         </div>
       );
     }
-    const label = STEP_LABELS[step] || step || 'Working';
-    const thinking = busy && (step === 'critiquing' || step === 'measuring' || step === 'preparing' || step === 'uploading');
+    const label = suggesting
+      ? 'Reading your photo to suggest intentions…'
+      : (STEP_LABELS[step] || step || 'Working');
+    const thinking = busy && (suggesting || step === 'critiquing' || step === 'measuring' || step === 'preparing' || step === 'uploading');
     let status = '';
     if (thinking) {
       if (elapsedSec >= SLOW_AFTER_SECONDS) status = 'Taking longer than usual, still working.';
@@ -577,11 +590,17 @@ export default function PhotoCritiqueUploadPage() {
     const id = critiqueIdRef.current || critiqueId;
     if (!id || !uploadReady) return;
     if (busy) return;
-    if (awaitingIntention) return setError('Choose an intention below.');
+    if (awaitingIntention) {
+      const own = ownIntention.trim();
+      const text = own || selectedChoice;
+      if (!text) return setChoiceError('Pick a suggestion or write your own intention.');
+      const source = own ? 'own_written' : (intentionSource || 'own_written');
+      await pickIntention(text, { intention_source: source });
+      return;
+    }
     setBusy(true);
     setError('');
     setChoiceError('');
-    clearPending();
     setPct(70);
     const tick = startEtaTick();
     try {
@@ -786,6 +805,20 @@ export default function PhotoCritiqueUploadPage() {
                     </aside>
                   </div>
 
+                  {previewSrc ? (
+                    <div className={styles.photoPreviewCard}>
+                      <div className={styles.photoPreviewHead}>
+                        <h2>Your photo</h2>
+                        <span className={styles.photoPreviewMeta}>
+                          {[file?.name, fileDims ? `${fileDims.w} × ${fileDims.h}` : null, 'whole frame'].filter(Boolean).join(' · ')}
+                        </span>
+                      </div>
+                      <div className={styles.photoPreviewFrame}>
+                        <img className={styles.photoPreviewImg} src={previewSrc} alt="" />
+                      </div>
+                    </div>
+                  ) : null}
+
                   {reedit ? (
                     <div className={styles.stepBlock}>
                       <label className={styles.stepLabel}><span className={styles.stepNum}>Steps 3–4:</span> Locked from your first critique</label>
@@ -827,34 +860,90 @@ export default function PhotoCritiqueUploadPage() {
                         {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
                       </div>
 
-                      <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.stepInactive : ''}`}>
-                        <label className={styles.stepLabel}><span className={styles.stepNum}>Step 4:</span> Your intention (optional)</label>
-                        <p className={styles.stepHelp}>
-                          An intention tells the critique what you wanted the viewer to notice or feel — that keeps feedback
-                          focused on your goal, not a generic checklist. Write it here now if you already know it. Prefer to
-                          skip? Leave this blank — after you start Step 5 the tool will suggest 3 alternatives, and you can
-                          still write your own then if none of them fit.
-                        </p>
-                        <textarea
-                          className={styles.textarea}
-                          placeholder="What made you stop, and what did you want the viewer to notice or feel?"
-                          value={intention}
-                          onChange={(e) => setIntention(e.target.value)}
-                          disabled={!uploaded || busy || awaitingIntention}
-                        />
-                        {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
+                      <div className={`${styles.stepBlock} ${!uploaded || (busy && !suggesting && !awaitingIntention) ? styles.stepInactive : ''}`}>
+                        <label className={styles.stepLabel}><span className={styles.stepNum}>Step 4:</span> Your intention{awaitingIntention ? '' : ' (optional)'}</label>
+                        {awaitingIntention ? (
+                          <>
+                            <p className={styles.stepHelp}>
+                              Here are 3 suggestions based on your photo. Pick the one closest to what made you stop, or write your own.
+                            </p>
+                            {choices.map((c, i) => {
+                              const selected = selectedChoice === c && !ownIntention.trim();
+                              return (
+                                <button
+                                  key={`${i}-${c.slice(0, 24)}`}
+                                  type="button"
+                                  className={`${styles.intentionOpt} ${selected ? styles.intentionOptSel : ''}`}
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setSelectedChoice(c);
+                                    setOwnIntention('');
+                                    setIntentionSource(`suggested_${i + 1}`);
+                                    setChoiceError('');
+                                  }}
+                                >
+                                  <span className={styles.intentionRadio} aria-hidden="true" />
+                                  <span><strong>{i + 1}.</strong> {c}</span>
+                                  {selected ? <span className={styles.intentionChoiceTag}>YOUR CHOICE</span> : null}
+                                </button>
+                              );
+                            })}
+                            <label className={styles.label}>Or write my own</label>
+                            <textarea
+                              className={styles.textarea}
+                              placeholder="What made you stop, and what did you want the viewer to notice or feel?"
+                              value={ownIntention}
+                              disabled={busy}
+                              onChange={(e) => {
+                                setOwnIntention(e.target.value);
+                                setSelectedChoice(null);
+                                setIntentionSource('own_written');
+                                setChoiceError('');
+                              }}
+                            />
+                            <p className={styles.hint}>Choosing one of the 3, or typing your own, replaces the other.</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className={styles.stepHelp}>
+                              An intention tells the critique what you wanted the viewer to notice or feel — that keeps feedback
+                              focused on your goal, not a generic checklist. Write it here now if you already know it. Prefer to
+                              skip? Leave this blank — after you start Step 5 the tool will suggest 3 alternatives, and you can
+                              still write your own then if none of them fit.
+                            </p>
+                            <textarea
+                              className={styles.textarea}
+                              placeholder="What made you stop, and what did you want the viewer to notice or feel?"
+                              value={intention}
+                              onChange={(e) => setIntention(e.target.value)}
+                              disabled={!uploaded || busy}
+                            />
+                            {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
+                          </>
+                        )}
+                        {suggesting ? <ProgressBlock /> : null}
+                        {(awaitingIntention || retryId) && (error || choiceError) ? (
+                          <div className={styles.error} style={{ marginTop: 10 }}>{choiceError || error}</div>
+                        ) : null}
+                        {retryId && !busy && (awaitingIntention || !intention.trim()) ? (
+                          <button className={styles.btnGhost} style={{ marginTop: 10 }} type="button" onClick={() => tryAgain()}>
+                            Try again
+                          </button>
+                        ) : null}
                       </div>
                     </>
                   )}
 
-                  {error ? <div className={styles.error}>{error}</div> : null}
+                  {error && !(awaitingIntention || (retryId && !intention.trim())) ? <div className={styles.error}>{error}</div> : null}
 
                   <div className={`${styles.stepBlock} ${!uploaded || (busy && !awaitingIntention) ? styles.stepInactive : ''}`}>
                     <label className={styles.stepLabel}><span className={styles.stepNum}>Step 5:</span> Start Critique Assessment</label>
                     <p className={styles.stepHelp}>
                       {reedit
                         ? 'Starts the re-edit critique against your locked intention from the first version.'
-                        : 'Starts the assessment. If Step 4 was left blank, you’ll next choose from 3 suggested intentions (or write your own).'}
+                        : awaitingIntention
+                          ? 'Runs the full critique against the intention you\'ve chosen in Step 4.'
+                          : 'Starts the assessment. If Step 4 was left blank, you’ll next choose from 3 suggested intentions (or write your own).'}
                     </p>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                       <button
@@ -864,19 +953,12 @@ export default function PhotoCritiqueUploadPage() {
                         disabled={!canStart}
                         onClick={() => startCritique()}
                       >
-                        {busy && uploaded && !awaitingIntention ? 'Working…' : (reedit ? 'Start re-edit critique' : 'Start Critique Assessment')}
+                        {busy && uploaded ? 'Working…' : (reedit ? 'Start re-edit critique' : 'Start Critique Assessment')}
                       </button>
-                      {retryId && !busy && !awaitingIntention ? (
-                        <button className={styles.btnGhost} onClick={() => tryAgain()}>
-                          Try again
-                        </button>
-                      ) : null}
                     </div>
                     {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
-                    {awaitingIntention ? <p className={styles.hint}>Choose an intention below.</p> : null}
+                    {busy && uploaded && !suggesting ? <ProgressBlock /> : null}
                   </div>
-
-                  {busy && uploaded && !awaitingIntention ? <ProgressBlock /> : null}
                 </div>
               </div>
 
@@ -891,66 +973,6 @@ export default function PhotoCritiqueUploadPage() {
                   </ol>
                 </div>
               </aside>
-            </div>
-          ) : null}
-
-          {awaitingIntention ? (
-            <div className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 28 }}>Choose an intention</h2>
-              <p className={styles.sub} style={{ margin: '0 0 8px' }}>Pick the one closest to what made you stop, or write your own</p>
-              {choices.map((c, i) => {
-                const selected = busy && selectedChoice === c;
-                const dimmed = busy && selectedChoice && selectedChoice !== c;
-                return (
-                  <button
-                    key={`${i}-${c.slice(0, 24)}`}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => pickIntention(c, { intention_source: `suggested_${i + 1}` })}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
-                      border: selected ? '2px solid #E57200' : '1px solid #1f2937',
-                      background: selected ? '#1c1408' : 'transparent',
-                      borderRadius: 10, padding: '14px 18px', color: dimmed ? '#cbd5e1' : '#f9fafb',
-                      opacity: dimmed ? 0.4 : 1, cursor: busy ? 'default' : 'pointer', font: 'inherit', fontSize: 15
-                    }}
-                  >
-                    {selected ? <span style={{ color: '#E57200', fontWeight: 800, fontSize: 18 }}>✓</span> : null}
-                    <span><strong style={{ color: selected ? '#ff8c42' : undefined }}>{i + 1}.</strong> {c}</span>
-                    {selected ? <span style={{ marginLeft: 'auto', fontSize: 12, color: '#ff8c42', fontWeight: 700 }}>YOUR CHOICE</span> : null}
-                  </button>
-                );
-              })}
-              <label className={styles.label} style={{ opacity: busy && selectedChoice && !choices.includes(selectedChoice) ? 1 : (busy ? 0.4 : 1) }}>Or write my own</label>
-              <textarea
-                className={styles.textarea}
-                value={ownIntention}
-                onChange={(e) => setOwnIntention(e.target.value)}
-                disabled={busy}
-                style={{ opacity: busy && !(selectedChoice && !choices.includes(selectedChoice)) ? 0.4 : 1 }}
-              />
-              <button
-                className={styles.btn}
-                style={{
-                  marginTop: 10,
-                  opacity: busy || !ownIntention.trim() ? 0.45 : 1,
-                  background: busy || !ownIntention.trim() ? 'transparent' : undefined,
-                  color: busy || !ownIntention.trim() ? '#9ca3af' : undefined,
-                  border: busy || !ownIntention.trim() ? '1px solid #374151' : undefined,
-                  cursor: busy || !ownIntention.trim() ? 'default' : 'pointer'
-                }}
-                disabled={busy || !ownIntention.trim()}
-                onClick={() => pickIntention(ownIntention.trim(), { intention_source: 'own_written' })}
-              >
-                Continue with my intention
-              </button>
-              {choiceError ? <div className={styles.error}>{choiceError}</div> : null}
-              {retryId && !busy ? (
-                <button className={styles.btnGhost} style={{ marginTop: 10 }} onClick={() => tryAgain()}>
-                  Try again
-                </button>
-              ) : null}
-              <ProgressBlock />
             </div>
           ) : null}
 

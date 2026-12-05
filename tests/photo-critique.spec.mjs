@@ -256,22 +256,27 @@ test('upload form step order: choose → upload → optional fields → start', 
   await expect(page.getByText(/seconds left|Measuring the image|Writing the critique|Done/i).first()).toBeVisible({ timeout: 20000 });
 });
 
-test('Route B UI: numbered suggestions, Start disabled, pick 1 completes', async ({ page }) => {
+test('Route B UI: suggestions in Step 4, select then Start', async ({ page }) => {
   const token = sessionFor(MEMBER_A);
   await page.addInitScript((session) => {
     window.sessionStorage.setItem('ar_critique_session', session);
   }, token);
   await page.goto('/tools/photo-critique');
   await page.setInputFiles('input[type="file"]', fixture);
+  await expect(page.getByRole('heading', { name: 'Your photo' })).toBeVisible();
   await page.getByRole('button', { name: /Upload photo/i }).click();
   await expect(page.getByRole('img', { name: /Uploaded preview/i })).toBeVisible({ timeout: 30000 });
-  await page.getByRole('button', { name: /Step 4: Start critique/i }).click();
-  await expect(page.getByText('Pick the one closest to what made you stop')).toBeVisible({ timeout: 30000 });
-  await expect(page.getByRole('button', { name: /Step 4: Start critique/i })).toBeDisabled();
-  await expect(page.getByText('Choose an intention below.')).toBeVisible();
-  const first = page.getByRole('button', { name: /^1\./ }).first();
-  await expect(first).toBeVisible();
-  await first.click();
+  const startBtn = page.locator('[data-start-critique]');
+  await startBtn.click();
+  await expect(page.getByText(/Here are 3 suggestions based on your photo/i)).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText('Choose an intention below.')).toHaveCount(0);
+  await expect(startBtn).toBeDisabled();
+  const second = page.getByRole('button', { name: /^2\./ }).first();
+  await expect(second).toBeVisible();
+  await second.click();
+  await expect(page.getByText('YOUR CHOICE')).toBeVisible();
+  await expect(startBtn).toBeEnabled();
+  await startBtn.click();
   await expect(page.getByText(/Writing the critique|seconds left|Done/i).first()).toBeVisible({ timeout: 20000 });
 });
 
