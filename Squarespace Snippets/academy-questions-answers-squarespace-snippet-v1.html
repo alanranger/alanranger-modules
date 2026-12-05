@@ -1,4 +1,4 @@
-<!-- Academy Q&A Section (Supabase-backed via Vercel API) -->
+<!-- Academy Q&A Section v1.1.0 — Bearer-only API identity (Supabase via Vercel API) -->
 <div id="academy-qa-section" style="max-width:800px; margin: 40px auto; font-family: sans-serif; text-align: left;">
   <h2 style="border-bottom: 2px solid #E57200; padding-bottom: 10px;">Academy Q&amp;A</h2>
 
@@ -37,6 +37,38 @@
     els.status.style.color = color || "#333";
     els.status.textContent = msg;
   }
+
+  function getMsBearerToken() {
+    try {
+      const ms = globalThis.$memberstackDom || window.$memberstackDom;
+      if (ms && typeof ms.getMemberCookie === "function") {
+        return Promise.resolve(ms.getMemberCookie()).then((t) => (t ? String(t) : "")).catch(() => "");
+      }
+    } catch (_e) { /* ignore */ }
+    return Promise.resolve("");
+  }
+
+  function academyLoginUrl() {
+    const ret = encodeURIComponent(window.location.href.split("#")[0]);
+    return "https://www.alanranger.com/academy/login?redirect=" + ret;
+  }
+
+  function showLoginExpiredNotice(targetEl) {
+    const el = targetEl || els.list;
+    if (!el) return;
+    el.innerHTML =
+      'Your login has expired. <a href="' + academyLoginUrl() +
+      '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+    el.style.color = "#fbbf24";
+  }
+
+  async function bearerOnlyHeaders(extra) {
+    const bearer = await getMsBearerToken();
+    if (!bearer) return null;
+    return { ...(extra || {}), Authorization: "Bearer " + bearer };
+  }
+
+  let qaSessionExpired = false;
 
   function hideStatusSoon() {
     setTimeout(() => { els.status.style.display = "none"; }, 4000);
@@ -135,11 +167,14 @@
         return;
       }
 
-      // Get member ID to send in header as fallback (cookies may not work cross-origin)
-      const memberId = member.id || member.memberId || null;
-      const headers = { 'Content-Type': 'application/json' };
-      if (memberId) {
-        headers['X-Memberstack-Id'] = memberId;
+      if (qaSessionExpired) {
+        showLoginExpiredNotice();
+        return;
+      }
+      const headers = await bearerOnlyHeaders({ "Content-Type": "application/json" });
+      if (!headers) {
+        showLoginExpiredNotice();
+        return;
       }
 
       const url = API_URL + "?limit=25";
@@ -147,21 +182,15 @@
         method: "GET", 
         headers: headers,
         cache: "no-store",
-        credentials: "include" // Include cookies for Memberstack auth
+        credentials: "omit"
       });
       renderQuestions(json.data || []);
     } catch (err) {
       console.error("[Academy Q&A] Fetch failed:", err);
       const errorMsg = err.message || String(err);
       if (errorMsg.includes("401") || errorMsg.includes("Authentication")) {
-        // Try refreshing member check - might be a timing issue
-        const member = await getMember();
-        if (!member) {
-          els.list.innerHTML = '<p style="color:#666; font-style:italic;">Please sign in to view your questions.</p>';
-        } else {
-          // Member exists but API rejected - might be cookie issue
-          els.list.innerHTML = '<p style="color:#c2410c;">Authentication error. Please refresh the page.</p>';
-        }
+        qaSessionExpired = true;
+        showLoginExpiredNotice();
       } else {
         els.list.innerHTML = '<p style="color:#c2410c;">Could not load questions. Please try again.</p>';
       }
@@ -237,14 +266,10 @@
     showStatus("Posting...", "#333");
 
     try {
-      // API will extract member_id from authenticated session - never send it from client
-      // But send member ID in header as fallback (cookies may not work cross-origin)
-      const memberId = member.id || member.memberId || null;
-      const headers = { 
-        "Content-Type": "application/json"
-      };
-      if (memberId) {
-        headers['X-Memberstack-Id'] = memberId;
+      const headers = await bearerOnlyHeaders({ "Content-Type": "application/json" });
+      if (!headers) {
+        showStatus("Your login has expired. Log in again to see your progress.", "#b45309");
+        return;
       }
 
       const payload = {
@@ -255,7 +280,7 @@
       await safeFetchJson(API_URL, {
         method: "POST",
         headers: headers,
-        credentials: "include", // Include cookies for Memberstack auth
+        credentials: "omit",
         body: JSON.stringify(payload),
         cache: "no-store"
       });
@@ -269,17 +294,8 @@
       console.error("[Academy Q&A] Submit failed:", err);
       const errorMsg = err.message || String(err);
       if (errorMsg.includes("401") || errorMsg.includes("Authentication")) {
-        // Re-check member - might have been a timing issue
-        const member = await getMember();
-        if (!member) {
-          showStatus("Please sign in to ask a question.", "#b91c1c");
-          const ms = await waitForMemberstack(2000);
-          if (ms && ms.openModal) {
-            ms.openModal("LOGIN");
-          }
-        } else {
-          showStatus("Authentication error. Please refresh the page and try again.", "#b91c1c");
-        }
+        qaSessionExpired = true;
+        showStatus("Your login has expired. Log in again to see your progress.", "#b45309");
       } else {
         showStatus("Error: Could not post question. Please try again.", "#b91c1c");
       }
@@ -321,5 +337,14 @@
     document.addEventListener("DOMContentLoaded", () => setTimeout(initialize, 100));
     window.addEventListener("load", () => setTimeout(initialize, 100));
   }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible") return;
+    getMsBearerToken().then(function (bearer) {
+      if (!bearer || !qaSessionExpired) return;
+      qaSessionExpired = false;
+      fetchQuestions();
+    });
+  });
 })();
 </script>

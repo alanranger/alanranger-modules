@@ -1,6 +1,6 @@
 <!--
 =============================================================================
-PASTE INSTRUCTIONS (bookmark buttons v2 — sends Bearer)
+PASTE INSTRUCTIONS (bookmark buttons v2.1.0 — Bearer only)
 =============================================================================
 INSTALLED AT: Pages → Section Loader - Snippets → Online Photography Course Bookmark → code block 2 of 3
   (page URL https://www.alanranger.com/online-photography-course-signup).
@@ -26,16 +26,17 @@ How to test:
 1. Hard-refresh any Foundation lesson (e.g. /blog-on-photography/what-is-exposure-in-photography)
    while logged in.
 2. Confirm bookmark widget + member strip render; DevTools → Network: whoami + progress
-   show Authorization Bearer (+ X-Memberstack-Id).
+   show Authorization Bearer only (no X-Memberstack-Id).
 3. Do not rely on track-page-view / track-tile-open for this check (writes; session-gated).
 4. If anything breaks, paste v1 back on the source page immediately.
 
 Server keeps dual-accept; this paste only upgrades this snippet's headers.
 =============================================================================
 AR | BOOKMARK + BACK TO MODULES + BACK TO DASHBOARD + NEXT MODULE + EXAM (SNIPPET-LOADER SAFE)
+v2.1.0: Bearer-only API identity; expired-login notice on whoami/progress 401.
 v2.0.0 / based on v1.3.18: Send Authorization Bearer via getMsBearerToken() on
-        whoami, progress, track-page-view, track-tile-open. Keep X-Memberstack-Id
-        + body member_id. Bookmark save stays Memberstack client JSON (no modules API).
+        whoami, progress, track-page-view, track-tile-open. Bookmark save stays
+        Memberstack client JSON (no modules API).
 v1.3.18 COST FIX: never call /api/exams/whoami without auth evidence; logged-out is terminal (stops MutationObserver retry storm)
 v1.3.17 Lesson bg reverted #f1efe9 -> #ffffff (seam/patchiness fix on light images).
 v1.3.16 Foundation link label → "Browse the Modules" (matches dashboard CTA).
@@ -347,6 +348,30 @@ v1.3.3 Blog-page member id via whoami cookie + idSource debug + modules X/60
     return Promise.resolve("");
   }
 
+  function academyLoginUrl() {
+    var ret = encodeURIComponent(window.location.href.split("#")[0]);
+    return "https://www.alanranger.com/academy/login?redirect=" + ret;
+  }
+
+  function showLoginExpiredNotice(el) {
+    if (!el) return;
+    el.innerHTML =
+      'Your login has expired. <a href="' + academyLoginUrl() +
+      '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+    el.style.color = "#fbbf24";
+  }
+
+  function bearerOnlyHeaders(extra) {
+    return getMsBearerToken().then(function(bearer) {
+      if (!bearer) return null;
+      var headers = Object.assign({}, extra || {});
+      headers["Authorization"] = "Bearer " + bearer;
+      return headers;
+    });
+  }
+
+  var loginExpiredSession = false;
+
   function readWhoamiNeg(){
     try { return sessionStorage.getItem(WHOAMI_NEG_KEY) === "1"; } catch (e) { return false; }
   }
@@ -615,16 +640,19 @@ v1.3.3 Blog-page member id via whoami cookie + idSource debug + modules X/60
     if (!token) {
       try { token = await getMsBearerToken(); } catch (_e) { token = ""; }
     }
-    if (!memberId && !token) return null;
-    if (whoamiNegCached || readWhoamiNeg()) return null;
+    if (!token) return null;
+    if (whoamiNegCached || readWhoamiNeg() || loginExpiredSession) return null;
     if (whoamiInFlight) return whoamiInFlight;
 
     whoamiInFlight = (async function(){
       try {
-        var headers = {};
-        if (token) headers["Authorization"] = "Bearer " + token;
-        if (memberId) headers["X-Memberstack-Id"] = memberId;
+        var headers = { Authorization: "Bearer " + token };
         var res = await fetch(WHOAMI_URL, { credentials: "omit", headers: headers });
+        if (res.status === 401) {
+          loginExpiredSession = true;
+          markWhoamiNegative();
+          return null;
+        }
         if (!res.ok) {
           markWhoamiNegative();
           return null;
@@ -894,15 +922,18 @@ v1.3.3 Blog-page member id via whoami cookie + idSource debug + modules X/60
   }
 
   async function fetchExamProgress(memberId){
-    if (!memberId) return null;
+    if (!memberId || loginExpiredSession) return null;
     try {
-      var bearer = await getMsBearerToken();
-      var headers = { "X-Memberstack-Id": memberId };
-      if (bearer) headers["Authorization"] = "Bearer " + bearer;
+      var headers = await bearerOnlyHeaders();
+      if (!headers) return { __loginExpired: true };
       var res = await fetch(PROGRESS_URL, {
         headers: headers,
         credentials: "omit"
       });
+      if (res.status === 401) {
+        loginExpiredSession = true;
+        return { __loginExpired: true };
+      }
       if (!res.ok) return null;
       return await res.json();
     } catch (e) {
@@ -975,10 +1006,8 @@ v1.3.3 Blog-page member id via whoami cookie + idSource debug + modules X/60
       sessionStorage.setItem(key, "1");
     } catch (e) { /* ignore */ }
 
-    getMsBearerToken().then(function(bearer) {
-      var headers = { "Content-Type": "application/json" };
-      if (bearer) headers["Authorization"] = "Bearer " + bearer;
-      if (memberId) headers["X-Memberstack-Id"] = memberId;
+    bearerOnlyHeaders({ "Content-Type": "application/json" }).then(function(headers) {
+      if (!headers) return;
       return fetch(TRACK_URL, {
         method: "POST",
         headers: headers,
@@ -1003,10 +1032,8 @@ v1.3.3 Blog-page member id via whoami cookie + idSource debug + modules X/60
       sessionStorage.setItem(key, "1");
     } catch (e) { /* ignore */ }
 
-    getMsBearerToken().then(function(bearer) {
-      var headers = { "Content-Type": "application/json" };
-      if (bearer) headers["Authorization"] = "Bearer " + bearer;
-      if (memberId) headers["X-Memberstack-Id"] = memberId;
+    bearerOnlyHeaders({ "Content-Type": "application/json" }).then(function(headers) {
+      if (!headers) return;
       return fetch(TRACK_TILE_OPEN_URL, {
         method: "POST",
         headers: headers,
@@ -1066,6 +1093,15 @@ v1.3.3 Blog-page member id via whoami cookie + idSource debug + modules X/60
         var memberId = ctx.memberId || getMemberId(ctx.member);
         var openedCount = countOpenedModules(ctx.normalized);
         var progressData = await fetchExamProgress(memberId);
+        if (progressData && progressData.__loginExpired) {
+          strip.classList.add("is-progress");
+          showLoginExpiredNotice(strip);
+          strip.classList.remove("is-hidden");
+          strip.dataset.wired = "1";
+          strip.dataset.wiredFinal = "1";
+          identityGateResolved = true;
+          return;
+        }
         var examsPassed = passedExamCount(progressData);
         renderProgressStrip(strip, openedCount, examsPassed);
         applyMemberNextButton(ctx.normalized);
@@ -1176,6 +1212,25 @@ v1.3.3 Blog-page member id via whoami cookie + idSource debug + modules X/60
   } else {
     init();
   }
+
+  document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState !== "visible") return;
+    getMsBearerToken().then(function(bearer) {
+      if (!bearer) return;
+      if (loginExpiredSession) {
+        loginExpiredSession = false;
+        whoamiNegCached = false;
+        identityGateResolved = false;
+        try { sessionStorage.removeItem(WHOAMI_NEG_KEY); } catch (e) { /* ignore */ }
+        var strip = document.getElementById("ar-lesson-member-strip");
+        if (strip) {
+          strip.dataset.wired = "1";
+          strip.dataset.wiredFinal = "0";
+        }
+      }
+      kickMemberStrip();
+    });
+  });
 })();
 </script>
 

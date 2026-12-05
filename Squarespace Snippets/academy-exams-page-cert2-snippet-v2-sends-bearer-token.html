@@ -1,6 +1,6 @@
 <!--
 =============================================================================
-PASTE INSTRUCTIONS (exams Certificate 2 v2 — sends Bearer via getMemberCookie)
+PASTE INSTRUCTIONS (exams Certificate 2 v2.1.0 — Bearer only)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/photography-exams-certification
   → page Code Block #3 (#ar-modgrid-c2). Not site-wide Code Injection.
@@ -11,13 +11,13 @@ Rollback: Squarespace Snippets/archive/academy-exams-page-cert2-squarespace-snip
 
 How to test:
 1. Hard-refresh exams page while logged in; open Certificate 2 section.
-2. DevTools → Network: whoami/status show Authorization Bearer (+ X-Memberstack-Id).
+2. DevTools → Network: whoami/status show Authorization Bearer only.
 3. Do NOT POST save in production for this check.
 4. If anything breaks, paste cert2 v1 back immediately.
 
-Save safety: if getMemberCookie fails, headers match v1 (X-Memberstack-Id / legacy probes).
+v2.1.0: Bearer-only API identity; expired-login notice on 401.
 =============================================================================
-Certificate 2 — E2 v2.0.0 / based on live v1.0.1
+Certificate 2 — E2 v2.1.0 / based on live v1.0.1
 INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certificate 2)
 
  EXPORT squarespace-exams-cert2-LATEST.html v1.0.1 — paste BELOW Foundation block on /academy/photography-exams-certification -->
@@ -393,14 +393,35 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
     return null;
   }
 
+  var c2LoginExpired = false;
+
+  function academyLoginUrl(){
+    var ret = encodeURIComponent(window.location.href.split('#')[0]);
+    return 'https://www.alanranger.com/academy/login?redirect=' + ret;
+  }
+
+  function showLoginExpiredNotice(el){
+    if(!el) return;
+    el.innerHTML = 'Your login has expired. <a href="' + academyLoginUrl() + '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+    el.style.color = '#fbbf24';
+  }
+
   async function getApiHeaders(extra){
+    if(c2LoginExpired) return null;
     var headers = Object.assign({'Content-Type':'application/json'}, extra || {});
     var token = await getMemberstackToken();
-    if(token) headers.Authorization = 'Bearer ' + token;
-    if(memberstackIdentity && memberstackIdentity.memberstack_id){
-      headers['X-Memberstack-Id'] = memberstackIdentity.memberstack_id;
-    }
+    if(!token) return null;
+    headers.Authorization = 'Bearer ' + token;
     return headers;
+  }
+
+  function markC2LoginExpired(){
+    c2LoginExpired = true;
+    var authMsg = $('c2-memberstackAuthMessage');
+    if(authMsg){
+      showLoginExpiredNotice(authMsg);
+      authMsg.style.display = 'block';
+    }
   }
 
   async function identityFromMsReader(){
@@ -462,7 +483,9 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
         }
       }
       var headers = await getApiHeaders();
-      var r = await fetch(EXAMS_API_BASE + '/api/exams/whoami', {headers:headers,credentials:'include'});
+      if(!headers) return null;
+      var r = await fetch(EXAMS_API_BASE + '/api/exams/whoami', {headers:headers,credentials:'omit'});
+      if(r.status === 401){ markC2LoginExpired(); return null; }
       if(!r.ok) return null;
       memberstackIdentity = await r.json();
       applyAuthBadgeState(memberstackIdentity);
@@ -488,8 +511,10 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
     if(!memberstackIdentity) return null;
     try{
       var headers = await getApiHeaders();
+      if(!headers){ markC2LoginExpired(); return null; }
       var url = EXAMS_API_BASE + '/api/exams/status?moduleId=' + encodeURIComponent(moduleId);
-      var r = await fetch(url, {headers:headers,credentials:'include'});
+      var r = await fetch(url, {headers:headers,credentials:'omit'});
+      if(r.status === 401){ markC2LoginExpired(); return null; }
       if(!r.ok) return null;
       var j = await r.json();
       return j.latest || null;
@@ -812,10 +837,14 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
       email: memberstackIdentity.email
     };
     var headers = await getApiHeaders();
+    if(!headers){
+      markC2LoginExpired();
+      throw new Error('Your login has expired. Log in again to continue.');
+    }
     var r = await fetch(EXAMS_API_BASE + '/api/exams/save', {
       method:'POST',
       headers:headers,
-      credentials:'include',
+      credentials:'omit',
       body: JSON.stringify(payload)
     });
     if(!r.ok){
@@ -1384,6 +1413,15 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
   } else {
     initBlock();
   }
+
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState !== 'visible' || !c2LoginExpired) return;
+    getMemberstackToken().then(function(token){
+      if(!token) return;
+      c2LoginExpired = false;
+      getExamIdentity().then(function(id){ if(id) loadAuthenticatedProgress(); });
+    });
+  });
 
 })();
 </script>

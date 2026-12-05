@@ -1,6 +1,6 @@
 <!--
 =============================================================================
-PASTE INSTRUCTIONS (module footer CTA v2 — sends Bearer)
+PASTE INSTRUCTIONS (module footer CTA v2.1.0 — Bearer only)
 =============================================================================
 INSTALLED AT: Pages → Section Loader - Snippets → Online Photography Course Bookmark → code block 3 of 3
   (page URL https://www.alanranger.com/online-photography-course-signup).
@@ -21,14 +21,15 @@ Rollback: paste back
 How to test:
 1. Hard-refresh a Foundation lesson while logged in.
 2. Confirm footer CTA renders; DevTools → Network: /api/exams/progress shows
-   Authorization Bearer (+ X-Memberstack-Id).
+   Authorization Bearer only (no X-Memberstack-Id).
 3. If anything breaks, paste v1 back on the source page immediately.
 
 Server keeps dual-accept; this paste only upgrades this snippet's headers.
 =============================================================================
 AR | MODULE FOOTER CTA (member-aware end-of-lesson panel)
+v2.1.0: Bearer-only API identity; expired-login amber notice on progress 401.
 v2.0.0 / based on F 1.3.3: Send Authorization Bearer via getMsBearerToken() on
-        exams/progress. Keep X-Memberstack-Id.
+        exams/progress.
 F 1.3.3 Guest signup CTA deep gold #b8860b + white text 700
 - Paste into Squarespace page /online-photography-course-signup (WM data-target content)
 - Reads canonical module list from globalThis.__arAcademyModuleNav (Bookmark B)
@@ -439,6 +440,28 @@ F 1.3.3 Guest signup CTA deep gold #b8860b + white text 700
     return Promise.resolve("");
   }
 
+  function academyLoginUrl() {
+    var ret = encodeURIComponent(window.location.href.split("#")[0]);
+    return "https://www.alanranger.com/academy/login?redirect=" + ret;
+  }
+
+  function showLoginExpiredNotice(el) {
+    if (!el) return;
+    el.innerHTML =
+      'Your login has expired. <a href="' + academyLoginUrl() +
+      '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+    el.style.color = "#fbbf24";
+  }
+
+  function bearerOnlyHeaders(extra) {
+    return getMsBearerToken().then(function(bearer) {
+      if (!bearer) return null;
+      var headers = Object.assign({}, extra || {});
+      headers["Authorization"] = "Bearer " + bearer;
+      return headers;
+    });
+  }
+
   var MODULES_TOTAL = 60;
   var EXAMS_TOTAL = 15;
 
@@ -520,13 +543,13 @@ F 1.3.3 Guest signup CTA deep gold #b8860b + white text 700
   async function fetchExamProgress(memberId){
     if (!memberId) return null;
     try {
-      var bearer = await getMsBearerToken();
-      var headers = { "X-Memberstack-Id": memberId };
-      if (bearer) headers["Authorization"] = "Bearer " + bearer;
+      var headers = await bearerOnlyHeaders();
+      if (!headers) return { __loginExpired: true };
       var res = await fetch(PROGRESS_URL, {
         headers: headers,
         credentials: "omit"
       });
+      if (res.status === 401) return { __loginExpired: true };
       if (!res.ok) return null;
       return await res.json();
     } catch (e) {
@@ -620,6 +643,10 @@ F 1.3.3 Guest signup CTA deep gold #b8860b + white text 700
     var openedSet = buildOpenedSet(ctx.normalized || {});
     updateMemberActions(el, nav, idx, openedSet);
     var progressData = await fetchExamProgress(memberId);
+    if (progressData && progressData.__loginExpired) {
+      showLoginExpiredNotice(document.getElementById("ar-footer-cta-stats"));
+      return;
+    }
     var modulesOpened = countOpenedModules(ctx.normalized || {}, nav);
     var examsPassed = passedExamCount(progressData);
     updateMemberStats(el, modulesOpened, examsPassed);

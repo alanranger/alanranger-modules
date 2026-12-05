@@ -1,6 +1,6 @@
 <!--
 =============================================================================
-PASTE INSTRUCTIONS (header elements v2 — sends Bearer)
+PASTE INSTRUCTIONS (header elements v2.1.0 — Bearer only)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → page Code Block
   (Academy Header Elements). Not site-wide Code Injection.
@@ -18,19 +18,20 @@ Rollback: paste back
 
 How to test:
 1. Hard-refresh /academy/dashboard while logged in.
-2. Confirm header + version stamp H 2.0.0 · S 2.0.0 · D 2.0.0 · B 2.0.0 · F 2.0.0.
-3. DevTools → Network: member-data shows Authorization Bearer (+ X-Memberstack-Id).
+2. Confirm header + version stamp H 2.1.0 · S 2.1.0 · D 2.1.0 · B 2.1.0 · F 2.1.0.
+3. DevTools → Network: member-data shows Authorization Bearer only.
 4. Do not rely on track-login/logout POSTs for this check.
 5. If anything breaks, paste v1 back on the dashboard page immediately.
 
 Server keeps dual-accept; this paste only upgrades this snippet's headers.
 =============================================================================
-Academy Header Elements — H v2.0.0 / based on 1.4.38 (snippet version stamp under brand logo)
+Academy Header Elements — H v2.1.0 / based on 1.4.38 (snippet version stamp under brand logo)
 INSTALLED AT: /academy/dashboard page Code Block (not site-wide Header injection)
 Displays: Welcome message, Academy Dashboard title (centered), Logo & Logout (right)
 
 Snippet versions shown live (update when re-pasting blocks):
-  Header H = 2.0.0 | Strip S = 2.0.0 | Dashboard D = 2.0.0 | Bookmark B = 2.0.0 | Footer F = 2.0.0
+  Header H = 2.1.0 | Strip S = 2.1.0 | Dashboard D = 2.1.0 | Bookmark B = 2.1.0 | Footer F = 2.1.0
+v2.1.0: Bearer-only API identity; expired-login copy on member-data 401.
 v2.0.0: Send Authorization Bearer via getMsBearerToken() on member-data + track-login.
         track-logout: Bearer on fetch/keepalive when cookie still present; else legacy
         sendBeacon/body member_id (sendBeacon cannot set Authorization). Stamp → 2.0.0.
@@ -622,7 +623,7 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
       <span
         id="ar-academy-header-snippet-version"
         title="Header / Do-next strip / Dashboard snippet versions"
-      >H 2.0.0 · S 2.0.0 · D 2.0.0 · B 2.0.0 · F 2.0.0</span>
+      >H 2.1.0 · S 2.1.0 · D 2.1.0 · B 2.1.0 · F 2.1.0</span>
     </div>
     <button
       id="ar-academy-header-logout-btn"
@@ -854,6 +855,28 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
     return Promise.resolve('');
   }
 
+  function academyLoginUrl() {
+    var ret = encodeURIComponent(window.location.href.split('#')[0]);
+    return 'https://www.alanranger.com/academy/login?redirect=' + ret;
+  }
+
+  function showLoginExpiredNotice(el) {
+    if (!el) return;
+    el.innerHTML =
+      'Your login has expired. <a href="' + academyLoginUrl() +
+      '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+    el.style.color = '#fbbf24';
+  }
+
+  function bearerOnlyHeaders(extra) {
+    return getMsBearerToken().then(function(bearer) {
+      if (!bearer) return null;
+      var headers = Object.assign({}, extra || {});
+      headers.Authorization = 'Bearer ' + bearer;
+      return headers;
+    });
+  }
+
   function sendTrackLogout(memberId, email, bearer) {
     var data = JSON.stringify({
       member_id: memberId,
@@ -866,8 +889,7 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + bearer,
-          'X-Memberstack-Id': memberId
+          'Authorization': 'Bearer ' + bearer
         },
         body: data,
         keepalive: true
@@ -896,14 +918,13 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
   async function fetchLastLoginFromApi(memberId) {
     if (!memberId) return null;
     try {
-      var bearer = '';
-      try { bearer = await getMsBearerToken(); } catch (_e) { bearer = ''; }
-      var headers = { 'X-Memberstack-Id': memberId };
-      if (bearer) headers['Authorization'] = 'Bearer ' + bearer;
+      var headers = await bearerOnlyHeaders();
+      if (!headers) return { __loginExpired: true };
       var response = await fetch(
-        'https://alanranger-modules.vercel.app/api/academy/member-data?memberId=' + encodeURIComponent(memberId),
+        'https://alanranger-modules.vercel.app/api/academy/member-data',
         { headers: headers, credentials: 'omit' }
       );
+      if (response.status === 401) return { __loginExpired: true };
       if (!response.ok) return null;
       var memberData = await response.json();
       return memberData.last_login || null;
@@ -1052,7 +1073,9 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
         setLastLoginDisplay(cachedLastLogin, memberId, false);
       } else if (!shouldTrack && memberId) {
         lastLogin = await fetchLastLoginFromApi(memberId);
-        if (lastLogin) {
+        if (lastLogin && lastLogin.__loginExpired) {
+          showLoginExpiredNotice(document.getElementById('ar-academy-header-last-login'));
+        } else if (lastLogin) {
           setLastLoginDisplay(lastLogin, memberId, true);
         } else {
           setLastLoginDisplay(null, memberId, false);
@@ -1062,10 +1085,8 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
       if (shouldTrack) {
         console.log('[Academy Header] Tracking login event for member:', memberId, 'email:', memberEmail);
 
-        getMsBearerToken().then(function(bearer) {
-          var headers = { 'Content-Type': 'application/json' };
-          if (bearer) headers['Authorization'] = 'Bearer ' + bearer;
-          if (memberId) headers['X-Memberstack-Id'] = memberId;
+        bearerOnlyHeaders({ 'Content-Type': 'application/json' }).then(function(headers) {
+          if (!headers) return null;
           return fetch('https://alanranger-modules.vercel.app/api/academy/track-login', {
             method: 'POST',
             headers: headers,
@@ -1075,6 +1096,11 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
             })
           });
         }).then(function(response) {
+          if (!response) return null;
+          if (response.status === 401) {
+            showLoginExpiredNotice(document.getElementById('ar-academy-header-last-login'));
+            return null;
+          }
           if (response.ok) {
             return response.json();
           }
@@ -1082,6 +1108,7 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
             throw new Error('HTTP ' + response.status + ': ' + text);
           });
         }).then(function(payload) {
+          if (!payload) return;
           sessionStorage.setItem('ar-login-tracked-' + memberId, String(now));
           sessionStorage.setItem('ar-last-activity-' + memberId, String(now));
           console.log('[Academy Header] Login event tracked successfully:', payload);

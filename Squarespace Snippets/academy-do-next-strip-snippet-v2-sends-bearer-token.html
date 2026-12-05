@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.0.1 — sends Bearer incl. trial-status)
+PASTE INSTRUCTIONS (do-next strip v2.1.0 — Bearer only)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -19,15 +19,14 @@ Rollback: v2.0.0 from git history
 
 How to test:
 1. Hard-refresh /academy/dashboard while logged in.
-2. DevTools → Network: trial-status shows Authorization Bearer (+ ?memberId=).
+2. DevTools → Network: trial-status shows Authorization Bearer only.
 3. whoami / progress / engagement-summary still send Bearer.
 4. If anything breaks, paste v2.0.0 (or v1) back immediately.
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.0.1 / based on v1.3.76
-v2.0.1: trial-status now sends Authorization Bearer via getMsBearerToken()
-        (keeps ?memberId= + X-Memberstack-Id). Requires server CORS dual-accept.
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.1.0 / based on v1.3.76
+v2.1.0: Bearer-only API identity; expired-login notice; no ?memberId= on trial-status.
 v2.0.0: Send Authorization Bearer via getMsBearerToken() on whoami, progress,
         engagement-summary, track-page-view, track-tile-open, ghost-login.
         trial-status: LEGACY ONLY (CORS Allow-Headers had no Authorization).
@@ -2497,6 +2496,46 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
   }
 
 
+  var stripLoginExpired = false;
+
+  function academyLoginUrl() {
+
+    var ret = encodeURIComponent(window.location.href.split("#")[0]);
+
+    return "https://www.alanranger.com/academy/login?redirect=" + ret;
+
+  }
+
+  function showLoginExpiredNotice(el) {
+
+    if (!el) return;
+
+    el.innerHTML =
+
+      'Your login has expired. <a href="' + academyLoginUrl() +
+
+      '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+
+    el.style.color = "#fbbf24";
+
+  }
+
+  function bearerOnlyHeaders(extra) {
+
+    return getMsBearerToken().then(function(bearer) {
+
+      if (!bearer) return null;
+
+      var headers = Object.assign({}, extra || {});
+
+      headers["Authorization"] = "Bearer " + bearer;
+
+      return headers;
+
+    });
+
+  }
+
 
   var MODULES_TOTAL = 60;
 
@@ -4642,7 +4681,6 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
         if (bearer) headers["Authorization"] = "Bearer " + bearer;
 
-        if (memberId) headers["X-Memberstack-Id"] = memberId;
 
         return fetch(TRACK_TILE_OPEN_URL, {
 
@@ -5902,9 +5940,9 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     }
 
-    if (!memberId && !token) return null;
+    if (!token) return null;
 
-    if (whoamiNegCached) return null;
+    if (whoamiNegCached || stripLoginExpired) return null;
 
     if (whoamiInFlight) return whoamiInFlight;
 
@@ -5916,9 +5954,10 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
         if (token) headers["Authorization"] = "Bearer " + token;
 
-        if (memberId) headers["X-Memberstack-Id"] = memberId;
 
         var res = await fetch(WHOAMI_URL, { credentials: "omit", headers: headers });
+
+        if (res.status === 401) { stripLoginExpired = true; whoamiNegCached = true; return null; }
 
         if (!res.ok) { whoamiNegCached = true; return null; }
 
@@ -6082,8 +6121,6 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     var ghostHeaders = {};
 
-    if (adminId) ghostHeaders["X-Memberstack-Id"] = adminId;
-
     try {
 
       var ghostBearer = await getMsBearerToken();
@@ -6170,13 +6207,11 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     try {
 
-      var bearer = await getMsBearerToken();
+      var trialHeaders = await bearerOnlyHeaders();
 
-      var trialHeaders = { "X-Memberstack-Id": memberId };
+      if (!trialHeaders) return false;
 
-      if (bearer) trialHeaders["Authorization"] = "Bearer " + bearer;
-
-      var res = await fetch(TRIAL_STATUS_URL + "?memberId=" + encodeURIComponent(memberId), {
+      var res = await fetch(TRIAL_STATUS_URL, {
 
         headers: trialHeaders,
 
@@ -6202,11 +6237,11 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     try {
 
-      var bearer = await getMsBearerToken();
+      if (stripLoginExpired) return { __loginExpired: true };
 
-      var progressHeaders = { "X-Memberstack-Id": memberId };
+      var progressHeaders = await bearerOnlyHeaders();
 
-      if (bearer) progressHeaders["Authorization"] = "Bearer " + bearer;
+      if (!progressHeaders) return { __loginExpired: true };
 
       var res = await fetch(PROGRESS_URL, {
 
@@ -6215,6 +6250,8 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
         credentials: "omit"
 
       });
+
+      if (res.status === 401) { stripLoginExpired = true; return { __loginExpired: true }; }
 
       if (!res.ok) return null;
 
@@ -6250,11 +6287,11 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     try {
 
-      var bearer = await getMsBearerToken();
+      if (stripLoginExpired) return { __loginExpired: true };
 
-      var engHeaders = { "X-Memberstack-Id": memberId };
+      var engHeaders = await bearerOnlyHeaders({ Accept: "application/json" });
 
-      if (bearer) engHeaders["Authorization"] = "Bearer " + bearer;
+      if (!engHeaders) return { __loginExpired: true };
 
       var res = await fetch(ENGAGEMENT_URL, {
 
@@ -6263,6 +6300,8 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
         credentials: "omit"
 
       });
+
+      if (res.status === 401) { stripLoginExpired = true; return { __loginExpired: true }; }
 
       if (!res.ok) {
 
@@ -6550,13 +6589,9 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
 
 
-    getMsBearerToken().then(function(bearer) {
+    bearerOnlyHeaders({ "Content-Type": "application/json" }).then(function(headers) {
 
-      var headers = { "Content-Type": "application/json" };
-
-      if (bearer) headers["Authorization"] = "Bearer " + bearer;
-
-      if (memberId) headers["X-Memberstack-Id"] = memberId;
+      if (!headers) return;
 
       return fetch(TRACK_URL, {
 
@@ -6838,9 +6873,41 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       var progressData = await fetchExamProgress(memberId);
 
+      if (progressData && progressData.__loginExpired) {
+
+        var statusExpired = document.getElementById("ar-do-next-status");
+
+        showLoginExpiredNotice(statusExpired);
+
+        if (statusExpired) statusExpired.classList.remove("is-loading");
+
+        strip.classList.add("is-ready");
+
+        strip.removeAttribute("aria-hidden");
+
+        return;
+
+      }
+
       examInfo = parseExamProgress(progressData);
 
       engagement = await fetchEngagementSummary(memberId);
+
+      if (engagement && engagement.__loginExpired) {
+
+        var statusEng = document.getElementById("ar-do-next-status");
+
+        showLoginExpiredNotice(statusEng);
+
+        if (statusEng) statusEng.classList.remove("is-loading");
+
+        strip.classList.add("is-ready");
+
+        strip.removeAttribute("aria-hidden");
+
+        return;
+
+      }
 
       engagementDegraded = !engagement;
 
@@ -6934,7 +7001,15 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       if (document.visibilityState === "visible" && isDashboardPath()) {
 
-        setTimeout(init, 500);
+        getMsBearerToken().then(function(bearer) {
+
+          if (!bearer) return;
+
+          if (stripLoginExpired) stripLoginExpired = false;
+
+          setTimeout(init, 500);
+
+        });
 
       }
 

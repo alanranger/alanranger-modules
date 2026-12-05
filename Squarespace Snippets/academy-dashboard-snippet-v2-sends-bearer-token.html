@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2 — sends Bearer; hue = Bearer only)
+PASTE INSTRUCTIONS (v2.1.0 — Bearer only; expired-login notice; no legacy id)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -17,18 +17,17 @@ Rollback: paste back Squarespace Snippets/archive/academy-dashboard-squarespace-
   (legacy v1 rollback; live is this v2 file).
 
 How to test after paste:
-1. Hard-refresh /academy/dashboard while logged in as a normal member.
-2. Confirm Places tile (Applied Learning Light & Logic issue 7), Membership
-   Status (login history), exam progress pills, photography style, and hue
-   score all load (no console CORS/401 to alanranger-modules).
-3. Open DevTools → Network:
-   - whoami / progress / member-data: Authorization Bearer AND X-Memberstack-Id
-   - hue-test/latest: Authorization Bearer ONLY (no X-Memberstack-Id)
-4. If anything breaks, paste v1 back immediately.
+1. Hard-refresh /academy/dashboard while logged in — tiles load as before.
+2. DevTools → Network: whoami / progress / member-data / hue show Authorization
+   Bearer only (no X-Memberstack-Id, no ?memberId= on those APIs).
+3. Log out in another tab, return to dashboard: within ~30s exam tile shows
+   "Your login has expired…" and /api/exams/progress stops firing.
+4. Log back in, return to tab → tile recovers.
 
-Production already runs dual-accept (Bearer preferred, legacy header still OK).
 =============================================================================
-Academy Dashboard UI (v2.0.4 / based on v1.3.54) — Bearer changeover step 1
+Academy Dashboard UI (v2.1.0 / based on v1.3.54) — Bearer-only identity
+v2.1.0: Never send X-Memberstack-Id / ?memberId= for API identity. Bearer only.
+        Expired-login amber notice; stop 30s exam poll while logged out.
 v2.0.4: Membership Status — Photo Critiques label/value use gold accent.
 v2.0.3: Photo Critiques counts on Need Help tile + Membership Status credit line.
 v2.0.2: Need Help — Photo Critiques tile first (Coming Soon, no link; eye icon).
@@ -3206,8 +3205,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     var REWIND_CONTEXT_KEY = "ar_rewind_context_v1";
 
     // Cross-origin to alanranger-modules: alanranger.com cookies are NOT sent.
-    // Dual-accept changeover: send Bearer when available; keep X-Memberstack-Id
-    // except hue-test/latest (Bearer only — X-Memberstack-Id fails CORS there).
+    // Bearer-only identity (no X-Memberstack-Id / ?memberId= on our APIs).
+    var examProgressPollId = null;
+
     function getMsBearerToken() {
       try {
         var ms = window.$memberstackDom;
@@ -3218,6 +3218,36 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         }
       } catch (_e) { /* ignore */ }
       return Promise.resolve("");
+    }
+
+    function academyLoginUrl() {
+      var ret = encodeURIComponent(window.location.href.split("#")[0]);
+      return "https://www.alanranger.com/academy/login?redirect=" + ret;
+    }
+
+    function showLoginExpiredNotice(el) {
+      if (!el) return;
+      el.innerHTML =
+        'Your login has expired. <a href="' + academyLoginUrl() +
+        '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+      el.style.color = "#fbbf24";
+    }
+
+    function stopExamProgressPoll() {
+      if (examProgressPollId) {
+        clearInterval(examProgressPollId);
+        examProgressPollId = null;
+      }
+    }
+
+    /** Resolves to Authorization headers, or null when logged out. */
+    function bearerOnlyHeaders(extra) {
+      return getMsBearerToken().then(function(bearer) {
+        if (!bearer) return null;
+        var headers = Object.assign({}, extra || {});
+        headers["Authorization"] = "Bearer " + bearer;
+        return headers;
+      });
     }
 
     function decodeRewindPayloadClientSide(token) {
@@ -3572,19 +3602,20 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
 
     function fetchWhoamiIdentity(auth) {
-      // Cross-origin: cookies not sent. Prefer Bearer; keep X-Memberstack-Id during changeover.
+      // Cross-origin: cookies not sent. Bearer only.
       auth = auth || {};
-      var memberId = auth.memberId ? String(auth.memberId).trim() : "";
       var tokenPromise = auth.bearerToken
         ? Promise.resolve(String(auth.bearerToken).trim())
         : getMsBearerToken();
       return tokenPromise.then(function(token) {
-        if (!memberId && !token) return null;
-        var headers = {};
-        if (token) headers["Authorization"] = "Bearer " + token;
-        if (memberId) headers["X-Memberstack-Id"] = memberId;
-        return fetch(WHOAMI_URL, { credentials: "omit", headers: headers })
-          .then(function(res) { return res.ok ? res.json() : null; });
+        if (!token) return null;
+        return fetch(WHOAMI_URL, {
+          credentials: "omit",
+          headers: { Authorization: "Bearer " + token }
+        }).then(function(res) {
+          if (res.status === 401) return null;
+          return res.ok ? res.json() : null;
+        });
       }).catch(function() { return null; });
     }
 
@@ -5479,13 +5510,23 @@ function computeTrackFillPct(badges, progressPct) {
       }
 
       try {
-        var bearer = await getMsBearerToken();
-        var memberDataHeaders = { "X-Memberstack-Id": memberId };
-        if (bearer) memberDataHeaders["Authorization"] = "Bearer " + bearer;
-        var response = await fetch("https://alanranger-modules.vercel.app/api/academy/member-data?memberId=" + encodeURIComponent(memberId), {
+        var memberDataHeaders = await bearerOnlyHeaders();
+        if (!memberDataHeaders) {
+          if (loginListEl) {
+            loginListEl.innerHTML = '<li class="ms-muted">Your login has expired. <a href="' + academyLoginUrl() + '" style="color:#fbbf24">Log in again</a> to see your progress.</li>';
+          }
+          return;
+        }
+        var response = await fetch("https://alanranger-modules.vercel.app/api/academy/member-data", {
           credentials: "omit",
           headers: memberDataHeaders
         });
+        if (response.status === 401) {
+          if (loginListEl) {
+            loginListEl.innerHTML = '<li class="ms-muted">Your login has expired. <a href="' + academyLoginUrl() + '" style="color:#fbbf24">Log in again</a> to see your progress.</li>';
+          }
+          return;
+        }
         if (!response.ok) throw new Error("Failed to load member data");
         var memberData = await response.json();
         var logins = extractFallbackLoginsFromMemberData(memberData);
@@ -5833,12 +5874,13 @@ function computeTrackFillPct(badges, progressPct) {
       
       // Fetch progress from new endpoint (all modules in one call)
       var url = apiBase + "/api/exams/progress";
-      getMsBearerToken().then(function(bearer) {
-        var headers = {
-          "Content-Type": "application/json",
-          "X-Memberstack-Id": memberId
-        };
-        if (bearer) headers["Authorization"] = "Bearer " + bearer;
+      bearerOnlyHeaders({ "Content-Type": "application/json" })
+      .then(function(headers) {
+        if (!headers) {
+          stopExamProgressPoll();
+          showLoginExpiredNotice(progressEl);
+          return Promise.reject({ expired: true });
+        }
         return fetch(url, {
           method: "GET",
           headers: headers,
@@ -5846,6 +5888,11 @@ function computeTrackFillPct(badges, progressPct) {
         });
       })
       .then(function(r) {
+        if (r.status === 401) {
+          stopExamProgressPoll();
+          showLoginExpiredNotice(progressEl);
+          return Promise.reject({ expired: true });
+        }
         if (!r.ok) {
           console.error("[Dashboard] Progress API failed:", r.status);
           throw new Error("Failed to fetch progress");
@@ -5908,6 +5955,7 @@ function computeTrackFillPct(badges, progressPct) {
         scheduleDashboardCatalogSummary();
       })
       .catch(function(err) {
+        if (err && err.expired) return;
         console.error("[Dashboard] Error fetching progress:", err);
         progressEl.textContent = "Resume an exam or download your latest results.";
         progressTitleEl.textContent = "";
@@ -6019,17 +6067,28 @@ function computeTrackFillPct(badges, progressPct) {
       
       var apiBase = "https://alanranger-modules.vercel.app";
       var url = apiBase + "/api/academy-qa-questions-count";
-      var headers = {
-        "Content-Type": "application/json",
-        "X-Memberstack-Id": memberId
-      };
-      
-      fetch(url, {
-        method: "GET",
-        headers: headers,
-        credentials: "include"
+      bearerOnlyHeaders({ "Content-Type": "application/json" })
+      .then(function(headers) {
+        if (!headers) {
+          askedEl.textContent = "—";
+          answeredEl.textContent = "—";
+          outstandingEl.textContent = "—";
+          return null;
+        }
+        return fetch(url, {
+          method: "GET",
+          headers: headers,
+          credentials: "omit"
+        });
       })
       .then(function(r) {
+        if (!r) return null;
+        if (r.status === 401) {
+          askedEl.textContent = "—";
+          answeredEl.textContent = "—";
+          outstandingEl.textContent = "—";
+          return null;
+        }
         if (!r.ok) {
           console.error("[Dashboard] Q&A counts API failed:", r.status);
           throw new Error("Failed to fetch Q&A counts");
@@ -6037,6 +6096,7 @@ function computeTrackFillPct(badges, progressPct) {
         return r.json();
       })
       .then(function(data) {
+        if (!data) return;
         console.log("[Dashboard] Q&A counts received:", data);
         askedEl.textContent = data.asked || 0;
         answeredEl.textContent = data.answered || 0;
@@ -6093,21 +6153,33 @@ function computeTrackFillPct(badges, progressPct) {
       }
 
       var apiBase = "https://alanranger-modules.vercel.app";
-      getMsBearerToken().then(function(bearer) {
-        var headers = {};
-        if (bearer) headers["Authorization"] = "Bearer " + bearer;
-        // Bearer only — X-Memberstack-Id on this route fails browser CORS.
+      bearerOnlyHeaders()
+      .then(function(headers) {
+        if (!headers) {
+          scoreEl.textContent = "";
+          resultEl.textContent = "Your login has expired. Log in again to see your progress.";
+          resultEl.style.color = "#fbbf24";
+          return null;
+        }
         return fetch(apiBase + "/api/hue-test/latest", {
           credentials: "omit",
           headers: headers
         });
       })
         .then(function(r) {
+          if (!r) return null;
+          if (r.status === 401) {
+            scoreEl.textContent = "";
+            resultEl.textContent = "Your login has expired. Log in again to see your progress.";
+            resultEl.style.color = "#fbbf24";
+            return null;
+          }
           if (!r.ok) throw new Error("Failed to load hue test result");
           return r.json();
         })
         .then(function(payload) {
-          if (!payload || !payload.data) {
+          if (payload == null) return;
+          if (!payload.data) {
             scoreEl.textContent = "";
             resultEl.textContent = "No saved score yet.";
             rowsEl.textContent = "";
@@ -6752,14 +6824,14 @@ function computeTrackFillPct(badges, progressPct) {
       if (!quizResultEl || !quizButtonContainer || !quizButton || !styleNameEl) return;
       
       try {
-        // Fetch member data including photography style
-        var bearer = await getMsBearerToken();
-        var styleHeaders = { "X-Memberstack-Id": memberId };
-        if (bearer) styleHeaders["Authorization"] = "Bearer " + bearer;
-        var response = await fetch('https://alanranger-modules.vercel.app/api/academy/member-data?memberId=' + encodeURIComponent(memberId), {
+        // Fetch member data including photography style (Bearer only)
+        var styleHeaders = await bearerOnlyHeaders();
+        if (!styleHeaders) return;
+        var response = await fetch('https://alanranger-modules.vercel.app/api/academy/member-data', {
           credentials: "omit",
           headers: styleHeaders
         });
+        if (response.status === 401) return;
         if (!response.ok) {
           throw new Error('Failed to fetch member data');
         }
@@ -7056,20 +7128,15 @@ function computeTrackFillPct(badges, progressPct) {
             
             console.log("[Ghost Login] Admin member ID:", adminMemberId);
             
-            // Fetch ghost member data (API will check admin access using header)
-            var fetchOptions = {
-              method: 'GET',
-              credentials: 'include'
-            };
-            
-            // Add admin member ID as header if available
-            if (adminMemberId) {
-              fetchOptions.headers = {
-                'X-Memberstack-Id': adminMemberId
-              };
-            }
-            
-            fetch(apiUrl, fetchOptions)
+            // Fetch ghost member data — admin identity via Bearer only
+            getMsBearerToken().then(function(bearer) {
+              if (!bearer) throw new Error('Admin login expired. Log in again.');
+              return fetch(apiUrl, {
+                method: 'GET',
+                credentials: 'omit',
+                headers: { Authorization: 'Bearer ' + bearer }
+              });
+            })
               .then(function(response) {
                 if (!response.ok) {
                   if (response.status === 403) {
@@ -7234,8 +7301,10 @@ function computeTrackFillPct(badges, progressPct) {
       // member has no active plan but Supabase confirms they had a trial.
       // ---------------------------------------------------------------
       function fetchTrialStatus(memberId) {
-        var url = TRIAL_STATUS_ENDPOINT + "?memberId=" + encodeURIComponent(memberId);
-        return fetch(url, { credentials: "omit" }).then(function(res){
+        return bearerOnlyHeaders().then(function(headers) {
+          if (!headers) throw new Error("trial-status: login expired");
+          return fetch(TRIAL_STATUS_ENDPOINT, { credentials: "omit", headers: headers });
+        }).then(function(res){
           if (!res.ok) throw new Error("trial-status HTTP " + res.status);
           return res.json();
         });
@@ -7400,10 +7469,8 @@ function computeTrackFillPct(badges, progressPct) {
         if (btn) { btn.disabled = true; btn.textContent = loadingLabel; }
         if (btnTop) { btnTop.disabled = true; btnTop.textContent = loadingLabel; }
         clearUpgradeError();
-        return getMsBearerToken().then(function(bearer) {
-          var headers = { "Content-Type": "application/json" };
-          if (payload && payload.memberId) headers["X-Memberstack-Id"] = payload.memberId;
-          if (bearer) headers["Authorization"] = "Bearer " + bearer;
+        return bearerOnlyHeaders({ "Content-Type": "application/json" }).then(function(headers) {
+          if (!headers) throw new Error("Your login has expired. Log in again to continue.");
           return fetch(UPGRADE_CHECKOUT_ENDPOINT, {
             method: "POST",
             credentials: "omit",
@@ -7754,29 +7821,62 @@ function computeTrackFillPct(badges, progressPct) {
             });
           }
           
-          // Auto-refresh every 30 seconds
-          var autoRefreshInterval = setInterval(function() {
-            if (m && (m.id || (m.data && m.data.id))) {
-              console.log("[Dashboard] Auto-refreshing exam progress...");
-              loadExamProgress(m);
-            }
+          // Auto-refresh every 30 seconds — only while Bearer is present
+          stopExamProgressPoll();
+          examProgressPollId = setInterval(function() {
+            getMsBearerToken().then(function(bearer) {
+              if (!bearer) {
+                stopExamProgressPoll();
+                showLoginExpiredNotice(document.getElementById("ar-exams-progress"));
+                return;
+              }
+              if (m && (m.id || (m.data && m.data.id))) {
+                console.log("[Dashboard] Auto-refreshing exam progress...");
+                loadExamProgress(m);
+              }
+            });
           }, 30000);
           
-          // Also refresh when page becomes visible (user switches back to tab)
+          // Resume only if a token is now present
           document.addEventListener('visibilitychange', function() {
-            if (!document.hidden && m && (m.id || (m.data && m.data.id))) {
-              console.log("[Dashboard] Page visible - refreshing exam progress...");
-              loadExamProgress(m);
-            }
+            if (document.hidden) return;
+            getMsBearerToken().then(function(bearer) {
+              if (!bearer) {
+                stopExamProgressPoll();
+                showLoginExpiredNotice(document.getElementById("ar-exams-progress"));
+                return;
+              }
+              if (!examProgressPollId && m) {
+                examProgressPollId = setInterval(function() {
+                  getMsBearerToken().then(function(b2) {
+                    if (!b2) {
+                      stopExamProgressPoll();
+                      showLoginExpiredNotice(document.getElementById("ar-exams-progress"));
+                      return;
+                    }
+                    loadExamProgress(m);
+                  });
+                }, 30000);
+              }
+              if (m && (m.id || (m.data && m.data.id))) {
+                console.log("[Dashboard] Page visible - refreshing exam progress...");
+                loadExamProgress(m);
+              }
+            });
           });
           
           // CRITICAL: Refresh when page loads (in case user navigated back from exam page)
-          // Use a small delay to ensure page is fully loaded
           setTimeout(function() {
-            if (m && (m.id || (m.data && m.data.id))) {
-              console.log("[Dashboard] Page load refresh - refreshing exam progress...");
-              loadExamProgress(m);
-            }
+            getMsBearerToken().then(function(bearer) {
+              if (!bearer) {
+                showLoginExpiredNotice(document.getElementById("ar-exams-progress"));
+                return;
+              }
+              if (m && (m.id || (m.data && m.data.id))) {
+                console.log("[Dashboard] Page load refresh - refreshing exam progress...");
+                loadExamProgress(m);
+              }
+            });
           }, 1000);
           
           renderProviderState(m);

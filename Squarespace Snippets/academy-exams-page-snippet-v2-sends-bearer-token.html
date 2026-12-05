@@ -1,6 +1,6 @@
 <!--
 =============================================================================
-PASTE INSTRUCTIONS (exams Foundation v2 — sends Bearer via getMemberCookie)
+PASTE INSTRUCTIONS (exams Foundation v2.1.0 — Bearer only)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/photography-exams-certification
   → page Code Block #2 (#ar-modgrid). Not site-wide Code Injection.
@@ -12,14 +12,13 @@ Rollback: Squarespace Snippets/archive/academy-exams-page-squarespace-snippet-v1
 
 How to test:
 1. Hard-refresh /academy/photography-exams-certification while logged in.
-2. DevTools → Network: whoami/status show Authorization Bearer (+ X-Memberstack-Id).
+2. DevTools → Network: whoami/status show Authorization Bearer only.
 3. Do NOT submit an exam to test save in production; Claude checks Network after paste.
 4. If anything breaks, paste v1 back immediately.
 
-Save safety: if getMemberCookie fails, headers match v1 (X-Memberstack-Id only / legacy probes).
-Server keeps dual-accept; this paste only upgrades this snippet's token source.
+v2.1.0: Bearer-only API identity; calm expired-login notice on 401 (no blind retries).
 =============================================================================
-AR Assessment — exams Foundation E v2.0.0 / based on live v2.66
+AR Assessment — exams Foundation E v2.1.0 / based on live v2.66
 INSTALLED AT: /academy/photography-exams-certification page Code Block #2 (Foundation)
 
  EXPORT: squarespace-exams-page-LATEST.html — Option B v2.66 eyebrow string-var fix -->
@@ -1559,35 +1558,40 @@ async function getMemberstackToken() {
  * @param {object} additionalHeaders - Additional headers to include
  * @returns {object} - Headers object
  */
+function academyLoginUrl() {
+  const ret = encodeURIComponent(window.location.href.split("#")[0]);
+  return "https://www.alanranger.com/academy/login?redirect=" + ret;
+}
+
+function showLoginExpiredNotice(el) {
+  if (!el) return;
+  el.innerHTML =
+    'Your login has expired. <a href="' + academyLoginUrl() +
+    '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+  el.style.color = "#fbbf24";
+}
+
+let examsApiSessionExpired = false;
+
 async function getApiHeaders(additionalHeaders = {}) {
+  if (examsApiSessionExpired) return null;
   const headers = {
     "Content-Type": "application/json",
     ...additionalHeaders
   };
-  
-  const ghostCtx = getGhostContext();
-  const inGhostMode = !!(ghostCtx && (ghostCtx.memberstack_id || ghostCtx.email));
-  const token = inGhostMode ? null : await getMemberstackToken();
-  if (inGhostMode) {
-    console.log("[getApiHeaders] Ghost mode active - skipping admin Authorization token");
-  }
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-    console.log("[getApiHeaders] Added Authorization header with token (length:", token.length, ")");
-  } else {
-    console.warn("[getApiHeaders] No token available - using member ID fallback");
-  }
-  
-  // ALWAYS include member ID header as fallback (even if we have a token)
-  // This ensures migration works even if token verification fails
-  if (memberstackIdentity && memberstackIdentity.memberstack_id) {
-    headers["X-Memberstack-Id"] = memberstackIdentity.memberstack_id;
-    console.log("[getApiHeaders] Added X-Memberstack-Id header:", memberstackIdentity.memberstack_id);
-  } else {
-    console.error("[getApiHeaders] WARNING: No memberstackIdentity available!");
-  }
-  
+  const token = await getMemberstackToken();
+  if (!token) return null;
+  headers["Authorization"] = `Bearer ${token}`;
   return headers;
+}
+
+function markExamsLoginExpired() {
+  examsApiSessionExpired = true;
+  const authMessage = document.getElementById('memberstackAuthMessage');
+  if (authMessage) {
+    showLoginExpiredNotice(authMessage);
+    authMessage.style.display = 'block';
+  }
 }
 
 /* ---------- MEMBERSTACK API FUNCTIONS ---------- */
@@ -1648,10 +1652,12 @@ async function resolveGhostContextIfNeeded(ghostCtx) {
     if (!adminMemberId) return ghostCtx;
 
     const apiUrl = 'https://alanranger-modules.vercel.app/api/admin/ghost-login?email=' + encodeURIComponent(ghostCtx.email);
+    const adminBearer = await getMemberstackToken();
+    if (!adminBearer) return ghostCtx;
     const res = await fetch(apiUrl, {
       method: 'GET',
-      credentials: 'include',
-      headers: { 'X-Memberstack-Id': adminMemberId }
+      credentials: 'omit',
+      headers: { Authorization: 'Bearer ' + adminBearer }
     });
     if (!res.ok) {
       console.warn('[Ghost Mode] Failed to resolve ghost member by email: HTTP', res.status);
@@ -1785,6 +1791,7 @@ async function getExamIdentity() {
     // Fallback: Use server API with token
     try {
       const headers = await getApiHeaders();
+      if (!headers) return null;
       const url = `${EXAMS_API_BASE}/api/exams/whoami`;
       
       // Add timeout to fetch
@@ -1800,6 +1807,11 @@ async function getExamIdentity() {
       clearTimeout(timeoutId);
       logApiCall('GET', url, r.status, r.statusText);
       
+      if (r.status === 401) {
+        markExamsLoginExpired();
+        updateDebugPanel();
+        return null;
+      }
       if (!r.ok) {
         const errorText = await r.text().catch(() => "Could not read error");
         logApiCall('GET', url, r.status, r.statusText, errorText);
@@ -1898,6 +1910,10 @@ async function saveResultsViaMemberstack(report) {
   });
   
   const headers = await getApiHeaders();
+  if (!headers) {
+    markExamsLoginExpired();
+    throw new Error("Your login has expired. Log in again to continue.");
+  }
   debugLog('💾 Sending save request:', {
     url: `${EXAMS_API_BASE}/api/exams/save`,
     method: 'POST',
@@ -2023,17 +2039,25 @@ async function getLatestStatusViaMemberstack(moduleId) {
   
   try {
     const headers = await getApiHeaders();
+    if (!headers) {
+      markExamsLoginExpired();
+      return null;
+    }
     const url = `${EXAMS_API_BASE}/api/exams/status?moduleId=${encodeURIComponent(moduleId)}`;
     
     debugLog(`🔍 Fetching status for ${moduleId} with member ID: ${memberstackIdentity?.memberstack_id || 'N/A'}`);
     
     const r = await fetch(url, {
       headers: headers,
-      credentials: "include"
+      credentials: "omit"
     });
     
     logApiCall('GET', url, r.status, r.statusText, r.ok ? null : await r.text().catch(() => ''));
     
+    if (r.status === 401) {
+      markExamsLoginExpired();
+      return null;
+    }
     if (!r.ok) {
       const errorText = await r.text().catch(() => '');
       logError(`Status API failed for ${moduleId}: ${r.status} ${errorText}`);
@@ -2099,7 +2123,12 @@ async function migrateLegacyResults() {
     logError('Member ID: ' + memberstackIdentity.memberstack_id);
     
     const headers = await getApiHeaders();
-    logError('Headers being sent: ' + JSON.stringify(headers, null, 2));
+    if (!headers) {
+      markExamsLoginExpired();
+      showToast('Your login has expired. Log in again to see your progress.', 'error');
+      return;
+    }
+    logError('Headers being sent: ' + JSON.stringify(Object.keys(headers)));
     
     const url = `${EXAMS_API_BASE}/api/exams/migrate`;
     
@@ -2949,6 +2978,11 @@ document.addEventListener('keydown', function(e) {
 // Refresh grid when page becomes visible (user navigates back)
 document.addEventListener('visibilitychange', async function() {
   if (document.visibilityState === 'visible') {
+    if (examsApiSessionExpired) {
+      const token = await getMemberstackToken();
+      if (!token) return;
+      examsApiSessionExpired = false;
+    }
     const gridContainer = document.getElementById('grid-container');
     // Always ensure grid is visible when page becomes visible
     if (gridContainer) {

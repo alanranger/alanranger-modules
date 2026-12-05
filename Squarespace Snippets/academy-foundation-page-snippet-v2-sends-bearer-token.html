@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/online-photography-course → Foundation FP Code Block.
   Runs on that Modules Map page only.
 =============================================================================
-PASTE INSTRUCTIONS (foundation v2 — sends Bearer)
+PASTE INSTRUCTIONS (foundation v2.1.0 — Bearer only)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/online-photography-course
 
@@ -21,16 +21,15 @@ How to test after paste:
 1. Hard-refresh /academy/online-photography-course while logged in.
 2. Confirm the course map, Places tile, exam progress colours, and
    engagement/journey strip all load (no console 401/CORS to alanranger-modules).
-3. DevTools → Network: progress + engagement-summary show Authorization Bearer
-   AND X-Memberstack-Id; track-tile-open (on Applied Learning click) shows Bearer.
+3. DevTools → Network: progress + engagement-summary show Authorization Bearer only.
 4. If anything breaks, paste v1 back immediately.
 
 Server keeps dual-accept; this paste only upgrades this page's headers.
 =============================================================================
-FP v2.0.0 / based on 1.0.60 — Foundation course map (Bearer changeover step 2)
+FP v2.1.0 / based on 1.0.60 — Foundation course map (Bearer-only API identity)
+v2.1.0: Bearer-only headers; expired-login notice when progress/engagement 401.
 v2.0.0: Send Authorization Bearer from $memberstackDom.getMemberCookie() on
-        exams/progress, academy/engagement-summary, academy/track-tile-open;
-        keep X-Memberstack-Id / body member_id where CORS allows.
+        exams/progress, academy/engagement-summary, academy/track-tile-open.
      FP 1.0.60: Applied Learning Light & Logic issue 7 Places (A48) live — return-to-your-photography-locations.
      FP 1.0.59: Applied Learning Light & Logic tile 0 — History of Photography (A00); total 49→50.
      FP 1.0.58: Applied Learning tiles paint is-opened + click track-tile-open (fixes A42+ colour/tracking on browse modules).
@@ -42,7 +41,7 @@ v2.0.0: Send Authorization Bearer from $memberstackDom.getMemberCookie() on
 -->
 <script>(function(){try{var p=(location.pathname||"").replace(/\/+$/, "")||"/";var isFp=p===("/academy/online-photography-course")||p.indexOf("online-photography-course")!==-1;if(!isFp)return;var ed=false;try{if(window.self!==window.top)ed=true;if(!ed&&location.pathname.indexOf("/config/")===0)ed=true;if(!ed&&location.search.indexOf("format=page-content")!==-1)ed=true;if(!ed&&document.body&&document.body.classList.contains("sqs-edit-mode-active"))ed=true;if(!ed&&document.documentElement.classList.contains("sqs-edit-mode-active"))ed=true;}catch(e){}var r=document.documentElement;r.classList.add("ar-academy","ar-fp-app-shell");if(ed){r.classList.add("ar-fp-edit-mode");var h=document.getElementById("ar-foundation-hub");if(h){h.hidden=false;h.removeAttribute("aria-hidden");}}else{r.classList.add("ar-fp-live-shell");}}catch(e){}})();</script>
 <template id="ar-fp-header-fallback-template"><div id="ar-academy-header-container"><div id="ar-academy-header-welcome"><div id="ar-academy-header-welcome-copy"><div id="ar-academy-header-welcome-text">Welcome back, <span id="ar-academy-header-welcome-name">...</span></div><div id="ar-academy-header-last-login"></div></div><div id="ar-fp-header-reviews-badge" class="ar-fp-header-reviews-badge" aria-label="Google rating"><div class="elfsight-app-f80cced4-3461-4683-bf2b-461a77b60d68"></div></div></div><div id="ar-academy-header-center"><div id="ar-academy-header-center-copy"><h1 id="ar-academy-header-title">Photography Course Modules Map</h1><p id="ar-academy-header-subtitle">Your photography Academy</p></div></div><div id="ar-academy-header-right"><a id="ar-fp-header-back" class="ar-fp-header-back" href="https://www.alanranger.com/academy/dashboard">← Back to dashboard</a><div id="ar-academy-header-brand"><a id="ar-academy-header-brand-link" href="https://www.alanranger.com/" aria-label="Back to AlanRanger.com homepage"><img id="ar-academy-header-brand-logo" src="https://images.squarespace-cdn.com/content/v1/5013f4b2c4aaa4752ac69b17/b859ad2b-1442-4595-b9a4-410c32299bf8/ALAN+RANGER+photography+LOGO+BLACK.+switched+small.png?format=1500w" alt="Alan Ranger Photography" loading="eager" /></a></div><button id="ar-academy-header-logout-btn" type="button" data-ms-action="logout">Log out</button></div></div></template>
-<div id="ar-foundation-hub" class="ar-fp-wrap" data-ar-fp-page="1" data-ar-fp-version="FP 1.0.60" hidden aria-hidden="true">
+<div id="ar-foundation-hub" class="ar-fp-wrap" data-ar-fp-page="1" data-ar-fp-version="FP 2.1.0" hidden aria-hidden="true">
 <style>
 html.ar-fp-live-shell{--ar-bg:#0f1419;--ar-sqsp-nav-offset:0px}
 html.ar-fp-live-shell,html.ar-fp-live-shell body,html.ar-fp-live-shell #siteWrapper,html.ar-fp-live-shell .Site,html.ar-fp-live-shell .Site-inner,html.ar-fp-live-shell .Content-outer,html.ar-fp-live-shell #content,html.ar-fp-live-shell main.Main,html.ar-fp-live-shell .Main--page,html.ar-fp-live-shell .Main-content,html.ar-fp-live-shell #page,html.ar-fp-live-shell #sections,html.ar-fp-live-shell #canvas,html.ar-fp-live-shell .page-section,html.ar-fp-live-shell .section-background,html.ar-fp-live-shell .content-wrapper,html.ar-fp-live-shell .sqs-layout{background:var(--ar-bg)!important;background-color:var(--ar-bg)!important}
@@ -491,6 +490,30 @@ How a failed RPS panel became a pass: a case study in  Building a Successful RPS
     return Promise.resolve("");
   }
 
+  function academyLoginUrl() {
+    var ret = encodeURIComponent(window.location.href.split("#")[0]);
+    return "https://www.alanranger.com/academy/login?redirect=" + ret;
+  }
+
+  function showLoginExpiredNotice(el) {
+    if (!el) return;
+    el.innerHTML =
+      'Your login has expired. <a href="' + academyLoginUrl() +
+      '" style="color:#fbbf24;text-decoration:underline;font-weight:600">Log in again</a> to see your progress.';
+    el.style.color = "#fbbf24";
+  }
+
+  function bearerOnlyHeaders(extra) {
+    return getMsBearerToken().then(function(bearer) {
+      if (!bearer) return null;
+      var headers = Object.assign({}, extra || {});
+      headers["Authorization"] = "Bearer " + bearer;
+      return headers;
+    });
+  }
+
+  var fpLoginExpired = false;
+
   var JOURNEY_ICON_SVGS = {"ti-school":"<svg viewBox=\"0 0 24 24\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M22 9l-10-5-10 5 10 5 10-5z\"/><path d=\"M6 10v6c0 1 2 3 6 3s6-2 6-3v-6\"/></svg>","ti-camera":"<svg viewBox=\"0 0 24 24\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M4 7h3l2-3h6l2 3h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg>","ti-aperture":"<svg viewBox=\"0 0 24 24\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4\"/></svg>","ti-certificate":"<svg viewBox=\"0 0 24 24\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"12\" rx=\"1\"/><path d=\"M8 20l4-2 4 2v-8H8z\"/></svg>","ti-award":"<svg viewBox=\"0 0 24 24\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"9\" r=\"5\"/><path d=\"M8.5 14L7 21l5-2 5 2-1.5-7\"/></svg>","ti-trophy":"<svg viewBox=\"0 0 24 24\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M8 4h8v3a4 4 0 01-8 0V4z\"/><path d=\"M6 4H4v1a3 3 0 003 3M18 4h2v1a3 3 0 01-3 3\"/><path d=\"M12 11v3M9 20h6M10 14h4v6h-4z\"/></svg>"};
   var BADGE_GREEN = "#166534";
   var BADGE_GREEN_BORDER = "#14532d";
@@ -797,10 +820,8 @@ How a failed RPS panel became a pass: a case study in  Building a Successful RPS
         linkEl.classList.add("is-opened");
         var memberId = fpMemberIdFromRuntime();
         if (!memberId || typeof fetch !== "function") return;
-        getMsBearerToken().then(function(bearer) {
-          var headers = { "Content-Type": "application/json" };
-          if (bearer) headers["Authorization"] = "Bearer " + bearer;
-          if (memberId) headers["X-Memberstack-Id"] = memberId;
+        bearerOnlyHeaders({ "Content-Type": "application/json" }).then(function(headers) {
+          if (!headers) return;
           return fetch(TRACK_URL, {
             method: "POST",
             headers: headers,
@@ -901,10 +922,11 @@ How a failed RPS panel became a pass: a case study in  Building a Successful RPS
       } catch(e){}
     }
     try {
-      var bearer = await getMsBearerToken();
-      var progressHeaders = { "X-Memberstack-Id": memberId };
-      if (bearer) progressHeaders["Authorization"] = "Bearer " + bearer;
+      if (fpLoginExpired) return { __loginExpired: true };
+      var progressHeaders = await bearerOnlyHeaders();
+      if (!progressHeaders) return { __loginExpired: true };
       var res = await fetch(PROGRESS_URL, { headers: progressHeaders, credentials: "omit" });
+      if (res.status === 401) { fpLoginExpired = true; return { __loginExpired: true }; }
       if (!res.ok) return null;
       var data = await res.json();
       try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: data })); } catch(e2){}
@@ -924,10 +946,11 @@ How a failed RPS panel became a pass: a case study in  Building a Successful RPS
       } catch(e){}
     }
     try {
-      var bearer = await getMsBearerToken();
-      var engHeaders = { "X-Memberstack-Id": memberId, Accept: "application/json" };
-      if (bearer) engHeaders["Authorization"] = "Bearer " + bearer;
+      if (fpLoginExpired) return { __loginExpired: true };
+      var engHeaders = await bearerOnlyHeaders({ Accept: "application/json" });
+      if (!engHeaders) return { __loginExpired: true };
       var res = await fetch(ENGAGEMENT_URL, { headers: engHeaders, credentials: "omit" });
+      if (res.status === 401) { fpLoginExpired = true; return { __loginExpired: true }; }
       if (!res.ok) return null;
       var data = await res.json();
       try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: data })); } catch(e2){}
@@ -2180,6 +2203,12 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
   }
 
   function paintFoundationState(member, normalized, engagement, examData){
+    if ((engagement && engagement.__loginExpired) || (examData && examData.__loginExpired)) {
+      var noticeEl = document.getElementById("ar-fp-headline-panel") || document.getElementById("ar-foundation-hub");
+      showLoginExpiredNotice(noticeEl);
+      publishFoundationHook({ ready: true, loginExpired: true });
+      return;
+    }
     examData = mergeExamDataForPaint(examData);
     fpRuntime.member = member;
     fpRuntime.normalized = normalized || {};
@@ -2298,5 +2327,15 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
+  document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState !== "visible") return;
+    getMsBearerToken().then(function(bearer) {
+      if (!bearer) return;
+      if (fpLoginExpired) {
+        fpLoginExpired = false;
+        renderFoundationState({ skipLoading: true });
+      }
+    });
+  });
 })();
 </script>
