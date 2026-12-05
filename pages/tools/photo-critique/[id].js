@@ -15,9 +15,12 @@ import {
   JUDGEMENT_AREAS,
   GLANCE_META,
   AREA_IDS,
-  stageVerdictFromAreas,
-  stepHeadingMeta,
-  stepColour,
+  BRAND,
+  STAGE_COLOURS,
+  resolveStageVerdict,
+  step2Points,
+  step3Points,
+  techniqueLineDisplay,
   normalizeSteps,
   judgementVerdict,
   lessonOf,
@@ -32,79 +35,196 @@ import {
   STEP_QUESTION_ID
 } from '../../../lib/photo-critique/result-framework';
 
-const ORANGE = '#ff8c42';
-const ORANGE_DK = '#E57200';
-const chip = { border: '1px solid #374151', borderRadius: 999, padding: '2px 10px', color: '#cbd5e1' };
-const chipMain = { border: `1px solid ${STATUS.main}`, borderRadius: 999, padding: '2px 10px', color: STATUS.main };
-const outlineBtn = {
-  background: 'transparent', border: '1px solid #374151', color: '#f9fafb', borderRadius: 10,
-  font: 'inherit', fontSize: 'clamp(14px,1.05vw,17px)', padding: '12px 22px', minHeight: 44, cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center'
-};
-const outlineBtnSm = { ...outlineBtn, borderRadius: 8, fontSize: 'clamp(13px,1vw,16px)', padding: '10px 18px' };
+const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
+const H = '#f9fafb';
+const TXT = '#e5e7eb';
+const SUB = '#cbd5e1';
+const MUT = '#9ca3af';
+const CARD = '#111827';
+const LINE = '#1f2937';
+const INSET = '#0d131c';
 
-function StepChip({ n, areasById }) {
-  const color = stepColour(n, areasById);
+const labelStyle = { margin: 0, fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', fontWeight: 700, color: MUT };
+const smallStyle = { margin: 0, fontSize: 14, color: MUT };
+const h1Style = { margin: 0, fontSize: 30, fontWeight: 700, lineHeight: 1.25, color: H };
+const h2SecStyle = { margin: 0, fontSize: 22, fontWeight: 700, lineHeight: 1.25 };
+const h3Style = { margin: 0, fontSize: 18, fontWeight: 700, lineHeight: 1.25, color: H };
+
+const outlineBtn = {
+  background: 'transparent', border: '1px solid #374151', color: H, borderRadius: 10,
+  font: 'inherit', fontSize: 15, padding: '12px 22px', minHeight: 44, cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center'
+};
+const outlineBtnSm = { ...outlineBtn, fontSize: 14, padding: '8px 16px', minHeight: 44 };
+
+const steplinkStyle = {
+  fontSize: 13, color: SUB, border: '1px solid #374151', borderRadius: 999, padding: '2px 10px',
+  display: 'inline-block', textDecoration: 'none'
+};
+
+function verdictKind(v) {
+  if (v?.color === STATUS.main) return 'main';
+  if (v?.ok === true || v?.icon === '✓') return 'ok';
+  if (v?.icon === '?') return 'na';
+  return 'warn';
+}
+
+function verdictWordColor(kind) {
+  if (kind === 'ok') return STATUS.ok;
+  if (kind === 'main') return STATUS.main;
+  if (kind === 'na') return STATUS.mute;
+  return STATUS.warn;
+}
+
+function StatusIc({ kind, size = 20 }) {
+  const bg = verdictWordColor(kind);
+  const sym = kind === 'ok' ? '✓' : kind === 'na' ? '?' : '!';
+  const fg = kind === 'na' ? TXT : '#0b0f14';
   return (
-    <a
-      href={`#step${n}`}
-      className="ar-pc-step-chip"
-      data-step={n}
+    <span
+      aria-hidden
       style={{
-        border: `1px solid ${color}`,
-        borderRadius: 999,
-        padding: '0 8px',
-        textDecoration: 'none',
-        color,
-        background: `${color}1F`,
-        fontWeight: 700,
-        fontSize: 'clamp(12px,.9vw,14px)'
+        width: size, height: size, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: Math.round(size * 0.6), fontWeight: 700, background: bg, color: fg, flex: `0 0 ${size}px`, marginTop: size <= 16 ? 0 : 2
       }}
     >
-      Step {n}
-    </a>
+      {sym}
+    </span>
   );
 }
 
-function StepHeading({ n, title, areasById }) {
-  const m = stepHeadingMeta(n, areasById);
+function VerdictInline({ v, showLabel }) {
+  const kind = verdictKind(v);
   return (
-    <div
-      id={`step${n}`}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        flexWrap: 'wrap',
-        borderLeft: `4px solid ${m.bar}`,
-        paddingLeft: 12
-      }}
-    >
-      <h3 style={{ margin: 0, fontSize: 'clamp(19px,1.5vw,24px)', fontWeight: 800, color: '#f9fafb' }}>{title}</h3>
-      <span
-        data-step-badge={n}
-        style={{
-          background: m.badgeBg,
-          color: m.badgeFg,
-          fontWeight: 800,
-          fontSize: 'clamp(11px,.85vw,13px)',
-          letterSpacing: '.08em',
-          borderRadius: 6,
-          padding: '3px 9px'
-        }}
-      >
-        STEP {n}
-      </span>
-      <span style={{ marginLeft: 'auto', fontSize: 'clamp(16px,1.2vw,19px)', fontWeight: 700, color: m.labelColor }}>{m.label}</span>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, whiteSpace: 'nowrap' }}>
+      {showLabel ? <span style={{ fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase', color: H }}>Verdict</span> : null}
+      <StatusIc kind={kind} />
+      <span style={{ color: verdictWordColor(kind) }}>{v.label}</span>
+    </span>
+  );
+}
+
+function stepNumStyle(stage) {
+  const st = STAGE_COLOURS[stage];
+  return {
+    fontSize: 12, fontWeight: 700, letterSpacing: '.08em', color: st,
+    border: `1px solid color-mix(in srgb, ${st} 55%, transparent)`,
+    background: `color-mix(in srgb, ${st} 12%, transparent)`,
+    borderRadius: 6, padding: '2px 8px'
+  };
+}
+
+function StepHeading({ stage, n, title, extra }) {
+  return (
+    <div id={n ? `step${n}` : undefined} className="ar-pc-step-h" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      {n ? <span style={stepNumStyle(stage)}>STEP {n}</span> : null}
+      <h3 style={h3Style}>{title}</h3>
+      {extra || null}
     </div>
   );
+}
+
+function StepMetaLine({ step, areaIds, areas, stepData }) {
+  const qid = stepData?.question_id || STEP_QUESTION_ID[step] || null;
+  const q = qid ? questionById(qid) : null;
+  const ids = Array.isArray(areaIds) ? areaIds : [];
+  const areaParts = ids.map((aid) => {
+    const meta = areaById(aid);
+    const raw = areas?.ja?.(aid) || {};
+    const jv = judgementVerdict(raw);
+    const name = meta?.name || aid;
+    if (step === 4 && jv.main) return `${name} (main issue)`;
+    return name;
+  });
+  const bits = [];
+  if (q) bits.push(`Alan\u2019s question: ${q.label}`);
+  if (areaParts.length) bits.push(`${areaParts.length > 1 ? 'Areas' : 'Area'}: ${areaParts.join(', ')}`);
+  if (!bits.length) return null;
+  return <p style={{ margin: 0, fontSize: 13, color: MUT }}>{bits.join(' · ')}</p>;
+}
+
+function pointKind(status) {
+  return status === 'warn' ? 'warn' : 'ok';
+}
+
+function IcList({ items, labelKey }) {
+  if (!items?.length) return null;
+  return (
+    <ul className="ar-pc-iclist" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {items.map((pt, i) => {
+        const kind = pointKind(pt.status);
+        const label = labelKey ? pt[labelKey] : null;
+        const text = pt.text || pt;
+        return (
+          <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 16, color: TXT }}>
+            <StatusIc kind={kind} />
+            <span>
+              {label ? <><strong style={{ color: H }}>{label}:</strong> {text}</> : text}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function VerdictBar({ v }) {
+  const kind = verdictKind(v);
+  const word = v.label;
+  const because = v.because;
+  return (
+    <div className="ar-pc-vbar" style={{ padding: '14px 24px', borderBottom: `1px solid ${LINE}`, display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 16, color: TXT }}>
+      <span style={{ fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700, color: H, paddingTop: 3, flexShrink: 0 }}>Verdict</span>
+      <span style={{ flex: '1 1 auto', minWidth: 0 }}>
+        {because ? (
+          <>
+            <strong style={{ color: verdictWordColor(kind) }}>{word}</strong>
+            {`, because ${because}`}
+          </>
+        ) : (
+          <strong style={{ color: verdictWordColor(kind) }}>{word}</strong>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function StageSectionHead({ stage, sub, v }) {
+  const st = STAGE_COLOURS[stage];
+  return (
+    <div
+      className="ar-pc-sec-head"
+      style={{
+        padding: '16px 24px', borderBottom: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between',
+        alignItems: 'center', gap: 10, flexWrap: 'wrap',
+        background: `color-mix(in srgb, ${st} 11%, ${CARD})`, borderRadius: '12px 12px 0 0'
+      }}
+    >
+      <h2 style={{ ...h2SecStyle, color: st }}>
+        {GLANCE_META[stage].title}{' '}
+        <span style={{ fontSize: 16, fontWeight: 400, color: MUT }}>· {sub}</span>
+      </h2>
+      <VerdictInline v={v} />
+    </div>
+  );
+}
+
+function glanceStepLink(stage, mainStage) {
+  if (stage === 'feel' && mainStage === 'feel') {
+    return { href: '#step4', label: 'Main issue: Step 4 →', main: true };
+  }
+  const nums = GLANCE_META[stage]?.stepNums || [];
+  let label = '';
+  if (nums.length >= 2) label = `Steps ${nums[0]}–${nums[nums.length - 1]}`;
+  else if (nums.length === 1) label = `Step ${nums[0]}`;
+  return { href: GLANCE_META[stage]?.href || '#', label, main: false };
 }
 
 function BodyBullets({ text }) {
   const items = bodyToBullets(text);
   if (!items.length) return null;
-  if (items.length === 1) return <p style={{ margin: 0 }}>{items[0]}</p>;
+  if (items.length === 1) return <p style={{ margin: 0, fontSize: 16, color: TXT }}>{items[0]}</p>;
   return (
-    <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 16, color: TXT }}>
       {items.map((line, i) => <li key={i}>{line}</li>)}
     </ul>
   );
@@ -113,18 +233,17 @@ function BodyBullets({ text }) {
 function MeasurementsBox({ lines, defaultOpen = false }) {
   const items = (lines || []).map((l) => String(l || '').trim()).filter(Boolean);
   if (!items.length) return null;
-  return (
-    <details
-      className="ar-pc-meas"
-      open={defaultOpen || undefined}
-      style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af', marginTop: 4 }}
-    >
-      <summary style={{ cursor: 'pointer', color: '#cbd5e1', listStyle: 'none' }}>
-        ▸ Show the measurements
-      </summary>
-      <ul style={{ margin: '8px 0 0', paddingLeft: 18, color: '#9ca3af' }}>
+  const body = items.length === 1 && !items[0].includes('\n')
+    ? <p style={{ margin: '6px 0 0', color: MUT }}>{items[0]}</p>
+    : (
+      <ul style={{ margin: '6px 0 0', paddingLeft: 18, color: MUT }}>
         {items.map((line, i) => <li key={i}>{line}</li>)}
       </ul>
+    );
+  return (
+    <details className="ar-pc-meas" open={defaultOpen || undefined} style={{ fontSize: 14, color: MUT, marginTop: 4 }}>
+      <summary style={{ cursor: 'pointer', color: SUB }}>The measurements behind this</summary>
+      {body}
     </details>
   );
 }
@@ -132,42 +251,25 @@ function MeasurementsBox({ lines, defaultOpen = false }) {
 function WhyLesson({ why, lessonId }) {
   const lesson = lessonOf(lessonId);
   const label = lessonChipLabel(lesson);
-  // Prompt may set "See Step 4." when why would only restate the diagnosis — drop the line (mock).
   if (/^see step 4\.?$/i.test(String(why || '').trim())) return null;
   if (!why && !lesson) return null;
   return (
-    <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)', color: '#cbd5e1' }}>
-      <strong style={{ color: '#f9fafb' }}>Why it matters:</strong> {why || ''}
+    <p style={{ margin: 0, fontSize: 15, color: SUB }}>
+      <strong style={{ color: H }}>Why it matters:</strong> {why || ''}
       {lesson?.url ? (
         <>
           {' '}
-          <a href={lesson.url} target="_blank" rel="noreferrer" style={{ color: ORANGE, textDecoration: 'none' }}>{label}</a>
+          <a href={lesson.url} target="_blank" rel="noreferrer" style={{ color: BRAND, textDecoration: 'none' }}>{label}</a>
         </>
       ) : null}
     </p>
   );
 }
 
-function StepChips({ step, areaIds, areas }) {
-  const qid = STEP_QUESTION_ID[step] || null;
-  const q = qid ? questionById(qid) : null;
-  const ids = Array.isArray(areaIds) ? areaIds : [];
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 'clamp(12px,.9vw,14px)' }} data-step-chips={step}>
-      {q ? <span style={chip} data-alan-question={qid}>Alan&apos;s question: {q.label}</span> : null}
-      {ids.map((aid) => {
-        const meta = areaById(aid);
-        const raw = areas?.ja?.(aid) || {};
-        const v = judgementVerdict(raw);
-        return (
-          <span key={aid} style={v.main ? chipMain : chip}>
-            {meta?.name || aid} {v.icon} {v.label.toLowerCase()}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
+const TAG_MAIN = {
+  fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#fecaca',
+  background: '#3b1215', borderRadius: 6, padding: '3px 8px', marginLeft: 'auto'
+};
 
 function AwaitingIntention({ row, images, onDone }) {
   const [choices, setChoices] = useState([]);
@@ -217,14 +319,14 @@ function AwaitingIntention({ row, images, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <a href="/tools/photo-critique" style={{ fontSize: 'clamp(14px,1.05vw,17px)', textDecoration: 'none', color: ORANGE }}>← New critique</a>
+      <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
         {thumb ? (
           <img src={thumb} alt="" style={{ width: 'min(320px,90vw)', height: 'auto', maxHeight: '70vh', objectFit: 'contain', borderRadius: 12, display: 'block' }} />
         ) : null}
         <div style={{ flex: '1 1 280px' }}>
-          <h1 style={{ margin: 0, fontSize: 'clamp(24px,2vw,32px)' }}>Choose an intention</h1>
-          <p style={{ margin: '8px 0 0', color: '#cbd5e1' }}>Pick the one closest to what made you stop, or write your own</p>
+          <h1 style={h1Style}>Choose an intention</h1>
+          <p style={{ margin: '8px 0 0', color: SUB, fontSize: 16 }}>Pick the one closest to what made you stop, or write your own</p>
         </div>
       </div>
       {choices.map((c, i) => {
@@ -238,19 +340,19 @@ function AwaitingIntention({ row, images, onDone }) {
             onClick={() => pick(c, `suggested_${i + 1}`)}
             style={{
               display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
-              border: isSel ? `2px solid ${ORANGE_DK}` : '1px solid #1f2937',
+              border: isSel ? `2px solid ${BRAND}` : '1px solid #1f2937',
               background: isSel ? '#1c1408' : '#111827',
               borderRadius: 10, padding: '14px 18px', color: dim ? '#cbd5e1' : '#f9fafb',
-              opacity: dim ? 0.4 : 1, cursor: busy ? 'default' : 'pointer', font: 'inherit', fontSize: 'clamp(14px,1.05vw,17px)'
+              opacity: dim ? 0.4 : 1, cursor: busy ? 'default' : 'pointer', font: 'inherit', fontSize: 16
             }}
           >
-            {isSel ? <span style={{ color: ORANGE_DK, fontWeight: 800 }}>✓</span> : null}
-            <span><strong style={{ color: isSel ? ORANGE : undefined }}>{i + 1}.</strong> {c}</span>
-            {isSel ? <span style={{ marginLeft: 'auto', fontSize: 12, color: ORANGE, fontWeight: 700 }}>YOUR CHOICE</span> : null}
+            {isSel ? <span style={{ color: BRAND, fontWeight: 700 }}>✓</span> : null}
+            <span><strong style={{ color: isSel ? BRAND : undefined }}>{i + 1}.</strong> {c}</span>
+            {isSel ? <span style={{ marginLeft: 'auto', fontSize: 12, color: BRAND, fontWeight: 700 }}>YOUR CHOICE</span> : null}
           </button>
         );
       })}
-      <label style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af', opacity: busy ? 0.4 : 1 }}>Or write my own</label>
+      <label style={{ fontSize: 14, color: '#9ca3af', opacity: busy ? 0.4 : 1 }}>Or write my own</label>
       <textarea
         value={own}
         onChange={(e) => setOwn(e.target.value)}
@@ -266,9 +368,9 @@ function AwaitingIntention({ row, images, onDone }) {
         onClick={() => pick(own.trim(), 'own_written')}
         style={{
           ...outlineBtn,
-          background: busy || !own.trim() ? 'transparent' : ORANGE_DK,
-          color: busy || !own.trim() ? '#9ca3af' : '#0b0f14',
-          borderColor: busy || !own.trim() ? '#374151' : ORANGE_DK,
+          background: busy || !own.trim() ? 'transparent' : BRAND,
+          color: busy || !own.trim() ? MUT : '#0b0f14',
+          borderColor: busy || !own.trim() ? '#374151' : BRAND,
           opacity: busy ? 0.45 : 1,
           fontWeight: 700,
           alignSelf: 'flex-start',
@@ -285,7 +387,7 @@ function AwaitingIntention({ row, images, onDone }) {
               width: 8,
               height: 8,
               borderRadius: '50%',
-              background: ORANGE_DK,
+              background: BRAND,
               display: 'inline-block',
               opacity: 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * 2))
             }}
@@ -331,8 +433,8 @@ function FeedbackButtons({ feedback, answerSaving, onPick }) {
               ...outlineBtnSm,
               opacity: answerSaving && !saving ? 0.55 : 1,
               cursor: answerSaving ? 'wait' : 'pointer',
-              borderColor: selected || saving ? ORANGE_DK : '#374151',
-              color: selected || saving ? ORANGE : '#f9fafb'
+              borderColor: selected || saving ? BRAND : '#374151',
+              color: selected || saving ? BRAND : H
             }}
           >
             {saving ? 'Saving…' : label}
@@ -351,7 +453,7 @@ function SavedNote({ note, onEdit }) {
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span style={{ fontSize: 13, color: '#86efac' }}>Thanks — Alan will review this</span>
-        <button type="button" onClick={onEdit} style={{ background: 'transparent', border: 0, color: ORANGE, cursor: 'pointer', padding: 0, fontSize: 13, textDecoration: 'underline' }}>Edit</button>
+        <button type="button" onClick={onEdit} style={{ background: 'transparent', border: 0, color: BRAND, cursor: 'pointer', padding: 0, fontSize: 13, textDecoration: 'underline' }}>Edit</button>
       </div>
     </div>
   );
@@ -362,7 +464,7 @@ function NoteEditor({ note, setNote, noteState, onSend }) {
   const sending = noteState === 'sending';
   return (
     <div className="ar-pc-note-editor" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <label htmlFor="ar-pc-note" style={{ fontSize: 'clamp(14px,1.05vw,17px)', color: '#cbd5e1' }}>
+      <label htmlFor="ar-pc-note" style={{ fontSize: 16, color: '#cbd5e1' }}>
         What did it miss or get wrong? (optional, Alan reads every one)
       </label>
       <textarea
@@ -380,9 +482,9 @@ function NoteEditor({ note, setNote, noteState, onSend }) {
           onClick={onSend}
           style={{
             ...outlineBtnSm,
-            background: sending || over ? 'transparent' : ORANGE_DK,
-            color: sending || over ? '#9ca3af' : '#0b0f14',
-            borderColor: sending || over ? '#374151' : ORANGE_DK,
+            background: sending || over ? 'transparent' : BRAND,
+            color: sending || over ? MUT : '#0b0f14',
+            borderColor: sending || over ? '#374151' : BRAND,
             fontWeight: 700,
             cursor: sending || over ? 'default' : 'pointer'
           }}
@@ -450,10 +552,10 @@ function FeedbackCard({ id, initialFeedback, initialNote }) {
   }
 
   return (
-    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)' }}>Was this critique useful?</p>
+          <p style={{ margin: 0, fontSize: 16, color: H }}>Was this critique useful?</p>
           {answerErr ? <p style={{ margin: '6px 0 0', fontSize: 13, color: '#fca5a5' }}>{answerErr}</p> : null}
         </div>
         <FeedbackButtons feedback={feedback} answerSaving={answerSaving} onPick={pickAnswer} />
@@ -492,7 +594,7 @@ function PairCell({ src, cap, onOpen }) {
 
 function ReeditPair({ before, beforeDate, after, afterDate, onOpen }) {
   return (
-    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 18 }}>
+    <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: 18 }}>
       <div className="ar-pc-pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
         <PairCell src={before} cap={`Before · ${fmtDay(beforeDate)}`} onOpen={onOpen} />
         <PairCell src={after} cap={`Re-edit · ${fmtDay(afterDate)}`} onOpen={onOpen} />
@@ -516,15 +618,15 @@ function SinceColumn({ title, color, items }) {
 function SinceFirstVersion({ cmp }) {
   const status = REEDIT_STATUS[cmp.parent_issue_status] || cmp.parent_issue_status;
   return (
-    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 18 }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: 'clamp(18px,1.5vw,22px)', color: '#f9fafb' }}>Since your first version</h2>
+    <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: 18 }}>
+      <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700, color: H }}>Since your first version</h2>
       <p style={{ margin: '0 0 12px', fontSize: 13, color: '#9ca3af' }}>
         Judged against the same intention. Your first critique&apos;s main issue was: <i>{cmp.parent_issue_summary}</i>
       </p>
       <div className="ar-pc-tech" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 12 }}>
         <SinceColumn title="✓ What improved" color="#22c55e" items={cmp.improved} />
-        <SinceColumn title="! Still holding it back" color="#f59e0b" items={cmp.still_holding} />
-        <SinceColumn title="→ One next step" color={ORANGE} items={[cmp.next_step]} />
+        <SinceColumn title="! Still holding it back" color={STATUS.warn} items={cmp.still_holding} />
+        <SinceColumn title="→ One next step" color={BRAND} items={[cmp.next_step]} />
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
         <span style={{ border: '1px solid #374151', borderRadius: 999, padding: '3px 10px', fontSize: 12, color: '#cbd5e1' }}>Main issue from first critique: <b style={{ color: '#22c55e' }}>{status}</b></span>
@@ -613,7 +715,7 @@ export default function PhotoCritiqueDetailPage() {
       <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40 }}>
         <p style={{ color: '#f87171' }}>{error}</p>
         {error.includes('log in') ? (
-          <a href={critiqueHandoffHref(typeof window !== 'undefined' ? window.location.href : undefined)} style={{ color: ORANGE }}>
+          <a href={critiqueHandoffHref(typeof window !== 'undefined' ? window.location.href : undefined)} style={{ color: BRAND }}>
             Log in to the Academy
           </a>
         ) : null}
@@ -635,8 +737,8 @@ export default function PhotoCritiqueDetailPage() {
     return (
       <>
         <Head><title>Choose intention | Alan Ranger Academy</title></Head>
-        <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", padding: '40px 24px', boxSizing: 'border-box' }}>
-          <div style={{ width: 'min(1440px, 94vw)', margin: '0 auto', fontSize: 'clamp(15px, 1.15vw, 18px)', lineHeight: 1.6 }}>
+        <div style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, padding: '40px 24px', boxSizing: 'border-box' }}>
+          <div style={{ width: 'min(1120px, 94vw)', margin: '0 auto', fontSize: 16, lineHeight: 1.6, color: TXT }}>
             <AwaitingIntention
               row={row}
               images={images}
@@ -656,37 +758,66 @@ export default function PhotoCritiqueDetailPage() {
   const intention = row.intention || '';
   const step1Body = stripIntentionRepeat(c.step1?.body, intention);
   const crops = cropThumbsFromImages(images);
+  const mainStage = c.main_issue_stage || 'feel';
+  const seeV = resolveStageVerdict(c, 'see', areasById);
+  const feelV = resolveStageVerdict(c, 'feel', areasById);
+  const techV = resolveStageVerdict(c, 'technique', areasById);
+  const step4Bullets = bodyToBullets(c.step4?.body);
+  const step2Pts = step2Points(c.step2);
+  const step3Pts = step3Points(c.step3).map((p) => ({ ...p, status: 'ok' }));
+  const stageSection = (stage) => ({
+    background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, overflow: 'hidden',
+    borderTop: `3px solid ${STAGE_COLOURS[stage]}`
+  });
+
+  function fqStepHref(steps) {
+    if (!steps?.length) return '#';
+    return `#step${steps[0]}`;
+  }
+
+  function fqStepLabel(steps) {
+    if (steps.length >= 2) return `Steps ${steps[0]}–${steps[steps.length - 1]} →`;
+    if (steps.length === 1) return `Step ${steps[0]} →`;
+    return '';
+  }
 
   return (
     <>
       <Head>
         <title>{c.title || 'Critique'} | Alan Ranger Academy</title>
         <style>{`
-          html,body{margin:0;background:#0b0f14}
-          a{color:${ORANGE};text-decoration:none}a:hover{color:${ORANGE_DK}}
-          a.ar-pc-step-chip:hover{filter:brightness(1.15)}
+          html,body{margin:0;background:#0b0f14;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
+          a{color:${BRAND};text-decoration:none}a:hover{text-decoration:underline}
+          a.ar-pc-steplink:hover{border-color:#6b7280;text-decoration:none}
           button{font:inherit}
-          @media (max-width:700px){
-            .ar-pc-hero{flex-direction:column !important;align-items:flex-start !important}
-            .ar-pc-hero-img{width:100% !important;height:auto !important;max-height:70vh !important;max-width:100% !important;object-fit:contain !important}
+          .ar-pc-root,.ar-pc-root *{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
+          .ar-pc-root b,.ar-pc-root strong,h1,h2,h3,h4{font-weight:700!important}
+          @media (max-width:820px){
+            .ar-pc-hero{grid-template-columns:1fr !important}
             .ar-pc-glance{grid-template-columns:1fr !important}
-            .ar-pc-glance a{border-right:0 !important;border-bottom:1px solid #4b5563}
-            .ar-pc-fw{flex-direction:column !important}
-            .ar-pc-take{grid-template-columns:1fr !important}
-            .ar-pc-tech{grid-template-columns:1fr !important}
-            .ar-pc-pair{grid-template-columns:1fr !important}
+            .ar-pc-glance-col{border-right:0 !important;border-bottom:1px solid ${LINE}}
+            .ar-pc-two{grid-template-columns:1fr !important}
+            .ar-pc-checks{grid-template-columns:1fr !important}
+            .ar-pc-ja{grid-template-columns:1fr !important}
           }
+          @media (max-width:640px){.ar-pc-checks{grid-template-columns:1fr !important}}
+          @media (max-width:520px){
+            .ar-pc-qlist li{grid-template-columns:28px 1fr !important}
+            .ar-pc-qs{grid-column:2 !important}
+          }
+          @media (max-width:700px){.ar-pc-pair{grid-template-columns:1fr !important}}
           @media print{
-            .ar-pc-crops > *:not(summary),
-            .ar-pc-meas > *:not(summary){display:block !important}
+            html,body,.ar-pc-root{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif!important;font-weight:400}
+            .ar-pc-root b,.ar-pc-root strong,h1,h2,h3,h4{font-weight:700!important}
+            .ar-pc-crops > *:not(summary),.ar-pc-meas > *:not(summary){display:block !important}
             .ar-pc-crops summary,.ar-pc-meas summary{display:list-item}
             .ar-pc-note-editor{display:none !important}
           }
         `}</style>
       </Head>
-      <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", padding: '40px 24px', boxSizing: 'border-box' }}>
-        <div style={{ width: 'min(1440px, 94vw)', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 'clamp(15px, 1.15vw, 18px)', lineHeight: 1.6, color: '#e5e7eb' }}>
-          <a href="/tools/photo-critique" style={{ fontSize: 'clamp(14px,1.05vw,17px)', textDecoration: 'none', color: ORANGE }}>← New critique</a>
+      <div className="ar-pc-root" style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, fontWeight: 400, padding: '28px 16px 60px', boxSizing: 'border-box' }}>
+        <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 16, lineHeight: 1.6, color: TXT }}>
+          <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
 
           {data.parent && c.comparison ? (
             <>
@@ -701,49 +832,28 @@ export default function PhotoCritiqueDetailPage() {
             </>
           ) : null}
 
-          <div className="ar-pc-hero" style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div className="ar-pc-hero" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 440px) 1fr', gap: 28, alignItems: 'start' }}>
             {photo ? (
               <img
                 className="ar-pc-hero-img"
                 src={photo}
                 alt=""
-                style={{
-                  width: 'min(480px, 36vw)',
-                  height: 'auto',
-                  maxHeight: '70vh',
-                  objectFit: 'contain',
-                  borderRadius: 12,
-                  flex: '0 0 auto',
-                  display: 'block',
-                  background: '#0b0f14'
-                }}
+                style={{ width: '100%', height: 'auto', maxHeight: '70vh', objectFit: 'contain', borderRadius: 12, display: 'block', background: '#0b0f14' }}
               />
             ) : (
-              <div style={{ width: 'min(480px, 36vw)', aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 12 }} />
+              <div style={{ width: '100%', aspectRatio: '1500 / 1071', background: '#1f2937', borderRadius: 12 }} />
             )}
-            <div style={{ flex: '1 1 400px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,16px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE, fontWeight: 600 }}>
-                Your critique · {dateLabel}
-              </p>
-              <h1 style={{ margin: 0, fontSize: 'clamp(17px,1.3vw,21px)', lineHeight: 1.3, fontWeight: 600, color: '#cbd5e1' }}>
-                {c.title || 'Your critique'}
-              </h1>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <p style={{ ...labelStyle, marginTop: 0 }}>Your critique · {dateLabel}</p>
+              <h1 style={{ ...h1Style, marginTop: 6 }}>{c.title || 'Your critique'}</h1>
               {intention ? (
                 <div style={{
-                  margin: '6px 0 4px',
-                  background: '#111827',
-                  border: `1px solid ${ORANGE_DK}`,
-                  borderRadius: 12,
-                  padding: '16px 20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8
+                  margin: '16px 0', border: `1.5px solid ${BRAND}`, borderRadius: 12, padding: '16px 18px',
+                  display: 'flex', flexDirection: 'column', gap: 8
                 }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 'clamp(12px,.9vw,14px)', letterSpacing: '.08em', textTransform: 'uppercase', color: ORANGE, fontWeight: 700 }}>
-                      Judged against your intention
-                    </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <p style={labelStyle}>Judged against your intention</p>
                     {(() => {
                       const src = row.intention_source;
                       if (!src) return null;
@@ -753,232 +863,173 @@ export default function PhotoCritiqueDetailPage() {
                       else if (src === 'own_upload' || src === 'own_written') tag = 'Your own words';
                       else return null;
                       return (
-                        <span style={{ fontSize: 'clamp(12px,.9vw,14px)', border: '1px solid #374151', borderRadius: 999, padding: '2px 10px', color: '#cbd5e1' }}>
+                        <span style={{ fontSize: 12, border: '1px solid #374151', borderRadius: 999, padding: '2px 10px', color: SUB }}>
                           {tag}
                         </span>
                       );
                     })()}
                   </div>
-                  <p style={{ margin: 0, fontSize: 'clamp(19px,1.6vw,26px)', lineHeight: 1.35, fontWeight: 700, color: '#f9fafb' }}>
+                  <p style={{ margin: '8px 0 6px', fontSize: 22, fontWeight: 700, lineHeight: 1.35, color: H }}>
                     &ldquo;{intention}&rdquo;
                   </p>
-                  <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,15px)', color: '#9ca3af' }}>
-                    Everything below is judged against this.
-                  </p>
+                  <p style={smallStyle}>Everything below is judged against this.</p>
                 </div>
               ) : null}
-              <p style={{ margin: 0, color: '#cbd5e1' }}>
+              <p style={{ margin: 0, color: SUB, fontSize: 16 }}>
                 Alan judges every photograph in three stages, in this order: what you{' '}
-                <strong style={{ color: ORANGE }}>saw</strong>, whether that{' '}
-                <strong style={{ color: ORANGE }}>feeling</strong> reaches the viewer, and whether the{' '}
-                <strong style={{ color: ORANGE }}>technique</strong> helps or gets in the way. Read down the page.
+                <strong style={{ color: H }}>saw</strong>, whether that{' '}
+                <strong style={{ color: H }}>feeling</strong> reaches the viewer, and whether the{' '}
+                <strong style={{ color: H }}>technique</strong> helps or gets in the way.
               </p>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <p style={{ margin: 0, fontSize: 'clamp(12px,.9vw,14px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>At a glance</p>
-            <div className="ar-pc-glance" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
-              {['see', 'feel', 'technique'].map((k, i) => {
-                const st = c.at_a_glance?.[k] || {};
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <p style={labelStyle}>At a glance</p>
+            <div className="ar-pc-glance" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, overflow: 'hidden' }}>
+              {[
+                ['see', seeV],
+                ['feel', feelV],
+                ['technique', techV]
+              ].map(([k, v], i) => {
                 const meta = GLANCE_META[k];
-                const v = stageVerdictFromAreas(k, areasById, c.technique_lines);
+                const link = glanceStepLink(k, mainStage);
                 return (
-                  <a
+                  <div
                     key={k}
-                    href={meta.href}
+                    className="ar-pc-glance-col"
                     style={{
-                      padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 6, minHeight: '100%',
-                      borderRight: i < 2 ? '1px solid #4b5563' : undefined, textDecoration: 'none', color: '#e5e7eb'
+                      padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 6,
+                      borderRight: i < 2 ? '1px solid #4b5563' : undefined,
+                      borderTop: `3px solid ${STAGE_COLOURS[k]}`
                     }}
                   >
-                    <span style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-                      <span style={{ fontSize: 'clamp(18px,1.5vw,24px)', fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
-                        {meta.title}{meta.arrow ? <span style={{ color: '#6b7280', fontWeight: 400 }}> →</span> : null}
-                      </span>
-                      <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'flex-end', flexShrink: 0 }}>
-                        {(meta.stepNums || []).map((n) => <StepChip key={n} n={n} areasById={areasById} />)}
-                      </span>
-                    </span>
-                    <span style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}>{meta.sub}</span>
-                    <span style={{ flex: 1 }}>{st.sentence || ''}</span>
-                    <span style={{
-                      marginTop: 10, paddingTop: 12, borderTop: '1px solid #4b5563',
-                      fontSize: 'clamp(16px,1.25vw,20px)', fontWeight: 700
-                    }}>
-                      <span style={{ color: '#f9fafb' }}>Verdict:</span>{' '}
-                      <span style={{ color: v.color }}>{v.icon} {v.label}</span>
-                    </span>
-                  </a>
+                    <h2 style={{ ...h2SecStyle, color: STAGE_COLOURS[k], letterSpacing: '.04em' }}>{meta.title}</h2>
+                    <p style={smallStyle}>{meta.sub}</p>
+                    {v.because ? (
+                      <p style={{ margin: 0, fontSize: 15, color: SUB }}>
+                        <strong style={{ color: H }}>Because:</strong> {v.because}
+                      </p>
+                    ) : (c.at_a_glance?.[k]?.sentence ? (
+                      <p style={{ margin: 0, fontSize: 16, color: TXT }}>{c.at_a_glance[k].sentence}</p>
+                    ) : null)}
+                    <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid #374151', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <VerdictInline v={v} showLabel />
+                      {link.label ? (
+                        link.main ? (
+                          <a href={link.href} style={{ fontWeight: 700, fontSize: 15, color: BRAND, textDecoration: 'none' }}>{link.label}</a>
+                        ) : (
+                          <a href={link.href} className="ar-pc-steplink" style={steplinkStyle}>{link.label}</a>
+                        )
+                      ) : null}
+                    </div>
+                  </div>
                 );
               })}
             </div>
           </div>
 
-          <p style={{ margin: '8px 0 0', fontSize: 'clamp(12px,.9vw,14px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>
-            Your photo through Alan&apos;s framework: the headline
-          </p>
-          <div className="ar-pc-fw" style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
-            <div style={{ flex: '1 1 360px', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 'clamp(17px,1.3vw,21px)', fontWeight: 700, color: '#f9fafb' }}>Four questions Alan asks of every photo</h2>
-              <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}>Ask these yourself next time, before you press the shutter.</p>
-              <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-                {FOUR_QUESTIONS.map((q, i) => {
-                  const raw = fw.fq(q.id, i);
-                  const steps = normalizeSteps(raw, q.defaultSteps);
-                  return (
-                    <div key={q.id} style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, color: '#e5e7eb' }}>
-                      <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, color: ORANGE }}>{q.label}</span>
-                      <span style={{ fontSize: 'clamp(13px,1vw,16px)' }}>{raw.answer || ''}</span>
-                      <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {steps.map((n) => <StepChip key={n} n={n} areasById={areasById} />)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-            <div style={{ flex: '1 1 360px', background: '#111827', border: '1px solid #1f2937', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 'clamp(17px,1.3vw,21px)', fontWeight: 700, color: '#f9fafb' }}>The four judgement areas</h2>
-              <p style={{ margin: 0, fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}>How your photo did in each area Alan judges.</p>
-              <div className="ar-pc-take" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, fontSize: 'clamp(13px,1vw,16px)' }}>
-                {JUDGEMENT_AREAS.map((area, i) => {
-                  const raw = fw.ja(area.id, i);
-                  const v = judgementVerdict(raw);
-                  const steps = normalizeSteps(raw, area.defaultSteps);
-                  return (
-                    <div
-                      key={area.id}
-                      style={{
-                        background: '#0b0f14',
-                        border: v.main ? `1px solid ${STATUS.main}` : '1px solid #1f2937',
-                        borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 4,
-                        color: '#cbd5e1'
-                      }}
-                    >
-                      <strong style={{ color: v.main ? STATUS.main : '#f9fafb', fontSize: 'clamp(14px,1.05vw,17px)' }}>{area.name}</strong>
-                      <span style={{ color: '#9ca3af' }}>{area.prompt}</span>
-                      <span>
-                        <span style={{ color: v.color, fontWeight: 700 }}>{v.icon} {v.label}.</span>{' '}
-                        {raw.answer || ''}
-                      </span>
-                      <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {steps.map((n) => <StepChip key={n} n={n} areasById={areasById} />)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <p style={{ ...labelStyle, marginBottom: -14 }}>Your review, step by step</p>
 
-          <p style={{ margin: '8px 0 0', fontSize: 'clamp(12px,.9vw,14px)', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9ca3af', fontWeight: 700 }}>Your review, step by step</p>
-
-          <section id="see" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
-            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 'clamp(20px,1.6vw,26px)', fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
-                SEE <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.see.stageSub}</span>
-              </h2>
-              {(() => {
-                const v = stageVerdictFromAreas('see', areasById, c.technique_lines);
-                return <span style={{ fontSize: 'clamp(16px,1.2vw,19px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.see?.sentence || ''}</span>;
-              })()}
-            </div>
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <StepHeading n={1} title="What you were after" areasById={areasById} />
+          <section id="see" style={stageSection('see')}>
+            <StageSectionHead stage="see" sub={GLANCE_META.see.stageSub} v={seeV} />
+            <VerdictBar v={seeV} />
+            <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 26 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <StepHeading stage="see" n={1} title="What you were after" />
                 <BodyBullets text={step1Body} />
                 <WhyLesson why={c.step1?.why_it_matters} lessonId={c.step1?.lesson_id} />
-                <StepChips step={1} areaIds={c.step1?.area_ids} areas={fw} />
+                <StepMetaLine step={1} areaIds={c.step1?.area_ids} areas={fw} stepData={c.step1} />
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <StepHeading n={2} title="Where the eye goes" areasById={areasById} />
-                <BodyBullets text={c.step2?.body} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <StepHeading stage="see" n={2} title="Where the eye goes" />
+                {step2Pts.length ? <IcList items={step2Pts} labelKey="label" /> : <BodyBullets text={c.step2?.body} />}
                 <MeasurementsBox lines={[c.step2?.detail]} />
                 <WhyLesson why={c.step2?.why_it_matters} lessonId={c.step2?.lesson_id} />
-                <StepChips step={2} areaIds={c.step2?.area_ids} areas={fw} />
+                <StepMetaLine step={2} areaIds={c.step2?.area_ids} areas={fw} stepData={c.step2} />
               </div>
             </div>
           </section>
 
-          <section id="feel" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
-            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 'clamp(20px,1.6vw,26px)', fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
-                FEEL <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.feel.stageSub}</span>
-              </h2>
-              {(() => {
-                const v = stageVerdictFromAreas('feel', areasById, c.technique_lines);
-                return <span style={{ fontSize: 'clamp(16px,1.2vw,19px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.feel?.sentence || ''}</span>;
-              })()}
-            </div>
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <StepHeading n={3} title="What's working" areasById={areasById} />
-                <BodyBullets text={c.step3?.body} />
+          <section id="feel" style={stageSection('feel')}>
+            <StageSectionHead stage="feel" sub={GLANCE_META.feel.stageSub} v={feelV} />
+            <VerdictBar v={feelV} />
+            <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 26 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <StepHeading stage="feel" n={3} title="What's working" />
+                {step3Pts.length ? <IcList items={step3Pts} /> : <BodyBullets text={c.step3?.body} />}
                 <WhyLesson why={c.step3?.why_it_matters} lessonId={c.step3?.lesson_id} />
-                <StepChips step={3} areaIds={c.step3?.area_ids} areas={fw} />
+                <StepMetaLine step={3} areaIds={c.step3?.area_ids} areas={fw} stepData={c.step3} />
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#0b0f14', border: `1px solid ${STATUS.main}`, borderRadius: 10, padding: 16 }}>
-                <StepHeading n={4} title="The one thing holding it back" areasById={areasById} />
-                <BodyBullets text={c.step4?.body} />
+              <div
+                style={{ display: 'flex', flexDirection: 'column', gap: 10, border: `1.5px solid ${STATUS.main}`, borderRadius: 10, padding: 18, background: '#130d11' }}
+              >
+                <StepHeading
+                  stage="feel"
+                  n={4}
+                  title="The one thing holding it back"
+                  extra={<span style={TAG_MAIN}>Main issue</span>}
+                />
+                {c.step4?.headline ? (
+                  <p style={{ margin: 0, fontSize: 18, fontWeight: 700, color: H }}>{c.step4.headline}</p>
+                ) : null}
+                {step4Bullets.length ? (
+                  <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 16, color: TXT }}>
+                    {step4Bullets.map((line, i) => <li key={i}>{line}</li>)}
+                  </ul>
+                ) : null}
                 <MeasurementsBox lines={[c.step4?.detail]} />
                 <WhyLesson why={c.step4?.why_it_matters} lessonId={c.step4?.lesson_id} />
-                <StepChips step={4} areaIds={c.step4?.area_ids} areas={fw} />
+                <StepMetaLine step={4} areaIds={c.step4?.area_ids} areas={fw} stepData={c.step4} />
               </div>
             </div>
           </section>
 
-          <section id="technique" style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: 12, overflow: 'hidden' }}>
-            <div style={{ background: '#161f2e', borderBottom: '1px solid #1f2937', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 'clamp(20px,1.6vw,26px)', fontWeight: 800, letterSpacing: '0.06em', color: ORANGE }}>
-                TECHNIQUE <span style={{ fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 400, letterSpacing: 0, color: '#cbd5e1' }}>· {GLANCE_META.technique.stageSub}</span>
-              </h2>
-              {(() => {
-                const v = stageVerdictFromAreas('technique', areasById, c.technique_lines);
-                return <span style={{ fontSize: 'clamp(16px,1.2vw,19px)', fontWeight: 700, color: v.color }}>{v.icon} {v.label}: {c.at_a_glance?.technique?.sentence || ''}</span>;
-              })()}
-            </div>
-            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>Technique check</h3>
-                <ul className="ar-pc-tech" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px 20px', fontSize: 'clamp(14px,1.05vw,17px)', color: '#cbd5e1' }}>
+          <section id="technique" style={stageSection('technique')}>
+            <StageSectionHead stage="technique" sub={GLANCE_META.technique.stageSub} v={techV} />
+            <VerdictBar v={techV} />
+            <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 26 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <h3 style={h3Style}>Technique check</h3>
+                <ul className="ar-pc-checks" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 24px', fontSize: 15, color: TXT }}>
                   {(c.technique_lines || []).map((line, i) => {
-                    const limitWord = /\b(limit|limits|limited|too small|can'?t judge|cannot judge|muted|lacks|no true)\b/i.test(String(line?.text || ''));
-                    const ok = line?.ok === true && !limitWord;
+                    const td = techniqueLineDisplay(line);
+                    const kind = td.status === 'unknown' ? 'na' : td.status === 'warn' ? 'warn' : 'ok';
                     return (
-                      <li key={i} style={{ display: 'flex', gap: 10 }} data-tech-ok={ok ? '1' : '0'}>
-                        <span style={{ color: ok ? STATUS.ok : STATUS.warn, fontWeight: 700 }}>{ok ? '✓' : '!'}</span>
-                        <span style={{ color: '#cbd5e1' }}>{line.text}</span>
+                      <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                        <StatusIc kind={kind} />
+                        <span>{line.text}</span>
                       </li>
                     );
                   })}
                 </ul>
+                <p style={{ margin: 0, fontSize: 13, color: MUT, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                  <StatusIc kind="ok" size={14} /> fine · <StatusIc kind="warn" size={14} /> worth fixing ·{' '}
+                  <StatusIc kind="na" size={14} /> couldn&apos;t judge from this file (not counted in the verdict)
+                </p>
                 <MeasurementsBox
                   lines={(c.technique_lines || []).map((line) => {
-                    const limitWord = /\b(limit|limits|limited|too small|can'?t judge|cannot judge|muted|lacks|no true)\b/i.test(String(line?.text || ''));
-                    const ok = line?.ok === true && !limitWord;
-                    return line?.detail ? `${ok ? '✓' : '!'} ${line.detail}` : '';
+                    const td = techniqueLineDisplay(line);
+                    return line?.detail ? `${td.icon} ${line.detail}` : '';
                   })}
                 />
                 {crops.length ? (
                   <details
                     className="ar-pc-crops"
-                    style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}
+                    style={{ fontSize: 14, color: MUT }}
                     open={showCrops}
                     onToggle={(e) => setShowCrops(e.target.open)}
                   >
-                    <summary style={{ cursor: 'pointer', color: '#cbd5e1' }}>
-                      {showCrops ? '▾' : '▸'} See the 100% detail crops we checked
-                    </summary>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 250px))', gap: 12, marginTop: 10 }}>
+                    <summary style={{ cursor: 'pointer', color: SUB }}>See the 100% detail crops we checked</summary>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12, marginTop: 10 }}>
                       {crops.map((cr) => (
                         <button
                           key={cr.i}
                           type="button"
                           onClick={() => setLightbox(cr)}
-                          style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: '#9ca3af' }}
+                          style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: MUT, textAlign: 'center', width: '100%' }}
                         >
-                          <img src={cr.src} alt={cr.label} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 4, display: 'block' }} />
+                          <img src={cr.src} alt={cr.label} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6, display: 'block' }} />
                           <span style={{ fontSize: 12, display: 'block', marginTop: 4 }}>{cr.label}</span>
                         </button>
                       ))}
@@ -987,23 +1038,93 @@ export default function PhotoCritiqueDetailPage() {
                 ) : null}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <StepHeading n={5} title="Improve this photograph: edits, in order" areasById={areasById} />
-                <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {(c.edits || []).map((e, i) => <li key={i}>{e}</li>)}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <StepHeading stage="technique" n={5} title="Improve this photograph: edits, in order" />
+                <ol className="ar-pc-edits" style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 15, color: TXT }}>
+                  {(c.edits || []).map((e, i) => {
+                    const m = String(e).match(/^([^.:]+[.:])\s*(.*)$/s);
+                    return (
+                      <li key={i}>
+                        {m ? <><strong style={{ color: H }}>{m[1]}</strong> {m[2]}</> : e}
+                      </li>
+                    );
+                  })}
                 </ol>
-                <StepChips step={5} areaIds={['review_refinement']} areas={fw} />
+                <StepMetaLine step={5} areaIds={['review_refinement']} areas={fw} stepData={c.step5} />
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 16 }}>
-                <h3 style={{ margin: 0, fontSize: 'clamp(16px,1.2vw,19px)', color: '#f9fafb' }}>Next time you shoot</h3>
-                <p style={{ margin: 0 }}>{c.next_time_habit}</p>
+              <div style={{ background: INSET, border: `1px solid ${LINE}`, borderRadius: 10, padding: 16 }}>
+                <h3 style={{ ...h3Style, marginBottom: 6 }}>Next time you shoot</h3>
+                <p style={{ margin: 0, fontSize: 16, color: TXT }}>{c.next_time_habit}</p>
               </div>
-              <p style={{ margin: 0, fontSize: 'clamp(14px,1.05vw,17px)', color: '#9ca3af' }}>
-                Then judge your re-edit against the same intention: does it come through first?
-              </p>
             </div>
           </section>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <p style={labelStyle}>What to take away: your photo through Alan&apos;s framework</p>
+            <div className="ar-pc-two" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+              <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <h3 style={h3Style}>Four questions Alan asks of every photo</h3>
+                <p style={smallStyle}>Ask these yourself next time, before you press the shutter.</p>
+                <ol className="ar-pc-qlist" style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column' }}>
+                  {FOUR_QUESTIONS.map((q, i) => {
+                    const raw = fw.fq(q.id, i);
+                    const steps = normalizeSteps(raw, q.defaultSteps);
+                    return (
+                      <li
+                        key={q.id}
+                        style={{ display: 'grid', gridTemplateColumns: '28px 1fr auto', gap: '4px 14px', alignItems: 'start', padding: '14px 0', borderTop: i ? `1px solid ${LINE}` : undefined, paddingTop: i ? 14 : 6 }}
+                      >
+                        <span style={{ width: 26, height: 26, borderRadius: '50%', border: `1px solid ${LINE}`, color: SUB, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                          {i + 1}
+                        </span>
+                        <div>
+                          <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: H }}>{q.label}</p>
+                          <p style={{ margin: '3px 0 0', fontSize: 15, color: SUB }}>{raw.answer || ''}</p>
+                        </div>
+                        <span className="ar-pc-qs" style={{ fontSize: 13, whiteSpace: 'nowrap', paddingTop: 3 }}>
+                          <a href={fqStepHref(steps)} style={{ color: MUT, textDecoration: 'none' }}>{fqStepLabel(steps)}</a>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+              <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <h3 style={h3Style}>The four judgement areas</h3>
+                <p style={smallStyle}>How your photo did in each area Alan judges.</p>
+                <div className="ar-pc-ja" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
+                  {JUDGEMENT_AREAS.map((area, i) => {
+                    const raw = fw.ja(area.id, i);
+                    const v = judgementVerdict(raw);
+                    const kind = v.main ? 'main' : verdictKind(v);
+                    const steps = normalizeSteps(raw, area.defaultSteps);
+                    return (
+                      <div
+                        key={area.id}
+                        style={{
+                          background: INSET, border: `1px solid ${v.main ? STATUS.main : LINE}`, borderRadius: 10,
+                          padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 15, color: TXT
+                        }}
+                      >
+                        <h4 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: H }}>{area.name}</h4>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+                          <StatusIc kind={kind} />
+                          <span style={{ color: H }}>{v.label}</span>
+                        </span>
+                        <p style={{ margin: 0, color: TXT }}>
+                          {raw.answer || ''}{' '}
+                          {steps[0] ? (
+                            <a href={`#step${steps[0]}`} style={{ color: BRAND, textDecoration: 'none' }}>Step {steps[0]}</a>
+                          ) : null}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
 
           <FeedbackCard
             key={row.id}
@@ -1012,7 +1133,7 @@ export default function PhotoCritiqueDetailPage() {
             initialNote={row.member_feedback_note || ''}
           />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            <a href={`/tools/photo-critique?parent=${id}`} style={{ background: ORANGE_DK, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 'clamp(14px,1.05vw,17px)', fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+            <a href={`/tools/photo-critique?parent=${id}`} style={{ background: BRAND, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 15, fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
               Upload my re-edit
             </a>
             <a href="https://www.alanranger.com/book-a-photography-course-near-me" style={outlineBtn}>Book a 1-2-1 on this photo</a>
