@@ -263,7 +263,7 @@ test('Route B UI: suggestions in Step 4, select then Start', async ({ page }) =>
   }, token);
   await page.goto('/tools/photo-critique');
   await page.setInputFiles('input[type="file"]', fixture);
-  await expect(page.getByRole('heading', { name: 'Your photo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your photo', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Upload photo/i }).click();
   await expect(page.getByRole('img', { name: /Uploaded preview/i })).toBeVisible({ timeout: 30000 });
   const startBtn = page.locator('[data-start-critique]');
