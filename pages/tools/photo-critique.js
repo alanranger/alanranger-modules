@@ -530,7 +530,6 @@ export default function PhotoCritiqueUploadPage() {
       <div className={styles.page}>
         <div className={styles.wrap}>
           <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> Photo Critique</h1>
-          <p className={styles.sub}>Upload a JPG. Preparation stays on your device.</p>
           {loggedIn ? (
             <div className={styles.counts} aria-live="polite">
               <span>Critiqued (all-time): <strong>{countLabels.critiqued}</strong></span>
@@ -569,7 +568,7 @@ export default function PhotoCritiqueUploadPage() {
             <div className={styles.uploadLayout}>
               <div className={styles.uploadMain}>
                 <div className={styles.stepBlock}>
-                  <label className={styles.stepLabel}>Step 1: Choose your photo</label>
+                  <label className={styles.stepLabel}><span className={styles.stepNum}>Step 1:</span> Choose your photo</label>
                   <p className={styles.stepHelp}>
                     JPG only. Preparation stays on your device. Large photos are resized automatically for the critique
                     (long edge capped at 4,000px) — there is no strict minimum size, but clearer detail helps.
@@ -578,8 +577,8 @@ export default function PhotoCritiqueUploadPage() {
                   {!file ? <p className={styles.hint}>Choose a JPG to continue.</p> : null}
                 </div>
 
-                <div className={`${styles.stepBlock} ${!file || busy ? styles.dimmed : ''}`}>
-                  <label className={styles.stepLabel}>Step 2: Upload</label>
+                <div className={`${styles.stepBlock} ${!file || busy ? styles.stepInactive : ''}`}>
+                  <label className={styles.stepLabel}><span className={styles.stepNum}>Step 2:</span> Upload</label>
                   <p className={styles.stepHelp}>Upload prepares the photo securely before the critique starts.</p>
                   <button className={styles.btn} disabled={!canUpload} onClick={() => uploadPhoto()}>
                     {busy && !uploaded ? 'Uploading…' : uploaded ? 'Uploaded' : 'Upload photo'}
@@ -596,22 +595,22 @@ export default function PhotoCritiqueUploadPage() {
 
             {reedit ? (
               <div className={styles.stepBlock}>
-                <label className={styles.stepLabel}>Steps 3–4: Locked from your first critique</label>
+                <label className={styles.stepLabel}><span className={styles.stepNum}>Steps 3–4:</span> Locked from your first critique</label>
                 <p className={styles.stepHelp}>
                   Genre and intention stay the same so this re-edit is judged against your original goal.
                   Already edited is set to yes automatically.
                 </p>
-                <div style={{ background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: '12px 14px' }}>
-                  <p style={{ margin: 0, fontSize: 16, color: '#f9fafb' }}>&ldquo;{reedit.intention}&rdquo;</p>
-                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#9ca3af' }}>
+                <div style={{ background: '#0d1218', border: '1px solid #4a5565', borderRadius: 10, padding: '12px 14px' }}>
+                  <p style={{ margin: 0, fontSize: 16, color: '#f3f5f7' }}>&ldquo;{reedit.intention}&rdquo;</p>
+                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#aeb6c2' }}>
                     {intentionSourceTag(reedit.intention_source)} · not editable here.
                   </p>
                 </div>
               </div>
             ) : (
               <>
-                <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.dimmed : ''}`}>
-                  <label className={styles.stepLabel}>Step 3: Genre &amp; editing</label>
+                <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.stepInactive : ''}`}>
+                  <label className={styles.stepLabel}><span className={styles.stepNum}>Step 3:</span> Genre &amp; editing</label>
                   <p className={styles.stepHelp}>
                     Genre helps the critique use the right language for your subject. Saying whether the photo is already
                     edited steers feedback toward composition and storytelling (if edited) or capture decisions (if not).
@@ -635,12 +634,13 @@ export default function PhotoCritiqueUploadPage() {
                   {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
                 </div>
 
-                <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.dimmed : ''}`}>
-                  <label className={styles.stepLabel}>Step 4: Your intention (optional)</label>
+                <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.stepInactive : ''}`}>
+                  <label className={styles.stepLabel}><span className={styles.stepNum}>Step 4:</span> Your intention (optional)</label>
                   <p className={styles.stepHelp}>
                     An intention tells the critique what you wanted the viewer to notice or feel — that keeps feedback
-                    focused on your goal, not a generic checklist. If you leave this blank, after you start Step 5 the
-                    tool will suggest 3 alternative intentions for you to choose from (or you can write your own then).
+                    focused on your goal, not a generic checklist. Write it here now if you already know it. Prefer to
+                    skip? Leave this blank — after you start Step 5 the tool will suggest 3 alternatives, and you can
+                    still write your own then if none of them fit.
                   </p>
                   <textarea
                     className={styles.textarea}
@@ -656,12 +656,12 @@ export default function PhotoCritiqueUploadPage() {
 
             {error ? <div className={styles.error}>{error}</div> : null}
 
-            <div className={styles.stepBlock}>
-              <label className={styles.stepLabel}>Step 5: Start Critique Assessment</label>
+            <div className={`${styles.stepBlock} ${!uploaded || (busy && !awaitingIntention) ? styles.stepInactive : ''}`}>
+              <label className={styles.stepLabel}><span className={styles.stepNum}>Step 5:</span> Start Critique Assessment</label>
               <p className={styles.stepHelp}>
                 {reedit
                   ? 'Starts the re-edit critique against your locked intention from the first version.'
-                  : 'Starts the assessment. If Step 4 was left blank, you will pick from 3 suggested intentions next.'}
+                  : 'Starts the assessment. If Step 4 was left blank, you’ll next choose from 3 suggested intentions (or write your own).'}
               </p>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button
@@ -746,15 +746,15 @@ export default function PhotoCritiqueUploadPage() {
             </div>
           ) : null}
 
-          <div className={styles.card}>
+          <div className={styles.historyCard}>
             <h2>Previous critiques</h2>
-            {!items.length ? <p className={styles.sub}>None yet.</p> : null}
+            {!items.length ? <p className={styles.listMeta}>None yet.</p> : null}
             {items.map((it) => (
               <a key={it.id} className={styles.listItem} href={`/tools/photo-critique/${it.id}`}>
                 {it.thumb_url ? <img className={styles.thumb} src={it.thumb_url} alt="" /> : <div className={styles.thumb} />}
                 <div>
-                  <div>{it.genre || 'Critique'} · {statusLabel(it.status)}</div>
-                  <div className={styles.sub} style={{ margin: 0 }}>{new Date(it.created_at).toLocaleString()}</div>
+                  <div className={styles.listTitle}>{it.genre || 'Critique'} · {statusLabel(it.status)}</div>
+                  <div className={styles.listMeta}>{new Date(it.created_at).toLocaleString()}</div>
                 </div>
               </a>
             ))}

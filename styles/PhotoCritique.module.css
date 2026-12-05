@@ -1,10 +1,16 @@
 .page {
   --ar-orange: #E57200;
   --ar-bg: #0b0f14;
-  --ar-card: #111827;
-  --ar-border: #1f2937;
-  --ar-text: #f9fafb;
-  --ar-muted: #9ca3af;
+  --ar-card: #121820;
+  --ar-step: #1a222d;
+  --ar-step-border: #3d4a5c;
+  --ar-border: #243041;
+  --ar-text: #f3f5f7;
+  --ar-help: #d5dbe3;
+  --ar-muted: #aeb6c2;
+  --ar-history: #3a4048;
+  --ar-history-border: #5a616b;
+  --ar-link: #ffc078;
   min-height: 100vh;
   background: var(--ar-bg);
   color: var(--ar-text);
@@ -33,17 +39,18 @@
 }
 
 .sub {
-  color: var(--ar-muted);
-  margin: 0 0 12px;
+  color: var(--ar-help);
+  margin: 0 0 14px;
+  font-size: 15px;
 }
 
 .counts {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 18px;
-  margin: 0 0 22px;
-  font-size: 14px;
-  color: var(--ar-muted);
+  gap: 10px 20px;
+  margin: 0 0 24px;
+  font-size: 15px;
+  color: var(--ar-help);
 }
 
 .counts strong {
@@ -52,18 +59,32 @@
 }
 
 .stepHelp {
-  color: var(--ar-muted);
-  font-size: 13px;
-  line-height: 1.45;
-  margin: 6px 0 10px;
+  color: var(--ar-help);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 12px;
 }
 
 .card {
   background: var(--ar-card);
   border: 1px solid var(--ar-border);
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 16px;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 20px;
+}
+
+.historyCard {
+  background: var(--ar-history);
+  border: 1px solid var(--ar-history-border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+
+.historyCard h2 {
+  margin: 0 0 14px;
+  font-size: 22px;
+  color: var(--ar-text);
 }
 
 .row {
@@ -76,26 +97,33 @@
 .label {
   display: block;
   font-size: 13px;
-  color: var(--ar-muted);
+  color: var(--ar-help);
+  font-weight: 600;
   margin-bottom: 6px;
 }
 
 .stepLabel {
   display: block;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
   color: var(--ar-text);
-  margin: 0 0 6px;
+  margin: 0 0 8px;
+}
+
+.stepNum {
+  color: var(--ar-orange);
+  margin-right: 4px;
 }
 
 .input, .select, .textarea {
   width: 100%;
-  background: #0b0f14;
-  border: 1px solid var(--ar-border);
+  background: #0d1218;
+  border: 1px solid #4a5565;
   color: var(--ar-text);
   border-radius: 8px;
   padding: 10px 12px;
   font: inherit;
+  font-size: 14px;
 }
 
 .textarea { min-height: 88px; resize: vertical; }
@@ -105,39 +133,55 @@
   color: #111;
   border: 0;
   border-radius: 8px;
-  padding: 10px 16px;
-  font-weight: 700;
+  padding: 11px 18px;
+  font-weight: 800;
+  font-size: 15px;
   cursor: pointer;
 }
 
 .btnGhost {
   background: transparent;
   color: var(--ar-text);
-  border: 1px solid var(--ar-border);
+  border: 1px solid var(--ar-step-border);
   border-radius: 8px;
-  padding: 10px 16px;
+  padding: 11px 18px;
   cursor: pointer;
 }
 
-.btn:disabled, .btnGhost:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:disabled {
+  background: #9a5a18;
+  color: #24180c;
+  cursor: not-allowed;
+  opacity: 1;
+}
 
-.dimmed {
-  opacity: 0.45;
+.btnGhost:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dimmed,
+.stepInactive {
   pointer-events: none;
 }
 
-.dimmed .btn,
-.dimmed .btnGhost,
-.dimmed input,
-.dimmed select,
-.dimmed textarea {
-  pointer-events: none;
+.stepInactive {
+  background: #151b24;
+  border-color: #2a3340;
+}
+
+.stepInactive .stepLabel {
+  color: #c5ccd6;
+}
+
+.stepInactive .stepHelp {
+  color: #9aa3b0;
 }
 
 .hint {
   color: var(--ar-muted);
   font-size: 13px;
-  margin: 8px 0 0;
+  margin: 10px 0 0;
 }
 
 .pulseDot {
@@ -231,10 +275,31 @@
 
 .listItem {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
-  padding: 10px 0;
-  border-top: 1px solid var(--ar-border);
+  padding: 12px 0;
+  border-top: 1px solid #50575f;
+  text-decoration: none;
+  color: inherit;
+}
+
+.listItem:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.listTitle {
+  color: var(--ar-link);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.listMeta {
+  color: #d0d5db;
+  font-size: 13px;
+  margin-top: 4px;
 }
 
 .thumb {
@@ -273,16 +338,16 @@
 }
 
 .stepBlock {
-  border-left: 3px solid var(--ar-border);
-  padding: 8px 0 8px 14px;
-  margin-top: 16px;
-  margin-bottom: 14px;
+  background: var(--ar-step);
+  border: 1px solid var(--ar-step-border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 0 0 14px;
 }
 
 .stepBlock.highlight {
-  border-left-color: var(--ar-orange);
-  background: rgba(229, 114, 0, 0.08);
-  border-radius: 0 8px 8px 0;
+  border-color: var(--ar-orange);
+  background: rgba(229, 114, 0, 0.1);
 }
 
 .tags {
