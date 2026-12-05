@@ -1,0 +1,17 @@
+{"main_issue_stage":"feel",
+"stage_verdicts":{"see":{"because":"The eye enters at the sloping beam bottom right and follows the zigzag of posts back towards the horizon, with clean space around each post.","verdict":"partly"},"feel":{"because":"The farthest posts stay nearly as dark and crisp as the nearest ones, and the horizon is a hard line, so nothing actually fades into mist.","verdict":"partly"},"technique":{"because":"Posts are sharp, deep blacks anchor the foreground and tones are neutral; only the slightly brighter, textureless top-right sky needs evening out.","verdict":"borderline"}},
+"step2":{"points":[
+{"text":"Entry on the diagonal beam at the bottom centre, up through the near posts, into the left-centre cluster, then out along the line to the far right posts near the horizon.","label":"Route","status":"ok"},
+{"text":"The five nearest posts (left, centre-left, centre, two on the right) sit on roughly one horizontal band across the lower middle, so the rhythm starts side to side before it starts going out.","label":"Alignment","status":"warn"},
+{"text":"Every post stands clear against the pale water, with no mergers, and the reflections tie each one to the surface.","label":"Separation","status":"ok"},
+{"text":"The white gulls on the posts are among the brightest small points in the frame. They add life and suit the scene, but a few of their heads have lost detail.","label":"Distraction","status":"warn"},
+{"text":"The dark bird on the right-hand post is blurred by the long exposure. It reads as a small accent rather than a fault.","label":"Moving bird","status":"ok"},
+{"text":"Featureless near-white sky. The top-right corner is the brightest area in the frame and has lost detail, which can draw the eye up and out.","label":"Top edge","status":"warn"},
+{"text":"A wide band of empty, even-toned water below the reflections. It is calm, but it is as bright as the middle distance, so nothing holds the eye at the bottom.","label":"Bottom edge","status":"warn"}]},
+"step3":{"points":[{"text":"The long exposure has smoothed the sea into one quiet tone."}]},
+"step4":{"headline":"The far posts stay as dark and crisp as the near ones, so the line stops instead of fading into the mist.","body":"- Imbalance in depth."},
+"technique_lines":[
+{"text":"Top-right sky textureless and brighter than top-left","status":"warn"},
+{"text":"Distant posts as dark as foreground posts","status":"warn"},
+{"text":"Blurred dark bird is the heaviest small shape","status":"warn"},
+{"text":"Horizon level and straight edge to edge","status":"ok"}]}

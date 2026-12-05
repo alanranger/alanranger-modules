@@ -142,7 +142,7 @@ function critiqueCell(it) {
       {it.main_issue ? <span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>Main issue: {it.main_issue}</span> : null}
       {Array.isArray(it.consistency_flags) && it.consistency_flags.length ? (
         <span style={{ fontSize: 11, fontWeight: 700, color: '#fbbf24' }}>
-          Consistency: {it.consistency_flags.map((f) => f.feature).join(', ')}
+          Consistency: {it.consistency_flags.map((f) => (f.subject ? `${f.feature}:${f.subject}` : f.feature)).join(', ')}
         </span>
       ) : null}
     </div>

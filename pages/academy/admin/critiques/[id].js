@@ -507,8 +507,8 @@ export default function AdminCritiqueDetailPage() {
           <h2 style={{ ...H2, color: '#fbbf24' }}>Consistency flags</h2>
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             {critique.consistency_flags.map((f) => (
-              <li key={f.feature} style={{ marginBottom: 8 }}>
-                <strong>{f.feature}</strong>
+              <li key={`${f.feature}:${f.subject || ''}`} style={{ marginBottom: 8 }}>
+                <strong>{f.feature}{f.subject ? ` · ${f.subject}` : ''}</strong>
                 <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>
                   warn: {(f.warn || []).map((w) => `[${w.section}] ${w.text}`).join(' · ') || '—'}
                 </div>
