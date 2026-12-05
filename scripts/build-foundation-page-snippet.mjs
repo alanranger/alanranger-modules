@@ -1,5 +1,5 @@
 /**
- * Generates Squarespace Snippets/academy-foundation-page-squarespace-snippet-v1.html
+ * Generates Squarespace Snippets/academy-foundation-page-snippet-v2-sends-bearer-token.html
  * Run: node scripts/build-foundation-page-snippet.mjs
  * Then: node scripts/sync-badge-gates-to-snippets.mjs
  *       node scripts/sync-client-gate-view-to-snippets.mjs
@@ -9,7 +9,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { createRequire } from "module";
 import { execSync } from "child_process";
-import { SNIPPETS_DIR } from "./snippet-paths.mjs";
+import { FOUNDATION_SNIPPET } from "./snippet-paths.mjs";
 
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,7 +23,7 @@ const SITE = "https://www.alanranger.com";
 const GOOGLE_REVIEW_URL =
   "https://g.page/r/CX5PMdGA5IP6EAI/review";
 const ELFSIGHT_REVIEWS_APP = "elfsight-app-f80cced4-3461-4683-bf2b-461a77b60d68";
-const OUT = path.join(SNIPPETS_DIR, "academy-foundation-page-squarespace-snippet-v1.html");
+const OUT = FOUNDATION_SNIPPET;
 
 const FOUNDATION_SECTIONS = [
   {

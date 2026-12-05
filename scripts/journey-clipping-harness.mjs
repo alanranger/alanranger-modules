@@ -21,7 +21,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ARG_DIR = (process.argv.find((a) => a.startsWith("--dir=")) || "").slice("--dir=".length);
 const OUT_DIR = ARG_DIR ? path.resolve(ROOT, ARG_DIR) : path.join(ROOT, "outputs", "journey-clipping-2026-11-13");
 const LIVE_HTML = path.join(OUT_DIR, "live-dashboard-anon.html");
-const STRIP_FILE = path.join(ROOT, "Squarespace Snippets", "academy-do-next-strip-squarespace-snippet-v1.html");
+const STRIP_FILE = path.join(ROOT, "Squarespace Snippets", "academy-do-next-strip-snippet-v2-sends-bearer-token.html");
 const DASH_URL = "https://www.alanranger.com/academy/dashboard";
 const API_HOST = "alanranger-modules.vercel.app";
 const FAKE_ID = "mem_harness_fake_000";

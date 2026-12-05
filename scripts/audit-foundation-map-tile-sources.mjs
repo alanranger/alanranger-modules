@@ -8,8 +8,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const fpFile = path.join(root, "Squarespace Snippets/academy-foundation-page-squarespace-snippet-v1.html");
-const dashFile = path.join(root, "Squarespace Snippets/academy-dashboard-squarespace-snippet-v1.html");
+const fpFile = path.join(root, "Squarespace Snippets/academy-foundation-page-snippet-v2-sends-bearer-token.html");
+const dashFile = path.join(root, "Squarespace Snippets/academy-dashboard-snippet-v2-sends-bearer-token.html");
 
 function read(file) {
   return fs.readFileSync(file, "utf8");

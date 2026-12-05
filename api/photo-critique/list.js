@@ -23,7 +23,22 @@ module.exports = async (req, res) => {
   if (!auth.ok) return res.status(auth.status || 401).json({ error: auth.error || 'Not authenticated' });
 
   const memberId = auth.memberId;
+  const summaryOnly = String(req.query.summary || '') === '1';
   const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin, email: auth.email || null });
+
+  const { count: critiquedTotal, error: countErr } = await sb
+    .from('critiques')
+    .select('id', { count: 'exact', head: true })
+    .eq('member_id', memberId)
+    .eq('source', 'member')
+    .eq('status', 'complete');
+  if (countErr) return res.status(500).json({ error: countErr.message });
+  const critiqued_total = critiquedTotal || 0;
+
+  if (summaryOnly) {
+    return res.status(200).json({ allowance, critiqued_total, items: [] });
+  }
+
   const { data, error } = await sb
     .from('critiques')
     .select('id, created_at, status, genre, intention, route, source')
@@ -48,5 +63,5 @@ module.exports = async (req, res) => {
     items.push({ ...row, thumb_url });
   }
 
-  return res.status(200).json({ allowance, items });
+  return res.status(200).json({ allowance, critiqued_total, items });
 };

@@ -31,8 +31,8 @@ function extractParts(html) {
   return { style, body, scripts };
 }
 
-const header = extractParts(readSnippet("academy-header-elements-squarespace-snippet-v1.html"));
-const strip = extractParts(readSnippet("academy-do-next-strip-squarespace-snippet-v1.html"));
+const header = extractParts(readSnippet("academy-header-elements-snippet-v2-sends-bearer-token.html"));
+const strip = extractParts(readSnippet("academy-do-next-strip-snippet-v2-sends-bearer-token.html"));
 
 const pageHtml = `<!DOCTYPE html>
 <html class="ar-academy">
