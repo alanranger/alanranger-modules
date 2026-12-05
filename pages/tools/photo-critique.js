@@ -38,6 +38,12 @@ function formatElapsed(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function formatBytes(n) {
+  const bytes = Number(n) || 0;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function statusLabel(status) {
   if (status === 'awaiting_intention') return 'Waiting for your intention';
   if (status === 'complete') return 'Complete';
@@ -70,6 +76,9 @@ export default function PhotoCritiqueUploadPage() {
   const [genre, setGenre] = useState('');
   const [edited, setEdited] = useState('no');
   const [file, setFile] = useState(null);
+  const [fileDims, setFileDims] = useState(null);
+  const [localPreview, setLocalPreview] = useState('');
+  const [dragOver, setDragOver] = useState(false);
   const [critiqueId, setCritiqueId] = useState(null);
   const [thumbUrl, setThumbUrl] = useState('');
   const [error, setError] = useState('');
@@ -87,6 +96,7 @@ export default function PhotoCritiqueUploadPage() {
   const [historyTotal, setHistoryTotal] = useState(0);
   const [hidingId, setHidingId] = useState(null);
   const [choices, setChoices] = useState(null);
+  const fileInputRef = useRef(null);
   const [pendingId, setPendingId] = useState(null);
   const [retryId, setRetryId] = useState(null);
   const [ownIntention, setOwnIntention] = useState('');
@@ -282,26 +292,47 @@ export default function PhotoCritiqueUploadPage() {
     try { window.sessionStorage.removeItem(PENDING_KEY); } catch (_e) { /* ignore */ }
   }
 
-  function onFile(e) {
+  function acceptFile(f) {
+    if (!f) return;
     setError('');
     setChoiceError('');
-    const f = e.target.files?.[0];
-    if (!f) return;
     try {
       assertJpeg(f);
       setFile(f);
+      setFileDims(null);
       setCritiqueId(null);
       critiqueIdRef.current = null;
       setUploadReady(false);
       setRetryId(null);
       clearPending();
+      setStep('');
+      setPct(0);
       if (thumbObj.current) URL.revokeObjectURL(thumbObj.current);
       thumbObj.current = null;
       setThumbUrl('');
+      if (localPreview) URL.revokeObjectURL(localPreview);
+      const preview = URL.createObjectURL(f);
+      setLocalPreview(preview);
+      const img = new Image();
+      img.onload = () => setFileDims({ w: img.naturalWidth, h: img.naturalHeight });
+      img.onerror = () => setFileDims(null);
+      img.src = preview;
     } catch (err) {
       setFile(null);
+      setFileDims(null);
       setError(err.message);
     }
+  }
+
+  function onFile(e) {
+    acceptFile(e.target.files?.[0]);
+  }
+
+  function onDrop(e) {
+    e.preventDefault();
+    setDragOver(false);
+    if (busy) return;
+    acceptFile(e.dataTransfer?.files?.[0]);
   }
 
   function startEtaTick() {
@@ -366,6 +397,44 @@ export default function PhotoCritiqueUploadPage() {
     );
   }
 
+  function UploadStatusBox() {
+    if (!file) return null;
+    const preparing = busy && !uploaded && step !== 'failed';
+    const done = uploaded;
+    const failed = step === 'failed' && !uploaded;
+    let msg = 'Ready to upload. Your original never leaves your device.';
+    if (preparing && step === 'uploading') {
+      msg = 'Uploading the working copy and detail crops securely. Your original never leaves your device.';
+    } else if (preparing) {
+      msg = 'Preparing on your computer: working copy 4000 px + nine 100% detail crops. Your original never leaves your device.';
+    } else if (done) {
+      msg = 'Uploaded. Large working files will be deleted when the critique finishes — we keep only small thumbs for your result.';
+    } else if (failed) {
+      msg = STEP_LABELS.failed;
+    }
+    const dims = fileDims ? `${fileDims.w} × ${fileDims.h}` : '';
+    const detail = [formatBytes(file.size), dims].filter(Boolean).join(' · ');
+    const preview = localPreview || thumbUrl;
+    const showBar = preparing || failed || done;
+    const barPct = done ? 100 : Math.min(pct || 0, 95);
+    return (
+      <div className={styles.statusBox} aria-live="polite">
+        <div className={styles.statusRow}>
+          {preview ? <img className={styles.statusThumb} src={preview} alt="" /> : <div className={styles.statusThumb} />}
+          <div className={styles.statusMeta}>
+            <div className={styles.statusName}>{file.name}</div>
+            {detail ? <div className={styles.statusDetail}>{detail}</div> : null}
+          </div>
+          {showBar ? <div className={styles.statusPct}>{done ? '100%' : `${Math.round(barPct)}%`}</div> : null}
+        </div>
+        <div className={styles.statusMsg}>{msg}</div>
+        {showBar ? (
+          <div className={styles.bar}><div className={styles.fill} style={{ width: `${barPct}%` }} /></div>
+        ) : null}
+      </div>
+    );
+  }
+
   async function runPipeline(id, headers, tick, meta) {
     bumpProgress('measuring', 70);
     bumpProgress('critiquing', 80);
@@ -411,6 +480,9 @@ export default function PhotoCritiqueUploadPage() {
       const prepared = await prepareJpeg(file, (_s, p) => {
         bumpProgress('preparing', Math.min(25, Math.round(p * 0.25)));
       });
+      if (prepared.width && prepared.height) {
+        setFileDims({ w: prepared.width, h: prepared.height });
+      }
       const headers = await authHeaders();
       if (!headers.Authorization) throw new Error('Please log in to the Academy');
       bumpProgress('uploading', 30);
@@ -571,7 +643,12 @@ export default function PhotoCritiqueUploadPage() {
               {upgradeHref ? <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a> : null}
             </div>
           ) : null}
-          {upgradeNote ? <p className={styles.hint} style={{ marginTop: -12, marginBottom: 18 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}
+          {upgradeNote ? <p className={styles.hint} style={{ marginTop: -6, marginBottom: 14 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}
+
+          <div className={styles.hero}>
+            <h2>Get a mentor&rsquo;s critique of your photograph</h2>
+            <p>Judged against what you intended, using Alan&rsquo;s Light &amp; Logic framework. No scores — a diagnosis and ranked next steps.</p>
+          </div>
 
           {reedit && loggedIn ? (
             <div style={{ border: '1.5px solid #E57200', borderRadius: 12, padding: '16px 18px', background: '#141008', marginBottom: 16 }}>
@@ -597,127 +674,174 @@ export default function PhotoCritiqueUploadPage() {
             </div>
           ) : null}
 
-          {loggedIn ? <div className={styles.card}>
-            <div className={styles.uploadLayout}>
-              <div className={styles.uploadMain}>
-                <div className={styles.stepBlock}>
-                  <label className={styles.stepLabel}><span className={styles.stepNum}>Step 1:</span> Choose your photo</label>
-                  <p className={styles.stepHelp}>
-                    JPG only. Preparation stays on your device. Large photos are resized automatically for the critique
-                    (long edge capped at 4,000px) — there is no strict minimum size, but clearer detail helps.
-                  </p>
-                  <input type="file" accept=".jpg,.jpeg,image/jpeg" onChange={onFile} disabled={busy} />
-                  {!file ? <p className={styles.hint}>Choose a JPG to continue.</p> : null}
-                </div>
-
-                <div className={`${styles.stepBlock} ${!file || busy ? styles.stepInactive : ''}`}>
-                  <label className={styles.stepLabel}><span className={styles.stepNum}>Step 2:</span> Upload</label>
-                  <p className={styles.stepHelp}>Upload prepares the photo securely before the critique starts.</p>
-                  <button className={styles.btn} disabled={!canUpload} onClick={() => uploadPhoto()}>
-                    {busy && !uploaded ? 'Uploading…' : uploaded ? 'Uploaded' : 'Upload photo'}
-                  </button>
-                  {!file ? <p className={styles.hint}>Choose your photo first.</p> : null}
-                  {file && !uploaded && !busy ? <p className={styles.hint}>Upload before continuing to Steps 3–5.</p> : null}
-                  {(busy && !uploaded) || (step && !uploaded) ? <ProgressBlock /> : null}
-                </div>
-              </div>
-              {thumbUrl ? (
-                <img className={styles.uploadThumbLarge} src={thumbUrl} alt="Uploaded preview" />
-              ) : null}
-            </div>
-
-            {reedit ? (
-              <div className={styles.stepBlock}>
-                <label className={styles.stepLabel}><span className={styles.stepNum}>Steps 3–4:</span> Locked from your first critique</label>
-                <p className={styles.stepHelp}>
-                  Genre and intention stay the same so this re-edit is judged against your original goal.
-                  Already edited is set to yes automatically.
-                </p>
-                <div style={{ background: '#0d1218', border: '1px solid #4a5565', borderRadius: 10, padding: '12px 14px' }}>
-                  <p style={{ margin: 0, fontSize: 16, color: '#f3f5f7' }}>&ldquo;{reedit.intention}&rdquo;</p>
-                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#aeb6c2' }}>
-                    {intentionSourceTag(reedit.intention_source)} · not editable here.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.stepInactive : ''}`}>
-                  <label className={styles.stepLabel}><span className={styles.stepNum}>Step 3:</span> Genre &amp; editing</label>
-                  <p className={styles.stepHelp}>
-                    Genre helps the critique use the right language for your subject. Saying whether the photo is already
-                    edited steers feedback toward composition and storytelling (if edited) or capture decisions (if not).
-                  </p>
-                  <div className={styles.row}>
-                    <div style={{ flex: 1, minWidth: 180 }}>
-                      <label className={styles.label}>Genre (optional)</label>
-                      <select className={styles.select} value={genre} onChange={(e) => setGenre(e.target.value)} disabled={!uploaded || busy || awaitingIntention}>
-                        <option value="">Not sure / let the critique decide</option>
-                        {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
-                      </select>
+          {loggedIn ? (
+            <div className={styles.workGrid}>
+              <div className={styles.mainCol}>
+                <div className={styles.card}>
+                  <div className={styles.stepBlock}>
+                    <label className={styles.stepLabel}><span className={styles.stepNum}>Step 1:</span> Choose your photo</label>
+                    <p className={styles.stepHelp}>
+                      JPG only. Preparation stays on your device. Large photos are resized automatically for the critique
+                      (long edge capped at 4,000px) — there is no strict minimum size, but clearer detail helps.
+                    </p>
+                    <input
+                      ref={fileInputRef}
+                      className={styles.fileInputHidden}
+                      type="file"
+                      accept=".jpg,.jpeg,image/jpeg"
+                      onChange={onFile}
+                      disabled={busy}
+                    />
+                    <div
+                      className={`${styles.dropzone} ${dragOver ? styles.dropzoneActive : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => !busy && fileInputRef.current?.click()}
+                      onKeyDown={(e) => {
+                        if (!busy && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          fileInputRef.current?.click();
+                        }
+                      }}
+                      onDragOver={(e) => { e.preventDefault(); if (!busy) setDragOver(true); }}
+                      onDragLeave={() => setDragOver(false)}
+                      onDrop={onDrop}
+                    >
+                      <div className={styles.dropIcon} aria-hidden="true">↑</div>
+                      <div className={styles.dropTitle}>{file ? file.name : 'Drop a JPG here or choose a file'}</div>
+                      <p className={styles.dropSub}>JPG only · prepared on your device · large files auto-resized</p>
                     </div>
-                    <div style={{ flex: 1, minWidth: 180 }}>
-                      <label className={styles.label}>Already edited?</label>
-                      <select className={styles.select} value={edited} onChange={(e) => setEdited(e.target.value)} disabled={!uploaded || busy || awaitingIntention}>
-                        <option value="no">No</option>
-                        <option value="yes">Yes</option>
-                      </select>
-                    </div>
+                    {!file ? <p className={styles.hint}>Choose a JPG to continue.</p> : null}
                   </div>
-                  {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
+
+                  <div className={styles.uploadSplit}>
+                    <div className={`${styles.stepBlock} ${!file || (busy && uploaded) ? styles.stepInactive : ''}`}>
+                      <label className={styles.stepLabel}><span className={styles.stepNum}>Step 2:</span> Upload</label>
+                      <p className={styles.stepHelp}>Upload prepares the photo securely before the critique starts.</p>
+                      <button className={styles.btn} disabled={!canUpload} onClick={() => uploadPhoto()}>
+                        {busy && !uploaded ? 'Uploading…' : uploaded ? 'Uploaded' : 'Upload photo'}
+                      </button>
+                      {!file ? <p className={styles.hint}>Choose your photo first.</p> : null}
+                      {file && !uploaded && !busy ? <p className={styles.hint}>Upload before continuing to Steps 3–5.</p> : null}
+                      <UploadStatusBox />
+                    </div>
+                    <aside className={styles.privacyCard}>
+                      <h3>Your work stays yours</h3>
+                      <ul>
+                        <li><strong>Your original JPG never leaves your device.</strong> We only receive a resized working copy and nine small detail crops for the critique.</li>
+                        <li>When the critique finishes, those large working files are <strong>deleted</strong>. We keep only small thumbs so you can reopen your result.</li>
+                        <li>We don&rsquo;t sell, publish, or share your images. The critique exists for your learning only.</li>
+                      </ul>
+                    </aside>
+                  </div>
+
+                  {reedit ? (
+                    <div className={styles.stepBlock}>
+                      <label className={styles.stepLabel}><span className={styles.stepNum}>Steps 3–4:</span> Locked from your first critique</label>
+                      <p className={styles.stepHelp}>
+                        Genre and intention stay the same so this re-edit is judged against your original goal.
+                        Already edited is set to yes automatically.
+                      </p>
+                      <div style={{ background: '#000', border: '1px solid #4a5565', borderRadius: 10, padding: '12px 14px' }}>
+                        <p style={{ margin: 0, fontSize: 16, color: '#fff' }}>&ldquo;{reedit.intention}&rdquo;</p>
+                        <p style={{ margin: '6px 0 0', fontSize: 12, color: '#aeb6c2' }}>
+                          {intentionSourceTag(reedit.intention_source)} · not editable here.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.stepInactive : ''}`}>
+                        <label className={styles.stepLabel}><span className={styles.stepNum}>Step 3:</span> Genre &amp; editing</label>
+                        <p className={styles.stepHelp}>
+                          Genre helps the critique use the right language for your subject. Saying whether the photo is already
+                          edited steers feedback toward composition and storytelling (if edited) or capture decisions (if not).
+                        </p>
+                        <div className={styles.row}>
+                          <div style={{ flex: 1, minWidth: 180 }}>
+                            <label className={styles.label}>Genre (optional)</label>
+                            <select className={styles.select} value={genre} onChange={(e) => setGenre(e.target.value)} disabled={!uploaded || busy || awaitingIntention}>
+                              <option value="">Not sure / let the critique decide</option>
+                              {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+                            </select>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 180 }}>
+                            <label className={styles.label}>Already edited?</label>
+                            <select className={styles.select} value={edited} onChange={(e) => setEdited(e.target.value)} disabled={!uploaded || busy || awaitingIntention}>
+                              <option value="no">No</option>
+                              <option value="yes">Yes, this is my finished edit</option>
+                            </select>
+                          </div>
+                        </div>
+                        {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
+                      </div>
+
+                      <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.stepInactive : ''}`}>
+                        <label className={styles.stepLabel}><span className={styles.stepNum}>Step 4:</span> Your intention (optional)</label>
+                        <p className={styles.stepHelp}>
+                          An intention tells the critique what you wanted the viewer to notice or feel — that keeps feedback
+                          focused on your goal, not a generic checklist. Write it here now if you already know it. Prefer to
+                          skip? Leave this blank — after you start Step 5 the tool will suggest 3 alternatives, and you can
+                          still write your own then if none of them fit.
+                        </p>
+                        <textarea
+                          className={styles.textarea}
+                          placeholder="What made you stop, and what did you want the viewer to notice or feel?"
+                          value={intention}
+                          onChange={(e) => setIntention(e.target.value)}
+                          disabled={!uploaded || busy || awaitingIntention}
+                        />
+                        {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
+                      </div>
+                    </>
+                  )}
+
+                  {error ? <div className={styles.error}>{error}</div> : null}
+
+                  <div className={`${styles.stepBlock} ${!uploaded || (busy && !awaitingIntention) ? styles.stepInactive : ''}`}>
+                    <label className={styles.stepLabel}><span className={styles.stepNum}>Step 5:</span> Start Critique Assessment</label>
+                    <p className={styles.stepHelp}>
+                      {reedit
+                        ? 'Starts the re-edit critique against your locked intention from the first version.'
+                        : 'Starts the assessment. If Step 4 was left blank, you’ll next choose from 3 suggested intentions (or write your own).'}
+                    </p>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <button
+                        className={styles.btn}
+                        type="button"
+                        data-start-critique
+                        disabled={!canStart}
+                        onClick={() => startCritique()}
+                      >
+                        {busy && uploaded && !awaitingIntention ? 'Working…' : (reedit ? 'Start re-edit critique' : 'Start Critique Assessment')}
+                      </button>
+                      {retryId && !busy && !awaitingIntention ? (
+                        <button className={styles.btnGhost} onClick={() => tryAgain()}>
+                          Try again
+                        </button>
+                      ) : null}
+                    </div>
+                    {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
+                    {awaitingIntention ? <p className={styles.hint}>Choose an intention below.</p> : null}
+                  </div>
+
+                  {busy && uploaded && !awaitingIntention ? <ProgressBlock /> : null}
                 </div>
-
-                <div className={`${styles.stepBlock} ${!uploaded || busy || awaitingIntention ? styles.stepInactive : ''}`}>
-                  <label className={styles.stepLabel}><span className={styles.stepNum}>Step 4:</span> Your intention (optional)</label>
-                  <p className={styles.stepHelp}>
-                    An intention tells the critique what you wanted the viewer to notice or feel — that keeps feedback
-                    focused on your goal, not a generic checklist. Write it here now if you already know it. Prefer to
-                    skip? Leave this blank — after you start Step 5 the tool will suggest 3 alternatives, and you can
-                    still write your own then if none of them fit.
-                  </p>
-                  <textarea
-                    className={styles.textarea}
-                    placeholder="What made you stop, and what did you want the viewer to notice or feel?"
-                    value={intention}
-                    onChange={(e) => setIntention(e.target.value)}
-                    disabled={!uploaded || busy || awaitingIntention}
-                  />
-                  {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
-                </div>
-              </>
-            )}
-
-            {error ? <div className={styles.error}>{error}</div> : null}
-
-            <div className={`${styles.stepBlock} ${!uploaded || (busy && !awaitingIntention) ? styles.stepInactive : ''}`}>
-              <label className={styles.stepLabel}><span className={styles.stepNum}>Step 5:</span> Start Critique Assessment</label>
-              <p className={styles.stepHelp}>
-                {reedit
-                  ? 'Starts the re-edit critique against your locked intention from the first version.'
-                  : 'Starts the assessment. If Step 4 was left blank, you’ll next choose from 3 suggested intentions (or write your own).'}
-              </p>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                <button
-                  className={styles.btn}
-                  type="button"
-                  data-start-critique
-                  disabled={!canStart}
-                  onClick={() => startCritique()}
-                >
-                  {busy && uploaded && !awaitingIntention ? 'Working…' : (reedit ? 'Start re-edit critique' : 'Start Critique Assessment')}
-                </button>
-                {retryId && !busy && !awaitingIntention ? (
-                  <button className={styles.btnGhost} onClick={() => tryAgain()}>
-                    Try again
-                  </button>
-                ) : null}
               </div>
-              {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
-              {awaitingIntention ? <p className={styles.hint}>Choose an intention below.</p> : null}
-            </div>
 
-            {busy && uploaded && !awaitingIntention ? <ProgressBlock /> : null}
-          </div> : null}
+              <aside>
+                <div className={styles.sideCard}>
+                  <h2>What you&rsquo;ll get</h2>
+                  <ol>
+                    <li>A technical check at 100%: focus, tones, colour, light, edges.</li>
+                    <li>Where the eye goes, and what&rsquo;s working.</li>
+                    <li>One main diagnosis, linked to the lesson that explains it.</li>
+                    <li>Up to four ranked edits to try next.</li>
+                  </ol>
+                </div>
+              </aside>
+            </div>
+          ) : null}
 
           {awaitingIntention ? (
             <div className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
