@@ -804,9 +804,10 @@ export default function PhotoCritiqueDetailPage() {
                     <span style={{ flex: 1 }}>{st.sentence || ''}</span>
                     <span style={{
                       marginTop: 10, paddingTop: 12, borderTop: '1px solid #4b5563',
-                      fontSize: 'clamp(16px,1.25vw,20px)', fontWeight: 700, color: v.color
+                      fontSize: 'clamp(16px,1.25vw,20px)', fontWeight: 700
                     }}>
-                      Verdict: {v.icon} {v.label}
+                      <span style={{ color: '#f9fafb' }}>Verdict:</span>{' '}
+                      <span style={{ color: v.color }}>{v.icon} {v.label}</span>
                     </span>
                   </a>
                 );
