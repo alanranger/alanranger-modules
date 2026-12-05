@@ -670,7 +670,7 @@ export default function PhotoCritiqueDetailPage() {
             .ar-pc-hero{flex-direction:column !important;align-items:flex-start !important}
             .ar-pc-hero-img{width:100% !important;height:auto !important;max-height:70vh !important;max-width:100% !important;object-fit:contain !important}
             .ar-pc-glance{grid-template-columns:1fr !important}
-            .ar-pc-glance a{border-right:0 !important;border-bottom:1px solid #1f2937}
+            .ar-pc-glance a{border-right:0 !important;border-bottom:1px solid #4b5563}
             .ar-pc-fw{flex-direction:column !important}
             .ar-pc-take{grid-template-columns:1fr !important}
             .ar-pc-tech{grid-template-columns:1fr !important}
@@ -788,8 +788,8 @@ export default function PhotoCritiqueDetailPage() {
                     key={k}
                     href={meta.href}
                     style={{
-                      padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 6,
-                      borderRight: i < 2 ? '1px solid #1f2937' : undefined, textDecoration: 'none', color: '#e5e7eb'
+                      padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 6, minHeight: '100%',
+                      borderRight: i < 2 ? '1px solid #4b5563' : undefined, textDecoration: 'none', color: '#e5e7eb'
                     }}
                   >
                     <span style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
@@ -801,9 +801,12 @@ export default function PhotoCritiqueDetailPage() {
                       </span>
                     </span>
                     <span style={{ fontSize: 'clamp(13px,1vw,16px)', color: '#9ca3af' }}>{meta.sub}</span>
-                    <span>{st.sentence || ''}</span>
-                    <span style={{ fontSize: 'clamp(16px,1.25vw,20px)', fontWeight: 700, color: v.color, marginTop: 2 }}>
-                      {v.icon} {v.label}
+                    <span style={{ flex: 1 }}>{st.sentence || ''}</span>
+                    <span style={{
+                      marginTop: 10, paddingTop: 12, borderTop: '1px solid #4b5563',
+                      fontSize: 'clamp(16px,1.25vw,20px)', fontWeight: 700, color: v.color
+                    }}>
+                      Verdict: {v.icon} {v.label}
                     </span>
                   </a>
                 );
