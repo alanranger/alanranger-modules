@@ -404,25 +404,7 @@ export default function PhotoCritiqueUploadPage() {
     }, 500);
   }
 
-  function ProgressBlock() {
-    if (!(busy || step)) return null;
-    const uploadedDone = step === 'done' && pct >= 100 && !busy;
-    if (uploadedDone) {
-      return (
-        <div className={styles.progressWrap}>
-          <div className={styles.bar}><div className={styles.fill} style={{ width: '100%' }} /></div>
-          <div className={styles.stepLine}>Uploaded ✓</div>
-        </div>
-      );
-    }
-    if (step === 'failed') {
-      return (
-        <div className={styles.progressWrap}>
-          <div className={styles.bar}><div className={styles.fill} style={{ width: `${pct}%` }} /></div>
-          <div className={styles.stepLine}>{STEP_LABELS.failed}</div>
-        </div>
-      );
-    }
+  function progressStatus() {
     const label = suggesting
       ? 'Reading your photo to suggest intentions…'
       : (STEP_LABELS[step] || step || 'Working');
@@ -438,12 +420,30 @@ export default function PhotoCritiqueUploadPage() {
     const line = thinking
       ? `${label} · ${status}`
       : `${label}${pct ? ` · ${pct}%` : ''}${status ? ` · ${status}` : ''}`;
+    return { label, thinking, line, barPct: Math.min(pct || 0, 95) };
+  }
+
+  function ProgressModal() {
+    if (!(busy && uploaded)) return null;
+    const { thinking, line, barPct } = progressStatus();
+    const title = suggesting
+      ? 'Suggesting intentions'
+      : (reedit ? 'Writing your re-edit critique' : 'Writing your critique');
     return (
-      <div className={styles.progressWrap}>
-        <div className={styles.bar}><div className={styles.fill} style={{ width: `${Math.min(pct, 95)}%` }} /></div>
-        <div className={styles.stepLine}>
-          {thinking ? <span className={styles.pulseDot} aria-hidden="true" /> : null}
-          {line}
+      <div className={styles.progressModal} role="dialog" aria-modal="true" aria-busy="true" aria-labelledby="pc-progress-title">
+        <div className={styles.progressModalCard}>
+          <p className={styles.progressModalEyebrow}><span className={styles.stepNum}>Step 5</span></p>
+          <h2 id="pc-progress-title" className={styles.progressModalTitle}>{title}</h2>
+          <p className={styles.progressModalHelp}>
+            {suggesting
+              ? 'Reading your photo to suggest three intentions. This usually takes about a minute.'
+              : 'Stay on this page — the critique usually takes about a minute.'}
+          </p>
+          <div className={styles.progressModalBar}><div className={styles.progressModalFill} style={{ width: `${barPct}%` }} /></div>
+          <div className={styles.progressModalLine}>
+            {thinking ? <span className={styles.pulseDot} aria-hidden="true" /> : null}
+            {line}
+          </div>
         </div>
       </div>
     );
@@ -921,7 +921,6 @@ export default function PhotoCritiqueUploadPage() {
                             {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
                           </>
                         )}
-                        {suggesting ? <ProgressBlock /> : null}
                         {(awaitingIntention || retryId) && (error || choiceError) ? (
                           <div className={styles.error} style={{ marginTop: 10 }}>{choiceError || error}</div>
                         ) : null}
@@ -957,8 +956,8 @@ export default function PhotoCritiqueUploadPage() {
                       </button>
                     </div>
                     {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
-                    {busy && uploaded && !suggesting ? <ProgressBlock /> : null}
                   </div>
+                  <ProgressModal />
                 </div>
               </div>
 
