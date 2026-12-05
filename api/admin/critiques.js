@@ -11,7 +11,7 @@ const { enqueueBatch, pollAllQueued, pollBatchProvider, rerunMisses } = require(
 const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
 const { randomUUID } = require('crypto');
 
-const LIST_SELECT = 'id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, batch_id, batch_label, parent_critique_id, replaces_critique_id, critique, critique_reviews(verdict, is_worked_example)';
+const LIST_SELECT = 'id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, batch_id, batch_label, parent_critique_id, replaces_critique_id, critique, consistency_flags, critique_reviews(verdict, is_worked_example)';
 
 /** Admin list shows every complete/reviewed critique PLUS all test_batch rows (so queued/failed
  *  test photos are visible with a "Queued in batch…" status until the batch finishes). */

@@ -502,6 +502,24 @@ export default function AdminCritiqueDetailPage() {
       <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '2px 0 14px' }}>
         {ukDateTime(critique.created_at)} · {memberLabel}{email} · {routeLabel(critique.route, critique.intention_source)} · {critique.genre || '—'} · {gbp(critique.cost_pence)} · criteria {version}
       </p>
+      {Array.isArray(critique.consistency_flags) && critique.consistency_flags.length ? (
+        <div style={{ ...CARD, borderColor: '#92400e', marginBottom: 12 }}>
+          <h2 style={{ ...H2, color: '#fbbf24' }}>Consistency flags</h2>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {critique.consistency_flags.map((f) => (
+              <li key={f.feature} style={{ marginBottom: 8 }}>
+                <strong>{f.feature}</strong>
+                <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>
+                  warn: {(f.warn || []).map((w) => `[${w.section}] ${w.text}`).join(' · ') || '—'}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>
+                  ok: {(f.ok || []).map((w) => `[${w.section}] ${w.text}`).join(' · ') || '—'}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,1fr)', gap: 16 }} className="ar-critique-detail-grid">
         <div>
