@@ -28,7 +28,8 @@ How to test after paste:
 
 Production already runs dual-accept (Bearer preferred, legacy header still OK).
 =============================================================================
-Academy Dashboard UI (v2.0.3 / based on v1.3.54) — Bearer changeover step 1
+Academy Dashboard UI (v2.0.4 / based on v1.3.54) — Bearer changeover step 1
+v2.0.4: Membership Status — Photo Critiques label/value use gold accent.
 v2.0.3: Photo Critiques counts on Need Help tile + Membership Status credit line.
 v2.0.2: Need Help — Photo Critiques tile first (Coming Soon, no link; eye icon).
 v2.0.1: Reference & Live Feedback — Photo Critiques row (Coming Soon, no link yet).
@@ -867,6 +868,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     font-weight: 900;
   }
   html.ar-academy #arp-ms-status .ms-value--accent{
+    color: rgba(245,158,11,0.95);
+  }
+  html.ar-academy #arp-ms-status .ms-label--accent{
     color: rgba(245,158,11,0.95);
   }
   html.ar-academy #arp-ms-status .ms-row--stack{
@@ -5979,7 +5983,6 @@ function computeTrackFillPct(badges, progressPct) {
         if (monthEl) monthEl.textContent = formatPhotoCritiqueMonth(allowance);
         if (msCreditsEl) {
           msCreditsEl.textContent = formatMembershipCritiqueLine(allowance);
-          if (allowance && !allowance.unlimited) msCreditsEl.classList.add("ms-value--accent");
         }
       }).catch(function(err) {
         console.warn("[Dashboard] Photo critique counts failed:", err && err.message ? err.message : err);
@@ -6724,7 +6727,7 @@ function computeTrackFillPct(badges, progressPct) {
           '<span class="ms-label">Last 5 logins:</span>' +
           '<ul id="arp-ms-login-list" class="ms-login-list"><li class="ms-muted">Loading login history...</li></ul>' +
         '</div>' +
-        '<div class="ms-row"><span class="ms-label">Photo Critiques:</span> <span id="arp-ms-critique-credits" class="ms-value">—</span></div>' +
+        '<div class="ms-row"><span class="ms-label ms-label--accent">Photo Critiques:</span> <span id="arp-ms-critique-credits" class="ms-value ms-value--accent">—</span></div>' +
         '<div class="ms-row ms-row--stack">' +
           '<span class="ms-label">Your learning stats:</span>' +
           '<div id="arp-ms-quick-stats" class="ms-quick-stats"><span class="ms-muted">Loading learning stats...</span></div>' +
