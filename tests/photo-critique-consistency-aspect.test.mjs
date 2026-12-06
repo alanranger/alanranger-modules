@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { findConsistencyFlags, extractAspects, looksPositiveWarn } = require('../lib/photo-critique/consistency.js');
+const { findConsistencyFlags, extractAspects, looksPositiveWarn, edgeDirections } = require('../lib/photo-critique/consistency.js');
+const { retryCount } = require('../lib/photo-critique/critique-admin.js');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = JSON.parse(
   fs.readFileSync(path.join(root, 'tests/fixtures/FIXTURE-checker-aspect-aware.json'), 'utf8')
@@ -20,7 +21,7 @@ function runCase(c) {
   }).flags;
 }
 
-test('aspect-aware: none of the 10 false-alarm patterns fire', () => {
+test('aspect-aware: none of the false-alarm patterns fire', () => {
   for (const c of fixture.false_alarms) {
     const flags = runCase(c);
     for (const feature of c.expect_no) {
@@ -36,7 +37,7 @@ test('aspect-aware: genuine clashes still flag, with both lines quoted', () => {
     for (const feature of c.expect) {
       const hit = flags.find((f) => f.feature === feature);
       assert.ok(hit, `${c.id} expected ${feature}; got ${JSON.stringify(flags)}`);
-      if (feature === 'subject_conflict') {
+      if (feature === 'subject_conflict' || feature === 'sky_highlights') {
         assert.ok(hit.warn?.[0]?.text, 'warn line quoted');
         assert.ok(hit.ok?.[0]?.text, 'ok line quoted');
       }
@@ -64,4 +65,30 @@ test('level aspect on warn requires tilt language', () => {
   assert.equal(warnAspects.has('contrast'), true);
   const okAspects = extractAspects('Horizon level and straight edge to edge', 'ok');
   assert.equal(okAspects.has('level'), true);
+});
+
+test('corner / region names are not composition edges', () => {
+  assert.equal(edgeDirections('Top edge', 'lost detail towards the top-right corner').has('right'), false);
+  assert.equal(edgeDirections('Top edge', 'Towards the top right it has gone almost pure white').has('right'), false);
+  assert.equal(edgeDirections('Right edge', 'right-hand post has comfortable space before the edge').has('right'), true);
+  assert.equal(edgeDirections('Right edge', 'sits just in from the right edge').has('right'), true);
+});
+
+test('retryCount counts real AI retries only', () => {
+  assert.equal(retryCount([
+    { attempt: 1, stop_reason: 'a1_ok', cost_pence: 12, tokens_in: 100 },
+    { attempt: 1, stop_reason: 'b_ok', cost_pence: 10, tokens_in: 80 },
+    { attempt: 1, stop_reason: 'a1_points_retry', cost_pence: 0, tokens_in: 0 },
+    { attempt: 2, stop_reason: 'a1_ok', cost_pence: 11, tokens_in: 90 },
+    { attempt: 1, stop_reason: 'enum_normalize', cost_pence: 0, tokens_in: 0 }
+  ]), 2);
+  assert.equal(retryCount([
+    { attempt: 1, cost_pence: 5 },
+    { attempt: 1, cost_pence: 5 },
+    { attempt: 1, cost_pence: 5 },
+    { attempt: 1, cost_pence: 5 },
+    { attempt: 1, cost_pence: 5 },
+    { attempt: 1, cost_pence: 5 },
+    { attempt: 1, cost_pence: 5 }
+  ]), 0);
 });
