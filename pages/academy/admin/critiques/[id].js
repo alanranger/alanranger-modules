@@ -532,41 +532,115 @@ function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis })
   );
 }
 
+function saveStatusLabel(saveStatus, onRetry) {
+  if (saveStatus?.kind === 'saving') return <span style={{ color: '#9ca3af' }}>Saving…</span>;
+  if (saveStatus?.kind === 'saved') {
+    return <span style={{ color: '#22c55e' }}>Saved ✓ {saveStatus.at || ''}</span>;
+  }
+  if (saveStatus?.kind === 'error') {
+    return (
+      <span style={{ color: '#f87171' }} title={saveStatus.message || ''}>
+        Not saved.{' '}
+        <button type="button" onClick={onRetry} style={{ background: 'none', border: 0, color: '#f87171', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }}>Retry</button>
+      </span>
+    );
+  }
+  return null;
+}
+
 function ReviewPanel({
-  verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy, saveStatus, onRetry, needVerdictMsg
+  verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy,
+  saveStatus, onRetry, findingMarks, annotations
 }) {
-  const vBtn = (key) => ({
-    ...OUTLINE,
-    background: verdict === key ? '#E57200' : 'transparent',
-    borderColor: verdict === key ? '#E57200' : 'var(--ar-border)',
-    color: verdict === key ? '#0b0f14' : 'var(--ar-text)',
-    fontWeight: 700
-  });
-  const statusEl = (() => {
-    if (saveStatus?.kind === 'saving') return <span style={{ color: '#9ca3af' }}>Saving…</span>;
-    if (saveStatus?.kind === 'saved') {
-      return <span style={{ color: '#22c55e' }}>Saved ✓ {saveStatus.at || ''}</span>;
-    }
-    if (saveStatus?.kind === 'error') {
-      return (
-        <span style={{ color: '#f87171' }} title={saveStatus.message || ''}>
-          Not saved.{' '}
-          <button type="button" onClick={onRetry} style={{ background: 'none', border: 0, color: '#f87171', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }}>Retry</button>
-        </span>
-      );
-    }
-    return null;
-  })();
+  const agrees = (findingMarks || []).filter((m) => m.mark === 'agree').length;
+  const disagrees = (findingMarks || []).filter((m) => m.mark === 'wrong').length;
+  const marked = agrees + disagrees;
+  const circles = (annotations || []).length;
+  const matchLocked = disagrees > 0 || circles > 0;
+  const doneReady = !!verdict;
+
+  useEffect(() => {
+    if (matchLocked && verdict === 'match') setVerdict(null);
+  }, [matchLocked, verdict, setVerdict]);
+
+  const statusEl = saveStatusLabel(saveStatus, onRetry);
+  const prompt = !verdict
+    ? (matchLocked ? 'Pick Partial or Miss to finish this review' : 'Pick a verdict…')
+    : 'Verdict saved. Click Done · next › when you have finished.';
+
+  function vStyle(key, color, fill) {
+    const on = verdict === key;
+    const locked = key === 'match' && matchLocked;
+    return {
+      fontFamily: FONT,
+      fontSize: 18,
+      fontWeight: 700,
+      minWidth: 150,
+      minHeight: 56,
+      padding: '10px 18px',
+      borderRadius: 10,
+      cursor: locked ? 'not-allowed' : 'pointer',
+      background: on ? fill : '#0b0f14',
+      border: `2px solid ${color}`,
+      color,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+      gap: 2,
+      textAlign: 'left',
+      opacity: locked ? 0.35 : 1
+    };
+  }
+
   return (
-    <div style={{ ...CARD, display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ ...CARD, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <h2 style={{ ...H2, marginBottom: 0 }}>Your review</h2>
-      {statusEl ? <p data-testid="review-save-status" style={{ margin: 0, fontSize: 13, fontFamily: FONT }}>{statusEl}</p> : null}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" onClick={() => setVerdict('match')} style={vBtn('match')}>Match</button>
-        <button type="button" onClick={() => setVerdict('partial')} style={vBtn('partial')}>Partial</button>
-        <button type="button" onClick={() => setVerdict('miss')} style={vBtn('miss')}>Miss</button>
+      <p data-testid="review-summary" style={{ margin: 0, fontSize: 14, color: '#cbd5e1', fontFamily: FONT }}>
+        So far:{' '}
+        <b style={{ color: '#f9fafb' }}>{marked} point{marked === 1 ? '' : 's'} marked</b>
+        {marked ? ` (${agrees} agree, ${disagrees} disagree)` : ''}
+        {' · '}
+        <b style={{ color: '#f9fafb' }}>{circles} circle{circles === 1 ? '' : 's'}</b> added
+        {statusEl ? <>{' · '}<span data-testid="review-save-status">{statusEl}</span></> : null}
+      </p>
+      <div style={{ fontSize: 16, fontWeight: 700, color: '#f9fafb', fontFamily: FONT }}>
+        <span style={{ color: '#E57200' }}>Step 1:</span> Your verdict on this critique
       </div>
-      <label style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>What it missed or got wrong (one point per line)</label>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          data-testid="verdict-match"
+          disabled={matchLocked}
+          onClick={() => !matchLocked && setVerdict('match')}
+          style={vStyle('match', '#22c55e', '#064e3b')}
+          title={matchLocked ? 'You disagreed with a point or added circles, so it isn\'t a full match' : undefined}
+        >
+          ✓ Match
+          <small style={{ fontSize: 12, fontWeight: 400, color: '#9ca3af' }}>
+            {matchLocked ? 'Not available: you disagreed or circled something' : '\u00a0'}
+          </small>
+        </button>
+        <button
+          type="button"
+          data-testid="verdict-partial"
+          onClick={() => setVerdict('partial')}
+          style={vStyle('partial', '#facc15', '#3a2f05')}
+        >
+          ! Partial
+          <small style={{ fontSize: 12, fontWeight: 400, color: '#9ca3af' }}>Got the main point, missed some</small>
+        </button>
+        <button
+          type="button"
+          data-testid="verdict-miss"
+          onClick={() => setVerdict('miss')}
+          style={vStyle('miss', '#f87171', '#450a0a')}
+        >
+          ✗ Miss
+          <small style={{ fontSize: 12, fontWeight: 400, color: '#9ca3af' }}>Main diagnosis wrong</small>
+        </button>
+      </div>
+      <p data-testid="verdict-prompt" style={{ margin: 0, fontSize: 14, color: '#facc15', fontFamily: FONT }}>{prompt}</p>
+      <label style={{ fontSize: 14, color: 'var(--ar-text-muted)' }}>Anything else it missed or got wrong (optional, one point per line)</label>
       <textarea
         value={missed}
         onChange={(e) => setMissed(e.target.value)}
@@ -585,10 +659,26 @@ function ReviewPanel({
           );
         })}
       </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button type="button" className="ar-admin-btn" disabled={busy} onClick={() => onSave({ next: true })} style={{ padding: '9px 14px', fontFamily: FONT, fontWeight: 700 }}>Done · next ›</button>
+      <div style={{ fontSize: 16, fontWeight: 700, color: '#f9fafb', fontFamily: FONT }}>
+        <span style={{ color: '#E57200' }}>Step 2:</span> Finish
+      </div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <button
+          type="button"
+          data-testid="done-next"
+          disabled={busy || !doneReady}
+          onClick={() => onSave({ next: true })}
+          style={{
+            fontFamily: FONT, fontSize: 15, fontWeight: 700, borderRadius: 10, padding: '12px 20px', minHeight: 48, border: 0,
+            background: doneReady ? '#E57200' : '#374151',
+            color: doneReady ? '#0b0f14' : '#6b7280',
+            cursor: doneReady && !busy ? 'pointer' : 'not-allowed'
+          }}
+        >
+          Done · next ›
+        </button>
+        {statusEl ? <span data-testid="review-save-status-2" style={{ fontSize: 13 }}>{statusEl}</span> : null}
         <button type="button" disabled={busy} onClick={() => onSave({ worked: true })} style={OUTLINE}>Save as worked example</button>
-        {needVerdictMsg ? <span style={{ color: '#f87171', fontSize: 13 }}>Pick Match, Partial or Miss first</span> : null}
       </div>
     </div>
   );
@@ -661,7 +751,6 @@ export default function AdminCritiqueDetailPage() {
   const [findingMarks, setFindingMarks] = useState([]);
   const [busy, setBusy] = useState(false);
   const [saveStatus, setSaveStatus] = useState({ kind: 'idle' });
-  const [needVerdictMsg, setNeedVerdictMsg] = useState(false);
   const [hydrateDone, setHydrateDone] = useState(false);
   const toReview = useReviewList();
   const session = typeof window !== 'undefined' ? getAdminSession() : null;
@@ -692,7 +781,6 @@ export default function AdminCritiqueDetailPage() {
     setAnnotations(normalizeAnnotations(data.review?.annotations));
     setFindingMarks(asArray(data.review?.finding_marks));
     setSaveStatus({ kind: 'idle' });
-    setNeedVerdictMsg(false);
     setHydrateDone(true);
     setTimeout(() => { skipAutosave.current = false; }, 50);
   }
@@ -775,11 +863,7 @@ export default function AdminCritiqueDetailPage() {
   }, [id]);
 
   async function onSave({ worked = false, next = false } = {}) {
-    if (next && !verdict) {
-      setNeedVerdictMsg(true);
-      return;
-    }
-    setNeedVerdictMsg(false);
+    if (next && !verdict) return;
     setBusy(true);
     clearTimeout(saveTimer.current);
     const result = await persistReview({
@@ -879,7 +963,8 @@ export default function AdminCritiqueDetailPage() {
             onSave={onSave} busy={busy}
             saveStatus={saveStatus}
             onRetry={() => persistReview().catch((e) => setSaveStatus({ kind: 'error', message: e.message || String(e) }))}
-            needVerdictMsg={needVerdictMsg}
+            findingMarks={findingMarks}
+            annotations={annotations}
           />
 
           <PhotoCard photo={photo} annotations={annotations} setAnnotations={setAnnotations} />
