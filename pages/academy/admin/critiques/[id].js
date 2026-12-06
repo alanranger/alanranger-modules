@@ -338,10 +338,11 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
 function buildFindingGroups(c) {
   const groups = [];
   if (c.step4?.body) {
+    const nmi = !!c.step4.no_main_issue;
     groups.push({
       key: 'diagnosis',
-      label: 'Diagnosis',
-      rows: [{ kind: 'diagnosis', index: 0, text: c.step4.body, statusKind: 'main' }]
+      label: nmi ? 'Refinements' : 'Diagnosis',
+      rows: [{ kind: 'diagnosis', index: 0, text: c.step4.body, statusKind: nmi ? 'ok' : 'main' }]
     });
   }
   const s2 = step2Points(c.step2);
@@ -806,7 +807,9 @@ function ReeditCompareCard({ parent, photo, afterDate, c }) {
       </div>
       {cmp ? (
         <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--ar-text-muted)' }}>
-          First main issue: <i>{cmp.parent_issue_summary}</i> — <b style={{ color: '#E57200' }}>{status}</b>
+          {/^no main issue$/i.test(String(cmp.parent_issue_summary || ''))
+            ? <>No main issue on the first critique — <b style={{ color: '#E57200' }}>{status}</b></>
+            : <>First main issue: <i>{cmp.parent_issue_summary}</i> — <b style={{ color: '#E57200' }}>{status}</b></>}
         </p>
       ) : null}
       {parent ? <p style={{ margin: '10px 0 0', fontSize: 13 }}><Link href={`/academy/admin/critiques/${parent.id}`}>Open first version →</Link></p> : null}

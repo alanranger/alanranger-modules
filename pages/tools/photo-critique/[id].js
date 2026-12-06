@@ -35,7 +35,8 @@ import {
   cropThumbsFromImages,
   bodyToBullets,
   STATUS,
-  STEP_QUESTION_ID
+  STEP_QUESTION_ID,
+  step4PanelChrome
 } from '../../../lib/photo-critique/result-framework';
 import { buildMarkers } from '../../../lib/photo-critique/markers';
 import { PhotoWithMarkers, MarkerBadge, MarkerLabelLink } from '../../../components/photo-critique/PhotoZoom';
@@ -238,6 +239,9 @@ function glanceStepLink(stage, mainStage) {
   if (stage === 'feel' && mainStage === 'feel') {
     return { href: '#step4', label: 'Main issue: Step 4 →', main: true };
   }
+  if (stage === 'feel' && mainStage === 'none') {
+    return { href: '#step4', label: 'Step 4', main: false };
+  }
   const nums = GLANCE_META[stage]?.stepNums || [];
   let label = '';
   if (nums.length >= 2) label = `Steps ${nums[0]}–${nums[nums.length - 1]}`;
@@ -296,6 +300,20 @@ const TAG_MAIN = {
   fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#fecaca',
   background: '#3b1215', borderRadius: 6, padding: '3px 8px', marginLeft: 'auto'
 };
+
+function step4TagStyle(chrome) {
+  return {
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: '.08em',
+    textTransform: 'uppercase',
+    color: chrome.tagColor,
+    background: chrome.tagBg,
+    borderRadius: 6,
+    padding: '3px 8px',
+    marginLeft: 'auto'
+  };
+}
 
 function AwaitingIntention({ row, images, onDone }) {
   const [choices, setChoices] = useState([]);
@@ -658,7 +676,9 @@ function SinceFirstVersion({ cmp }) {
     <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: 18 }}>
       <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700, color: H }}>Since your first version</h2>
       <p style={{ margin: '0 0 12px', fontSize: 13, color: '#9ca3af' }}>
-        Judged against the same intention. Your first critique&apos;s main issue was: <i>{cmp.parent_issue_summary}</i>
+        Judged against the same intention. {cmp.parent_issue_status === 'fixed' && /^no main issue$/i.test(String(cmp.parent_issue_summary || ''))
+          ? <>Your first critique had <i>no main issue</i>.</>
+          : <>Your first critique&apos;s main issue was: <i>{cmp.parent_issue_summary}</i></>}
       </p>
       <div className="ar-pc-tech" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 12 }}>
         <SinceColumn title="✓ What improved" color="#22c55e" items={cmp.improved} />
@@ -854,6 +874,7 @@ export default function PhotoCritiqueDetailPage() {
   const feelV = resolveStageVerdict(c, 'feel', areasById);
   const techV = resolveStageVerdict(c, 'technique', areasById);
   const step4Bullets = bodyToBullets(c.step4?.body);
+  const s4 = step4PanelChrome(c);
   const step2Pts = step2Points(c.step2);
   const step3Pts = step3Points(c.step3).map((p) => ({ ...p, status: 'ok' }));
   const stageSection = (stage) => ({
@@ -1074,16 +1095,17 @@ export default function PhotoCritiqueDetailPage() {
                 <StepMetaLine step={3} areaIds={c.step3?.area_ids} areas={fw} stepData={c.step3} />
               </div>
               <div
-                style={{ display: 'flex', flexDirection: 'column', gap: 10, border: `1.5px solid ${STATUS.main}`, borderRadius: 10, padding: 18, background: '#130d11' }}
+                data-step4-panel={s4.noMainIssue ? 'refinements' : 'main-issue'}
+                style={{ display: 'flex', flexDirection: 'column', gap: 10, border: `1.5px solid ${s4.border}`, borderRadius: 10, padding: 18, background: s4.background }}
               >
                 <StepHeading
                   stage="feel"
                   n={4}
-                  title="The one thing holding it back"
-                  extra={<span style={TAG_MAIN}>Main issue</span>}
+                  title={s4.title}
+                  extra={<span style={s4.noMainIssue ? step4TagStyle(s4) : TAG_MAIN}>{s4.tag}</span>}
                 />
                 {c.step4?.headline ? (
-                  <p style={{ margin: 0, fontSize: 18, fontWeight: 700, color: H, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <p style={{ margin: 0, fontSize: 18, fontWeight: 700, color: s4.noMainIssue ? STATUS.ok : H, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                     {markerByKey['step4:0'] ? <MarkerBadge markerId={markerByKey['step4:0']} kind="main" /> : null}
                     {markerByKey['step4:0'] ? (
                       <MarkerLabelLink text={c.step4.headline} markerId={markerByKey['step4:0']} />
@@ -1091,8 +1113,13 @@ export default function PhotoCritiqueDetailPage() {
                   </p>
                 ) : null}
                 {step4Bullets.length ? (
-                  <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 16, color: TXT }}>
-                    {step4Bullets.map((line, i) => <li key={i}>{line}</li>)}
+                  <ul style={{ margin: 0, paddingLeft: s4.noMainIssue ? 0 : 20, listStyle: s4.noMainIssue ? 'none' : undefined, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 16, color: TXT }}>
+                    {step4Bullets.map((line, i) => (
+                      <li key={i} style={s4.noMainIssue ? { display: 'flex', gap: 10, alignItems: 'flex-start' } : undefined}>
+                        {s4.noMainIssue ? <span style={{ color: STATUS.ok, fontWeight: 700 }} aria-hidden="true">✓</span> : null}
+                        <span>{line}</span>
+                      </li>
+                    ))}
                   </ul>
                 ) : null}
                 <MeasurementsBox lines={[c.step4?.detail]} />

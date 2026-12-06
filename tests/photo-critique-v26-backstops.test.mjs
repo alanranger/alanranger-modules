@@ -6,7 +6,9 @@ const require = createRequire(import.meta.url);
 const {
   softenMovementBlur,
   mainIssueEditOk,
-  isMovementBlurLine
+  isMovementBlurLine,
+  applyNoMainIssue,
+  hasBangFinding
 } = require('../lib/photo-critique/v26-backstops.js');
 const { becauseCitesDistinctive } = require('../lib/photo-critique/consistency.js');
 const { normalizeAndFixStageVerdicts } = require('../lib/photo-critique/schema.js');
@@ -16,7 +18,8 @@ const {
   FRAMEWORK_SYSTEM,
   META_SYSTEM,
   MOVEMENT_BLUR_RULE,
-  MAIN_ISSUE_EDIT_RULE
+  MAIN_ISSUE_EDIT_RULE,
+  NO_MAIN_ISSUE_RULE
 } = require('../lib/photo-critique/claude-call.js');
 
 const LONG_INTENTION =
@@ -75,8 +78,11 @@ test('prompts carry movement-blur and main-issue edit rules', () => {
   assert.match(STEPS_SYSTEM, /accept-or-clone/);
   assert.ok(FRAMEWORK_SYSTEM.includes(MOVEMENT_BLUR_RULE));
   assert.ok(FRAMEWORK_SYSTEM.includes(MAIN_ISSUE_EDIT_RULE));
+  assert.ok(FRAMEWORK_SYSTEM.includes(NO_MAIN_ISSUE_RULE));
   assert.ok(META_SYSTEM.includes(MOVEMENT_BLUR_RULE));
   assert.ok(META_SYSTEM.includes(MAIN_ISSUE_EDIT_RULE));
+  assert.ok(META_SYSTEM.includes(NO_MAIN_ISSUE_RULE));
+  assert.ok(STEPS_SYSTEM.includes(NO_MAIN_ISSUE_RULE));
 });
 
 test('isMovementBlurLine catches smudge / ghost / motion-blurred', () => {
@@ -217,6 +223,39 @@ test('mainIssueEditOk matches hyphenated middle-left to middle posts', () => {
     ]
   };
   assert.equal(mainIssueEditOk(data), true);
+});
+
+test('applyNoMainIssue forces the main-issue path when a Step 2 or Technique point is !', () => {
+  const data = {
+    step2: { points: [{ label: 'Left edge', text: 'Wingtip cramped', status: 'warn' }] },
+    technique_lines: [{ status: 'ok', text: 'Focus is fine' }],
+    step4: { no_main_issue: true, headline: 'No main issue: refinements only', body: 'tiny crop' },
+    edits: ['Refinement: add a few millimetres on the left.'],
+    main_issue_stage: 'none'
+  };
+  assert.equal(hasBangFinding(data), true);
+  const out = applyNoMainIssue(data);
+  assert.equal(out.forcedMain, true);
+  assert.equal(out.noMainIssue, false);
+  assert.equal(out.data.step4.no_main_issue, false);
+});
+
+test('applyNoMainIssue keeps refinements and skips mainIssueEditOk when there is no !', () => {
+  const data = {
+    step2: { points: [{ label: 'Route', text: 'Eye finds the owl', status: 'ok' }] },
+    technique_lines: [{ status: 'ok', text: 'Focus is fine' }],
+    step4: { no_main_issue: true, headline: 'x', body: 'Optional: a millimetre more sky.' },
+    edits: ['Crop a whisker off the left edge.'],
+    main_issue_stage: 'see'
+  };
+  const out = applyNoMainIssue(data);
+  assert.equal(out.forcedMain, false);
+  assert.equal(out.noMainIssue, true);
+  assert.equal(out.data.step4.headline, 'No main issue: refinements only');
+  assert.equal(out.data.main_issue_stage, 'none');
+  assert.match(out.data.edits[0], /^Refinement:/i);
+  assert.equal(mainIssueEditOk(out.data), false);
+  assert.equal(out.noMainIssue || mainIssueEditOk(out.data), true);
 });
 
 test('mainIssueEditOk passes a tonal edit that names the bright pool', () => {
