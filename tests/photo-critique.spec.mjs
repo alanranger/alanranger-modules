@@ -492,13 +492,12 @@ test('launcher HTML shows login, member-only, and admin buttons', async ({ page 
 
 test.afterAll(async () => {
   const client = sb();
-  const keepProposal = '7c0ad331-460e-4a3a-ae7c-79b09934156e';
-  const keepLive = '6cd948ef-1271-4de9-9e70-0db772fb7c68';
+  const testMembers = [MEMBER_A, MEMBER_B, 'pw-critique-admin'];
 
   const { data: testRows } = await client
     .from('critiques')
     .select('id')
-    .in('member_id', [MEMBER_A, MEMBER_B, 'pw-critique-admin']);
+    .in('member_id', testMembers);
   const ids = (testRows || []).map((r) => r.id);
 
   if (ids.length) {
@@ -521,23 +520,19 @@ test.afterAll(async () => {
     await client.from('critiques').delete().in('id', ids);
   }
 
-  await client.from('critique_rule_proposals').delete().neq('id', keepProposal);
-  await client
-    .from('critique_criteria_versions')
-    .delete()
-    .neq('id', keepLive);
-
-  // Clear leftover thumbs Alan could not remove via SQL.
-  for (const bucket of ['critique-thumbs', 'critique-working']) {
-    const { data: listed } = await client.storage.from(bucket).list('', { limit: 100 });
-    const files = (listed || []).filter((f) => f?.name && !f.name.endsWith('/')).map((f) => f.name);
-    if (files.length) await client.storage.from(bucket).remove(files);
-    for (const folder of listed || []) {
-      if (!folder?.id && folder?.name) {
-        const { data: nested } = await client.storage.from(bucket).list(folder.name, { limit: 100 });
-        const nestedPaths = (nested || []).filter((f) => f?.name).map((f) => `${folder.name}/${f.name}`);
-        if (nestedPaths.length) await client.storage.from(bucket).remove(nestedPaths);
-      }
-    }
+  // Guard: tests must never leave worked examples or reviews on throwaway members.
+  const { count: leftoverCritiques } = await client
+    .from('critiques')
+    .select('id', { count: 'exact', head: true })
+    .in('member_id', testMembers);
+  const { data: leftoverReviews } = await client
+    .from('critique_reviews')
+    .select('id, critique_id, is_worked_example')
+    .in('critique_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
+  const workedLeft = (leftoverReviews || []).filter((r) => r.is_worked_example);
+  if ((leftoverCritiques || 0) > 0 || (leftoverReviews || []).length > 0 || workedLeft.length) {
+    throw new Error(
+      `photo-critique cleanup failed: critiques=${leftoverCritiques || 0} reviews=${(leftoverReviews || []).length} worked=${workedLeft.length}`
+    );
   }
 });
