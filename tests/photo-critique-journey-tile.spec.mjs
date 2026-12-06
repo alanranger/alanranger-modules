@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const snippetPath = path.join(root, 'Squarespace Snippets', 'academy-do-next-strip-snippet-v2-sends-bearer-token.html');
-const shotDir = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/1735-journey-tile-5';
+const shotDir = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/1750-journey-tile-5';
 
 const MAIN = {
   allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3 },
@@ -69,8 +69,58 @@ test.describe('Journey tile 5 Photo critique', () => {
     const w123 = await page.locator('.ar-do-next-tile--resume').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
     expect(w123[0]).toBe(w123[1]);
     expect(w123[1]).toBe(w123[2]);
+    const rowH = await page.locator('#ar-do-next-tiles').evaluate((el) => Math.round(el.getBoundingClientRect().height));
+    expect(rowH).toBeGreaterThanOrEqual(190);
+    expect(rowH).toBeLessThanOrEqual(210);
+    const btnBox = await page.locator('[data-ar-critique-tile] .ar-pc-btn.is-primary').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { h: Math.round(r.height), wrap: el.scrollWidth > el.clientWidth + 1 };
+    });
+    expect(btnBox.wrap).toBe(false);
+    expect(btnBox.h).toBeLessThanOrEqual(42);
     fs.mkdirSync(shotDir, { recursive: true });
     await page.screenshot({ path: path.join(shotDir, 'admin-1400.png'), fullPage: true });
+  });
+
+  test('admin latch: later init without email keeps tile 5', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await open(page, { harness: true, live: false }, { showFive: false });
+    const first = await page.evaluate(() => window.__arSimulateAdminInit('mem_not_listed', 'info@alanranger.com'));
+    expect(first.showFive).toBe(true);
+    await page.evaluate((data) => {
+      window.__arMountCritiqueTileTest({ showFive: window.__arShouldShowCritiqueTile(), data });
+    }, MAIN);
+    await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(1);
+    const lost = await page.evaluate(() => window.__arSimulateAdminInit('mem_not_listed', ''));
+    expect(lost.viewerIsAdmin).toBe(true);
+    expect(lost.showFive).toBe(true);
+    await page.evaluate((data) => {
+      window.__arMountCritiqueTileTest({ showFive: window.__arShouldShowCritiqueTile(), data });
+    }, MAIN);
+    await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(1);
+    await page.evaluate(() => window.__arDoNextStripRefresh());
+    await page.waitForTimeout(400);
+    await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(1);
+    await page.waitForTimeout(2000);
+    await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(1);
+    fs.mkdirSync(shotDir, { recursive: true });
+    await page.screenshot({ path: path.join(shotDir, 'admin-60s.png'), fullPage: true });
+  });
+
+  test('member: still 4 tiles after refresh and delay', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await open(page, { harness: true, live: false }, { showFive: false });
+    const sim = await page.evaluate(() => window.__arSimulateAdminInit('mem_member', 'member@example.com'));
+    expect(sim.showFive).toBe(false);
+    await page.evaluate(() => window.__arDoNextStripRefresh());
+    await page.waitForTimeout(400);
+    await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(0);
+    await expect(page.locator('.ar-do-next-tile')).toHaveCount(4);
+    await page.waitForTimeout(2000);
+    await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(0);
+    await expect(page.locator('.ar-do-next-tile')).toHaveCount(4);
+    fs.mkdirSync(shotDir, { recursive: true });
+    await page.screenshot({ path: path.join(shotDir, 'member-1400.png'), fullPage: true });
   });
 
   test('switch true, member: links go to critique URLs', async ({ page }) => {
