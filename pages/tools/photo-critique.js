@@ -636,9 +636,10 @@ export default function PhotoCritiqueUploadPage() {
     try {
       const headers = await authHeaders();
       await runPipeline(retryId, headers, tick, {
-        intention: intention.trim() || null,
+        intention: reedit ? reedit.intention : (intention.trim() || null),
+        intention_source: reedit ? reedit.intention_source : undefined,
         genre: genre || null,
-        edited: edited === 'yes'
+        edited: reedit ? true : edited === 'yes'
       });
     } catch (err) {
       setError(err.message || String(err));
