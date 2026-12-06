@@ -64,14 +64,23 @@ function MarkerNode({ m, openId, setOpenId }) {
   );
 }
 
+function zoomHint() {
+  if (typeof window === 'undefined') return 'Scroll to zoom · drag to move · click to close';
+  return window.matchMedia('(pointer: coarse)').matches
+    ? 'Pinch to zoom · drag to move · tap to close'
+    : 'Scroll to zoom · drag to move · click to close';
+}
+
 function LightboxLayer({
   src, natW, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open
 }) {
   const viewRef = useRef(null);
   const innerRef = useRef(null);
   const imgRef = useRef(null);
-  const state = useRef({ s: 1, tx: 0, ty: 0, fit: 1, drag: null, pinch: null });
+  const state = useRef({ s: 1, tx: 0, ty: 0, fit: 1, drag: null, pinch: null, press: null });
   const pointers = useRef(new Map());
+  const [zoomPct, setZoomPct] = useState(100);
+  const [hint, setHint] = useState(zoomHint);
 
   const apply = useCallback(() => {
     const { s, tx, ty } = state.current;
@@ -81,6 +90,7 @@ function LightboxLayer({
     el.querySelectorAll('.ar-pz-mk').forEach((node) => {
       node.style.transform = `translate(-50%,-50%) scale(${1 / s})`;
     });
+    setZoomPct(Math.round(s * 100));
   }, []);
 
   const doFit = useCallback(() => {
@@ -124,6 +134,7 @@ function LightboxLayer({
 
   useEffect(() => {
     if (!open) return undefined;
+    setHint(zoomHint());
     const frame = requestAnimationFrame(() => {
       doFit();
       if (focusId != null) focusMarker(focusId);
@@ -138,6 +149,20 @@ function LightboxLayer({
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // Non-passive wheel so preventDefault works in Chrome/Edge
+  useEffect(() => {
+    if (!open) return undefined;
+    const view = viewRef.current;
+    if (!view) return undefined;
+    const onWheel = (e) => {
+      e.preventDefault();
+      const r = view.getBoundingClientRect();
+      zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+    };
+    view.addEventListener('wheel', onWheel, { passive: false });
+    return () => view.removeEventListener('wheel', onWheel);
+  }, [open, zoomAt]);
+
   if (!open) return null;
 
   const mid = () => ({
@@ -146,13 +171,19 @@ function LightboxLayer({
   });
 
   return (
-    <div className="ar-pz-lb open" role="dialog" aria-modal="true" aria-label="Zoom viewer">
+    <div className="ar-pz-lb open" role="dialog" aria-modal="true" aria-label="Zoom viewer" onClick={(e) => {
+      if (e.target === e.currentTarget) onClose();
+    }}
+    >
       <div className="ar-pz-lbbar">
-        <span style={{ color: '#fff', fontSize: 14 }}>Zoom · scroll / pinch to zoom, drag to move</span>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <span style={{ color: '#fff', fontSize: 14, fontFamily: FONT }}>{hint}</span>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ color: '#f9fafb', fontSize: 14, fontFamily: FONT, fontWeight: 400 }} aria-live="polite">
+            Zoom {zoomPct}%
+          </span>
           <button type="button" className="ar-pz-btn" onClick={() => { const m = mid(); zoomAt(1 / 1.5, m.x, m.y); }}>−</button>
           <button type="button" className="ar-pz-btn" onClick={() => { const m = mid(); zoomAt(1.5, m.x, m.y); }}>+</button>
-          <button type="button" className="ar-pz-btn" onClick={() => { const m = mid(); zoomAt(1 / state.current.s, m.x, m.y); }}>100%</button>
+          <button type="button" className="ar-pz-btn" onClick={() => { const m = mid(); zoomAt(1 / state.current.s, m.x, m.y); }}>Actual size</button>
           <button type="button" className="ar-pz-btn" onClick={doFit}>Fit</button>
           {hasMarkers ? (
             <button type="button" className={`ar-pz-btn${markersOn ? ' on' : ''}`} onClick={() => setMarkersOn(!markersOn)}>
@@ -165,11 +196,6 @@ function LightboxLayer({
       <div
         className="ar-pz-lbview"
         ref={viewRef}
-        onWheel={(e) => {
-          e.preventDefault();
-          const r = viewRef.current.getBoundingClientRect();
-          zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
-        }}
         onPointerDown={(e) => {
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (pointers.current.size === 2) {
@@ -178,15 +204,25 @@ function LightboxLayer({
             const dy = pts[0].y - pts[1].y;
             state.current.pinch = { dist: Math.sqrt(dx * dx + dy * dy), s: state.current.s };
             state.current.drag = null;
+            state.current.press = null;
             return;
           }
-          if (e.target.closest('.ar-pz-mk')) return;
+          if (e.target.closest('.ar-pz-mk')) {
+            state.current.press = null;
+            return;
+          }
+          state.current.press = { x: e.clientX, y: e.clientY, moved: false };
           state.current.drag = { x: e.clientX - state.current.tx, y: e.clientY - state.current.ty };
           e.currentTarget.setPointerCapture(e.pointerId);
           e.currentTarget.style.cursor = 'grabbing';
         }}
         onPointerMove={(e) => {
           if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (state.current.press) {
+            const dx = e.clientX - state.current.press.x;
+            const dy = e.clientY - state.current.press.y;
+            if (Math.sqrt(dx * dx + dy * dy) >= 5) state.current.press.moved = true;
+          }
           if (state.current.pinch && pointers.current.size === 2) {
             const pts = [...pointers.current.values()];
             const dx = pts[0].x - pts[1].x;
@@ -207,15 +243,19 @@ function LightboxLayer({
           apply();
         }}
         onPointerUp={(e) => {
+          const press = state.current.press;
           pointers.current.delete(e.pointerId);
           state.current.pinch = null;
           state.current.drag = null;
+          state.current.press = null;
           e.currentTarget.style.cursor = 'grab';
+          if (press && !press.moved && !e.target.closest('.ar-pz-mk')) onClose();
         }}
         onPointerCancel={(e) => {
           pointers.current.delete(e.pointerId);
           state.current.pinch = null;
           state.current.drag = null;
+          state.current.press = null;
         }}
       >
         <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}`} ref={innerRef}>
