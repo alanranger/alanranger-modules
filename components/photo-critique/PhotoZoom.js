@@ -112,7 +112,7 @@ function markStatus(findingMarks, m) {
   return { cls: '', done: '' };
 }
 
-function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
+function MarkerReviewActions({ m, findingMarks, onFindingMark, onDone }) {
   const hit = (findingMarks || []).find((f) => f.kind === m.markKind && f.index === m.markIndex);
   const [disagree, setDisagree] = useState(hit?.mark === 'wrong');
   const [note, setNote] = useState(hit?.note || hit?.correction || '');
@@ -142,6 +142,7 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
           dirty.current = false;
           setDisagree(false);
           onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'agree', note: '', text: m.text });
+          onDone?.();
         }}
       >
         Agree ✓
@@ -172,6 +173,7 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
         onClick={() => {
           dirty.current = false;
           onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'wrong', note, text: m.text });
+          onDone?.();
         }}
       >
         Save
@@ -231,7 +233,12 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
           </span>
           {m.text}
           {reviewMode ? (
-            <MarkerReviewActions m={m} findingMarks={findingMarks} onFindingMark={onFindingMark} />
+            <MarkerReviewActions
+              m={m}
+              findingMarks={findingMarks}
+              onFindingMark={onFindingMark}
+              onDone={() => setOpenId(null)}
+            />
           ) : null}
         </span>
       </div>

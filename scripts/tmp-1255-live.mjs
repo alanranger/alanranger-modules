@@ -62,7 +62,11 @@ async function pierIds() {
 }
 
 async function typeDisagree(scope, markerSel, page) {
-  await scope.locator(markerSel).first().click({ timeout: 30000 });
+  const mk = scope.locator(markerSel).first();
+  await mk.waitFor({ timeout: 30000 });
+  const alreadyOpen = await scope.locator('.ar-pz-mk.open').count();
+  if (!alreadyOpen) await mk.click();
+  await scope.locator('.ar-pz-mk.open').waitFor({ timeout: 10000 });
   await scope.locator('.ar-pz-mk.open button.dg').click({ timeout: 10000 });
   const ta = scope.locator('.ar-pz-mk.open textarea');
   await ta.waitFor({ state: 'visible', timeout: 10000 });
@@ -170,7 +174,9 @@ async function main() {
     || '';
 
   // Zoom view typing
-  await frame.locator('button:has-text("Zoom")').click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await frame.locator('button:has-text("Zoom")').click({ force: true });
   await page.waitForTimeout(500);
   const lb = frame.locator('.ar-pz-lb.open');
   await lb.waitFor({ timeout: 15000 });
