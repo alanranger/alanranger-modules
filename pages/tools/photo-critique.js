@@ -12,6 +12,10 @@ import {
   reloginIfStale,
   buildCritiqueReturnUrl
 } from '../../lib/photo-critique/client-session';
+import {
+  pollCritique,
+  shouldPollRunResponse
+} from '../../lib/photo-critique/client-run-wait';
 
 const GENRES = [
   'Landscape',
@@ -528,30 +532,7 @@ export default function PhotoCritiqueUploadPage() {
     );
   }
 
-  async function runPipeline(id, headers, tick, meta) {
-    bumpProgress('measuring', 70);
-    bumpProgress('critiquing', 80);
-    const runRes = await fetch('/api/photo-critique/run', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        critique_id: id,
-        intention: meta?.intention,
-        intention_source: meta?.intention_source,
-        genre: meta?.genre,
-        edited: meta?.edited
-      })
-    });
-    const run = await runRes.json();
-    if (runRes.status === 401) {
-      if (reloginForCritique(resumeOpts())) return;
-      setLoggedIn(false);
-      return;
-    }
-    if (!runRes.ok) {
-      setRetryId(id);
-      throw new Error(run.error || 'Critique failed');
-    }
+  async function finishFromRow(id, tick, run) {
     bumpProgress('done', 100);
     if (run.status === 'awaiting_intention') {
       const next = run.suggested_intentions || run.critique?.suggested_intentions || [];
@@ -565,6 +546,51 @@ export default function PhotoCritiqueUploadPage() {
     clearPending();
     setRetryId(null);
     router.push(`/tools/photo-critique/${id}`);
+  }
+
+  async function runPipeline(id, headers, tick, meta) {
+    bumpProgress('measuring', 70);
+    bumpProgress('critiquing', 80);
+    let runRes = null;
+    let run = {};
+    let fetchErr = null;
+    try {
+      runRes = await fetch('/api/photo-critique/run', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          critique_id: id,
+          intention: meta?.intention,
+          intention_source: meta?.intention_source,
+          genre: meta?.genre,
+          edited: meta?.edited
+        })
+      });
+      run = await runRes.json().catch(() => ({}));
+    } catch (e) {
+      fetchErr = e;
+    }
+    if (runRes?.status === 401) {
+      if (reloginForCritique(resumeOpts())) return;
+      setLoggedIn(false);
+      return;
+    }
+    if (runRes?.status === 400 && /already complete/i.test(String(run.error || ''))) {
+      clearPending();
+      setRetryId(null);
+      router.push(`/tools/photo-critique/${id}`);
+      return;
+    }
+    if (shouldPollRunResponse(runRes?.status, run, fetchErr)) {
+      const row = await pollCritique(id, headers);
+      await finishFromRow(id, tick, row);
+      return;
+    }
+    if (!runRes?.ok) {
+      if (run.status === 'failed') setRetryId(id);
+      throw new Error(run.error || 'Critique failed');
+    }
+    await finishFromRow(id, tick, run);
   }
 
   async function uploadPhoto() {
@@ -665,6 +691,7 @@ export default function PhotoCritiqueUploadPage() {
         edited: reedit ? true : edited === 'yes'
       });
     } catch (err) {
+      if (err.failed) setRetryId(id);
       setError(err.message || String(err));
       bumpProgress('failed', pct);
       setBusy(false);
@@ -687,6 +714,22 @@ export default function PhotoCritiqueUploadPage() {
     try {
       const headers = await headersOrRelogin();
       if (!headers) { setBusy(false); return; }
+      const peek = await fetch(`/api/photo-critique/${retryId}`, { headers });
+      const peekJson = await peek.json().catch(() => ({}));
+      const row = peekJson.critique || peekJson;
+      if (row.status === 'complete' || row.status === 'awaiting_intention') {
+        await finishFromRow(retryId, tick, row);
+        return;
+      }
+      if (row.status === 'measuring' || row.status === 'critiquing') {
+        const done = await pollCritique(retryId, headers);
+        await finishFromRow(retryId, tick, done);
+        return;
+      }
+      if (row.status !== 'failed') {
+        setBusy(false);
+        return;
+      }
       await runPipeline(retryId, headers, tick, {
         intention: reedit ? reedit.intention : (intention.trim() || null),
         intention_source: reedit ? reedit.intention_source : undefined,
@@ -694,6 +737,7 @@ export default function PhotoCritiqueUploadPage() {
         edited: reedit ? true : edited === 'yes'
       });
     } catch (err) {
+      if (err.failed) setRetryId(retryId);
       setError(err.message || String(err));
       bumpProgress('failed', pct);
       setBusy(false);
@@ -721,23 +765,35 @@ export default function PhotoCritiqueUploadPage() {
     try {
       const headers = opts.headers || await headersOrRelogin();
       if (!headers) { setBusy(false); return; }
-      const res = await fetch('/api/photo-critique/choose-intention', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          critique_id: id,
-          intention: String(text).trim(),
-          intention_source: opts.intention_source || 'own_written'
-        })
-      });
-      const data = await res.json();
-      if (res.status === 401) {
+      let res = null;
+      let data = {};
+      let fetchErr = null;
+      try {
+        res = await fetch('/api/photo-critique/choose-intention', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            critique_id: id,
+            intention: String(text).trim(),
+            intention_source: opts.intention_source || 'own_written'
+          })
+        });
+        data = await res.json().catch(() => ({}));
+      } catch (e) {
+        fetchErr = e;
+      }
+      if (res?.status === 401) {
         if (reloginForCritique(resumeOpts())) return;
         setLoggedIn(false);
         return;
       }
-      if (!res.ok) {
-        setRetryId(id);
+      if (shouldPollRunResponse(res?.status, data, fetchErr)) {
+        const row = await pollCritique(id, headers);
+        await finishFromRow(id, tick, row);
+        return;
+      }
+      if (!res?.ok) {
+        if (data.status === 'failed') setRetryId(id);
         throw new Error(data.error || 'Could not finish critique');
       }
       bumpProgress('done', 100);
@@ -745,6 +801,7 @@ export default function PhotoCritiqueUploadPage() {
       setRetryId(null);
       router.push(`/tools/photo-critique/${id}`);
     } catch (err) {
+      if (err.failed) setRetryId(id);
       setChoiceError(err.message || String(err));
       bumpProgress('failed', pct);
       setBusy(false);
@@ -983,7 +1040,7 @@ export default function PhotoCritiqueUploadPage() {
                         {(awaitingIntention || retryId) && (error || choiceError) ? (
                           <div className={styles.error} style={{ marginTop: 10 }}>{choiceError || error}</div>
                         ) : null}
-                        {retryId && !busy && (awaitingIntention || !intention.trim()) ? (
+                        {retryId && !busy ? (
                           <button className={styles.btnGhost} style={{ marginTop: 10 }} type="button" onClick={() => tryAgain()}>
                             Try again
                           </button>

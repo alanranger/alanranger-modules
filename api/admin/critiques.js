@@ -9,6 +9,7 @@ const {
 const { buildCritiqueListItems } = require('../../lib/photo-critique/critique-admin');
 const { enqueueBatch, pollAllQueued, pollBatchProvider, rerunMisses } = require('../../lib/photo-critique/batch');
 const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
+const { claimCritiqueRun, conflictBody } = require('../../lib/photo-critique/claim-run');
 const { randomUUID } = require('crypto');
 
 const LIST_SELECT = 'id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, batch_id, batch_label, parent_critique_id, replaces_critique_id, critique, consistency_flags, edited, last_error, critique_reviews(verdict, is_worked_example, reviewed_at)';
@@ -91,9 +92,13 @@ async function createTestBatch(sb, auth, body, res) {
 async function rerunFailed(sb, critiqueId, res) {
   const { data: c } = await sb.from('critiques').select('*').eq('id', critiqueId).maybeSingle();
   if (!c) return res.status(404).json({ error: 'Not found' });
-  await sb.from('critiques').update({ status: 'critiquing', last_error: null }).eq('id', critiqueId);
+  const claim = await claimCritiqueRun(sb, critiqueId, { status: 'critiquing' }, { fromStatuses: ['failed'] });
+  if (!claim.ok) {
+    if (claim.already_running) return res.status(409).json(conflictBody(claim));
+    return res.status(400).json({ error: 'Cannot rerun', status: claim.status || c.status });
+  }
   try {
-    const result = await runCritiquePipeline(sb, { ...c, status: 'critiquing' }, { keepWorking: true });
+    const result = await runCritiquePipeline(sb, { ...c, ...claim.row, status: 'critiquing' }, { keepWorking: true });
     return res.status(200).json({ id: critiqueId, status: result.status, cost_pence: result.cost_pence });
   } catch (e) {
     return res.status(500).json({ error: e.message || String(e) });

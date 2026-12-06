@@ -20,7 +20,8 @@
     "audit:module-cubes": "node scripts/audit-module-cube-topic-url.mjs",
     "test:auth-hydrate": "node scripts/test-dashboard-auth-hydrate.mjs",
     "test:tile-open-beacon": "node scripts/test-tile-open-beacon.mjs",
-    "test:photo-critique": "playwright test -c playwright.config.mjs"
+    "test:photo-critique": "playwright test -c playwright.config.mjs",
+    "test:claim-run": "node --test tests/photo-critique-claim-run.test.mjs tests/photo-critique-client-run-wait.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

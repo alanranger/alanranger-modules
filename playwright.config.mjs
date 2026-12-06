@@ -10,20 +10,23 @@ process.env.CRITIQUE_SESSION_SECRET = process.env.CRITIQUE_SESSION_SECRET
   || process.env.MEMBERSTACK_SECRET_KEY
   || 'photo-critique-test-secret';
 
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
+
 export default defineConfig({
   testDir: 'tests',
+  testMatch: /.*\.spec\.mjs$/,
   timeout: 180000,
   expect: { timeout: 30000 },
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:3010',
+    baseURL,
     headless: true
   },
   webServer: {
     command: 'node scripts/dev-photo-critique.mjs',
-    url: 'http://127.0.0.1:3010/tools/photo-critique',
+    url: `${baseURL}/tools/photo-critique`,
     reuseExistingServer: true,
     timeout: 180000
   }

@@ -1,6 +1,7 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
 const { assertHasCredit } = require('../../lib/photo-critique/credits');
+const { claimCritiqueRun, conflictBody } = require('../../lib/photo-critique/claim-run');
 const {
   requireVerifiedMember,
   canAccessCritique,
@@ -33,9 +34,9 @@ module.exports = async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   if (!critique) return res.status(404).json({ error: 'Not found' });
   if (!canAccessCritique(auth, critique)) return res.status(403).json({ error: 'Forbidden' });
-  if (critique.status !== 'awaiting_intention') {
+  if (critique.status === 'complete') {
     return res.status(400).json({
-      error: 'Critique is not waiting for an intention',
+      error: 'Critique already complete',
       handler: 'choose-intention',
       status: critique.status
     });
@@ -63,17 +64,23 @@ module.exports = async (req, res) => {
     }
   }
 
-  const { error: upErr } = await sb.from('critiques').update({
+  const claim = await claimCritiqueRun(sb, critiqueId, {
+    status: 'critiquing',
     intention,
     intention_source,
-    route: 'B',
-    status: 'critiquing'
-  }).eq('id', critiqueId);
-  if (upErr) return res.status(500).json({ error: upErr.message });
+    route: 'B'
+  }, { fromStatuses: ['awaiting_intention'] });
+  if (!claim.ok) {
+    if (claim.already_running) return res.status(409).json(conflictBody(claim));
+    return res.status(400).json({
+      error: 'Critique is not waiting for an intention',
+      handler: 'choose-intention',
+      status: claim.status || critique.status
+    });
+  }
 
   try {
-    const { data: fresh } = await sb.from('critiques').select('*').eq('id', critiqueId).single();
-    const updated = { ...(fresh || critique), intention, intention_source, route: 'B', status: 'critiquing' };
+    const updated = { ...critique, ...claim.row, intention, intention_source, route: 'B', status: 'critiquing' };
     const result = await runCritiquePipeline(sb, updated, { keepWorking: critique.source === 'test_batch' });
     return res.status(200).json({
       id: critiqueId,

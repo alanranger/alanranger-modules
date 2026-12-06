@@ -1,6 +1,7 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
 const { assertHasCredit } = require('../../lib/photo-critique/credits');
+const { claimCritiqueRun, conflictBody } = require('../../lib/photo-critique/claim-run');
 const {
   requireVerifiedMember,
   canAccessCritique,
@@ -64,20 +65,22 @@ module.exports = async (req, res) => {
     }
   }
 
-  await sb.from('critiques').update({
+  const claim = await claimCritiqueRun(sb, critiqueId, {
     status: 'measuring',
-    last_error: null,
     intention,
     intention_source,
     genre,
     edited,
     route
-  }).eq('id', critiqueId);
+  });
+  if (!claim.ok) {
+    return res.status(409).json(conflictBody(claim));
+  }
 
   try {
     await sb.from('critiques').update({ status: 'critiquing' }).eq('id', critiqueId);
     const keepWorking = critique.source === 'test_batch' || !intention;
-    const fresh = { ...critique, status: 'critiquing', intention, intention_source, genre, edited, route };
+    const fresh = { ...critique, ...claim.row, status: 'critiquing', intention, intention_source, genre, edited, route };
     const result = await runCritiquePipeline(sb, fresh, { keepWorking });
     return res.status(200).json({
       id: result.id,

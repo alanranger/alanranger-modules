@@ -36,7 +36,7 @@ function authHeaders(token) {
   return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 }
 
-async function uploadAndRun(request, { intention = 'the quiet of early light', token } = {}) {
+async function uploadOnly(request, { intention = 'the quiet of early light', token } = {}) {
   const headers = authHeaders(token);
   const upRes = await request.post('/api/photo-critique/upload-urls', {
     headers,
@@ -44,7 +44,6 @@ async function uploadAndRun(request, { intention = 'the quiet of early light', t
   });
   const up = await upRes.json();
   expect(upRes.ok(), JSON.stringify(up)).toBeTruthy();
-
   const fs = await import('node:fs');
   const bytes = fs.readFileSync(fixture);
   for (const u of up.uploads) {
@@ -54,7 +53,11 @@ async function uploadAndRun(request, { intention = 'the quiet of early light', t
     });
     expect(put.ok(), `upload ${u.kind} ${put.status()}`).toBeTruthy();
   }
+  return { up, headers };
+}
 
+async function uploadAndRun(request, { intention = 'the quiet of early light', token } = {}) {
+  const { up, headers } = await uploadOnly(request, { intention, token });
   const runRes = await request.post('/api/photo-critique/run', {
     headers,
     data: { critique_id: up.critique_id }
@@ -473,6 +476,144 @@ test('admin session opens critiques page; tampered session is 401', async ({ pag
   const expired = mintSession({ memberId: MEMBER_A, email: 'x@example.test', isAdmin: false }, -10);
   const gone = await request.get('/api/photo-critique/list', { headers: authHeaders(expired) });
   expect(gone.status()).toBe(401);
+});
+
+test('POST /run on a critiquing row returns 409 and does not call the AI', async ({ request }) => {
+  const token = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
+  const { up, headers } = await uploadOnly(request, { token, intention: 'claim lock' });
+  const client = sb();
+  await client.from('critiques').update({
+    status: 'critiquing',
+    run_started_at: new Date().toISOString(),
+    critique: null,
+    cost_pence: 0
+  }).eq('id', up.critique_id);
+
+  const run = await request.post('/api/photo-critique/run', {
+    headers,
+    data: { critique_id: up.critique_id, intention: 'claim lock' }
+  });
+  const body = await run.json();
+  expect(run.status(), JSON.stringify(body)).toBe(409);
+  expect(body.already_running).toBe(true);
+
+  const { data: row } = await client.from('critiques').select('status, cost_pence, critique').eq('id', up.critique_id).single();
+  expect(row.status).toBe('critiquing');
+  expect(row.critique).toBeNull();
+  expect(Number(row.cost_pence) || 0).toBe(0);
+});
+
+test('two concurrent /run POSTs: one completes, one is 409', async ({ request }) => {
+  const token = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
+  const { up, headers } = await uploadOnly(request, { token, intention: 'race claim' });
+  const payload = { headers, data: { critique_id: up.critique_id, intention: 'race claim' } };
+  const [a, b] = await Promise.all([
+    request.post('/api/photo-critique/run', payload),
+    request.post('/api/photo-critique/run', payload)
+  ]);
+  const statuses = [a.status(), b.status()].sort((x, y) => x - y);
+  expect(statuses[0]).toBe(200);
+  expect([400, 409]).toContain(statuses[1]);
+  const winner = a.status() === 200 ? a : b;
+  const won = await winner.json();
+  expect(won.status).toBe('complete');
+});
+
+test('stale critiquing row older than 10 minutes can be reclaimed', async ({ request }) => {
+  const token = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
+  const { up, headers } = await uploadOnly(request, { token, intention: 'stale reclaim' });
+  const client = sb();
+  await client.from('critiques').update({
+    status: 'critiquing',
+    run_started_at: new Date(Date.now() - 11 * 60 * 1000).toISOString()
+  }).eq('id', up.critique_id);
+
+  const run = await request.post('/api/photo-critique/run', {
+    headers,
+    data: { critique_id: up.critique_id, intention: 'stale reclaim' }
+  });
+  const body = await run.json();
+  expect(run.ok(), JSON.stringify(body)).toBeTruthy();
+  expect(body.status).toBe('complete');
+});
+
+test('credit_spend_for_critique skips a second debit for the same critique id', async () => {
+  const client = sb();
+  const fakeId = 'q1902-' + crypto.randomUUID();
+  const { data: acct, error: acctErr } = await client.from('credit_accounts').insert({
+    memberstack_id: 'pw-q1902-credit',
+    email: 'pw-q1902-credit@example.test'
+  }).select('*').single();
+  expect(acctErr, JSON.stringify(acctErr)).toBeNull();
+  await client.from('credit_ledger').insert({
+    account_id: acct.id,
+    delta: 2,
+    reason: 'admin_grant',
+    note: 'q1902 unique spend test'
+  });
+  const first = await client.rpc('credit_spend_for_critique', {
+    p_account_id: acct.id,
+    p_critique_id: fakeId,
+    p_created_by: 'q1902-test'
+  });
+  expect(first.error).toBeNull();
+  expect(first.data?.spent).toBe(true);
+  const second = await client.rpc('credit_spend_for_critique', {
+    p_account_id: acct.id,
+    p_critique_id: fakeId,
+    p_created_by: 'q1902-test'
+  });
+  expect(second.error).toBeNull();
+  expect(second.data?.skipped === true || second.data?.reason === 'already_spent').toBeTruthy();
+  const { data: after } = await client.from('credit_ledger')
+    .select('id')
+    .eq('reason', 'critique_used')
+    .eq('source_ref', fakeId);
+  expect((after || []).length).toBe(1);
+  await client.from('credit_ledger').delete().eq('account_id', acct.id);
+  await client.from('credit_accounts').delete().eq('id', acct.id);
+});
+
+test('client /run 504 polls and completes without a second POST', async ({ page }) => {
+  const token = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
+  let runPosts = 0;
+  await page.route('**/api/photo-critique/run', async (route) => {
+    runPosts += 1;
+    const res = await route.fetch();
+    const buf = await res.body();
+    await route.fulfill({
+      status: 504,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'Gateway Timeout' }),
+      headers: { 'x-ar-upstream-bytes': String(buf.length) }
+    });
+  });
+  await page.addInitScript((session) => {
+    window.sessionStorage.setItem('ar_critique_session', session);
+  }, token);
+  await page.goto('/tools/photo-critique');
+  await page.setInputFiles('input[type="file"]', fixture);
+  await page.getByRole('button', { name: /Upload photo/i }).click();
+  await expect(page.locator('[data-start-critique]')).toBeEnabled({ timeout: 30000 });
+  await page.getByPlaceholder(/What made you stop/i).fill('quiet winter light on the robin');
+  await page.locator('[data-start-critique]').click();
+  await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]+/i, { timeout: 90000 });
+  expect(runPosts).toBe(1);
+
+  const client = sb();
+  const { data: rows } = await client
+    .from('critiques')
+    .select('id, status')
+    .eq('member_id', 'pw-critique-admin')
+    .eq('status', 'complete')
+    .order('created_at', { ascending: false })
+    .limit(1);
+  expect(rows?.[0]?.status).toBe('complete');
+  const { data: ledger } = await client.from('credit_ledger')
+    .select('id')
+    .eq('reason', 'critique_used')
+    .eq('source_ref', rows[0].id);
+  expect((ledger || []).length).toBeLessThanOrEqual(1);
 });
 
 test('launcher HTML shows login, member-only, and admin buttons', async ({ page }) => {
