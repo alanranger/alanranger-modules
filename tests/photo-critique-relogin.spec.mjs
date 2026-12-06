@@ -212,13 +212,13 @@ test('result page feedback after expiry returns to the same critique', async ({ 
 
   const urls = await interceptHandoff(page);
   await page.goto(`/tools/photo-critique/${id}?session=${encodeURIComponent(tok)}`);
-  await expect(page.getByText(/Was this critique useful/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/Was this critique right/i)).toBeVisible({ timeout: 20000 });
   await page.evaluate((expired) => {
     sessionStorage.setItem('ar_critique_session', expired);
     localStorage.setItem('ar_critique_session_ls', expired);
     sessionStorage.removeItem('ar_critique_handoff_attempted');
   }, token(-60));
-  await page.getByRole('button', { name: /Yes, spot on/i }).click();
+  await page.getByTestId('mf-send').click();
   await expect.poll(() => urls.length).toBeGreaterThan(0);
   const ret = returnFromHandoff(urls[urls.length - 1]);
   expect(ret.pathname).toBe(`/tools/photo-critique/${id}`);

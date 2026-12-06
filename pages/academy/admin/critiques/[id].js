@@ -11,6 +11,7 @@ import {
   techniqueLineDisplay
 } from '../../../../lib/photo-critique/result-framework';
 import { ZoomOnlyButton } from '../../../../components/photo-critique/PhotoZoom';
+import { feedbackPoints } from '../../../../lib/photo-critique/member-feedback';
 
 const FONT = 'Arial, Helvetica, sans-serif';
 const CARD = {
@@ -130,7 +131,24 @@ function hitHandle(p, a) {
   return null;
 }
 
-function PhotoCard({ photo, annotations, setAnnotations }) {
+function strokeEllipse(ctx, canvas, shape, color, label, dashed) {
+  const cx = shape.x * canvas.width;
+  const cy = shape.y * canvas.height;
+  const rx = shape.rx * canvas.width;
+  const ry = shape.ry * canvas.height;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2, canvas.width * 0.004);
+  ctx.setLineDash(dashed ? [8, 6] : []);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = color;
+  ctx.font = `bold ${Math.max(14, Math.round(canvas.width * 0.028))}px Arial`;
+  ctx.fillText(label, cx + rx + 6, cy - ry);
+}
+
+function PhotoCard({ photo, annotations, setAnnotations, memberCircles = [] }) {
   const canvasRef = useRef(null);
   const imgRef = useRef(null);
   const drag = useRef(null);
@@ -147,22 +165,16 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
     ctx.drawImage(img, 0, 0);
     const list = [...annotations, ...(extra ? [extra] : [])];
     const hs = Math.max(6, canvas.width * 0.01);
+    for (const shape of memberCircles || []) {
+      strokeEllipse(ctx, canvas, shape, '#93c5fd', String(shape.n), true);
+    }
     for (const shape of list) {
       const cx = shape.x * canvas.width;
       const cy = shape.y * canvas.height;
       const rx = shape.rx * canvas.width;
       const ry = shape.ry * canvas.height;
       const isSel = selected === shape.n;
-      ctx.strokeStyle = '#E57200';
-      ctx.lineWidth = Math.max(2, canvas.width * 0.004);
-      ctx.setLineDash(isSel ? [8, 6] : []);
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#E57200';
-      ctx.font = `bold ${Math.max(14, Math.round(canvas.width * 0.028))}px Arial`;
-      ctx.fillText(circGlyph(shape.n), cx + rx + 6, cy - ry);
+      strokeEllipse(ctx, canvas, shape, '#E57200', circGlyph(shape.n), isSel);
       if (isSel) {
         for (const [hx, hy] of [[cx, cy - ry], [cx + rx, cy], [cx, cy + ry], [cx - rx, cy]]) {
           ctx.fillStyle = '#fff';
@@ -184,7 +196,7 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
       redraw(preview);
     };
     img.src = photo;
-  }, [photo, annotations, preview, selected]);
+  }, [photo, annotations, preview, selected, memberCircles]);
 
   useEffect(() => {
     function typingTarget(el) {
@@ -828,6 +840,67 @@ function RerunCard({ replaces, replacedBy }) {
   );
 }
 
+function usefulnessLabel(v) {
+  if (v === 'very') return 'Very useful';
+  if (v === 'quite') return 'Quite useful';
+  if (v === 'not_very') return 'Not very useful';
+  return 'No overall rating';
+}
+
+function MemberPointFeedbackBox({ row, critique, oldFeedback, oldNote, oldMeta }) {
+  const points = useMemo(() => feedbackPoints(critique), [critique]);
+  const byKey = Object.fromEntries((row?.point_marks || []).map((m) => [m.key, m]));
+  if (!row && !oldFeedback) {
+    return (
+      <div style={CARD} data-testid="mf-admin-empty">
+        <h2 style={H2}>Member feedback</h2>
+        <p style={{ color: 'var(--ar-text-muted)', margin: 0 }}>No answer yet</p>
+      </div>
+    );
+  }
+  const sent = row?.submitted_at
+    ? new Date(row.submitted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    : '';
+  return (
+    <div style={{ ...CARD, fontSize: 13.5, lineHeight: 1.55 }} data-testid="mf-admin-box">
+      <div style={{ marginBottom: 8 }}>
+        <span style={{
+          display: 'inline-block', font: '700 11px Arial', padding: '2px 8px', borderRadius: 10,
+          background: '#1e3a8a', color: '#93c5fd', marginRight: 6
+        }}>MEMBER FEEDBACK</span>
+        {row ? <b>{usefulnessLabel(row.usefulness)}</b> : null}
+        {sent ? ` · sent ${sent}` : null}
+      </div>
+      {points.map((p) => {
+        const mark = byKey[p.key];
+        const colour = mark?.mark === 'agree' ? '#22c55e' : mark?.mark === 'not_right' ? '#f59e0b' : '#9ca3af';
+        const word = mark?.mark === 'agree' ? 'agree' : mark?.mark === 'not_right' ? 'not right' : 'no answer';
+        return (
+          <div key={p.key} data-testid={`mf-admin-point-${p.key}`}>
+            {p.id} {p.label}:{' '}
+            <b style={{ color: colour }}>{word}</b>
+            {mark?.comment ? `: "${mark.comment}"` : null}
+          </div>
+        );
+      })}
+      {(row?.circles || []).map((c) => (
+        <div key={c.n} data-testid={`mf-admin-circ-${c.n}`}>
+          {c.n} Member circle (shown on the photo in blue): {c.label ? `"${c.label}"` : '(no label)'}
+        </div>
+      ))}
+      {row?.note ? (
+        <div style={{ marginTop: 6, color: 'var(--ar-text-muted)' }}>Overall note: &ldquo;{row.note}&rdquo;</div>
+      ) : null}
+      {oldFeedback ? (
+        <p style={{ margin: '10px 0 0' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${oldMeta.border}`, color: oldMeta.color }}>{oldMeta.label}</span>
+          {oldNote ? <span style={{ marginLeft: 8 }}>💬 {oldNote}</span> : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function costWithRetries(pence, retries) {
   const base = gbp(pence);
   if (!retries) return base;
@@ -1065,17 +1138,13 @@ export default function AdminCritiqueDetailPage() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'sticky', top: 12 }}>
-          <div style={CARD}>
-            <h2 style={H2}>Member&apos;s feedback</h2>
-            {critique.member_feedback
-              ? <p style={{ margin: 0 }}><span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${fb.border}`, color: fb.color }}>{fb.label}</span></p>
-              : <p style={{ color: 'var(--ar-text-muted)', margin: 0 }}>No answer yet</p>}
-            {critique.member_feedback_note ? (
-              <p style={{ margin: '10px 0 0', whiteSpace: 'pre-wrap', color: 'var(--ar-text)', background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, padding: 10 }}>
-                💬 {critique.member_feedback_note}
-              </p>
-            ) : null}
-          </div>
+          <MemberPointFeedbackBox
+            row={detail.member_point_feedback}
+            critique={c}
+            oldFeedback={critique.member_feedback}
+            oldNote={critique.member_feedback_note}
+            oldMeta={fb}
+          />
 
           <ReviewPanel
             verdict={verdict} setVerdict={setVerdict}
@@ -1093,7 +1162,12 @@ export default function AdminCritiqueDetailPage() {
             onClearWorked={() => setWorkedExample(false)}
           />
 
-          <PhotoCard photo={photo} annotations={annotations} setAnnotations={setAnnotations} />
+          <PhotoCard
+            photo={photo}
+            annotations={annotations}
+            setAnnotations={setAnnotations}
+            memberCircles={detail.member_point_feedback?.circles || []}
+          />
 
           <FindingsMarksCard
             groups={findingGroups}

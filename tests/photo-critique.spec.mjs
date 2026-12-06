@@ -179,7 +179,7 @@ test('member JPG upload produces critique; working/crops deleted; thumb remains'
   await page.goto(`/tools/photo-critique/${up.critique_id}`);
   await expect(page.getByText('At a glance')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'SEE' })).toBeVisible();
-  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByTestId('mf-panel')).toBeVisible();
 
   const client = sb();
   const { data: row } = await client.from('critiques').select('*').eq('id', up.critique_id).single();

@@ -167,6 +167,7 @@ function CircleDrawHost({ enabled, onDrawn, extraClass = '', onClick, children }
   return (
     <div
       className={`ar-pz-fig${enabled ? ' draw' : ''}${extraClass}`}
+      data-testid={enabled ? 'mf-draw-surface' : undefined}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

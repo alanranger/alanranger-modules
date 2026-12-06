@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PhotoWithMarkers } from './PhotoZoom';
 import { feedbackPoints } from '../../lib/photo-critique/member-feedback';
 import {
@@ -128,6 +128,9 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const draft = useRef({ marks, circles, usefulness, note });
+  const touched = useRef(false);
+  draft.current = { marks, circles, usefulness, note };
 
   useEffect(() => {
     let cancelled = false;
@@ -136,7 +139,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
       if (!headers.Authorization) return;
       const res = await fetch(`/api/photo-critique/${id}/member-feedback`, { headers });
       const json = await res.json().catch(() => ({}));
-      if (cancelled || !res.ok || !json.feedback) return;
+      if (cancelled || touched.current || !res.ok || !json.feedback) return;
       const fb = json.feedback;
       const next = {};
       for (const m of fb.point_marks || []) {
@@ -153,6 +156,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
   }, [id]);
 
   function onMark(key, mark, opts = {}) {
+    touched.current = true;
     setMarks((prev) => {
       const cur = prev[key] || {};
       if (opts.toggleComment) {
@@ -167,6 +171,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
   }
 
   function onCircleDrawn(shape) {
+    touched.current = true;
     setCircles((list) => {
       const n = String.fromCharCode(65 + list.length);
       return [...list, { ...shape, n, label: '' }];
@@ -182,10 +187,16 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
     setBusy(true);
     setErr('');
     try {
-      const point_marks = Object.entries(marks)
+      const d = draft.current;
+      const point_marks = Object.entries(d.marks)
         .filter(([, v]) => v && v.mark)
         .map(([key, v]) => ({ key, mark: v.mark, comment: v.comment || '' }));
-      const out = await saveFeedback(id, { point_marks, circles, usefulness: usefulness || null, note });
+      const out = await saveFeedback(id, {
+        point_marks,
+        circles: d.circles,
+        usefulness: d.usefulness || null,
+        note: d.note
+      });
       if (out?.skipped) return;
       setSent(true);
     } catch (e) {
@@ -251,7 +262,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
                   disabled={locked}
                   data-testid={`mf-useful-${v}`}
                   className={`ar-mf-btn${usefulness === v ? ' yes' : ''}`}
-                  onClick={() => setUsefulness(v)}
+                  onClick={() => { touched.current = true; setUsefulness(v); draft.current = { ...draft.current, usefulness: v }; }}
                 >
                   {label}
                 </button>
@@ -260,7 +271,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
             <div className="ar-mf-lbl">Anything else? (optional)</div>
             <textarea className="ar-mf-cmt" disabled={locked} data-testid="mf-note" value={note} onChange={(e) => setNote(e.target.value)} />
             {err ? <p style={{ color: WARN, fontSize: 13 }}>{err}</p> : null}
-            <button type="button" className="ar-mf-send" disabled={busy || locked} data-testid="mf-send" onClick={send}>
+            <button type="button" className="ar-mf-send" disabled={busy || locked} data-testid="mf-send" data-useful={usefulness} onClick={send}>
               {busy ? 'Sending…' : 'Send feedback to Alan'}
             </button>
           </div>
