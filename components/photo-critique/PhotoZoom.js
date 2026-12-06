@@ -24,8 +24,8 @@ const css = `
 .ar-pz-review .ar-pz-mk:hover:not(.open) .ar-pz-tip{display:none}
 .ar-pz-review .ar-pz-mk.open .ar-pz-tip,.ar-pz-review .ar-pz-mk.open:hover .ar-pz-tip{display:block}
 .ar-pz-review .ar-pz-mk:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px ${OR}}
-.ar-pz-review .ar-pz-mk.open{width:34px;height:34px;font-size:15px;z-index:6;box-shadow:0 0 0 3px ${OR},0 0 0 5px rgba(255,255,255,.9)}
-.ar-pz-review.ar-pz-has-open .ar-pz-mk:not(.open){opacity:.5}
+.ar-pz-review .ar-pz-mk.open{width:34px !important;height:34px !important;font-size:15px;z-index:6;box-shadow:0 0 0 3px ${OR},0 0 0 5px rgba(255,255,255,.9)}
+.ar-pz-has-open .ar-pz-mk:not(.open){opacity:.5}
 .ar-pz-mk.r .ar-pz-tip{left:auto;right:-8px;transform:none}.ar-pz-mk.l .ar-pz-tip{left:-8px;transform:none}.ar-pz-mk.b .ar-pz-tip{bottom:auto;top:34px}
 .ar-pz-mk.r .ar-pz-tip::after{left:auto;right:14px;transform:none}.ar-pz-mk.l .ar-pz-tip::after{left:14px;transform:none}
 .ar-pz-hide .ar-pz-mk{display:none}
@@ -434,7 +434,7 @@ export function PhotoWithMarkers({
           </div>
         </div>
         <div
-          className={`ar-pz-fig${markersOn ? '' : ' ar-pz-hide'}`}
+          className={`ar-pz-fig${markersOn ? '' : ' ar-pz-hide'}${reviewMode && openId ? ' ar-pz-has-open' : ''}`}
           onClick={() => openZoom(null)}
           role="presentation"
         >
