@@ -11,6 +11,7 @@ const {
   lookupPendingSignupSource,
   normalizeSignupSource,
 } = require('../../lib/signupSource');
+const { grantPackFromCheckout } = require('../../lib/photo-critique/packs');
 
 // Academy app ID for filtering
 const ACADEMY_APP_ID = 'app_cmjlwl7re00440stg3ri2dud8';
@@ -414,6 +415,11 @@ module.exports = async (req, res) => {
     const obj = event.data?.object;
     const meta = extractMemberstackMeta(obj);
     const stripe = getStripe();
+
+    if (event.type === 'checkout.session.completed' && obj?.metadata?.pack_key) {
+      const pack = await grantPackFromCheckout(supabaseAdmin, obj);
+      return res.status(200).json({ received: true, pack: true, ...pack });
+    }
 
     // Check if this is an Academy event by examining price IDs and metadata
     const academyCheck = await isAcademyEvent(obj, stripe);

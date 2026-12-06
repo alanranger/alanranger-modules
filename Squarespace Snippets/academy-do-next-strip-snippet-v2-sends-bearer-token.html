@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.2.2 — tile 5 no clip; heading one line)
+PASTE INSTRUCTIONS (do-next strip v2.3.0 — tile 5 pack wording from credit_plans)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -12,9 +12,9 @@ Which block: starts with
 
 Action: Replace the ENTIRE code block with this file (all of it).
 
-Rollback: v2.2.1 from git history
+Rollback: v2.2.2 from git history
   (Squarespace Snippets/academy-do-next-strip-snippet-v2-sends-bearer-token.html
-  at the commit before this v2.2.2), or paste
+  at the commit before this v2.3.0), or paste
   archive/academy-do-next-strip-squarespace-snippet-v1.html (v1.3.76).
 
 How to test:
@@ -25,7 +25,8 @@ How to test:
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.2.2 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.3.0 / based on v1.3.76
+v2.3.0: Tile 5 pack/free wording from allowance API (no hard-coded 3 a month).
 v2.2.2: Tile 5 no height cap / no clip; heading one line; BETA under buttons.
 v2.2.1: Tile 5 admin latch (no downgrade if a later init loses the email); 196px five-tile row; button nowrap.
 v2.2.0: Journey tile 5 Photo critique (CRITIQUE_TILE_LIVE=false; members keep 4 tiles; admin preview unlinked).
@@ -763,6 +764,32 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
     margin-bottom:8px;
 
     font-weight:400;
+
+  }
+
+  #ar-do-next-strip .ar-pc-packrow{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    font-size:12px;
+
+    margin:2px 0;
+
+  }
+
+  #ar-do-next-strip .ar-pc-packrow span:last-child{ font-weight:700; }
+
+  #ar-do-next-strip .ar-pc-packrow .ok{ color:#22c55e; }
+
+  #ar-do-next-strip .ar-pc-btn.is-link{
+
+    background:transparent;
+
+    color:#E57200;
+
+    padding:8px 0;
 
   }
 
@@ -2469,6 +2496,8 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
   var CRITIQUE_UPLOAD_URL = "https://alanranger-modules.vercel.app/tools/photo-critique";
 
   var CRITIQUE_LIST_URL = "https://alanranger-modules.vercel.app/tools/photo-critique";
+
+  var CRITIQUE_BUY_URL = CRITIQUE_UPLOAD_URL + "?buy=1";
 
   var viewerIsAdmin = false;
 
@@ -4307,6 +4336,98 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
 
 
+  function critiqueWord(n){
+
+    return Number(n) === 1 ? "critique" : "critiques";
+
+  }
+
+
+
+  function annualAllowanceFigure(allowance){
+
+    if (!allowance) return null;
+
+    var n = allowance.annual_allowance != null ? allowance.annual_allowance : allowance.allowance;
+
+    return Number.isFinite(Number(n)) ? Number(n) : null;
+
+  }
+
+
+
+  function appendPackRows(box, allowance, remaining){
+
+    var monthly = annualAllowanceFigure(allowance);
+
+    var purchased = allowance && Number(allowance.purchased_left) ? Number(allowance.purchased_left) : 0;
+
+    var free = document.createElement("div");
+
+    free.className = "ar-pc-packrow";
+
+    var freeLeft = document.createElement("span");
+
+    freeLeft.textContent = "Free this month";
+
+    var freeRight = document.createElement("span");
+
+    freeRight.textContent = monthly != null ? (remaining + " of " + monthly + " left") : (remaining + " left");
+
+    free.appendChild(freeLeft);
+
+    free.appendChild(freeRight);
+
+    box.appendChild(free);
+
+    var pack = document.createElement("div");
+
+    pack.className = "ar-pc-packrow";
+
+    var packLeft = document.createElement("span");
+
+    packLeft.textContent = "Pack critiques";
+
+    var packRight = document.createElement("span");
+
+    if (purchased > 0) {
+
+      packRight.textContent = purchased + " left";
+
+      packRight.className = "ok";
+
+    } else {
+
+      packRight.textContent = "none";
+
+    }
+
+    pack.appendChild(packLeft);
+
+    pack.appendChild(packRight);
+
+    box.appendChild(pack);
+
+    var extra = document.createElement("div");
+
+    extra.className = "ar-pc-renew ar-pc-renew--pack";
+
+    if (purchased > 0 && allowance && allowance.pack_expires_label) {
+
+      extra.textContent = "Pack expires " + allowance.pack_expires_label;
+
+    } else {
+
+      extra.textContent = "Resets " + (allowance && allowance.renews_label ? allowance.renews_label : ("1 " + nextMonthName()));
+
+    }
+
+    box.appendChild(extra);
+
+  }
+
+
+
   function renderCritiqueTile(data){
 
     var box = document.createElement("div");
@@ -4389,9 +4510,9 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       box.appendChild(act);
 
-      nEl.textContent = String(remaining || 3);
+      nEl.textContent = String(remaining);
 
-      tEl.textContent = "critiques this month";
+      tEl.textContent = remaining === 1 ? "critique this month" : "critiques this month";
 
       credits.appendChild(nEl);
 
@@ -4417,7 +4538,10 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       box.appendChild(credits);
 
-      renew.textContent = "Annual members get 3 a month";
+      var ann = allowance && allowance.annual_allowance;
+      renew.textContent = Number.isFinite(Number(ann))
+        ? ("Annual members get " + ann + (Number(ann) === 1 ? " critique" : " critiques") + " a month")
+        : "Annual members get monthly critiques";
 
       box.appendChild(renew);
 
@@ -4429,19 +4553,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     } else if (state === "none") {
 
-      nEl.textContent = "0";
-
-      tEl.textContent = "critiques left this month";
-
-      credits.appendChild(nEl);
-
-      credits.appendChild(tEl);
-
-      box.appendChild(credits);
-
-      renew.textContent = "3 more on 1 " + month;
-
-      box.appendChild(renew);
+      appendPackRows(box, allowance, 0);
 
       if (last) {
 
@@ -4449,29 +4561,19 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       }
 
-      btns.appendChild(makePcBtn("My critiques", CRITIQUE_LIST_URL, "is-secondary", linked));
+      btns.appendChild(makePcBtn("Past critiques", CRITIQUE_LIST_URL, "is-secondary", linked));
+
+      btns.appendChild(makePcBtn("Buy more \u2192", CRITIQUE_BUY_URL, "is-primary", linked));
 
     } else {
 
-      nEl.textContent = String(remaining);
-
-      tEl.textContent = "critiques left this month";
-
-      credits.appendChild(nEl);
-
-      credits.appendChild(tEl);
-
-      box.appendChild(credits);
-
-      renew.textContent = "Renews 1 " + month + " \u00b7 no rollover";
-
-      box.appendChild(renew);
+      appendPackRows(box, allowance, remaining);
 
       if (last) box.appendChild(lastRow(last));
 
-      btns.appendChild(makePcBtn("Get a critique \u2192", CRITIQUE_UPLOAD_URL, "is-primary", linked));
+      btns.appendChild(makePcBtn("Critique a photo", CRITIQUE_UPLOAD_URL, "is-primary", linked));
 
-      btns.appendChild(makePcBtn("My critiques", CRITIQUE_LIST_URL, "is-secondary", linked));
+      btns.appendChild(makePcBtn("Buy more \u2192", CRITIQUE_BUY_URL, "is-link", linked));
 
     }
 

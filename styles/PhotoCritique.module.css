@@ -840,3 +840,219 @@
 @media (max-width: 720px) {
   .glance, .grid2 { grid-template-columns: 1fr; }
 }
+
+.packPanel {
+  margin-top: 8px;
+}
+
+.packStatus {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #1f1a10;
+  border: 1px solid #78350f;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--ar-text);
+  margin-bottom: 16px;
+}
+
+.packStatus b { color: #f59e0b; font-weight: 700; }
+
+.packIntro {
+  font-size: 14px;
+  margin: 0 0 12px;
+  color: var(--ar-text);
+}
+
+.packError {
+  color: #f59e0b;
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.packGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.packCard {
+  background: #1a232e;
+  border: 1px solid var(--ar-border);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.packBest { border-color: #E57200; }
+
+.packTag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #E57200;
+  margin-bottom: 6px;
+  min-height: 14px;
+}
+
+.packN {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.packN small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ar-muted);
+}
+
+.packPrice {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 8px 0 2px;
+}
+
+.packEach {
+  font-size: 12px;
+  color: var(--ar-muted);
+}
+
+.packBtn {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  background: #E57200;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px;
+  font: 700 14px Arial, Helvetica, sans-serif;
+  cursor: pointer;
+}
+
+.packBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.packTerms {
+  font-size: 12.5px;
+  color: var(--ar-muted);
+  line-height: 1.55;
+  border-top: 1px solid var(--ar-border);
+  padding-top: 12px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.packTerms li { margin-bottom: 4px; }
+
+.packAlt {
+  font-size: 13px;
+  color: var(--ar-muted);
+}
+
+.packAlt a { color: #93c5fd; }
+
+.packLapsed {
+  background: #1f1a10;
+  border: 1px solid #78350f;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 600px) {
+  .packGrid { grid-template-columns: 1fr; }
+}
+
+.packPanel {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 400;
+  max-width: 760px;
+  background: #131a22;
+  border: 1px solid #2a3542;
+  border-radius: 10px;
+  padding: 20px;
+  margin: 0 0 22px;
+}
+.packStatus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1f1a10;
+  border: 1px solid #78350f;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #e6ebf1;
+}
+.packStatus b { color: #f59e0b; font-weight: 700; }
+.packIntro { margin: 16px 0 0; font-size: 14px; }
+.packError { color: #f59e0b; font-size: 13px; }
+.packGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+.packCard {
+  background: #1a232e;
+  border: 1px solid #2a3542;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+.packBest { border-color: #E57200; }
+.packTag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #E57200;
+  margin-bottom: 6px;
+  min-height: 14px;
+}
+.packN { font-size: 26px; font-weight: 700; }
+.packN small { font-size: 13px; font-weight: 400; color: #9ca3af; }
+.packPrice { font-size: 20px; font-weight: 700; margin: 8px 0 2px; }
+.packEach { font-size: 12px; color: #9ca3af; }
+.packBtn {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  background: #E57200;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px;
+  font: 700 14px Arial, Helvetica, sans-serif;
+  cursor: pointer;
+}
+.packBtn:disabled { opacity: 0.7; cursor: wait; }
+.packTerms {
+  font-size: 12.5px;
+  color: #9ca3af;
+  line-height: 1.55;
+  border-top: 1px solid #2a3542;
+  padding-top: 12px;
+  margin: 0;
+}
+.packTerms li { margin-bottom: 4px; }
+.packAlt { font-size: 13px; color: #9ca3af; margin-top: 12px; }
+.packAlt a { color: #93c5fd; }
+.packLapsed {
+  margin: 0 0 14px;
+  background: #1f1a10;
+  border: 1px solid #78350f;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .packGrid { grid-template-columns: 1fr; }
+}

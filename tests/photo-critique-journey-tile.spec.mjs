@@ -17,7 +17,7 @@ const MAIN = {
   }
 };
 const EMPTY = { allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3 }, last: null };
-const TRIAL = { allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1 }, last: null };
+const TRIAL = { allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1, annual_allowance: 2 }, last: null };
 const NONE = {
   allowance: { plan: 'annual', remaining: 0, left: 0, allowance: 3 },
   last: { title: 'Your last critique', thumb_url: '', parent_critique_id: null, parent_issue_status: null }
@@ -169,11 +169,11 @@ test.describe('Journey tile 5 Photo critique', () => {
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('Get your first critique');
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: TRIAL });
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('critique in your trial');
-    await expect(page.locator('[data-ar-critique-tile]')).toContainText('Annual members get 3 a month');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('Annual members get');
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: NONE });
-    await expect(page.locator('[data-ar-critique-tile] .n')).toHaveText('0');
-    await expect(page.locator('[data-ar-critique-tile] a')).toHaveCount(1);
-    await expect(page.locator('[data-ar-critique-tile] a')).toHaveText('My critiques');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('0 of 3 left');
+    await expect(page.locator('[data-ar-critique-tile] a')).toHaveCount(2);
+    await expect(page.locator('[data-ar-critique-tile] a').first()).toHaveText('Past critiques');
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: MAIN });
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('Re-edit · main issue partly fixed');
     await expect(page.locator('[data-ar-critique-tile] a')).toHaveCount(2);

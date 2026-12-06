@@ -17,6 +17,7 @@ import {
   shouldPollRunResponse
 } from '../../lib/photo-critique/client-run-wait';
 import siteUrls from '../../lib/site-urls';
+import CritiquePacksPanel from '../../components/photo-critique/CritiquePacksPanel';
 const { DASHBOARD_URL } = siteUrls;
 
 const GENRES = [
@@ -71,6 +72,10 @@ function intentionSourceTag(src) {
   const m = String(src || '').match(/^suggested_([123])$/);
   if (m) return `Suggested by the critique · you chose option ${m[1]}`;
   return 'Your own words';
+}
+
+function critiqueWord(n) {
+  return Number(n) === 1 ? 'critique' : 'critiques';
 }
 
 function reeditCreditLine(allowance) {
@@ -153,12 +158,14 @@ export default function PhotoCritiqueUploadPage() {
   const upgradeNote = useMemo(() => {
     if (!allowance || allowance.unlimited) return '';
     if (allowance.plan === 'trial' && (allowance.remaining ?? 0) <= 0) {
-      return 'Your trial critique is used — join the annual membership for 3 a month.';
+      const ann = allowance.annual_allowance;
+      if (Number.isFinite(Number(ann))) {
+        return `Your trial critique is used — join the annual membership for ${ann} ${critiqueWord(ann)} a month.`;
+      }
+      return 'Your trial critique is used — join the annual membership for monthly critiques.';
     }
-    if (allowance.plan === 'annual' && (allowance.remaining ?? 0) <= 0) {
-      return `You've used this month's ${allowance.allowance || 3} critiques — they renew on ${allowance.renews_label || 'the 1st'}.`;
-    }
-    if (allowance.plan === 'none') return 'No critiques available on your current plan.';
+    if (allowance.plan === 'annual' && (allowance.left || 0) <= 0) return '';
+    if (allowance.plan === 'none' && !allowance.purchased_paused) return 'No critiques available on your current plan.';
     return '';
   }, [allowance]);
 
@@ -186,6 +193,15 @@ export default function PhotoCritiqueUploadPage() {
   useEffect(() => { critiqueIdRef.current = critiqueId; }, [critiqueId]);
 
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
+  const showPackPanel = !!(
+    loggedIn
+    && allowance
+    && !allowance.unlimited
+    && (allowance.left ?? 0) <= 0
+    && (allowance.plan === 'annual' || allowance.purchased_paused)
+  );
+  const showBuyPacksOnly = router.isReady && String(router.query.buy || '') === '1' && allowance?.plan === 'annual';
+  const blockUploadFlow = showPackPanel && !showBuyPacksOnly;
   const uploaded = !!critiqueId && uploadReady;
   const awaitingIntention = Array.isArray(choices) && choices.length > 0 && !!pendingId;
   const canUpload = !!file && !busy && !uploaded && hasCredits;
@@ -824,6 +840,7 @@ export default function PhotoCritiqueUploadPage() {
               <span>This month: <strong>{countLabels.month}</strong></span>
               <span>Remaining credits: <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
               {upgradeHref ? <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a> : null}
+              {allowance?.plan === 'annual' ? <a className={styles.upgradeLink} href="/tools/photo-critique?buy=1">Buy more critiques</a> : null}
             </div>
           ) : null}
           {upgradeNote ? <p className={styles.hint} style={{ marginTop: -6, marginBottom: 14 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}
@@ -861,6 +878,12 @@ export default function PhotoCritiqueUploadPage() {
             <div className={styles.workGrid}>
               <div className={styles.mainCol}>
                 <div className={styles.card}>
+                  {showBuyPacksOnly ? (
+                    <CritiquePacksPanel allowance={allowance} mode="buy" onBusy={setBusy} />
+                  ) : null}
+                  {showPackPanel && !showBuyPacksOnly ? (
+                    <CritiquePacksPanel allowance={allowance} mode="out" onBusy={setBusy} />
+                  ) : !blockUploadFlow ? (
                   <div className={styles.stepBlock}>
                     <label className={styles.stepLabel}><span className={styles.stepNum}>Step 1:</span> Choose your photo</label>
                     <p className={styles.stepHelp}>
@@ -901,7 +924,10 @@ export default function PhotoCritiqueUploadPage() {
                     </div>
                     {!file ? <p className={styles.hint}>Choose a JPG to continue.</p> : null}
                   </div>
+                  ) : null}
 
+                  {!blockUploadFlow ? (
+                  <>
                   <div className={styles.uploadSplit}>
                     <div className={`${styles.stepBlock} ${!file || (busy && uploaded) ? styles.stepInactive : ''}`}>
                       <label className={styles.stepLabel}><span className={styles.stepNum}>Step 2:</span> Upload</label>
@@ -1075,6 +1101,8 @@ export default function PhotoCritiqueUploadPage() {
                     </div>
                     {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
                   </div>
+                  </>
+                  ) : null}
                   <ProgressModal />
                 </div>
               </div>
