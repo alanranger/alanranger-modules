@@ -200,8 +200,10 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
 
   return (
     <div style={CARD}>
-      <h2 style={H2}>Circle what it missed</h2>
-      {photo ? <ZoomOnlyButton src={photo} /> : null}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+        <h2 style={{ ...H2, margin: 0 }}>Circle what it missed</h2>
+        {photo ? <ZoomOnlyButton src={photo} /> : null}
+      </div>
       {photo ? (
         <canvas
           ref={canvasRef}
@@ -212,7 +214,7 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
           onTouchStart={onDown}
           onTouchMove={onMove}
           onTouchEnd={onUp}
-          style={{ width: '100%', maxHeight: 280, objectFit: 'contain', background: '#000', borderRadius: 8, display: 'block', cursor: 'crosshair', touchAction: 'none' }}
+          style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 8, cursor: 'crosshair', touchAction: 'none', background: 'transparent' }}
         />
       ) : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
       <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }}>
@@ -623,7 +625,10 @@ export default function AdminCritiqueDetailPage() {
   const isFailed = critique.status === 'failed' || critique.status === 'error';
 
   return (
-    <div className="ar-admin-container ar-admin-container--wide" style={{ fontFamily: FONT, fontSize: 15 }}>
+    <div
+      className="ar-admin-container ar-admin-critique-detail"
+      style={{ fontFamily: FONT, fontSize: 15, maxWidth: 'none', margin: 0, padding: '22px 24px', boxSizing: 'border-box' }}
+    >
       <AdminTabs />
       <TopBar id={id} toReview={toReview} session={session} />
       <h1 className="ar-admin-title" style={{ marginBottom: 2, fontSize: 24, fontWeight: 700, fontFamily: FONT }}>{c.title || 'Critique'}</h1>
@@ -646,7 +651,7 @@ export default function AdminCritiqueDetailPage() {
         </div>
       ) : null}
 
-      <div className="ar-critique-sbs-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.35fr) minmax(360px,1fr)', gap: 18, alignItems: 'start' }}>
+      <div className="ar-critique-sbs-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,55fr) minmax(360px,45fr)', gap: 18, alignItems: 'start' }}>
         <div style={{ border: '2px solid #374151', borderRadius: 12, overflow: 'hidden', background: '#0b0f14' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#161d2a', borderBottom: '1px solid #374151', fontSize: 13, color: '#cbd5e1' }}>
             <span>WHAT THE MEMBER SAW (live member page)</span>
@@ -655,7 +660,7 @@ export default function AdminCritiqueDetailPage() {
           <iframe
             title="Member critique view"
             src={memberUrl}
-            style={{ width: '100%', height: 1180, border: 0, display: 'block', background: '#0b0f14' }}
+            style={{ width: '100%', height: 'max(900px, calc(100vh - 160px))', border: 0, display: 'block', background: '#0b0f14' }}
           />
         </div>
 
