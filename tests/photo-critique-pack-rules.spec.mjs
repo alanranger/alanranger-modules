@@ -17,16 +17,17 @@ const { mintSession } = require('../lib/photo-critique/member-auth.js');
 
 const ANNUAL = `pw-q2325-a-${crypto.randomUUID().slice(0, 8)}`;
 const TRIAL = `pw-q2325-t-${crypto.randomUUID().slice(0, 8)}`;
+const ADMIN_ANNUAL = `pw-q2350-adm-${crypto.randomUUID().slice(0, 8)}`;
 const shots = path.join(
-  'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/2325-pack-rules'
+  'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/2350-admin-pack-buy'
 );
 
 function sb() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-function tokenFor(memberId) {
-  return mintSession({ memberId, email: `${memberId}@example.test`, isAdmin: false });
+function tokenFor(memberId, isAdmin = false) {
+  return mintSession({ memberId, email: `${memberId}@example.test`, isAdmin });
 }
 
 async function seedPlan(memberId, planSummary) {
@@ -55,6 +56,7 @@ async function wipeMember(memberId) {
 test.beforeAll(async () => {
   fs.mkdirSync(shots, { recursive: true });
   await seedPlan(ANNUAL, { plan_type: 'annual', is_paid: true, status: 'ACTIVE' });
+  await seedPlan(ADMIN_ANNUAL, { plan_type: 'annual', is_paid: true, status: 'ACTIVE' });
   await seedPlan(TRIAL, {
     is_trial: true,
     trial_end: new Date(Date.now() + 30 * 86400000).toISOString()
@@ -63,6 +65,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await wipeMember(ANNUAL);
+  await wipeMember(ADMIN_ANNUAL);
   await wipeMember(TRIAL);
 });
 
@@ -84,4 +87,16 @@ test('annual member reaches Stripe checkout at £12 and trial sees no buy panel'
   await expect(page.getByRole('link', { name: /Buy more critiques/i })).toHaveCount(0);
   await expect(page.locator('[data-ar-pack-panel]')).toHaveCount(0);
   await page.screenshot({ path: path.join(shots, 'trial-no-buy.png'), fullPage: true });
+});
+
+test('unlimited admin on annual plan opens buy panel and reaches Stripe at £12', async ({ page }) => {
+  await page.goto(`/tools/photo-critique?packs=1&session=${encodeURIComponent(tokenFor(ADMIN_ANNUAL, true))}`);
+  await expect(page.getByRole('button', { name: /Buy 5 critiques/i })).toBeVisible({ timeout: 60000 });
+  await page.screenshot({ path: path.join(shots, 'admin-annual-buy-panel.png'), fullPage: true });
+  await page.getByRole('button', { name: /Buy 5 critiques/i }).click();
+  await page.waitForURL(/checkout\.stripe\.com/, { timeout: 90000 });
+  await page.waitForLoadState('domcontentloaded');
+  const stripeText = await page.locator('body').innerText();
+  expect(stripeText).toMatch(/12\.00|£12/);
+  await page.screenshot({ path: path.join(shots, 'admin-stripe-checkout-12.png'), fullPage: true });
 });

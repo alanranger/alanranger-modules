@@ -12,7 +12,8 @@ const require = createRequire(import.meta.url);
 const {
   packRulesFor,
   packRulesFromRow,
-  PACK_RULES_DENY
+  PACK_RULES_DENY,
+  allowanceFromCredits
 } = require('../lib/photo-critique/credits.js');
 const { assertCanBuyPacks } = require('../lib/photo-critique/packs.js');
 
@@ -40,6 +41,53 @@ test('seeded rules: annual can buy and use; trial and none cannot', async () => 
 test('unknown plan kind is not allowed', async () => {
   const rules = await packRulesFor(sb(), `pw-missing-${crypto.randomUUID().slice(0, 8)}`);
   assert.deepEqual(rules, PACK_RULES_DENY);
+});
+
+test('unlimited admin on annual plan inherits can_buy_packs from credit_plans', async () => {
+  const client = sb();
+  const memberId = `pw-q2350-u-${crypto.randomUUID().slice(0, 8)}`;
+  await client.from('ms_members_cache').upsert({
+    member_id: memberId,
+    email: `${memberId}@example.test`,
+    plan_summary: { plan_type: 'annual', is_paid: true, status: 'ACTIVE' }
+  }, { onConflict: 'member_id' });
+  const a = await allowanceFromCredits(client, memberId, { unlimited: true });
+  assert.equal(a.unlimited, true);
+  assert.equal(a.can_buy_packs, true);
+  assert.equal(a.can_use_packs, true);
+  await client.from('ms_members_cache').delete().eq('member_id', memberId);
+  const { data: acct } = await client.from('credit_accounts').select('id').eq('memberstack_id', memberId).maybeSingle();
+  if (acct?.id) await client.from('credit_accounts').delete().eq('id', acct.id);
+});
+
+test('unlimited admin with no plan cannot buy packs', async () => {
+  const client = sb();
+  const memberId = `pw-q2350-n-${crypto.randomUUID().slice(0, 8)}`;
+  const a = await allowanceFromCredits(client, memberId, { unlimited: true });
+  assert.equal(a.unlimited, true);
+  assert.equal(a.can_buy_packs, false);
+  assert.equal(a.can_use_packs, false);
+  const { data: acct } = await client.from('credit_accounts').select('id').eq('memberstack_id', memberId).maybeSingle();
+  if (acct?.id) await client.from('credit_accounts').delete().eq('id', acct.id);
+});
+
+test('non-admin annual member pack flags unchanged', async () => {
+  const client = sb();
+  const memberId = `pw-q2350-m-${crypto.randomUUID().slice(0, 8)}`;
+  await client.from('ms_members_cache').upsert({
+    member_id: memberId,
+    email: `${memberId}@example.test`,
+    plan_summary: { plan_type: 'annual', is_paid: true, status: 'ACTIVE' }
+  }, { onConflict: 'member_id' });
+  const a = await allowanceFromCredits(client, memberId, { unlimited: false });
+  assert.equal(a.unlimited, false);
+  assert.equal(a.can_buy_packs, true);
+  await client.from('ms_members_cache').delete().eq('member_id', memberId);
+  const { data: acct } = await client.from('credit_accounts').select('id').eq('memberstack_id', memberId).maybeSingle();
+  if (acct?.id) {
+    await client.from('credit_ledger').delete().eq('account_id', acct.id);
+    await client.from('credit_accounts').delete().eq('id', acct.id);
+  }
 });
 
 test('flip trial.can_buy_packs in a stub and checkout allows with no code change', () => {
