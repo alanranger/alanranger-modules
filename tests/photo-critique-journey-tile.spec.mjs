@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const snippetPath = path.join(root, 'Squarespace Snippets', 'academy-do-next-strip-snippet-v2-sends-bearer-token.html');
-const shotDir = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/1750-journey-tile-5';
+const shotDir = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/1802-journey-tile-5';
 
 const MAIN = {
   allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3 },
@@ -33,7 +33,9 @@ function pageHtml(testOpts) {
 <script>window.__arDoNextStripTest=${flags};</script>
 <div id="ar-do-next-strip" class="is-ready" style="display:block">
   <div class="ar-do-next-strip__inner">
-    <div class="ar-do-next-strip__tiles" id="ar-do-next-tiles"></div>
+    <div class="ar-do-next-strip__card">
+      <div class="ar-do-next-strip__tiles" id="ar-do-next-tiles"></div>
+    </div>
   </div>
 </div>
 <script>${script}</script>
@@ -46,6 +48,40 @@ async function open(page, testOpts, mountOpts) {
   await page.evaluate((opts) => window.__arMountCritiqueTileTest(opts), mountOpts);
 }
 
+async function tileLayout(page) {
+  return page.evaluate(() => {
+    const tile = document.querySelector('[data-ar-critique-tile]');
+    const heading = tile && tile.querySelector('.ar-do-next-tile__eyebrow');
+    const beta = tile && tile.querySelector('.ar-pc-beta');
+    const btns = tile ? Array.from(tile.querySelectorAll('.ar-pc-btn')) : [];
+    const row = document.getElementById('ar-do-next-tiles');
+    const inner = document.querySelector('.ar-do-next-strip__inner');
+    const card = document.querySelector('.ar-do-next-strip__card');
+    const t = tile ? tile.getBoundingClientRect() : null;
+    const inside = (el) => {
+      if (!el || !t) return false;
+      const r = el.getBoundingClientRect();
+      return r.top >= t.top - 1 && r.bottom <= t.bottom + 1 && r.left >= t.left - 1 && r.right <= t.right + 1;
+    };
+    return {
+      innerW: inner ? Math.round(inner.getBoundingClientRect().width) : 0,
+      cardW: card ? Math.round(card.getBoundingClientRect().width) : 0,
+      rowH: row ? Math.round(row.getBoundingClientRect().height) : 0,
+      tileW: t ? Math.round(t.width) : 0,
+      tileH: t ? Math.round(t.height) : 0,
+      headingOneLine: heading
+        ? heading.getBoundingClientRect().height <= parseFloat(getComputedStyle(heading).fontSize) * 1.8 + 2
+        : false,
+      headingWrap: heading ? heading.scrollWidth > heading.clientWidth + 1 : true,
+      btnCount: btns.length,
+      btnsInside: btns.every(inside),
+      btnWrap: btns.some((el) => el.scrollWidth > el.clientWidth + 1),
+      betaUnder: !!(beta && btns[0] && beta.getBoundingClientRect().top >= btns[0].getBoundingClientRect().bottom - 1),
+      overflowHidden: tile ? getComputedStyle(tile).overflow === 'hidden' : true
+    };
+  });
+}
+
 test.describe('Journey tile 5 Photo critique', () => {
   test('member + switch false: 4 tiles, no tile 5', async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 900 });
@@ -56,34 +92,33 @@ test.describe('Journey tile 5 Photo critique', () => {
     await page.screenshot({ path: path.join(shotDir, 'member-1400.png'), fullPage: true });
   });
 
-  test('admin + switch false: tile 5, no href, BETA label, widths', async ({ page }) => {
-    await page.setViewportSize({ width: 1400, height: 900 });
-    await open(page, { harness: true, live: false, admin: true }, { showFive: true, data: MAIN });
-    const tile5 = page.locator('[data-ar-critique-tile]');
-    await expect(tile5).toHaveCount(1);
-    await expect(tile5.locator('a[href]')).toHaveCount(0);
-    await expect(tile5.locator('.ar-pc-beta')).toHaveText(/BETA/);
-    const w4 = await page.locator('.ar-do-next-tile--goal-checklist').evaluate((el) => el.getBoundingClientRect().width);
-    const w5 = await tile5.evaluate((el) => el.getBoundingClientRect().width);
-    expect(Math.round(w5)).toBe(Math.round(w4));
-    const w123 = await page.locator('.ar-do-next-tile--resume').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
-    expect(w123[0]).toBe(w123[1]);
-    expect(w123[1]).toBe(w123[2]);
-    const rowH = await page.locator('#ar-do-next-tiles').evaluate((el) => Math.round(el.getBoundingClientRect().height));
-    expect(rowH).toBeGreaterThanOrEqual(190);
-    expect(rowH).toBeLessThanOrEqual(210);
-    const btnBox = await page.locator('[data-ar-critique-tile] .ar-pc-btn.is-primary').evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { h: Math.round(r.height), wrap: el.scrollWidth > el.clientWidth + 1 };
+  for (const width of [1920, 1440]) {
+    test(`admin layout at ${width}px window: heading one line, buttons inside, BETA under`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, { harness: true, live: false, admin: true }, { showFive: true, data: MAIN });
+      const tile5 = page.locator('[data-ar-critique-tile]');
+      await expect(tile5).toHaveCount(1);
+      await expect(tile5.locator('a[href]')).toHaveCount(0);
+      await expect(tile5.locator('.ar-pc-beta')).toHaveText(/BETA/);
+      await expect(tile5.locator('.ar-pc-btn')).toHaveCount(2);
+      const lay = await tileLayout(page);
+      expect(lay.headingWrap).toBe(false);
+      expect(lay.headingOneLine).toBe(true);
+      expect(lay.btnCount).toBe(2);
+      expect(lay.btnsInside).toBe(true);
+      expect(lay.btnWrap).toBe(false);
+      expect(lay.betaUnder).toBe(true);
+      expect(lay.overflowHidden).toBe(false);
+      expect(lay.rowH).toBeGreaterThanOrEqual(196);
+      expect(lay.rowH).toBeLessThanOrEqual(240);
+      fs.mkdirSync(shotDir, { recursive: true });
+      await page.screenshot({ path: path.join(shotDir, `admin-${width}.png`), fullPage: true });
+      fs.writeFileSync(path.join(shotDir, `layout-${width}.json`), JSON.stringify(lay, null, 2));
     });
-    expect(btnBox.wrap).toBe(false);
-    expect(btnBox.h).toBeLessThanOrEqual(42);
-    fs.mkdirSync(shotDir, { recursive: true });
-    await page.screenshot({ path: path.join(shotDir, 'admin-1400.png'), fullPage: true });
-  });
+  }
 
   test('admin latch: later init without email keeps tile 5', async ({ page }) => {
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, { harness: true, live: false }, { showFive: false });
     const first = await page.evaluate(() => window.__arSimulateAdminInit('mem_not_listed', 'info@alanranger.com'));
     expect(first.showFive).toBe(true);
@@ -103,12 +138,10 @@ test.describe('Journey tile 5 Photo critique', () => {
     await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(1);
     await page.waitForTimeout(2000);
     await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(1);
-    fs.mkdirSync(shotDir, { recursive: true });
-    await page.screenshot({ path: path.join(shotDir, 'admin-60s.png'), fullPage: true });
   });
 
   test('member: still 4 tiles after refresh and delay', async ({ page }) => {
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, { harness: true, live: false }, { showFive: false });
     const sim = await page.evaluate(() => window.__arSimulateAdminInit('mem_member', 'member@example.com'));
     expect(sim.showFive).toBe(false);
@@ -119,12 +152,10 @@ test.describe('Journey tile 5 Photo critique', () => {
     await page.waitForTimeout(2000);
     await expect(page.locator('[data-ar-critique-tile]')).toHaveCount(0);
     await expect(page.locator('.ar-do-next-tile')).toHaveCount(4);
-    fs.mkdirSync(shotDir, { recursive: true });
-    await page.screenshot({ path: path.join(shotDir, 'member-1400.png'), fullPage: true });
   });
 
   test('switch true, member: links go to critique URLs', async ({ page }) => {
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: MAIN });
     const hrefs = await page.locator('[data-ar-critique-tile] a').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
     expect(hrefs).toContain('https://alanranger-modules.vercel.app/tools/photo-critique');
@@ -133,7 +164,7 @@ test.describe('Journey tile 5 Photo critique', () => {
   });
 
   test('four states render with mocked data', async ({ page }) => {
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: EMPTY });
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('Get your first critique');
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: TRIAL });
@@ -148,13 +179,16 @@ test.describe('Journey tile 5 Photo critique', () => {
     await expect(page.locator('[data-ar-critique-tile] a')).toHaveCount(2);
   });
 
-  test('390px stacked, no horizontal scroll', async ({ page }) => {
+  test('390px stacked, no horizontal scroll, nothing clipped', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, { harness: true, live: false, admin: true }, { showFive: true, data: MAIN });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     expect(overflow).toBe(false);
     const tops = await page.locator('.ar-do-next-tile').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
     for (let i = 1; i < tops.length; i += 1) expect(tops[i]).toBeGreaterThan(tops[i - 1]);
+    const lay = await tileLayout(page);
+    expect(lay.btnsInside).toBe(true);
+    expect(lay.overflowHidden).toBe(false);
     fs.mkdirSync(shotDir, { recursive: true });
     await page.screenshot({ path: path.join(shotDir, 'admin-390.png'), fullPage: true });
   });

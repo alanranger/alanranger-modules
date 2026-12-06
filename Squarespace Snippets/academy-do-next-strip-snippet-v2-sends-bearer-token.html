@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.2.1 — tile 5 stays for the visit; 196px row)
+PASTE INSTRUCTIONS (do-next strip v2.2.2 — tile 5 no clip; heading one line)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -12,9 +12,9 @@ Which block: starts with
 
 Action: Replace the ENTIRE code block with this file (all of it).
 
-Rollback: v2.2.0 from git history
+Rollback: v2.2.1 from git history
   (Squarespace Snippets/academy-do-next-strip-snippet-v2-sends-bearer-token.html
-  at the commit before this v2.2.1), or paste
+  at the commit before this v2.2.2), or paste
   archive/academy-do-next-strip-squarespace-snippet-v1.html (v1.3.76).
 
 How to test:
@@ -25,7 +25,8 @@ How to test:
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.2.1 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.2.2 / based on v1.3.76
+v2.2.2: Tile 5 no height cap / no clip; heading one line; BETA under buttons.
 v2.2.1: Tile 5 admin latch (no downgrade if a later init loses the email); 196px five-tile row; button nowrap.
 v2.2.0: Journey tile 5 Photo critique (CRITIQUE_TILE_LIVE=false; members keep 4 tiles; admin preview unlinked).
 v2.1.0: Bearer-only API identity; expired-login notice; no ?memberId= on trial-status.
@@ -623,41 +624,15 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
   #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile--goal-checklist,
   #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile--critique{
 
-    flex:0 0 292px;
+    flex:0 1 292px;
 
     width:292px;
 
     max-width:292px;
 
-  }
+    min-width:240px;
 
-  @media (min-width:901px){
-
-    #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile{
-
-      min-height:196px;
-
-      height:196px;
-
-      max-height:196px;
-
-      overflow:hidden;
-
-      padding:12px 12px 10px;
-
-    }
-
-    #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile--goal-rows-4,
-    #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile--goal-rows-5,
-    #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile--goal-rows-6{
-
-      min-height:196px;
-
-      height:196px;
-
-      max-height:196px;
-
-    }
+    overflow:visible;
 
   }
 
@@ -672,6 +647,10 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
     color:#f9fafb;
 
     min-height:196px;
+
+    overflow:visible;
+
+    padding:16px 14px 12px;
 
     cursor:default;
 
@@ -697,19 +676,25 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
     font-weight:700;
 
-    letter-spacing:.04em;
+    letter-spacing:.02em;
 
     text-transform:uppercase;
 
     margin:0 0 8px;
 
-    display:flex;
+    white-space:nowrap;
 
-    align-items:baseline;
+  }
 
-    justify-content:space-between;
+  @media (max-width:1440px){
 
-    gap:8px;
+    #ar-do-next-strip .ar-do-next-tile--critique .ar-do-next-tile__eyebrow{
+
+      font-size:14px;
+
+      letter-spacing:.01em;
+
+    }
 
   }
 
@@ -787,7 +772,7 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
     border-radius:8px;
 
-    padding:9px 11px;
+    padding:8px 10px;
 
     font-size:12px;
 
@@ -817,11 +802,27 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
   }
 
+  #ar-do-next-strip .ar-pc-last > span:last-child{
+
+    min-width:0;
+
+    flex:1;
+
+  }
+
   #ar-do-next-strip .ar-pc-last .tt{
 
     font-weight:700;
 
     color:#f9fafb;
+
+    display:-webkit-box;
+
+    -webkit-line-clamp:2;
+
+    -webkit-box-orient:vertical;
+
+    overflow:hidden;
 
   }
 
@@ -835,13 +836,13 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
   #ar-do-next-strip .ar-pc-act{
 
-    font-size:13px;
+    font-size:14px;
 
-    line-height:1.3;
+    line-height:1.45;
 
     font-weight:400;
 
-    margin-bottom:6px;
+    margin-bottom:10px;
 
     color:#f9fafb;
 
@@ -859,7 +860,9 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
   #ar-do-next-strip .ar-pc-btn{
 
-    flex:1 1 auto;
+    flex:1 1 0;
+
+    min-width:0;
 
     text-align:center;
 
@@ -867,7 +870,7 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
     padding:8px 6px;
 
-    font-size:12px;
+    font-size:13px;
 
     font-weight:700;
 
@@ -911,23 +914,21 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
   #ar-do-next-strip .ar-pc-beta{
 
-    margin:0;
+    margin-top:6px;
 
-    font-size:10px;
+    font-size:11px;
 
     font-weight:700;
 
     color:#9ca3af;
 
-    text-align:right;
+    text-align:center;
 
     text-transform:none;
 
     letter-spacing:0;
 
     white-space:nowrap;
-
-    flex:0 0 auto;
 
   }
 
@@ -950,6 +951,12 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
       width:100%;
 
       max-width:none;
+
+      min-width:0;
+
+      height:auto;
+
+      overflow:visible;
 
     }
 
@@ -2403,7 +2410,7 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
 
 
-<div id="ar-do-next-strip" aria-hidden="true" data-ar-strip-version="2.2.0">
+<div id="ar-do-next-strip" aria-hidden="true" data-ar-strip-version="2.2.2">
 
   <div class="ar-do-next-strip__inner">
 
@@ -4310,11 +4317,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     eyebrow.className = "ar-do-next-tile__eyebrow";
 
-    var eyeLabel = document.createElement("span");
-
-    eyeLabel.textContent = "5 \u00b7 Photo critique";
-
-    eyebrow.appendChild(eyeLabel);
+    eyebrow.textContent = "5 \u00b7 Photo critique";
 
     box.appendChild(eyebrow);
 
@@ -4466,13 +4469,13 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     if (!linked) {
 
-      var beta = document.createElement("span");
+      var beta = document.createElement("div");
 
       beta.className = "ar-pc-beta";
 
       beta.textContent = "BETA \u00b7 not linked yet";
 
-      eyebrow.appendChild(beta);
+      box.appendChild(beta);
 
     }
 
