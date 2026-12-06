@@ -1,4 +1,4 @@
-import Head from 'next/head';
+﻿import Head from 'next/head';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
@@ -40,6 +40,7 @@ import {
 } from '../../../lib/photo-critique/result-framework';
 import { buildMarkers } from '../../../lib/photo-critique/markers';
 import { PhotoWithMarkers, MarkerBadge, MarkerLabelLink } from '../../../components/photo-critique/PhotoZoom';
+import MemberFeedbackPanel from '../../../components/photo-critique/MemberFeedbackPanel';
 import siteUrls from '../../../lib/site-urls';
 
 const { BOOK_COURSE_URL } = siteUrls;
@@ -449,182 +450,6 @@ function AwaitingIntention({ row, images, onDone }) {
   );
 }
 
-const NOTE_MAX = 1000;
-const FEEDBACK_OPTIONS = [
-  ['yes', 'Yes, spot on'],
-  ['partly', 'Partly'],
-  ['not_really', 'Not really']
-];
-
-function noteTextareaStyle() {
-  return {
-    width: '100%', background: '#0b0f14', color: '#f9fafb', border: '1px solid #1f2937',
-    borderRadius: 10, padding: 12, font: 'inherit', boxSizing: 'border-box', resize: 'vertical'
-  };
-}
-
-function FeedbackButtons({ feedback, answerSaving, onPick }) {
-  return (
-    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-      {FEEDBACK_OPTIONS.map(([v, label]) => {
-        const saving = answerSaving === v;
-        const selected = feedback === v && !answerSaving;
-        return (
-          <button
-            key={v}
-            type="button"
-            disabled={!!answerSaving}
-            onClick={() => onPick(v)}
-            style={{
-              ...outlineBtnSm,
-              opacity: answerSaving && !saving ? 0.55 : 1,
-              cursor: answerSaving ? 'wait' : 'pointer',
-              borderColor: selected || saving ? BRAND : '#374151',
-              color: selected || saving ? BRAND : H
-            }}
-          >
-            {saving ? 'Saving…' : label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function SavedNote({ note, onEdit }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <p style={{ margin: 0, whiteSpace: 'pre-wrap', color: '#e5e7eb', background: '#0b0f14', border: '1px solid #1f2937', borderRadius: 10, padding: 12 }}>
-        {note}
-      </p>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ fontSize: 13, color: '#86efac' }}>Thanks — Alan will review this</span>
-        <button type="button" onClick={onEdit} style={{ background: 'transparent', border: 0, color: BRAND, cursor: 'pointer', padding: 0, fontSize: 13, textDecoration: 'underline' }}>Edit</button>
-      </div>
-    </div>
-  );
-}
-
-function NoteEditor({ note, setNote, noteState, onSend }) {
-  const over = note.length > NOTE_MAX;
-  const sending = noteState === 'sending';
-  return (
-    <div className="ar-pc-note-editor" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <label htmlFor="ar-pc-note" style={{ fontSize: 16, color: '#cbd5e1' }}>
-        What did it miss or get wrong? (optional, Alan reads every one)
-      </label>
-      <textarea
-        id="ar-pc-note"
-        rows={4}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        disabled={sending}
-        style={{ ...noteTextareaStyle(), borderColor: over ? '#f87171' : '#1f2937', opacity: sending ? 0.6 : 1 }}
-      />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          disabled={sending || over}
-          onClick={onSend}
-          style={{
-            ...outlineBtnSm,
-            background: sending || over ? 'transparent' : BRAND,
-            color: sending || over ? MUT : '#0b0f14',
-            borderColor: sending || over ? '#374151' : BRAND,
-            fontWeight: 700,
-            cursor: sending || over ? 'default' : 'pointer'
-          }}
-        >
-          {sending ? 'Sending…' : 'Send'}
-        </button>
-        <span style={{ fontSize: 12, color: over ? '#f87171' : '#9ca3af' }}>{note.length} / {NOTE_MAX}</span>
-        {over ? <span style={{ fontSize: 12, color: '#f87171' }}>Please shorten to {NOTE_MAX} characters or fewer.</span> : null}
-        {noteState === 'error' ? <span style={{ fontSize: 12, color: '#fca5a5' }}>Couldn&apos;t send — try again</span> : null}
-      </div>
-    </div>
-  );
-}
-
-function FeedbackCard({ id, initialFeedback, initialNote }) {
-  const [feedback, setFeedback] = useState(initialFeedback || '');
-  const [note, setNote] = useState(initialNote || '');
-  const [savedNote, setSavedNote] = useState(initialNote || '');
-  const [answerSaving, setAnswerSaving] = useState(false);
-  const [answerErr, setAnswerErr] = useState('');
-  const [noteState, setNoteState] = useState('idle');
-  const [editing, setEditing] = useState(!initialNote);
-
-  const showBox = feedback === 'partly' || feedback === 'not_really';
-
-  async function post(body) {
-    if (reloginIfStale()) return { skipped: true };
-    const headers = await authHeaders();
-    if (!headers.Authorization) {
-      if (reloginForCritique()) return { skipped: true };
-      throw new Error('login');
-    }
-    const res = await fetch(`/api/photo-critique/${id}/feedback`, {
-      method: 'POST', headers, body: JSON.stringify(body)
-    });
-    if (res.status === 401) {
-      clearStoredSession();
-      reloginForCritique();
-      return { skipped: true };
-    }
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error || `Couldn't save (${res.status})`);
-    return json;
-  }
-
-  async function pickAnswer(value) {
-    if (answerSaving) return;
-    setAnswerSaving(value);
-    setAnswerErr('');
-    try {
-      const out = await post({ member_feedback: value });
-      if (out?.skipped) return;
-      setFeedback(value);
-      if (value !== 'yes' && !savedNote) { setEditing(true); setNoteState('idle'); }
-    } catch (_e) {
-      setAnswerErr("Couldn't save — try again");
-    } finally {
-      setAnswerSaving(false);
-    }
-  }
-
-  async function sendNote() {
-    const text = note.trim();
-    if (noteState === 'sending' || text.length > NOTE_MAX) return;
-    setNoteState('sending');
-    try {
-      const out = await post({ member_feedback: feedback, note: text });
-      if (out?.skipped) { setNoteState('idle'); return; }
-      setNote(text);
-      setSavedNote(text);
-      setEditing(false);
-      setNoteState('saved');
-    } catch (_e) {
-      setNoteState('error');
-    }
-  }
-
-  return (
-    <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-        <div>
-          <p style={{ margin: 0, fontSize: 16, color: H }}>Was this critique useful?</p>
-          {answerErr ? <p style={{ margin: '6px 0 0', fontSize: 13, color: '#fca5a5' }}>{answerErr}</p> : null}
-        </div>
-        <FeedbackButtons feedback={feedback} answerSaving={answerSaving} onPick={pickAnswer} />
-      </div>
-      {showBox ? (
-        (!editing && savedNote)
-          ? <SavedNote note={savedNote} onEdit={() => { setNote(savedNote); setEditing(true); setNoteState('idle'); }} />
-          : <NoteEditor note={note} setNote={setNote} noteState={noteState} onSend={sendNote} />
-      ) : null}
-    </div>
-  );
-}
 
 const REEDIT_STATUS = {
   fixed: 'fixed',
@@ -1275,12 +1100,15 @@ export default function PhotoCritiqueDetailPage() {
             </div>
           </div>
 
-          <FeedbackCard
-            key={row.id}
-            id={id}
-            initialFeedback={row.member_feedback || ''}
-            initialNote={row.member_feedback_note || ''}
-          />
+          {row.status === 'complete' ? (
+            <MemberFeedbackPanel
+              id={id}
+              critique={c}
+              photo={photo}
+              zoomSrc={zoomPhoto}
+              natW={natW}
+            />
+          ) : null}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
             <a
               href={`/tools/photo-critique?parent=${id}`}

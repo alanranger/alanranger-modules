@@ -1,0 +1,271 @@
+import { useEffect, useMemo, useState } from 'react';
+import { PhotoWithMarkers } from './PhotoZoom';
+import { feedbackPoints } from '../../lib/photo-critique/member-feedback';
+import {
+  authHeaders,
+  reloginForCritique,
+  reloginIfStale,
+  clearStoredSession
+} from '../../lib/photo-critique/client-session';
+
+const FONT = 'Arial, Helvetica, sans-serif';
+const BRAND = '#E57200';
+const OK = '#22c55e';
+const WARN = '#f59e0b';
+const BLUE = '#93c5fd';
+const H = '#e6ebf1';
+const MUT = '#9ca3af';
+const CARD = '#1a232e';
+const LINE = '#2a3542';
+const PANEL = '#131a22';
+
+const css = `
+.ar-mf{font-family:${FONT};color:${H}}
+.ar-mf-wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.ar-mf-frame{background:${PANEL};border:1px solid ${LINE};border-radius:10px;padding:16px}
+.ar-mf-pt{background:${CARD};border:1px solid ${LINE};border-radius:8px;padding:12px;margin-bottom:10px;font-size:13.5px;line-height:1.5}
+.ar-mf-head{display:flex;gap:8px;align-items:flex-start}
+.ar-mf-badge{flex:0 0 22px;height:22px;border-radius:50%;font:700 11px Arial;display:flex;align-items:center;justify-content:center;color:#111}
+.ar-mf-fb{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.ar-mf-btn{background:transparent;border:1px solid ${LINE};color:${H};border-radius:16px;padding:5px 12px;font:700 12.5px Arial;cursor:pointer}
+.ar-mf-btn.yes{border-color:${OK};color:${OK};background:#0f2a1a}
+.ar-mf-btn.no{border-color:${WARN};color:${WARN};background:#2a1f0f}
+.ar-mf-btn:disabled{opacity:.55;cursor:default}
+.ar-mf-cmt{width:100%;margin-top:8px;background:#0f151c;border:1px solid ${LINE};border-radius:6px;color:${H};padding:8px;font:13px Arial;min-height:54px;box-sizing:border-box}
+.ar-mf-lbl{font-size:12px;color:${MUT};margin-top:8px}
+.ar-mf-tb{background:#243041;color:${H};border:1px solid ${LINE};border-radius:6px;padding:8px 12px;font:700 13px Arial;cursor:pointer}
+.ar-mf-tb.on{background:#1e3a8a;border-color:${BLUE}}
+.ar-mf-send{margin-top:12px;background:${BRAND};color:#fff;border:0;border-radius:6px;padding:11px 16px;font:700 14px Arial;cursor:pointer}
+.ar-mf-send:disabled{opacity:.55;cursor:default}
+.ar-mf-thanks{background:#0f2a1a;border:1px solid #14532d;border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+@media(max-width:820px){.ar-mf-wrap{grid-template-columns:1fr}}
+`;
+
+function badgeStyle(kind) {
+  if (kind === 'main') return { background: BRAND, color: '#fff' };
+  if (kind === 'ok') return { background: OK, color: '#111' };
+  return { background: WARN, color: '#111' };
+}
+
+function PointCard({ point, mark, locked, onMark, onComment }) {
+  const openComment = mark?.openComment || mark?.mark === 'not_right' || !!mark?.comment;
+  return (
+    <div className="ar-mf-pt" data-testid={`mf-point-${point.key}`}>
+      <div className="ar-mf-head">
+        <div className="ar-mf-badge" style={badgeStyle(point.kind)}>{point.kind === 'main' ? '!' : point.id}</div>
+        <div>
+          <b>{point.label}:</b>
+          {' '}
+          {point.text}
+        </div>
+      </div>
+      <div className="ar-mf-fb">
+        <button type="button" className={`ar-mf-btn${mark?.mark === 'agree' ? ' yes' : ''}`} disabled={locked} data-testid={`mf-agree-${point.key}`} onClick={() => onMark(point.key, 'agree')}>✓ Agree</button>
+        <button type="button" className={`ar-mf-btn${mark?.mark === 'not_right' ? ' no' : ''}`} disabled={locked} data-testid={`mf-not-right-${point.key}`} onClick={() => onMark(point.key, 'not_right')}>✗ Not right</button>
+        <button type="button" className="ar-mf-btn" disabled={locked} data-testid={`mf-comment-${point.key}`} onClick={() => onMark(point.key, mark?.mark || null, { toggleComment: true })}>+ Comment</button>
+      </div>
+      {mark?.mark === 'not_right' || openComment ? (
+        <>
+          <div className="ar-mf-lbl">{mark?.mark === 'not_right' ? "What's actually going on? (optional)" : 'Comment (optional)'}</div>
+          <textarea className="ar-mf-cmt" disabled={locked} value={mark?.comment || ''} onChange={(e) => onComment(point.key, e.target.value)} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function CircleCard({ circle, locked, onLabel }) {
+  return (
+    <div className="ar-mf-pt" style={{ borderColor: BLUE }} data-testid={`mf-circ-${circle.n}`}>
+      <div className="ar-mf-head">
+        <div className="ar-mf-badge" style={{ background: BLUE }}>{circle.n}</div>
+        <div style={{ flex: 1 }}>
+          <b>Your circle:</b>
+          <input
+            className="ar-mf-cmt"
+            style={{ minHeight: 0, margin: '4px 0 0' }}
+            disabled={locked}
+            data-testid={`mf-circ-label-${circle.n}`}
+            value={circle.label || ''}
+            onChange={(e) => onLabel(circle.n, e.target.value)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function saveFeedback(id, body) {
+  if (reloginIfStale()) return { skipped: true };
+  const headers = await authHeaders();
+  if (!headers.Authorization) {
+    if (reloginForCritique()) return { skipped: true };
+    throw new Error('login');
+  }
+  const res = await fetch(`/api/photo-critique/${id}/member-feedback`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(body)
+  });
+  if (res.status === 401) {
+    clearStoredSession();
+    reloginForCritique();
+    return { skipped: true };
+  }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || `Couldn't save (${res.status})`);
+  return json;
+}
+
+export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW }) {
+  const points = useMemo(() => feedbackPoints(critique), [critique]);
+  const [marks, setMarks] = useState({});
+  const [circles, setCircles] = useState([]);
+  const [drawOn, setDrawOn] = useState(false);
+  const [usefulness, setUsefulness] = useState('');
+  const [note, setNote] = useState('');
+  const [locked, setLocked] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const headers = await authHeaders();
+      if (!headers.Authorization) return;
+      const res = await fetch(`/api/photo-critique/${id}/member-feedback`, { headers });
+      const json = await res.json().catch(() => ({}));
+      if (cancelled || !res.ok || !json.feedback) return;
+      const fb = json.feedback;
+      const next = {};
+      for (const m of fb.point_marks || []) {
+        next[m.key] = { mark: m.mark, comment: m.comment || '', openComment: !!m.comment };
+      }
+      setMarks(next);
+      setCircles(fb.circles || []);
+      setUsefulness(fb.usefulness || '');
+      setNote(fb.note || '');
+      setLocked(!!fb.locked_at);
+      setSent(true);
+    })().catch(() => {});
+    return () => { cancelled = true; };
+  }, [id]);
+
+  function onMark(key, mark, opts = {}) {
+    setMarks((prev) => {
+      const cur = prev[key] || {};
+      if (opts.toggleComment) {
+        return { ...prev, [key]: { ...cur, openComment: !cur.openComment } };
+      }
+      return { ...prev, [key]: { ...cur, mark, openComment: mark === 'not_right' ? true : cur.openComment } };
+    });
+  }
+
+  function onComment(key, comment) {
+    setMarks((prev) => ({ ...prev, [key]: { ...(prev[key] || {}), comment } }));
+  }
+
+  function onCircleDrawn(shape) {
+    setCircles((list) => {
+      const n = String.fromCharCode(65 + list.length);
+      return [...list, { ...shape, n, label: '' }];
+    });
+  }
+
+  function undoCircle() {
+    setCircles((list) => list.slice(0, -1));
+  }
+
+  async function send() {
+    if (busy || locked) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const point_marks = Object.entries(marks)
+        .filter(([, v]) => v && v.mark)
+        .map(([key, v]) => ({ key, mark: v.mark, comment: v.comment || '' }));
+      const out = await saveFeedback(id, { point_marks, circles, usefulness: usefulness || null, note });
+      if (out?.skipped) return;
+      setSent(true);
+    } catch (e) {
+      setErr(e.message || "Couldn't send — try again");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="ar-mf" data-testid="mf-panel">
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      {sent ? (
+        <div className="ar-mf-thanks" data-testid="mf-thanks" style={{ marginBottom: 14 }}>
+          ✓ Thanks, your feedback has gone to Alan. You can still edit it until he&apos;s reviewed it.
+        </div>
+      ) : null}
+      {locked ? (
+        <div className="ar-mf-thanks" data-testid="mf-locked" style={{ marginBottom: 14 }}>
+          Alan has reviewed this. Your feedback is now read-only.
+        </div>
+      ) : null}
+      <div className="ar-mf-wrap">
+        <div className="ar-mf-frame">
+          <PhotoWithMarkers
+            src={photo}
+            zoomSrc={zoomSrc}
+            critique={critique}
+            natW={natW}
+            title="Your photo"
+            memberCircles={circles}
+            drawCircleMode={drawOn && !locked}
+            onCircleDrawn={locked ? null : onCircleDrawn}
+          />
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+            <button type="button" className={`ar-mf-tb${drawOn ? ' on' : ''}`} disabled={locked} data-testid="mf-circle-mode" onClick={() => setDrawOn((v) => !v)}>◯ Circle something it missed</button>
+            <button type="button" className="ar-mf-tb" disabled={locked || !circles.length} data-testid="mf-undo" onClick={undoCircle}>Undo</button>
+          </div>
+          <p className="ar-mf-lbl">Tap or drag on the photo to circle something. Then type a few words about it.</p>
+        </div>
+        <div className="ar-mf-frame">
+          <div style={{ fontWeight: 700, marginBottom: 4 }}>Was this critique right?</div>
+          <p style={{ margin: '0 0 12px', color: MUT, fontSize: 13, lineHeight: 1.5 }}>
+            Optional. Your feedback goes to Alan and helps improve the tool. It doesn&apos;t change your critique.
+          </p>
+          {points.map((p) => (
+            <PointCard key={p.key} point={p} mark={marks[p.key]} locked={locked} onMark={onMark} onComment={onComment} />
+          ))}
+          {circles.map((c) => (
+            <CircleCard key={c.n} circle={c} locked={locked} onLabel={(n, label) => setCircles((list) => list.map((x) => (x.n === n ? { ...x, label } : x)))} />
+          ))}
+          <div style={{ marginTop: 16 }}>
+            <div style={{ fontWeight: 700 }}>Overall, how useful was this critique?</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
+              {[
+                ['very', 'Very useful'],
+                ['quite', 'Quite useful'],
+                ['not_very', 'Not very useful']
+              ].map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  disabled={locked}
+                  data-testid={`mf-useful-${v}`}
+                  className={`ar-mf-btn${usefulness === v ? ' yes' : ''}`}
+                  onClick={() => setUsefulness(v)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="ar-mf-lbl">Anything else? (optional)</div>
+            <textarea className="ar-mf-cmt" disabled={locked} data-testid="mf-note" value={note} onChange={(e) => setNote(e.target.value)} />
+            {err ? <p style={{ color: WARN, fontSize: 13 }}>{err}</p> : null}
+            <button type="button" className="ar-mf-send" disabled={busy || locked} data-testid="mf-send" onClick={send}>
+              {busy ? 'Sending…' : 'Send feedback to Alan'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

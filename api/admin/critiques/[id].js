@@ -13,6 +13,7 @@ const {
   plainError,
   retryCount
 } = require('../../../lib/photo-critique/critique-admin');
+const { lockMemberFeedback } = require('../../../lib/photo-critique/member-feedback');
 
 function idFromReq(req) {
   if (req.query?.id) return req.query.id;
@@ -146,9 +147,14 @@ module.exports = async (req, res) => {
       || isTestMember(critique.member_id, member.email, adminEmailSet(), testIds);
     const retries = retryCount(critique.attempt_log);
     const error_summary = plainError(critique.last_error, critique.attempt_log);
+    const { data: member_point_feedback } = await sb
+      .from('critique_member_feedback')
+      .select('*')
+      .eq('critique_id', id)
+      .maybeSingle();
     return res.status(200).json({
       critique, review, images: urls, image_rows: images || [], member, reedits, parent, replaces, replaced_by,
-      is_test, retries, error_summary
+      is_test, retries, error_summary, member_point_feedback: member_point_feedback || null
     });
   }
 
@@ -177,6 +183,7 @@ module.exports = async (req, res) => {
     if (critique?.source === 'member') {
       try { await deleteWorkingAndCrops(sb, id); } catch (_e) { /* keep review even if cleanup fails */ }
     }
+    try { await lockMemberFeedback(sb, id); } catch (_e) { /* review still saved */ }
     return res.status(200).json({ review: data });
   }
 

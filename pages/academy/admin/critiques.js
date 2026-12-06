@@ -64,13 +64,21 @@ function matchesSearch(it, needle) {
   return hay.includes(needle);
 }
 
+function matchesFeedback(it, feedback) {
+  if (feedback === 'any') return true;
+  if (feedback === 'none') return !it.member_feedback && !it.point_feedback;
+  if (feedback === 'marker') return !!it.point_feedback;
+  if (feedback === 'marker_issue') return it.point_feedback_rank === 0;
+  return it.member_feedback === feedback;
+}
+
 function applyFilters(items, f) {
   const needle = f.search.trim().toLowerCase();
   return items.filter((it) => matchesTab(it, f.tab)
     && matchesWho(it, f.who)
     && (f.route === 'any' || it.route === f.route)
     && (f.batch === 'any' || it.batch_label === f.batch)
-    && (f.feedback === 'any' || (f.feedback === 'none' ? !it.member_feedback : it.member_feedback === f.feedback))
+    && matchesFeedback(it, f.feedback)
     && matchesSearch(it, needle));
 }
 
@@ -195,7 +203,12 @@ function feedbackCell(it) {
   const snippet = note.length > 60 ? `${note.slice(0, 60).trim()}…` : note;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Tag meta={feedbackMeta(it.member_feedback)} />
+      {it.point_feedback ? (
+        <span style={{
+          display: 'inline-block', font: '700 11px Arial', padding: '2px 8px', borderRadius: 10,
+          background: '#1e3a8a', color: '#93c5fd', width: 'fit-content'
+        }}>Member feedback</span>
+      ) : <Tag meta={feedbackMeta(it.member_feedback)} />}
       {snippet
         ? <span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }} title={note}>💬 {snippet}</span>
         : null}
@@ -228,7 +241,7 @@ function buildColumns(failedTab) {
     { key: 'intention', label: 'Intention', sortValue: (it) => intentionTag(it.route, it.intention_source), render: intentionCell },
     { key: 'genre', label: 'Genre', sortValue: (it) => it.genre || '', render: (it) => it.genre || '—' },
     { key: 'cost_pence', label: 'Cost', sortValue: (it) => Number(it.cost_pence) || 0, render: (it) => gbp(it.cost_pence) },
-    { key: 'member_feedback', label: 'Member feedback', sortValue: (it) => feedbackMeta(it.member_feedback).label, render: feedbackCell },
+    { key: 'member_feedback', label: 'Member feedback', sortValue: (it) => (Number(it.point_feedback_rank ?? 2) * 1e15) - (Date.parse(it.created_at) || 0), render: feedbackCell },
     { key: 'verdict', label: 'Status / review', sortValue: (it) => verdictMeta(it.verdict, it.reviewed).label, render: reviewCell },
     { key: 'review', label: '', sortValue: () => 0, render: (it) => (<Link href={`/academy/admin/critiques/${it.id}`} className="ar-admin-btn" style={{ padding: '6px 12px', fontSize: 13 }}>Review</Link>) }
   ];
@@ -472,6 +485,8 @@ export default function AdminCritiquesPage() {
           </select>
           <select value={feedback} onChange={(e) => setFeedback(e.target.value)} style={selectStyle}>
             <option value="any">Any feedback</option>
+            <option value="marker">Marker feedback</option>
+            <option value="marker_issue">Not right / not very useful</option>
             <option value="yes">Yes</option>
             <option value="partly">Partly</option>
             <option value="not_really">Not really</option>
@@ -489,8 +504,8 @@ export default function AdminCritiquesPage() {
           columns={columns}
           rows={filtered}
           rowKey={(it) => it.id}
-          defaultSort="created_at"
-          defaultDir="desc"
+          defaultSort={tab === 'to_review' ? 'member_feedback' : 'created_at'}
+          defaultDir={tab === 'to_review' ? 'asc' : 'desc'}
           className="ar-admin-table"
           wrapperStyle={{ overflowX: 'auto' }}
           onRowClick={(it) => router.push(`/academy/admin/critiques/${it.id}`)}

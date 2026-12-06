@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildMarkers } from '../../lib/photo-critique/markers';
 import { ADMIN_TIPS } from '../../lib/photo-critique/critique-ui';
+import { ellipseFromDrag, fracPoint } from '../../lib/photo-critique/member-feedback';
 
 const OR = '#E57200';
 const WARN = '#facc15';
@@ -57,6 +58,9 @@ const css = `
 .ar-pz-go{color:#f9fafb;font-weight:700;text-decoration:underline dotted ${OR};text-underline-offset:4px;text-decoration-thickness:2px;cursor:pointer}
 .ar-pz-go::after{content:" ⤢";color:${OR};font-size:12px}
 .ar-pz-go:hover{color:${OR}}
+.ar-pz-circ{position:absolute;border:2px dashed #93c5fd;border-radius:50%;box-sizing:border-box;z-index:3;pointer-events:none}
+.ar-pz-circ span{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#93c5fd;color:#0b0f14;font:700 11px Arial;padding:2px 6px;border-radius:10px;white-space:nowrap}
+.ar-pz-fig.draw{cursor:crosshair}
 .ar-pz-num{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#0b0f14;font-family:${FONT}}
 .ar-pz-review .ar-pz-num{width:28px;height:28px;flex:0 0 28px;font-size:14px}
 .ar-pz-num.warn{background:${WARN}}.ar-pz-num.main{background:${MAIN}}
@@ -108,6 +112,74 @@ function LeaderBits({ m }) {
         }}
       />
     </>
+  );
+}
+
+function CircleShapes({ circles }) {
+  return (circles || []).map((c) => (
+    <span
+      key={c.n}
+      className="ar-pz-circ"
+      data-testid={`mf-photo-circ-${c.n}`}
+      style={{
+        left: `${c.x * 100}%`,
+        top: `${c.y * 100}%`,
+        width: `${c.rx * 200}%`,
+        height: `${c.ry * 200}%`,
+        marginLeft: `${-c.rx * 100}%`,
+        marginTop: `${-c.ry * 100}%`
+      }}
+    >
+      <span>{c.n}{c.label ? ` · ${c.label}` : ''}</span>
+    </span>
+  ));
+}
+
+function CircleDrawHost({ enabled, onDrawn, extraClass = '', onClick, children }) {
+  const drag = useRef(null);
+  const [preview, setPreview] = useState(null);
+
+  function pt(e) {
+    return fracPoint(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY);
+  }
+
+  function down(e) {
+    if (!enabled) return;
+    e.stopPropagation();
+    e.preventDefault();
+    drag.current = pt(e);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_e) { /* ignore */ }
+  }
+
+  function move(e) {
+    if (!enabled || !drag.current) return;
+    setPreview({ n: '…', ...ellipseFromDrag(drag.current, pt(e)), label: '' });
+  }
+
+  function up(e) {
+    if (!enabled || !drag.current) return;
+    const shape = ellipseFromDrag(drag.current, pt(e));
+    drag.current = null;
+    setPreview(null);
+    if (onDrawn) onDrawn(shape);
+  }
+
+  return (
+    <div
+      className={`ar-pz-fig${enabled ? ' draw' : ''}${extraClass}`}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => { drag.current = null; setPreview(null); }}
+      onClick={(e) => {
+        if (enabled) e.stopPropagation();
+        else if (onClick) onClick(e);
+      }}
+      role="presentation"
+    >
+      {children}
+      {preview ? <CircleShapes circles={[preview]} /> : null}
+    </div>
   );
 }
 
@@ -498,7 +570,10 @@ export function PhotoWithMarkers({
   title = 'Your photo',
   reviewMode = false,
   findingMarks = [],
-  onFindingMark = null
+  onFindingMark = null,
+  memberCircles = [],
+  drawCircleMode = false,
+  onCircleDrawn = null
 }) {
   const { markers, byKey } = useMemo(() => buildMarkers(critique), [critique]);
   const hasMarkers = markers.length > 0;
@@ -562,10 +637,11 @@ export function PhotoWithMarkers({
             <button type="button" className="ar-pz-btn" onClick={() => openZoom(null)}>Zoom ⤢</button>
           </div>
         </div>
-        <div
-          className={`ar-pz-fig${markersOn ? '' : ' ar-pz-hide'}${reviewMode && openId ? ' ar-pz-has-open' : ''}`}
+        <CircleDrawHost
+          enabled={!!drawCircleMode}
+          onDrawn={onCircleDrawn}
+          extraClass={`${markersOn ? '' : ' ar-pz-hide'}${reviewMode && openId ? ' ar-pz-has-open' : ''}`}
           onClick={() => openZoom(null)}
-          role="presentation"
         >
           <img
             src={src}
@@ -585,7 +661,8 @@ export function PhotoWithMarkers({
               onFindingMark={onFindingMark}
             />
           ))}
-        </div>
+          <CircleShapes circles={memberCircles} />
+        </CircleDrawHost>
         <p style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
           {hasMarkers
             ? (reviewMode
