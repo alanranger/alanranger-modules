@@ -167,10 +167,25 @@ function IcList({ items, labelKey }) {
   );
 }
 
+function lowerFirstKeepProper(s) {
+  const t = String(s || '').trim();
+  if (!t) return t;
+  if (/^I\b/.test(t)) return t;
+  if (/^[A-Z]{2}/.test(t)) return t;
+  return t.charAt(0).toLowerCase() + t.slice(1);
+}
+
+function upperFirstKeepI(s) {
+  const t = String(s || '').trim();
+  if (!t) return t;
+  if (/^I\b/.test(t)) return t;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function VerdictBar({ v }) {
   const kind = verdictKind(v);
   const word = v.label;
-  const because = v.because;
+  const because = v.because ? lowerFirstKeepProper(v.because) : v.because;
   return (
     <div className="ar-pc-vbar" style={{ padding: '14px 24px', borderBottom: `1px solid ${LINE}`, display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 16, color: TXT }}>
       <span style={{ fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase', fontWeight: 700, color: H, paddingTop: 3, flexShrink: 0 }}>Verdict</span>
@@ -908,7 +923,7 @@ export default function PhotoCritiqueDetailPage() {
                     <p style={smallStyle}>{meta.sub}</p>
                     {v.because ? (
                       <p style={{ margin: 0, fontSize: 15, color: SUB }}>
-                        <strong style={{ color: H }}>Because:</strong> {v.because}
+                        <strong style={{ color: H }}>Because:</strong> {upperFirstKeepI(v.because)}
                       </p>
                     ) : (c.at_a_glance?.[k]?.sentence ? (
                       <p style={{ margin: 0, fontSize: 16, color: TXT }}>{c.at_a_glance[k].sentence}</p>
