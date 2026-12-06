@@ -15,7 +15,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from './load-env.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-loadEnv(root, { override: false });
+loadEnv(root, { override: true });
 const require = createRequire(import.meta.url);
 const { packProductName, PACK_TERMS } = require('../lib/photo-critique/packs.js');
 

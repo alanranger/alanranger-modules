@@ -200,7 +200,10 @@ export default function PhotoCritiqueUploadPage() {
     && (allowance.left ?? 0) <= 0
     && (allowance.plan === 'annual' || allowance.purchased_paused)
   );
-  const showBuyPacksOnly = router.isReady && String(router.query.buy || '') === '1' && allowance?.plan === 'annual';
+  const packDeepLink = router.isReady
+    && (String(router.query.buy || '') === '1' || String(router.query.packs || '') === '1')
+    && allowance?.plan === 'annual';
+  const showBuyPacksOnly = packDeepLink;
   const blockUploadFlow = showPackPanel && !showBuyPacksOnly;
   const uploaded = !!critiqueId && uploadReady;
   const awaitingIntention = Array.isArray(choices) && choices.length > 0 && !!pendingId;
