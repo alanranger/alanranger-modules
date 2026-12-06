@@ -119,13 +119,24 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
 function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingMark }) {
   const open = openId === m.id;
   const st = markStatus(findingMarks, m);
+  const dim = !!(reviewMode && openId && !open);
+  const active = !!(reviewMode && open);
   return (
     <div
       className={`ar-pz-mk ${m.kind} ${m.tipClass || ''} ${st.cls}${open ? ' open' : ''}`}
-      style={{ left: `${m.x}%`, top: `${m.y}%` }}
+      style={{
+        left: `${m.x}%`,
+        top: `${m.y}%`,
+        opacity: dim ? 0.5 : 1,
+        width: active ? 34 : undefined,
+        height: active ? 34 : undefined,
+        zIndex: active ? 6 : undefined,
+        boxShadow: active ? `0 0 0 3px ${OR}, 0 0 0 5px rgba(255,255,255,.9)` : undefined
+      }}
       data-n={m.id}
       data-mark-kind={m.markKind}
       data-mark-index={m.markIndex}
+      data-dim={dim ? '1' : '0'}
       role="button"
       tabIndex={0}
       onClick={(e) => {
