@@ -6,11 +6,11 @@ import { assertJpeg, prepareJpeg, putSigned } from '../../lib/photo-critique/pre
 import {
   authHeaders,
   ensureSession,
-  beginCritiqueHandoff,
-  hasCritiqueHandoffAttempted,
-  markCritiqueHandoffAttempted,
   clearCritiqueHandoffAttempted,
-  critiqueHandoffHref
+  critiqueHandoffHref,
+  reloginForCritique,
+  reloginIfStale,
+  buildCritiqueReturnUrl
 } from '../../lib/photo-critique/client-session';
 
 const GENRES = [
@@ -158,8 +158,24 @@ export default function PhotoCritiqueUploadPage() {
 
   const critiqueIdRef = useRef(null);
   const [uploadReady, setUploadReady] = useState(false);
+  const [resumeName, setResumeName] = useState('');
   const [elapsedSec, setElapsedSec] = useState(0);
   const runStarted = useRef(null);
+
+  function resumeOpts() {
+    return {
+      resumeId: critiqueIdRef.current || critiqueId || router.query.resume || null,
+      parentId: reedit?.id || router.query.parent || null
+    };
+  }
+
+  async function headersOrRelogin() {
+    if (reloginIfStale(resumeOpts())) return null;
+    const headers = await authHeaders();
+    if (headers.Authorization) return headers;
+    setLoggedIn(false);
+    return null;
+  }
 
   useEffect(() => { critiqueIdRef.current = critiqueId; }, [critiqueId]);
 
@@ -177,21 +193,13 @@ export default function PhotoCritiqueUploadPage() {
   async function refreshList(page = historyPage) {
     const headers = await authHeaders();
     if (!headers.Authorization) {
-      if (!hasCritiqueHandoffAttempted()) {
-        markCritiqueHandoffAttempted();
-        beginCritiqueHandoff(window.location.href);
-        return;
-      }
+      if (reloginForCritique(resumeOpts())) return;
       setLoggedIn(false);
       return;
     }
     const res = await fetch(`/api/photo-critique/list?page=${Math.max(1, page)}`, { headers });
     if (res.status === 401) {
-      if (!hasCritiqueHandoffAttempted()) {
-        markCritiqueHandoffAttempted();
-        beginCritiqueHandoff(window.location.href);
-        return;
-      }
+      if (reloginForCritique(resumeOpts())) return;
       setLoggedIn(false);
       return;
     }
@@ -218,7 +226,8 @@ export default function PhotoCritiqueUploadPage() {
     }
     setHidingId(id);
     try {
-      const headers = await authHeaders();
+      const headers = await headersOrRelogin();
+      if (!headers) return;
       const res = await fetch(`/api/photo-critique/${id}`, { method: 'DELETE', headers });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -243,11 +252,7 @@ export default function PhotoCritiqueUploadPage() {
         if (!token) {
           const headers = await authHeaders();
           if (!headers.Authorization) {
-            if (!hasCritiqueHandoffAttempted()) {
-              markCritiqueHandoffAttempted();
-              beginCritiqueHandoff(window.location.href);
-              return;
-            }
+            if (reloginForCritique(resumeOpts())) return;
             setLoggedIn(false);
             return;
           }
@@ -269,14 +274,19 @@ export default function PhotoCritiqueUploadPage() {
         return refreshList();
       })
       .catch(() => {
-        if (!hasCritiqueHandoffAttempted()) {
-          markCritiqueHandoffAttempted();
-          beginCritiqueHandoff(window.location.href);
-          return;
-        }
+        if (reloginForCritique(resumeOpts())) return;
         setLoggedIn(false);
       });
   }, [router.isReady]);
+
+  useEffect(() => {
+    function onVis() {
+      if (document.visibilityState !== 'visible') return;
+      reloginIfStale(resumeOpts());
+    }
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  });
 
   useEffect(() => () => {
     if (thumbObj.current) URL.revokeObjectURL(thumbObj.current);
@@ -311,6 +321,37 @@ export default function PhotoCritiqueUploadPage() {
     })();
     return () => { cancelled = true; };
   }, [router.isReady, router.query.parent]);
+
+  useEffect(() => {
+    if (!router.isReady || loggedIn !== true) return undefined;
+    const rid = router.query.resume;
+    if (!rid || Array.isArray(rid)) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const headers = await authHeaders();
+        if (!headers.Authorization) return;
+        const res = await fetch(`/api/photo-critique/${rid}`, { headers });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const row = data.critique;
+        if (!row || !['uploading', 'failed', 'awaiting_intention'].includes(row.status)) return;
+        setCritiqueId(row.id);
+        critiqueIdRef.current = row.id;
+        setUploadReady(true);
+        if (row.genre) setGenre(row.genre);
+        setEdited(row.edited ? 'yes' : 'no');
+        if (row.intention) setIntention(row.intention);
+        setThumbUrl(data.images?.thumb || data.images?.display || '');
+        setResumeName(row.upload_filename || '');
+        if (row.source_width && row.source_height) {
+          setFileDims({ w: row.source_width, h: row.source_height });
+        }
+        if (row.status === 'failed') setRetryId(row.id);
+      } catch (_e) { /* keep empty form */ }
+    })();
+    return () => { cancelled = true; };
+  }, [router.isReady, loggedIn, router.query.resume]);
 
   function bumpProgress(nextStep, nextPct) {
     setStep(nextStep);
@@ -502,6 +543,11 @@ export default function PhotoCritiqueUploadPage() {
       })
     });
     const run = await runRes.json();
+    if (runRes.status === 401) {
+      if (reloginForCritique(resumeOpts())) return;
+      setLoggedIn(false);
+      return;
+    }
     if (!runRes.ok) {
       setRetryId(id);
       throw new Error(run.error || 'Critique failed');
@@ -535,8 +581,8 @@ export default function PhotoCritiqueUploadPage() {
       if (prepared.width && prepared.height) {
         setFileDims({ w: prepared.width, h: prepared.height });
       }
-      const headers = await authHeaders();
-      if (!headers.Authorization) throw new Error('Please log in to the Academy');
+      const headers = await headersOrRelogin();
+      if (!headers) return;
       bumpProgress('uploading', 30);
       const upRes = await fetch('/api/photo-critique/upload-urls', {
         method: 'POST',
@@ -552,6 +598,11 @@ export default function PhotoCritiqueUploadPage() {
         })
       });
       const up = await upRes.json();
+      if (upRes.status === 401) {
+        if (reloginForCritique(resumeOpts())) return;
+        setLoggedIn(false);
+        return;
+      }
       if (!upRes.ok) throw new Error(up.error || 'Upload setup failed');
 
       const byKind = Object.fromEntries(up.uploads.map((u) => [u.kind, u]));
@@ -605,8 +656,8 @@ export default function PhotoCritiqueUploadPage() {
     setPct(70);
     const tick = startEtaTick();
     try {
-      const headers = await authHeaders();
-      if (!headers.Authorization) throw new Error('Please log in to the Academy');
+      const headers = await headersOrRelogin();
+      if (!headers) { setBusy(false); return; }
       await runPipeline(id, headers, tick, {
         intention: reedit ? reedit.intention : (intention.trim() || null),
         intention_source: reedit ? reedit.intention_source : (intention.trim() ? 'own_upload' : null),
@@ -634,7 +685,8 @@ export default function PhotoCritiqueUploadPage() {
     setChoiceError('');
     const tick = startEtaTick();
     try {
-      const headers = await authHeaders();
+      const headers = await headersOrRelogin();
+      if (!headers) { setBusy(false); return; }
       await runPipeline(retryId, headers, tick, {
         intention: reedit ? reedit.intention : (intention.trim() || null),
         intention_source: reedit ? reedit.intention_source : undefined,
@@ -667,8 +719,8 @@ export default function PhotoCritiqueUploadPage() {
     bumpProgress('critiquing', 85);
     const tick = opts.tick || startEtaTick();
     try {
-      const headers = opts.headers || await authHeaders();
-      if (!headers.Authorization) throw new Error('Please log in to the Academy');
+      const headers = opts.headers || await headersOrRelogin();
+      if (!headers) { setBusy(false); return; }
       const res = await fetch('/api/photo-critique/choose-intention', {
         method: 'POST',
         headers,
@@ -679,6 +731,11 @@ export default function PhotoCritiqueUploadPage() {
         })
       });
       const data = await res.json();
+      if (res.status === 401) {
+        if (reloginForCritique(resumeOpts())) return;
+        setLoggedIn(false);
+        return;
+      }
       if (!res.ok) {
         setRetryId(id);
         throw new Error(data.error || 'Could not finish critique');
@@ -734,9 +791,9 @@ export default function PhotoCritiqueUploadPage() {
 
           {loggedIn === false ? (
             <div className={styles.card}>
-              <p>Please log in to the Academy to use Photo Critique.</p>
-              <a className={styles.btn} href={critiqueHandoffHref(typeof window !== 'undefined' ? window.location.href : undefined)}>
-                Log in to the Academy
+              <p>Your Academy login has ended. Log in again to pick up where you left off.</p>
+              <a className={styles.btn} href={critiqueHandoffHref(buildCritiqueReturnUrl(resumeOpts()))}>
+                Log in again
               </a>
             </div>
           ) : null}
@@ -812,7 +869,7 @@ export default function PhotoCritiqueUploadPage() {
                       <div className={styles.photoPreviewHead}>
                         <h2>Your photo</h2>
                         <span className={styles.photoPreviewMeta}>
-                          {[file?.name, fileDims ? `${fileDims.w} × ${fileDims.h}` : null, 'whole frame'].filter(Boolean).join(' · ')}
+                          {[file?.name || resumeName, fileDims ? `${fileDims.w} × ${fileDims.h}` : null, 'whole frame'].filter(Boolean).join(' · ')}
                         </span>
                       </div>
                       <div className={styles.photoPreviewFrame}>

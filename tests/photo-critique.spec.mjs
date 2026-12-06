@@ -415,9 +415,16 @@ test('approving a rule proposal creates a new live criteria version and keeps th
   await client.from('critique_criteria_versions').update({ is_live: true }).eq('id', liveBefore.id);
 });
 
-test('logged-out upload page asks the member to log in', async ({ page }) => {
+test('logged-out upload page hands off, then shows Log in again', async ({ page }) => {
+  const urls = [];
+  await page.route('https://www.alanranger.com/**', async (route) => {
+    urls.push(route.request().url());
+    await route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>handoff</body></html>' });
+  });
   await page.goto('/tools/photo-critique');
-  await expect(page.getByText('Please log in to the Academy')).toBeVisible();
+  await expect.poll(() => urls.length).toBeGreaterThan(0);
+  await page.goto('/tools/photo-critique?handoff=1');
+  await expect(page.getByRole('link', { name: /Log in again/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /Start critique/i })).toHaveCount(0);
 });
 

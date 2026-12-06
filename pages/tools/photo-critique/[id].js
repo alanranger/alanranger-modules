@@ -4,13 +4,14 @@ import { useRouter } from 'next/router';
 import {
   authHeaders,
   ensureSession,
-  beginCritiqueHandoff,
-  hasCritiqueHandoffAttempted,
-  markCritiqueHandoffAttempted,
   clearCritiqueHandoffAttempted,
   critiqueHandoffHref,
   getStoredSession,
-  decodeSessionPayload
+  decodeSessionPayload,
+  reloginForCritique,
+  reloginIfStale,
+  buildCritiqueReturnUrl,
+  clearStoredSession
 } from '../../../lib/photo-critique/client-session';
 import {
   FOUR_QUESTIONS,
@@ -536,11 +537,20 @@ function FeedbackCard({ id, initialFeedback, initialNote }) {
   const showBox = feedback === 'partly' || feedback === 'not_really';
 
   async function post(body) {
-    await ensureSession();
+    if (reloginIfStale()) return { skipped: true };
     const headers = await authHeaders();
+    if (!headers.Authorization) {
+      if (reloginForCritique()) return { skipped: true };
+      throw new Error('login');
+    }
     const res = await fetch(`/api/photo-critique/${id}/feedback`, {
       method: 'POST', headers, body: JSON.stringify(body)
     });
+    if (res.status === 401) {
+      clearStoredSession();
+      reloginForCritique();
+      return { skipped: true };
+    }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || `Couldn't save (${res.status})`);
     return json;
@@ -551,7 +561,8 @@ function FeedbackCard({ id, initialFeedback, initialNote }) {
     setAnswerSaving(value);
     setAnswerErr('');
     try {
-      await post({ member_feedback: value });
+      const out = await post({ member_feedback: value });
+      if (out?.skipped) return;
       setFeedback(value);
       if (value !== 'yes' && !savedNote) { setEditing(true); setNoteState('idle'); }
     } catch (_e) {
@@ -566,7 +577,8 @@ function FeedbackCard({ id, initialFeedback, initialNote }) {
     if (noteState === 'sending' || text.length > NOTE_MAX) return;
     setNoteState('sending');
     try {
-      await post({ member_feedback: feedback, note: text });
+      const out = await post({ member_feedback: feedback, note: text });
+      if (out?.skipped) { setNoteState('idle'); return; }
       setNote(text);
       setSavedNote(text);
       setEditing(false);
@@ -666,6 +678,7 @@ export default function PhotoCritiqueDetailPage() {
   const { id } = router.query;
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [needLogin, setNeedLogin] = useState(false);
   const [showCrops, setShowCrops] = useState(true);
   const showCropsRef = useRef(true);
   const [lightbox, setLightbox] = useState(null);
@@ -677,22 +690,14 @@ export default function PhotoCritiqueDetailPage() {
       const token = await ensureSession();
       const headers = await authHeaders();
       if (!headers.Authorization) {
-        if (!hasCritiqueHandoffAttempted()) {
-          markCritiqueHandoffAttempted();
-          beginCritiqueHandoff(window.location.href);
-          return;
-        }
-        setError('Please log in to the Academy');
+        if (reloginForCritique()) return;
+        setNeedLogin(true);
         return;
       }
       const res = await fetch(`/api/photo-critique/${id}`, { headers });
       if (res.status === 401) {
-        if (!hasCritiqueHandoffAttempted()) {
-          markCritiqueHandoffAttempted();
-          beginCritiqueHandoff(window.location.href);
-          return;
-        }
-        setError('Please log in to the Academy');
+        if (reloginForCritique()) return;
+        setNeedLogin(true);
         return;
       }
       const json = await res.json();
@@ -713,6 +718,15 @@ export default function PhotoCritiqueDetailPage() {
   }, [router.isReady]);
 
   useEffect(() => { load(); }, [id]);
+
+  useEffect(() => {
+    function onVis() {
+      if (document.visibilityState !== 'visible') return;
+      reloginIfStale();
+    }
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   // PDF/print: force crops + measurement <details> open, then restore.
   useEffect(() => {
@@ -780,15 +794,20 @@ export default function PhotoCritiqueDetailPage() {
   const critiqueBody = rowEarly.critique || {};
   const { byKey: markerByKey } = useMemo(() => buildMarkers(critiqueBody), [critiqueBody]);
 
+  if (needLogin) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40, fontFamily: FONT }}>
+        <p>Your Academy login has ended. Log in again to pick up where you left off.</p>
+        <a href={critiqueHandoffHref(buildCritiqueReturnUrl())} style={{ ...outlineBtn, marginTop: 12 }}>
+          Log in again
+        </a>
+      </div>
+    );
+  }
   if (error) {
     return (
       <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40 }}>
         <p style={{ color: '#f87171' }}>{error}</p>
-        {error.includes('log in') ? (
-          <a href={critiqueHandoffHref(typeof window !== 'undefined' ? window.location.href : undefined)} style={{ color: BRAND }}>
-            Log in to the Academy
-          </a>
-        ) : null}
       </div>
     );
   }
@@ -1234,7 +1253,11 @@ export default function PhotoCritiqueDetailPage() {
             initialNote={row.member_feedback_note || ''}
           />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            <a href={`/tools/photo-critique?parent=${id}`} style={{ background: BRAND, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 15, fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+            <a
+              href={`/tools/photo-critique?parent=${id}`}
+              onClick={(e) => { if (reloginIfStale()) e.preventDefault(); }}
+              style={{ background: BRAND, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 15, fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+            >
               Upload my re-edit
             </a>
             <a href="https://www.alanranger.com/book-a-photography-course-near-me" style={outlineBtn}>Book a 1-2-1 on this photo</a>
