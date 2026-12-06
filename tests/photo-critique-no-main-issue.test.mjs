@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { applyNoMainIssue, mainIssueEditOk } = require('../lib/photo-critique/v26-backstops.js');
+const { applyNoMainIssue, mainIssueEditOk, repairMainIssueShape, ensureMainIssueEdit } = require('../lib/photo-critique/v26-backstops.js');
 const { validateCritique, mockCritique } = require('../lib/photo-critique/schema.js');
 const { buildMarkers } = require('../lib/photo-critique/markers.js');
 const {
@@ -59,6 +59,68 @@ test('applyNoMainIssue then skip regen: mainIssueEditOk is not required', () => 
   assert.equal(mainIssueEditOk(nmi.data), false);
   const wouldRegen = !nmi.noMainIssue && !mainIssueEditOk(nmi.data);
   assert.equal(wouldRegen, false);
+});
+
+test('forced-off with 0 main areas repairs to a valid critique', () => {
+  const data = strongPhoto();
+  data.step2.points[0] = { label: 'Damselflies', text: 'Only one damselfly is sharp.', status: 'warn' };
+  const nmi = applyNoMainIssue(data);
+  assert.equal(nmi.forcedMain, true);
+  assert.equal(nmi.repairedLocally, true);
+  assert.equal(nmi.data.step4.no_main_issue, false);
+  assert.equal(nmi.data.step4.headline, 'Only one damselfly is sharp.');
+  const mains = Object.values(nmi.data.judgement_areas).filter((a) => a.status === 'main_issue');
+  assert.equal(mains.length, 1);
+  const local = ensureMainIssueEdit(nmi.data);
+  assert.equal(validateCritique(local.data), null);
+  assert.match(local.data.edits[0], /^Main issue:/i);
+});
+
+test('regen failure still passes after local edit repair', () => {
+  const data = strongPhoto();
+  data.step4.no_main_issue = false;
+  data.main_issue_stage = 'none';
+  data.judgement_areas.attention_structure.status = 'fine';
+  data.edits = ['Refinement: darken the pale stem.'];
+  const shape = repairMainIssueShape(data);
+  const local = ensureMainIssueEdit(shape.data);
+  assert.equal(local.repaired, true);
+  assert.equal(validateCritique(local.data), null);
+  assert.match(local.data.edits[0], /^Main issue:/i);
+});
+
+test('no_main_issue=false with 0 or 2 main areas is repaired', () => {
+  const zero = strongPhoto();
+  zero.step4.no_main_issue = false;
+  zero.main_issue_stage = 'see';
+  zero.judgement_areas.attention_structure.status = 'fine';
+  assert.match(String(validateCritique(zero)), /judgement_areas/);
+  const zeroFix = repairMainIssueShape(zero);
+  assert.equal(zeroFix.repaired, true);
+  assert.equal(validateCritique(zeroFix.data), null);
+
+  const two = strongPhoto();
+  two.step4.no_main_issue = false;
+  two.judgement_areas.purpose_feeling.status = 'main_issue';
+  two.judgement_areas.attention_structure.status = 'main_issue';
+  assert.match(String(validateCritique(two)), /judgement_areas/);
+  const twoFix = repairMainIssueShape(two);
+  const mains = Object.values(twoFix.data.judgement_areas).filter((a) => a.status === 'main_issue');
+  assert.equal(mains.length, 1);
+  assert.equal(validateCritique(twoFix.data), null);
+});
+
+test('true no-main-issue critique with no ! is unchanged', () => {
+  const data = strongPhoto();
+  const before = JSON.stringify(data);
+  const nmi = applyNoMainIssue(data);
+  assert.equal(nmi.noMainIssue, true);
+  assert.equal(nmi.forcedMain, false);
+  assert.equal(nmi.repairedLocally, false);
+  assert.equal(nmi.data.step4.headline, 'No main issue: refinements only');
+  assert.equal(nmi.data.main_issue_stage, 'none');
+  assert.equal(validateCritique(nmi.data), null);
+  assert.equal(JSON.stringify(data), before);
 });
 
 test('buildMarkers skips the Step 4 main marker when no_main_issue', () => {
