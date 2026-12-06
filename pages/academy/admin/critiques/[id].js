@@ -332,11 +332,14 @@ function FindingRow({ row, mark, onMark, onCorrection }) {
       </div>
       {mark?.mark === 'wrong' ? (
         <input
-          value={mark.correction || ''}
+          value={mark.note || mark.correction || ''}
           onChange={(e) => onCorrection(e.target.value)}
           placeholder="What's actually true?"
           style={{ width: '100%', marginTop: 8, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', boxSizing: 'border-box', fontFamily: FONT }}
         />
+      ) : null}
+      {(mark?.note || mark?.correction) ? (
+        <p style={{ margin: '6px 0 0 68px', fontSize: 12, color: '#9ca3af', fontFamily: FONT }}>{mark.note || mark.correction}</p>
       ) : null}
     </div>
   );
@@ -354,14 +357,15 @@ function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis })
       const rest = prev.filter((m) => !(m.kind === row.kind && m.index === row.index));
       if (!mark) return rest;
       const existing = markFor(row);
-      const next = { kind: row.kind, index: row.index, text: row.text, mark, correction: existing?.correction || '' };
+      const note = existing?.note || existing?.correction || '';
+      const next = { kind: row.kind, index: row.index, text: row.text, mark, note, correction: note };
       if (row.kind === 'diagnosis' && mark === 'wrong') onWrongDiagnosis?.();
       return [...rest, next];
     });
   }
 
-  function setCorrection(row, correction) {
-    setMarks((prev) => prev.map((m) => (m.kind === row.kind && m.index === row.index ? { ...m, correction } : m)));
+  function setCorrection(row, note) {
+    setMarks((prev) => prev.map((m) => (m.kind === row.kind && m.index === row.index ? { ...m, note, correction: note } : m)));
   }
 
   function flagMark(i) {
@@ -554,6 +558,8 @@ export default function AdminCritiqueDetailPage() {
   const [busy, setBusy] = useState(false);
   const toReview = useReviewList();
   const session = typeof window !== 'undefined' ? getAdminSession() : null;
+  const iframeRef = useRef(null);
+  const saveRef = useRef({});
 
   useEffect(() => {
     if (router.isReady && router.query.session) {
@@ -577,6 +583,53 @@ export default function AdminCritiqueDetailPage() {
   }
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [id]);
+
+  useEffect(() => {
+    saveRef.current = {
+      id, verdict, missed, gaps, annotations, findingMarks,
+      worked: !!detail?.review?.is_worked_example
+    };
+  }, [id, verdict, missed, gaps, annotations, findingMarks, detail?.review?.is_worked_example]);
+
+  function pushMarksToIframe(marks) {
+    try {
+      iframeRef.current?.contentWindow?.postMessage({ type: 'ar-critique-finding-marks', marks }, '*');
+    } catch (_e) { /* ignore */ }
+  }
+
+  useEffect(() => { pushMarksToIframe(findingMarks); }, [findingMarks]);
+
+  useEffect(() => {
+    function onMsg(ev) {
+      const data = ev?.data;
+      if (!data || data.type !== 'ar-critique-finding-mark') return;
+      if (data.critiqueId && id && data.critiqueId !== id) return;
+      const { kind, index, mark, note, text } = data;
+      if (!kind || index == null || !mark) return;
+      setFindingMarks((prev) => {
+        const rest = prev.filter((m) => !(m.kind === kind && m.index === index));
+        const next = [...rest, {
+          kind, index, text: text || '', mark,
+          note: note || '', correction: note || ''
+        }];
+        const snap = saveRef.current;
+        adminFetch(`/api/admin/critiques/${snap.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            verdict: snap.verdict,
+            missed_notes: snap.missed,
+            gap_tags: snap.gaps,
+            annotations: snap.annotations,
+            finding_marks: next,
+            is_worked_example: snap.worked
+          })
+        }).catch(() => {});
+        return next;
+      });
+    }
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [id]);
 
   async function onSave({ worked = false, next = false } = {}) {
     setBusy(true);
@@ -609,8 +662,8 @@ export default function AdminCritiqueDetailPage() {
   const findingGroups = useMemo(() => buildFindingGroups(c), [c]);
   const flags = asArray(critique.consistency_flags);
   const memberUrl = session
-    ? `/tools/photo-critique/${id}?session=${encodeURIComponent(session)}`
-    : `/tools/photo-critique/${id}`;
+    ? `/tools/photo-critique/${id}?review=1&session=${encodeURIComponent(session)}`
+    : `/tools/photo-critique/${id}?review=1`;
 
   if (error) {
     return <div className="ar-admin-container"><AdminTabs /><p style={{ color: '#f87171' }}>{error}</p></div>;
@@ -658,8 +711,10 @@ export default function AdminCritiqueDetailPage() {
             <span>scrolls independently</span>
           </div>
           <iframe
+            ref={iframeRef}
             title="Member critique view"
             src={memberUrl}
+            onLoad={() => pushMarksToIframe(findingMarks)}
             style={{ width: '100%', height: 'max(900px, calc(100vh - 160px))', border: 0, display: 'block', background: '#0b0f14' }}
           />
         </div>

@@ -8,7 +8,9 @@ import {
   hasCritiqueHandoffAttempted,
   markCritiqueHandoffAttempted,
   clearCritiqueHandoffAttempted,
-  critiqueHandoffHref
+  critiqueHandoffHref,
+  getStoredSession,
+  decodeSessionPayload
 } from '../../../lib/photo-critique/client-session';
 import {
   FOUR_QUESTIONS,
@@ -733,6 +735,47 @@ export default function PhotoCritiqueDetailPage() {
     };
   }, []);
 
+  const [reviewMarks, setReviewMarks] = useState([]);
+  const reviewMode = useMemo(() => {
+    if (typeof window === 'undefined' || !router.isReady) return false;
+    if (String(router.query.review || '') !== '1') return false;
+    const tok = getStoredSession('critique') || getStoredSession('admin');
+    return !!decodeSessionPayload(tok)?.admin;
+  }, [router.isReady, router.query.review]);
+
+  useEffect(() => {
+    if (!reviewMode) return undefined;
+    function onMsg(ev) {
+      if (ev?.data?.type === 'ar-critique-finding-marks' && Array.isArray(ev.data.marks)) {
+        setReviewMarks(ev.data.marks);
+      }
+    }
+    window.addEventListener('message', onMsg);
+    try { window.parent?.postMessage({ type: 'ar-critique-review-ready' }, '*'); } catch (_e) { /* ignore */ }
+    return () => window.removeEventListener('message', onMsg);
+  }, [reviewMode]);
+
+  function postFindingMark(payload) {
+    try {
+      window.parent?.postMessage({
+        type: 'ar-critique-finding-mark',
+        critiqueId: id,
+        ...payload
+      }, '*');
+    } catch (_e) { /* ignore */ }
+    setReviewMarks((prev) => {
+      const rest = prev.filter((m) => !(m.kind === payload.kind && m.index === payload.index));
+      return [...rest, {
+        kind: payload.kind,
+        index: payload.index,
+        text: payload.text || '',
+        mark: payload.mark,
+        note: payload.note || '',
+        correction: payload.note || ''
+      }];
+    });
+  }
+
   const rowEarly = data?.critique || {};
   const critiqueBody = rowEarly.critique || {};
   const { byKey: markerByKey } = useMemo(() => buildMarkers(critiqueBody), [critiqueBody]);
@@ -869,6 +912,9 @@ export default function PhotoCritiqueDetailPage() {
                 critique={c}
                 natW={natW}
                 title="Your photo"
+                reviewMode={reviewMode}
+                findingMarks={reviewMarks}
+                onFindingMark={reviewMode ? postFindingMark : null}
               />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, maxWidth: '100%' }}>

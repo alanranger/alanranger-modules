@@ -14,11 +14,25 @@ const css = `
 .ar-pz-fig img{display:block;width:100%;border-radius:10px}
 .ar-pz-mk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #0b0f14;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0b0f14;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.85);font-family:${FONT};z-index:2}
 .ar-pz-mk.warn{background:${WARN}}.ar-pz-mk.main{background:${MAIN}}
-.ar-pz-mk .ar-pz-tip{display:none;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(280px,70vw);background:#0b0f14;border:1px solid #374151;border-radius:8px;padding:10px 12px;color:#e5e7eb;font-size:13px;font-weight:400;line-height:1.45;text-align:left;z-index:5;cursor:default}
+.ar-pz-mk .ar-pz-tip{display:none;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(280px,70vw);background:#0b0f14;border:1px solid #374151;border-radius:8px;padding:10px 12px;color:#e5e7eb;font-size:13px;font-weight:400;line-height:1.45;text-align:left;z-index:5;cursor:default;pointer-events:auto}
+.ar-pz-review .ar-pz-mk .ar-pz-tip{width:300px}
 .ar-pz-mk .ar-pz-tip .src{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin-bottom:4px}
 .ar-pz-mk:hover .ar-pz-tip,.ar-pz-mk.open .ar-pz-tip{display:block}
+.ar-pz-review .ar-pz-mk:hover .ar-pz-tip{display:none}
+.ar-pz-review .ar-pz-mk.open .ar-pz-tip{display:block}
+.ar-pz-review .ar-pz-mk:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px ${OR}}
 .ar-pz-mk.r .ar-pz-tip{left:auto;right:-8px;transform:none}.ar-pz-mk.l .ar-pz-tip{left:-8px;transform:none}.ar-pz-mk.b .ar-pz-tip{bottom:auto;top:34px}
 .ar-pz-hide .ar-pz-mk{display:none}
+.ar-pz-done{position:absolute;right:-8px;top:-8px;width:14px;height:14px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center;color:#0b0f14;font-weight:700}
+.ar-pz-mk.ok .ar-pz-done{display:flex;background:#22c55e}.ar-pz-mk.no .ar-pz-done{display:flex;background:#f87171}
+.ar-pz-rv{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.ar-pz-rv button{font-family:${FONT};font-size:13px;font-weight:700;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer;background:transparent;color:#f9fafb;border:1px solid #374151}
+.ar-pz-rv .ag.on{background:#064e3b;border-color:#22c55e;color:#6ee7b7}
+.ar-pz-rv .dg.on{background:#450a0a;border-color:#f87171;color:#fca5a5}
+.ar-pz-rv textarea{width:100%;min-height:60px;margin-top:8px;background:#000;color:#fff;border:1px solid #374151;border-radius:6px;font-family:${FONT};font-size:13px;padding:6px;display:none;box-sizing:border-box}
+.ar-pz-rv.dis textarea{display:block}
+.ar-pz-rv .sv{display:none;background:${OR};border-color:${OR};color:#0b0f14}
+.ar-pz-rv.dis .sv{display:inline-block}
 .ar-pz-btn{font-family:${FONT};font-size:14px;border-radius:8px;padding:8px 12px;min-height:40px;border:1px solid #374151;background:transparent;color:#f9fafb;cursor:pointer}
 .ar-pz-btn.on{border-color:${OR};color:${OR}}
 .ar-pz-lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:80;font-family:${FONT}}
@@ -35,13 +49,77 @@ const css = `
 .ar-pz-num.warn{background:${WARN}}.ar-pz-num.main{background:${MAIN}}
 `;
 
-function MarkerNode({ m, openId, setOpenId }) {
+function markStatus(findingMarks, m) {
+  const hit = (findingMarks || []).find((f) => f.kind === m.markKind && f.index === m.markIndex);
+  if (!hit?.mark) return { cls: '', done: '' };
+  if (hit.mark === 'agree') return { cls: 'ok', done: '✓' };
+  if (hit.mark === 'wrong') return { cls: 'no', done: '✗' };
+  return { cls: '', done: '' };
+}
+
+function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
+  const hit = (findingMarks || []).find((f) => f.kind === m.markKind && f.index === m.markIndex);
+  const [disagree, setDisagree] = useState(hit?.mark === 'wrong');
+  const [note, setNote] = useState(hit?.note || hit?.correction || '');
+  const taRef = useRef(null);
+  useEffect(() => {
+    setDisagree(hit?.mark === 'wrong');
+    setNote(hit?.note || hit?.correction || '');
+  }, [hit?.mark, hit?.note, hit?.correction]);
+  useEffect(() => {
+    if (disagree && taRef.current) taRef.current.focus();
+  }, [disagree]);
+
+  return (
+    <span
+      className={`ar-pz-rv${disagree ? ' dis' : ''}`}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <button
+        type="button"
+        className={`ag${hit?.mark === 'agree' ? ' on' : ''}`}
+        onClick={() => {
+          setDisagree(false);
+          onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'agree', note: '', text: m.text });
+        }}
+      >
+        Agree ✓
+      </button>
+      <button
+        type="button"
+        className={`dg${disagree || hit?.mark === 'wrong' ? ' on' : ''}`}
+        onClick={() => setDisagree(true)}
+      >
+        Disagree ✗
+      </button>
+      <textarea
+        ref={taRef}
+        placeholder="What did it get wrong or miss?"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <button
+        type="button"
+        className="sv"
+        onClick={() => onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'wrong', note, text: m.text })}
+      >
+        Save
+      </button>
+    </span>
+  );
+}
+
+function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingMark }) {
   const open = openId === m.id;
+  const st = markStatus(findingMarks, m);
   return (
     <div
-      className={`ar-pz-mk ${m.kind} ${m.tipClass || ''}${open ? ' open' : ''}`}
+      className={`ar-pz-mk ${m.kind} ${m.tipClass || ''} ${st.cls}${open ? ' open' : ''}`}
       style={{ left: `${m.x}%`, top: `${m.y}%` }}
       data-n={m.id}
+      data-mark-kind={m.markKind}
+      data-mark-index={m.markIndex}
       role="button"
       tabIndex={0}
       onClick={(e) => {
@@ -56,9 +134,13 @@ function MarkerNode({ m, openId, setOpenId }) {
       }}
     >
       {m.glyph}
-      <span className="ar-pz-tip">
+      <span className="ar-pz-done">{st.done}</span>
+      <span className="ar-pz-tip" onClick={(e) => e.stopPropagation()}>
         <span className="src">{m.src}</span>
         {m.text}
+        {reviewMode ? (
+          <MarkerReviewActions m={m} findingMarks={findingMarks} onFindingMark={onFindingMark} />
+        ) : null}
       </span>
     </div>
   );
@@ -72,7 +154,8 @@ function zoomHint() {
 }
 
 function LightboxLayer({
-  src, natW, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open
+  src, natW, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open,
+  reviewMode, findingMarks, onFindingMark
 }) {
   const viewRef = useRef(null);
   const innerRef = useRef(null);
@@ -260,10 +343,18 @@ function LightboxLayer({
           state.current.press = null;
         }}
       >
-        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}`} ref={innerRef}>
+        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}${reviewMode ? ' ar-pz-review' : ''}`} ref={innerRef}>
           <img ref={imgRef} src={src} alt="" draggable={false} onLoad={doFit} />
           {markers.map((m) => (
-            <MarkerNode key={m.id} m={m} openId={focusId} setOpenId={setFocusId} />
+            <MarkerNode
+              key={m.id}
+              m={m}
+              openId={focusId}
+              setOpenId={setFocusId}
+              reviewMode={reviewMode}
+              findingMarks={findingMarks}
+              onFindingMark={onFindingMark}
+            />
           ))}
         </div>
       </div>
@@ -277,7 +368,10 @@ export function PhotoWithMarkers({
   zoomSrc,
   critique,
   natW: natWProp,
-  title = 'Your photo'
+  title = 'Your photo',
+  reviewMode = false,
+  findingMarks = [],
+  onFindingMark = null
 }) {
   const { markers, byKey } = useMemo(() => buildMarkers(critique), [critique]);
   const hasMarkers = markers.length > 0;
@@ -303,10 +397,11 @@ export function PhotoWithMarkers({
       byKey,
       markers,
       highlight: (id, on) => setOpenId(on ? id : null),
-      hasMarkers
+      hasMarkers,
+      reviewMode
     };
     return () => { delete window.__arPz; };
-  }, [openZoom, byKey, markers, hasMarkers]);
+  }, [openZoom, byKey, markers, hasMarkers, reviewMode]);
 
   if (!src) {
     return <div style={{ width: '100%', aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 12 }} />;
@@ -315,7 +410,7 @@ export function PhotoWithMarkers({
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className={reviewMode ? 'ar-pz-review' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0, fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: '#9ca3af', fontFamily: FONT, fontWeight: 700 }}>
             {title}{hasMarkers ? ` · ${markers.length} point${markers.length === 1 ? '' : 's'} to look at` : ''}
@@ -342,12 +437,22 @@ export function PhotoWithMarkers({
             }}
           />
           {markers.map((m) => (
-            <MarkerNode key={m.id} m={m} openId={openId} setOpenId={setOpenId} />
+            <MarkerNode
+              key={m.id}
+              m={m}
+              openId={openId}
+              setOpenId={setOpenId}
+              reviewMode={reviewMode}
+              findingMarks={findingMarks}
+              onFindingMark={onFindingMark}
+            />
           ))}
         </div>
         <p style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
           {hasMarkers
-            ? 'Hover or tap a number to read the point. Click the photo to zoom in.'
+            ? (reviewMode
+              ? 'Click a number to open its card, then Agree or Disagree. Click the photo to zoom in.'
+              : 'Hover or tap a number to read the point. Click the photo to zoom in.')
             : 'Click the photo to zoom in.'}
         </p>
       </div>
@@ -362,6 +467,9 @@ export function PhotoWithMarkers({
         focusId={lbFocus}
         setFocusId={setLbFocus}
         onClose={() => { setLbOpen(false); setLbFocus(null); }}
+        reviewMode={reviewMode}
+        findingMarks={findingMarks}
+        onFindingMark={onFindingMark}
       />
     </>
   );

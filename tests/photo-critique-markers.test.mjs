@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { clampWhere, sanitizeCritiqueWhere, buildMarkers } = require('../lib/photo-critique/markers.js');
+const { clampWhere, sanitizeCritiqueWhere, buildMarkers, NUDGE_PCT } = require('../lib/photo-critique/markers.js');
 
 test('clampWhere drops invalid and clamps range', () => {
   assert.equal(clampWhere(null), null);
@@ -29,13 +29,13 @@ test('sanitizeCritiqueWhere drops bad where only', () => {
   assert.deepEqual(data.technique_lines[0].where, { x: 88, y: 9 });
 });
 
-test('buildMarkers numbers main then step2 then technique, clusters nearby', () => {
+test('buildMarkers never merges; nearby points stay separate and badges match', () => {
   const { markers, byKey } = buildMarkers({
-    step4: { headline: 'Flat pier', where: { x: 66, y: 31 } },
+    step4: { headline: 'Flat pier', where: { x: 50, y: 50 } },
     step2: {
       points: [
         { label: 'Route', text: 'fine', status: 'ok' },
-        { label: 'Separation', text: 'overlap', status: 'warn', where: { x: 33, y: 41 } },
+        { label: 'Separation', text: 'overlap', status: 'warn', where: { x: 52, y: 50 } },
         { label: 'Top edge', text: 'draws eye', status: 'warn', where: { x: 88, y: 9 } }
       ]
     },
@@ -44,12 +44,34 @@ test('buildMarkers numbers main then step2 then technique, clusters nearby', () 
       { status: 'ok', text: 'Horizon level' }
     ]
   });
+  assert.equal(markers.length, 4);
   assert.equal(markers[0].kind, 'main');
   assert.equal(markers[0].glyph, '!');
+  assert.equal(markers[0].keys.length, 1);
   assert.ok(byKey['step2:1']);
-  // Top edge + technique sky should cluster
-  const top = markers.find((m) => m.keys.includes('step2:2'));
-  assert.ok(top);
-  assert.ok(top.keys.includes('technique:0'));
-  assert.equal(markers.filter((m) => m.kind === 'warn' || m.kind === 'main').length, 3);
+  assert.ok(byKey['step2:2']);
+  assert.ok(byKey['technique:0']);
+  assert.notEqual(byKey['step2:2'], byKey['technique:0']);
+  for (const m of markers) {
+    assert.equal(m.keys.length, 1);
+    assert.equal(byKey[m.keys[0]], m.id);
+  }
+  const d = Math.hypot(markers[0].x - markers[1].x, markers[0].y - markers[1].y);
+  assert.ok(d >= NUDGE_PCT - 0.01, `nudged apart: ${d}`);
+});
+
+test('two points 2% apart give two markers', () => {
+  const { markers, byKey } = buildMarkers({
+    step4: { headline: 'Main', where: { x: 40, y: 40 } },
+    step2: {
+      points: [
+        { label: 'Separation', text: 'knot', status: 'warn', where: { x: 42, y: 40 } }
+      ]
+    }
+  });
+  assert.equal(markers.length, 2);
+  assert.equal(markers.filter((m) => m.glyph === '!').length, 1);
+  assert.ok(byKey['step4:0']);
+  assert.ok(byKey['step2:0']);
+  assert.notEqual(byKey['step4:0'], byKey['step2:0']);
 });
