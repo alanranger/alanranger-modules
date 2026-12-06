@@ -193,16 +193,17 @@ export default function PhotoCritiqueUploadPage() {
   useEffect(() => { critiqueIdRef.current = critiqueId; }, [critiqueId]);
 
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
+  const canBuyPacks = !!allowance?.can_buy_packs;
   const showPackPanel = !!(
     loggedIn
     && allowance
     && !allowance.unlimited
     && (allowance.left ?? 0) <= 0
-    && (allowance.plan === 'annual' || allowance.purchased_paused)
+    && (allowance.can_buy_packs || allowance.purchased_paused)
   );
   const packDeepLink = router.isReady
     && (String(router.query.buy || '') === '1' || String(router.query.packs || '') === '1')
-    && allowance?.plan === 'annual';
+    && allowance?.can_buy_packs;
   const showBuyPacksOnly = packDeepLink;
   const blockUploadFlow = showPackPanel && !showBuyPacksOnly;
   const uploaded = !!critiqueId && uploadReady;
@@ -843,7 +844,7 @@ export default function PhotoCritiqueUploadPage() {
               <span>This month: <strong>{countLabels.month}</strong></span>
               <span>Remaining credits: <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
               {upgradeHref ? <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a> : null}
-              {allowance?.plan === 'annual' ? <a className={styles.upgradeLink} href="/tools/photo-critique?buy=1">Buy more critiques</a> : null}
+              {canBuyPacks ? <a className={styles.upgradeLink} href="/tools/photo-critique?buy=1">Buy more critiques</a> : null}
             </div>
           ) : null}
           {upgradeNote ? <p className={styles.hint} style={{ marginTop: -6, marginBottom: 14 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}
