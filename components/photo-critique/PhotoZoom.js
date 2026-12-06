@@ -16,9 +16,10 @@ const css = `
 .ar-pz-mk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #0b0f14;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0b0f14;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.85);font-family:${FONT};z-index:2;transition:opacity .15s,width .15s,height .15s,box-shadow .15s}
 .ar-pz-mk.warn{background:${WARN}}.ar-pz-mk.main{background:${MAIN}}
 .ar-pz-mk .ar-pz-tip{display:none;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(280px,70vw);background:#0b0f14;border:1px solid #374151;border-radius:8px;padding:10px 12px;color:#e5e7eb;font-size:13px;font-weight:400;line-height:1.45;text-align:left;z-index:5;cursor:default;pointer-events:auto}
-.ar-pz-review .ar-pz-mk .ar-pz-tip{width:300px}
+.ar-pz-review .ar-pz-mk .ar-pz-tip{width:min(440px,90vw);font-size:18px;line-height:1.55;padding:12px 14px}
 .ar-pz-mk .ar-pz-tip .src-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .ar-pz-mk .ar-pz-tip .src{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;font-weight:700}
+.ar-pz-review .ar-pz-mk .ar-pz-tip .src{font-size:14px}
 .ar-pz-mk .ar-pz-tip::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#374151;border-bottom:0}
 .ar-pz-mk.b .ar-pz-tip::after{bottom:auto;top:-6px;border-top:0;border-bottom-color:#374151}
 .ar-pz-mk:hover .ar-pz-tip,.ar-pz-mk.open .ar-pz-tip{display:block}
@@ -29,14 +30,18 @@ const css = `
 .ar-pz-has-open .ar-pz-mk:not(.open){opacity:.5}
 .ar-pz-mk.r .ar-pz-tip{left:auto;right:-8px;transform:none}.ar-pz-mk.l .ar-pz-tip{left:-8px;transform:none}.ar-pz-mk.b .ar-pz-tip{bottom:auto;top:34px}
 .ar-pz-mk.r .ar-pz-tip::after{left:auto;right:14px;transform:none}.ar-pz-mk.l .ar-pz-tip::after{left:14px;transform:none}
-.ar-pz-hide .ar-pz-mk{display:none}
+.ar-pz-hide .ar-pz-mk,.ar-pz-hide .ar-pz-dot,.ar-pz-hide .ar-pz-leader{display:none}
 .ar-pz-done{position:absolute;right:-8px;top:-8px;width:14px;height:14px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center;color:#0b0f14;font-weight:700}
 .ar-pz-mk.ok .ar-pz-done{display:flex;background:#22c55e}.ar-pz-mk.no .ar-pz-done{display:flex;background:#f87171}
+.ar-pz-dot{position:absolute;width:6px;height:6px;border-radius:50%;background:#f9fafb;border:1px solid #0b0f14;transform:translate(-50%,-50%);z-index:1;pointer-events:none;box-sizing:border-box}
+.ar-pz-leader{position:absolute;height:1.5px;background:rgba(249,250,251,.8);box-shadow:0 0 0 1px #0b0f14;transform-origin:0 50%;z-index:1;pointer-events:none}
 .ar-pz-rv{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .ar-pz-rv button{font-family:${FONT};font-size:13px;font-weight:700;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer;background:transparent;color:#f9fafb;border:1px solid #374151}
+.ar-pz-review .ar-pz-rv button{font-size:16px;min-height:44px;padding:8px 12px}
 .ar-pz-rv .ag.on{background:#064e3b;border-color:#22c55e;color:#6ee7b7}
 .ar-pz-rv .dg.on{background:#450a0a;border-color:#f87171;color:#fca5a5}
 .ar-pz-rv textarea{width:100%;min-height:60px;margin-top:8px;background:#000;color:#fff;border:1px solid #374151;border-radius:6px;font-family:${FONT};font-size:13px;padding:6px;display:none;box-sizing:border-box}
+.ar-pz-review .ar-pz-rv textarea{min-height:6.4em;font-size:16px;padding:8px}
 .ar-pz-rv.dis textarea{display:block}
 .ar-pz-rv .sv{display:none;background:${OR};border-color:${OR};color:#0b0f14}
 .ar-pz-rv.dis .sv{display:inline-block}
@@ -53,8 +58,51 @@ const css = `
 .ar-pz-go::after{content:" ⤢";color:${OR};font-size:12px}
 .ar-pz-go:hover{color:${OR}}
 .ar-pz-num{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#0b0f14;font-family:${FONT}}
+.ar-pz-review .ar-pz-num{width:28px;height:28px;flex:0 0 28px;font-size:14px}
 .ar-pz-num.warn{background:${WARN}}.ar-pz-num.main{background:${MAIN}}
 `;
+
+function isTypingTarget(el) {
+  if (!el) return false;
+  const node = el.nodeType === 3 ? el.parentElement : el;
+  if (!node || !node.closest) return false;
+  const tag = String(node.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return !!node.closest('textarea, input, select, [contenteditable="true"]');
+}
+
+function markerTransform(dx, dy, scale) {
+  const s = scale == null ? 1 : scale;
+  return `translate(calc(-50% + ${dx || 0}px), calc(-50% + ${dy || 0}px)) scale(${s})`;
+}
+
+function LeaderBits({ m }) {
+  const dx = m.dx || 0;
+  const dy = m.dy || 0;
+  if (!dx && !dy) return null;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  const visible = Math.max(0, len - 13);
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return (
+    <>
+      <span
+        className="ar-pz-dot"
+        data-counter-scale="1"
+        style={{ left: `${m.ox}%`, top: `${m.oy}%` }}
+      />
+      <span
+        className="ar-pz-leader"
+        data-counter-scale="1"
+        style={{
+          left: `${m.ox}%`,
+          top: `${m.oy}%`,
+          width: visible,
+          transform: `translate(0, -50%) rotate(${angle}deg)`
+        }}
+      />
+    </>
+  );
+}
 
 function markStatus(findingMarks, m) {
   const hit = (findingMarks || []).find((f) => f.kind === m.markKind && f.index === m.markIndex);
@@ -68,8 +116,10 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
   const hit = (findingMarks || []).find((f) => f.kind === m.markKind && f.index === m.markIndex);
   const [disagree, setDisagree] = useState(hit?.mark === 'wrong');
   const [note, setNote] = useState(hit?.note || hit?.correction || '');
+  const dirty = useRef(false);
   const taRef = useRef(null);
   useEffect(() => {
+    if (dirty.current) return;
     setDisagree(hit?.mark === 'wrong');
     setNote(hit?.note || hit?.correction || '');
   }, [hit?.mark, hit?.note, hit?.correction]);
@@ -82,12 +132,14 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
       className={`ar-pz-rv${disagree ? ' dis' : ''}`}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
     >
       <button
         type="button"
         className={`ag${hit?.mark === 'agree' ? ' on' : ''}`}
         title={ADMIN_TIPS.markerAgree}
         onClick={() => {
+          dirty.current = false;
           setDisagree(false);
           onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'agree', note: '', text: m.text });
         }}
@@ -104,15 +156,23 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
       </button>
       <textarea
         ref={taRef}
+        rows={4}
         placeholder="What did it get wrong or miss?"
         value={note}
-        onChange={(e) => setNote(e.target.value)}
+        onChange={(e) => {
+          dirty.current = true;
+          setNote(e.target.value);
+        }}
+        onKeyDown={(e) => e.stopPropagation()}
       />
       <button
         type="button"
         className="sv"
         title={ADMIN_TIPS.markerSave}
-        onClick={() => onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'wrong', note, text: m.text })}
+        onClick={() => {
+          dirty.current = false;
+          onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'wrong', note, text: m.text });
+        }}
       >
         Save
       </button>
@@ -125,48 +185,57 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
   const st = markStatus(findingMarks, m);
   const dim = !!(reviewMode && openId && !open);
   const active = !!(reviewMode && open);
+  const dx = m.dx || 0;
+  const dy = m.dy || 0;
   return (
-    <div
-      className={`ar-pz-mk ${m.kind} ${m.tipClass || ''} ${st.cls}${open ? ' open' : ''}`}
-      style={{
-        left: `${m.x}%`,
-        top: `${m.y}%`,
-        opacity: dim ? 0.5 : 1,
-        width: active ? 34 : undefined,
-        height: active ? 34 : undefined,
-        zIndex: active ? 6 : undefined,
-        boxShadow: active ? `0 0 0 3px ${OR}, 0 0 0 5px rgba(255,255,255,.9)` : undefined
-      }}
-      data-n={m.id}
-      data-mark-kind={m.markKind}
-      data-mark-index={m.markIndex}
-      data-dim={dim ? '1' : '0'}
-      role="button"
-      tabIndex={0}
-      onClick={(e) => {
-        e.stopPropagation();
-        setOpenId(open ? null : m.id);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
+    <>
+      <LeaderBits m={m} />
+      <div
+        className={`ar-pz-mk ${m.kind} ${m.tipClass || ''} ${st.cls}${open ? ' open' : ''}`}
+        style={{
+          left: `${m.ox != null ? m.ox : m.x}%`,
+          top: `${m.oy != null ? m.oy : m.y}%`,
+          transform: markerTransform(dx, dy, 1),
+          opacity: dim ? 0.5 : 1,
+          width: active ? 34 : undefined,
+          height: active ? 34 : undefined,
+          zIndex: active ? 6 : undefined,
+          boxShadow: active ? `0 0 0 3px ${OR}, 0 0 0 5px rgba(255,255,255,.9)` : undefined
+        }}
+        data-n={m.id}
+        data-dx={dx}
+        data-dy={dy}
+        data-mark-kind={m.markKind}
+        data-mark-index={m.markIndex}
+        data-dim={dim ? '1' : '0'}
+        role="button"
+        tabIndex={0}
+        onClick={(e) => {
+          e.stopPropagation();
           setOpenId(open ? null : m.id);
-        }
-      }}
-    >
-      {m.glyph}
-      <span className="ar-pz-done">{st.done}</span>
-      <span className="ar-pz-tip" onClick={(e) => e.stopPropagation()}>
-        <span className="src-row">
-          <span className={`ar-pz-num ${m.kind === 'main' ? 'main' : 'warn'}`}>{m.glyph}</span>
-          <span className="src">{m.src}</span>
+        }}
+        onKeyDown={(e) => {
+          if (isTypingTarget(e.target)) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setOpenId(open ? null : m.id);
+          }
+        }}
+      >
+        {m.glyph}
+        <span className="ar-pz-done">{st.done}</span>
+        <span className="ar-pz-tip" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <span className="src-row">
+            <span className={`ar-pz-num ${m.kind === 'main' ? 'main' : 'warn'}`}>{m.glyph}</span>
+            <span className="src">{m.src}</span>
+          </span>
+          {m.text}
+          {reviewMode ? (
+            <MarkerReviewActions m={m} findingMarks={findingMarks} onFindingMark={onFindingMark} />
+          ) : null}
         </span>
-        {m.text}
-        {reviewMode ? (
-          <MarkerReviewActions m={m} findingMarks={findingMarks} onFindingMark={onFindingMark} />
-        ) : null}
-      </span>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -194,8 +263,20 @@ function LightboxLayer({
     const el = innerRef.current;
     if (!el) return;
     el.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+    const inv = 1 / s;
     el.querySelectorAll('.ar-pz-mk').forEach((node) => {
-      node.style.transform = `translate(-50%,-50%) scale(${1 / s})`;
+      const dx = Number(node.getAttribute('data-dx')) || 0;
+      const dy = Number(node.getAttribute('data-dy')) || 0;
+      node.style.transform = markerTransform(dx, dy, inv);
+    });
+    el.querySelectorAll('[data-counter-scale="1"]').forEach((node) => {
+      if (node.classList.contains('ar-pz-leader')) {
+        const base = node.style.transform || '';
+        const cleaned = base.replace(/\s*scale\([^)]*\)/g, '').trim();
+        node.style.transform = `${cleaned} scale(${inv})`.trim();
+      } else {
+        node.style.transform = `translate(-50%,-50%) scale(${inv})`;
+      }
     });
     setZoomPct(Math.round(s * 100));
   }, []);
@@ -253,10 +334,18 @@ function LightboxLayer({
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (isTypingTarget(e.target)) return;
+      if (focusId != null) {
+        setFocusId(null);
+        return;
+      }
+      onClose();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, focusId, setFocusId]);
 
   // Non-passive wheel so preventDefault works in Chrome/Edge
   useEffect(() => {
@@ -426,6 +515,17 @@ export function PhotoWithMarkers({
     };
     return () => { delete window.__arPz; };
   }, [openZoom, byKey, markers, hasMarkers, reviewMode]);
+
+  useEffect(() => {
+    if (!openId) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (isTypingTarget(e.target)) return;
+      setOpenId(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [openId]);
 
   if (!src) {
     return <div style={{ width: '100%', aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 12 }} />;

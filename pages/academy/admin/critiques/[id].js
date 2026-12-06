@@ -187,7 +187,14 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
   }, [photo, annotations, preview, selected]);
 
   useEffect(() => {
+    function typingTarget(el) {
+      if (!el || !el.closest) return false;
+      const tag = String(el.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      return !!el.closest('textarea, input, select, [contenteditable="true"]');
+    }
     function onKey(e) {
+      if (typingTarget(e.target)) return;
       if (e.key === 'Escape') setSelected(null);
       if ((e.key === 'Delete' || e.key === 'Backspace') && selected != null) {
         e.preventDefault();
