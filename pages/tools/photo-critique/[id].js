@@ -858,7 +858,7 @@ export default function PhotoCritiqueDetailPage() {
             ) : (
               <div style={{ width: '100%', aspectRatio: '1500 / 1071', background: '#1f2937', borderRadius: 12 }} />
             )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, maxWidth: '100%' }}>
               <p style={{ ...labelStyle, marginTop: 0 }}>Your critique · {dateLabel}</p>
               <h1 style={{ ...h1Style, marginTop: 6 }}>{c.title || 'Your critique'}</h1>
               {row.upload_filename ? (
@@ -873,7 +873,8 @@ export default function PhotoCritiqueDetailPage() {
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
-                    maxWidth: '100%'
+                    maxWidth: '100%',
+                    minWidth: 0
                   }}
                 >
                   File: {row.upload_filename}
