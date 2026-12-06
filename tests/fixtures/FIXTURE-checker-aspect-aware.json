@@ -1,0 +1,180 @@
+{
+  "false_alarms": [
+    {
+      "id": "2d7ee70b",
+      "expect_no": ["status_mismatch"],
+      "step2": {
+        "points": [
+          {
+            "label": "Route",
+            "status": "warn",
+            "text": "Entry is the front row of dark posts and the beam angling down into the water; the eye then climbs the line of posts from lower right towards the far end at the horizon, right of centre. That climb suits the sense of a structure fading away, but at the far end there is nothing to stop the eye, and it drifts into the brightest part of the sky."
+          }
+        ]
+      },
+      "technique_lines": [],
+      "edits": []
+    },
+    {
+      "id": "55e87ed9",
+      "expect_no": ["status_mismatch"],
+      "step2": {
+        "points": [
+          {
+            "label": "Distracted elements",
+            "status": "warn",
+            "text": "The dark cormorant on the post at the top of the diagonal beam is the darkest, most solid bird in the frame and is noticeably blurred. It's hard to tell from the file whether that movement was something you wanted."
+          }
+        ]
+      },
+      "technique_lines": [],
+      "edits": []
+    },
+    {
+      "id": "bf106195-status",
+      "expect_no": ["status_mismatch"],
+      "step2": {
+        "points": [
+          {
+            "label": "Distracted elements",
+            "status": "warn",
+            "text": "The dark, blurred bird on the right-hand post is the darkest, most contrasty bird in the frame, and the fallen beam leads straight to it. It pulls the eye away from the still white gulls."
+          }
+        ]
+      },
+      "technique_lines": [],
+      "edits": []
+    },
+    {
+      "id": "6dd46a64-status",
+      "expect_no": ["status_mismatch"],
+      "step2": {
+        "points": [
+          {
+            "label": "Separation",
+            "status": "warn",
+            "text": "Most posts stand clear against the pale water. In the middle cluster, the gull-topped post just right of centre overlaps the cross-beam structure behind it, so those shapes merge into one dark mass."
+          }
+        ]
+      },
+      "technique_lines": [],
+      "edits": []
+    },
+    {
+      "id": "c547fa9f-edits",
+      "expect_no": ["edit_conflict"],
+      "step2": {
+        "points": [
+          {
+            "label": "Left edge",
+            "status": "ok",
+            "text": "Open sea and sky with the leftmost post well inside the frame. Clean, with no slivers or fragments."
+          }
+        ]
+      },
+      "technique_lines": [],
+      "edits": [
+        "Lift each gull with a small brush (+0.3 exposure, +10 whites) and darken the water just behind the paler ones (−0.15) so the birds separate from the sea.",
+        "Ease the top-right sky with a gentle graduated filter (−0.1 exposure) so it matches the left and stops pulling the eye to that corner."
+      ]
+    },
+    {
+      "id": "bf106195-edit",
+      "expect_no": ["edit_conflict"],
+      "step2": {
+        "points": [
+          {
+            "label": "Bottom edge",
+            "status": "ok",
+            "text": "Nearly a third of the frame is smooth water with soft reflections. It gives breathing room and is a touch darker than the sky."
+          }
+        ]
+      },
+      "technique_lines": [
+        { "status": "ok", "text": "No meaningful clipping elsewhere in the frame" }
+      ],
+      "edits": [
+        "Add a soft graduated darkening across the top of the sky, slightly stronger top right, to even it and stop the eye drifting out."
+      ]
+    },
+    {
+      "id": "6dd46a64-horizon",
+      "expect_no": ["subject_conflict"],
+      "step2": {
+        "points": [
+          {
+            "label": "Horizon/lines",
+            "status": "warn",
+            "text": "The horizon is level and straight edge to edge, but it is a crisp, clearly visible line with bright sky above and darker grey sea below."
+          }
+        ]
+      },
+      "technique_lines": [
+        { "status": "ok", "text": "Horizon level and straight edge to edge" }
+      ],
+      "edits": []
+    },
+    {
+      "id": "ba2e42d2-bird-posts",
+      "expect_no": ["subject_conflict"],
+      "step2": {
+        "points": [
+          {
+            "label": "Birds on the posts",
+            "status": "warn",
+            "text": "The gulls on the front posts and in the middle cluster are pale grey-white against a pale sea, so they are easy to miss at viewing size."
+          }
+        ]
+      },
+      "technique_lines": [
+        { "status": "ok", "text": "Posts and gulls sharp at this file size" }
+      ],
+      "edits": []
+    }
+  ],
+  "genuine": [
+    {
+      "id": "genuine-sky-clip",
+      "expect": ["subject_conflict"],
+      "step2": {
+        "points": [
+          {
+            "label": "Sky",
+            "status": "warn",
+            "text": "Sky clipped to white along the top edge."
+          }
+        ]
+      },
+      "technique_lines": [
+        { "status": "ok", "text": "Sky not clipped; highlights hold detail." }
+      ],
+      "edits": []
+    },
+    {
+      "id": "genuine-edit-sky",
+      "expect": ["edit_conflict"],
+      "step2": { "points": [] },
+      "technique_lines": [
+        { "status": "ok", "text": "Sky brightness is fine as shot." }
+      ],
+      "edits": [
+        "Darken the sky with a graduated filter to even the exposure."
+      ]
+    },
+    {
+      "id": "genuine-status-mismatch",
+      "expect": ["status_mismatch"],
+      "step2": {
+        "points": [
+          {
+            "label": "Horizon/lines",
+            "status": "warn",
+            "text": "The horizon is level and straight edge to edge with no bow."
+          }
+        ]
+      },
+      "technique_lines": [],
+      "edits": []
+    }
+  ]
+}
