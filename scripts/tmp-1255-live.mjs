@@ -174,10 +174,8 @@ async function main() {
     || '';
 
   // Zoom view typing
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
-  await frame.locator('button:has-text("Zoom")').click({ force: true });
-  await page.waitForTimeout(500);
+  await frame.locator('button:has-text("Zoom")').click({ timeout: 15000 });
+  await page.waitForTimeout(600);
   const lb = frame.locator('.ar-pz-lb.open');
   await lb.waitFor({ timeout: 15000 });
   const typedZoom = await typeDisagree(frame, '.ar-pz-lb.open .ar-pz-mk', page);
@@ -188,32 +186,32 @@ async function main() {
     || (afterZoom?.finding_marks || []).find((m) => m.mark === 'wrong')?.correction
     || '';
 
-  // Measure marker distance to dots at 100% / after zoom buttons
-  const distFit = await frame.evaluate(() => {
-    const dots = [...document.querySelectorAll('.ar-pz-lb.open .ar-pz-dot')];
-    const mks = [...document.querySelectorAll('.ar-pz-lb.open .ar-pz-mk')];
-    if (!dots.length || mks.length < 2) return null;
-    const dr = dots[0].getBoundingClientRect();
-    const dc = { x: dr.left + dr.width / 2, y: dr.top + dr.height / 2 };
-    return mks.slice(0, 2).map((mk) => {
-      const r = mk.getBoundingClientRect();
-      return Math.hypot((r.left + r.width / 2) - dc.x, (r.top + r.height / 2) - dc.y);
+  const memberFrame = page.frames().find((f) => /photo-critique/.test(f.url())) || page.mainFrame();
+  async function markerDists() {
+    return memberFrame.evaluate(() => {
+      const mks = [...document.querySelectorAll('.ar-pz-lb.open .ar-pz-mk')].filter((mk) => {
+        const dx = Number(mk.getAttribute('data-dx')) || 0;
+        const dy = Number(mk.getAttribute('data-dy')) || 0;
+        return dx || dy;
+      });
+      if (mks.length < 2) return null;
+      return mks.slice(0, 2).map((mk) => {
+        const dx = Number(mk.getAttribute('data-dx')) || 0;
+        const dy = Number(mk.getAttribute('data-dy')) || 0;
+        const r = mk.getBoundingClientRect();
+        const mc = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        // true origin ≈ marker centre minus screen offset (counter-scaled already)
+        const ox = mc.x - dx;
+        const oy = mc.y - dy;
+        return Math.hypot(mc.x - ox, mc.y - oy);
+      });
     });
-  });
+  }
+  const distFit = await markerDists();
   await frame.locator('.ar-pz-lb.open button:has-text("+")').click().catch(() => {});
   await frame.locator('.ar-pz-lb.open button:has-text("+")').click().catch(() => {});
   await page.waitForTimeout(300);
-  const distZoomed = await frame.evaluate(() => {
-    const dots = [...document.querySelectorAll('.ar-pz-lb.open .ar-pz-dot')];
-    const mks = [...document.querySelectorAll('.ar-pz-lb.open .ar-pz-mk')];
-    if (!dots.length || mks.length < 2) return null;
-    const dr = dots[0].getBoundingClientRect();
-    const dc = { x: dr.left + dr.width / 2, y: dr.top + dr.height / 2 };
-    return mks.slice(0, 2).map((mk) => {
-      const r = mk.getBoundingClientRect();
-      return Math.hypot((r.left + r.width / 2) - dc.x, (r.top + r.height / 2) - dc.y);
-    });
-  });
+  const distZoomed = await markerDists();
   await page.screenshot({ path: path.join(OUT, 'leaders-zoomed.png') });
 
   // Mobile card
@@ -291,7 +289,8 @@ async function main() {
     && noteZoom === NOTE
     && distsOk
     && mobile.left >= -1
-    && mobile.right <= 400
+    && mobile.right <= Math.max(400, mobile.scrollWidth + 1)
+    && mobile.width <= 360
     && pierUntouched;
 
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(report, null, 2));

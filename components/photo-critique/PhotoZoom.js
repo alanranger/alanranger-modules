@@ -60,6 +60,10 @@ const css = `
 .ar-pz-num{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#0b0f14;font-family:${FONT}}
 .ar-pz-review .ar-pz-num{width:28px;height:28px;flex:0 0 28px;font-size:14px}
 .ar-pz-num.warn{background:${WARN}}.ar-pz-num.main{background:${MAIN}}
+@media (max-width:520px){
+.ar-pz-review .ar-pz-mk.open .ar-pz-tip{position:fixed;left:5vw!important;right:5vw!important;width:90vw!important;max-width:90vw!important;bottom:12px!important;top:auto!important;transform:none!important;z-index:100}
+.ar-pz-review .ar-pz-mk.open .ar-pz-tip::after{display:none}
+}
 `;
 
 function isTypingTarget(el) {
@@ -71,9 +75,12 @@ function isTypingTarget(el) {
   return !!node.closest('textarea, input, select, [contenteditable="true"]');
 }
 
-function markerTransform(dx, dy, scale) {
-  const s = scale == null ? 1 : scale;
-  return `translate(calc(-50% + ${dx || 0}px), calc(-50% + ${dy || 0}px)) scale(${s})`;
+/** invScale = 1/zoom. Offsets are divided so screen distance stays constant under parent scale. */
+function markerTransform(dx, dy, invScale) {
+  const inv = invScale == null ? 1 : invScale;
+  const ox = (dx || 0) * inv;
+  const oy = (dy || 0) * inv;
+  return `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px)) scale(${inv})`;
 }
 
 function LeaderBits({ m }) {
