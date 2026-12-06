@@ -12,16 +12,22 @@ const FONT = 'Arial, Helvetica, sans-serif';
 const css = `
 .ar-pz-fig{position:relative;border-radius:10px;overflow:visible;cursor:zoom-in}
 .ar-pz-fig img{display:block;width:100%;border-radius:10px}
-.ar-pz-mk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #0b0f14;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0b0f14;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.85);font-family:${FONT};z-index:2}
+.ar-pz-mk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #0b0f14;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0b0f14;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.85);font-family:${FONT};z-index:2;transition:opacity .15s,width .15s,height .15s,box-shadow .15s}
 .ar-pz-mk.warn{background:${WARN}}.ar-pz-mk.main{background:${MAIN}}
 .ar-pz-mk .ar-pz-tip{display:none;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(280px,70vw);background:#0b0f14;border:1px solid #374151;border-radius:8px;padding:10px 12px;color:#e5e7eb;font-size:13px;font-weight:400;line-height:1.45;text-align:left;z-index:5;cursor:default;pointer-events:auto}
 .ar-pz-review .ar-pz-mk .ar-pz-tip{width:300px}
-.ar-pz-mk .ar-pz-tip .src{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin-bottom:4px}
+.ar-pz-mk .ar-pz-tip .src-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.ar-pz-mk .ar-pz-tip .src{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;font-weight:700}
+.ar-pz-mk .ar-pz-tip::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#374151;border-bottom:0}
+.ar-pz-mk.b .ar-pz-tip::after{bottom:auto;top:-6px;border-top:0;border-bottom-color:#374151}
 .ar-pz-mk:hover .ar-pz-tip,.ar-pz-mk.open .ar-pz-tip{display:block}
 .ar-pz-review .ar-pz-mk:hover:not(.open) .ar-pz-tip{display:none}
 .ar-pz-review .ar-pz-mk.open .ar-pz-tip,.ar-pz-review .ar-pz-mk.open:hover .ar-pz-tip{display:block}
 .ar-pz-review .ar-pz-mk:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px ${OR}}
+.ar-pz-review .ar-pz-mk.open{width:34px;height:34px;font-size:15px;z-index:6;box-shadow:0 0 0 3px ${OR},0 0 0 5px rgba(255,255,255,.9)}
+.ar-pz-review.ar-pz-has-open .ar-pz-mk:not(.open){opacity:.5}
 .ar-pz-mk.r .ar-pz-tip{left:auto;right:-8px;transform:none}.ar-pz-mk.l .ar-pz-tip{left:-8px;transform:none}.ar-pz-mk.b .ar-pz-tip{bottom:auto;top:34px}
+.ar-pz-mk.r .ar-pz-tip::after{left:auto;right:14px;transform:none}.ar-pz-mk.l .ar-pz-tip::after{left:14px;transform:none}
 .ar-pz-hide .ar-pz-mk{display:none}
 .ar-pz-done{position:absolute;right:-8px;top:-8px;width:14px;height:14px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center;color:#0b0f14;font-weight:700}
 .ar-pz-mk.ok .ar-pz-done{display:flex;background:#22c55e}.ar-pz-mk.no .ar-pz-done{display:flex;background:#f87171}
@@ -136,7 +142,10 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
       {m.glyph}
       <span className="ar-pz-done">{st.done}</span>
       <span className="ar-pz-tip" onClick={(e) => e.stopPropagation()}>
-        <span className="src">{m.src}</span>
+        <span className="src-row">
+          <span className={`ar-pz-num ${m.kind === 'main' ? 'main' : 'warn'}`}>{m.glyph}</span>
+          <span className="src">{m.src}</span>
+        </span>
         {m.text}
         {reviewMode ? (
           <MarkerReviewActions m={m} findingMarks={findingMarks} onFindingMark={onFindingMark} />
@@ -343,7 +352,7 @@ function LightboxLayer({
           state.current.press = null;
         }}
       >
-        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}${reviewMode ? ' ar-pz-review' : ''}`} ref={innerRef}>
+        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}${reviewMode ? ' ar-pz-review' : ''}${reviewMode && focusId ? ' ar-pz-has-open' : ''}`} ref={innerRef}>
           <img ref={imgRef} src={src} alt="" draggable={false} onLoad={doFit} />
           {markers.map((m) => (
             <MarkerNode
@@ -410,7 +419,7 @@ export function PhotoWithMarkers({
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <div className={reviewMode ? 'ar-pz-review' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className={`${reviewMode ? 'ar-pz-review' : ''}${reviewMode && openId ? ' ar-pz-has-open' : ''}`.trim() || undefined} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0, fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: '#9ca3af', fontFamily: FONT, fontWeight: 700 }}>
             {title}{hasMarkers ? ` · ${markers.length} point${markers.length === 1 ? '' : 's'} to look at` : ''}

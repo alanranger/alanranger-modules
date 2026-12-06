@@ -110,11 +110,32 @@ function StatusIc({ kind }) {
   );
 }
 
+function hitCircle(p, a) {
+  const dx = (p.x - a.x) / Math.max(0.01, a.rx);
+  const dy = (p.y - a.y) / Math.max(0.01, a.ry);
+  return (dx * dx + dy * dy) <= 1;
+}
+
+function hitHandle(p, a) {
+  const hs = 0.018;
+  const pts = [
+    { k: 'n', x: a.x, y: a.y - a.ry },
+    { k: 'e', x: a.x + a.rx, y: a.y },
+    { k: 's', x: a.x, y: a.y + a.ry },
+    { k: 'w', x: a.x - a.rx, y: a.y }
+  ];
+  for (const h of pts) {
+    if (Math.abs(p.x - h.x) <= hs && Math.abs(p.y - h.y) <= hs) return h.k;
+  }
+  return null;
+}
+
 function PhotoCard({ photo, annotations, setAnnotations }) {
   const canvasRef = useRef(null);
   const imgRef = useRef(null);
   const drag = useRef(null);
   const [preview, setPreview] = useState(null);
+  const [selected, setSelected] = useState(null);
 
   function redraw(extra) {
     const canvas = canvasRef.current;
@@ -125,19 +146,32 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
     canvas.height = img.naturalHeight;
     ctx.drawImage(img, 0, 0);
     const list = [...annotations, ...(extra ? [extra] : [])];
+    const hs = Math.max(6, canvas.width * 0.01);
     for (const shape of list) {
       const cx = shape.x * canvas.width;
       const cy = shape.y * canvas.height;
       const rx = shape.rx * canvas.width;
       const ry = shape.ry * canvas.height;
+      const isSel = selected === shape.n;
       ctx.strokeStyle = '#E57200';
       ctx.lineWidth = Math.max(2, canvas.width * 0.004);
+      ctx.setLineDash(isSel ? [8, 6] : []);
       ctx.beginPath();
       ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.fillStyle = '#E57200';
       ctx.font = `bold ${Math.max(14, Math.round(canvas.width * 0.028))}px Arial`;
       ctx.fillText(circGlyph(shape.n), cx + rx + 6, cy - ry);
+      if (isSel) {
+        for (const [hx, hy] of [[cx, cy - ry], [cx + rx, cy], [cx, cy + ry], [cx - rx, cy]]) {
+          ctx.fillStyle = '#fff';
+          ctx.strokeStyle = '#E57200';
+          ctx.lineWidth = 2;
+          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+          ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
+        }
+      }
     }
   }
 
@@ -150,7 +184,20 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
       redraw(preview);
     };
     img.src = photo;
-  }, [photo, annotations, preview]);
+  }, [photo, annotations, preview, selected]);
+
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape') setSelected(null);
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selected != null) {
+        e.preventDefault();
+        setAnnotations((list) => list.filter((x) => x.n !== selected).map((x, i) => ({ ...x, n: i + 1 })));
+        setSelected(null);
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected, setAnnotations]);
 
   function pointFromEvent(e) {
     const canvas = canvasRef.current;
@@ -166,7 +213,31 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
   function onDown(e) {
     e.preventDefault();
     const p = pointFromEvent(e);
-    drag.current = { x0: p.x, y0: p.y };
+    const sel = selected != null ? annotations.find((a) => a.n === selected) : null;
+    if (sel) {
+      const handle = hitHandle(p, sel);
+      if (handle) {
+        drag.current = { mode: 'resize', n: sel.n, handle, start: { ...sel } };
+        return;
+      }
+      if (hitCircle(p, sel)) {
+        drag.current = { mode: 'move', n: sel.n, ox: p.x - sel.x, oy: p.y - sel.y };
+        return;
+      }
+    }
+    for (let i = annotations.length - 1; i >= 0; i -= 1) {
+      const a = annotations[i];
+      if (hitHandle(p, a) || hitCircle(p, a)) {
+        setSelected(a.n);
+        const handle = hitHandle(p, a);
+        drag.current = handle
+          ? { mode: 'resize', n: a.n, handle, start: { ...a } }
+          : { mode: 'move', n: a.n, ox: p.x - a.x, oy: p.y - a.y };
+        return;
+      }
+    }
+    setSelected(null);
+    drag.current = { mode: 'draw', x0: p.x, y0: p.y };
     setPreview({ n: annotations.length + 1, x: p.x, y: p.y, rx: 0.03, ry: 0.03, label: '' });
   }
 
@@ -174,26 +245,40 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
     if (!drag.current) return;
     e.preventDefault();
     const p = pointFromEvent(e);
-    const rx = Math.max(0.01, Math.abs(p.x - drag.current.x0));
-    const ry = Math.max(0.01, Math.abs(p.y - drag.current.y0));
-    const tiny = rx < 0.008 && ry < 0.008;
-    setPreview({
-      n: annotations.length + 1,
-      x: drag.current.x0,
-      y: drag.current.y0,
-      rx: tiny ? 0.03 : rx,
-      ry: tiny ? 0.03 : ry,
-      label: ''
-    });
+    const d = drag.current;
+    if (d.mode === 'draw') {
+      const rx = Math.max(0.01, Math.abs(p.x - d.x0));
+      const ry = Math.max(0.01, Math.abs(p.y - d.y0));
+      const tiny = rx < 0.008 && ry < 0.008;
+      setPreview({
+        n: annotations.length + 1, x: d.x0, y: d.y0,
+        rx: tiny ? 0.03 : rx, ry: tiny ? 0.03 : ry, label: ''
+      });
+      return;
+    }
+    if (d.mode === 'move') {
+      setAnnotations((list) => list.map((a) => (a.n === d.n
+        ? { ...a, x: Math.min(1, Math.max(0, p.x - d.ox)), y: Math.min(1, Math.max(0, p.y - d.oy)) }
+        : a)));
+      return;
+    }
+    if (d.mode === 'resize') {
+      const s = d.start;
+      let rx = s.rx;
+      let ry = s.ry;
+      if (d.handle === 'e' || d.handle === 'w') rx = Math.max(0.01, Math.abs(p.x - s.x));
+      if (d.handle === 'n' || d.handle === 's') ry = Math.max(0.01, Math.abs(p.y - s.y));
+      setAnnotations((list) => list.map((a) => (a.n === d.n ? { ...a, rx, ry } : a)));
+    }
   }
 
   function onUp() {
-    if (!drag.current || !preview) {
-      drag.current = null;
-      setPreview(null);
-      return;
+    const d = drag.current;
+    if (d?.mode === 'draw' && preview) {
+      const n = annotations.length + 1;
+      setAnnotations((a) => [...a, { ...preview, n }]);
+      setSelected(n);
     }
-    setAnnotations((a) => [...a, { ...preview, n: annotations.length + 1 }]);
     drag.current = null;
     setPreview(null);
   }
@@ -218,7 +303,7 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
         />
       ) : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
       <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }}>
-        Press and drag to circle what it missed (orange). Zoom opens a read-only viewer; circling stays on this canvas.
+        Drag on empty photo to draw. Click a circle to move or resize (handles). Esc deselects · Delete removes.
       </p>
       {annotations.length ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -231,10 +316,10 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
                 placeholder="What's here?"
                 style={{ flex: 1, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', fontFamily: FONT }}
               />
-              <button type="button" aria-label={`Remove circle ${a.n}`} onClick={() => setAnnotations((list) => list.filter((x) => x.n !== a.n).map((x, i) => ({ ...x, n: i + 1 })))} style={OUTLINE}>✕</button>
+              <button type="button" aria-label={`Remove circle ${a.n}`} onClick={() => { setAnnotations((list) => list.filter((x) => x.n !== a.n).map((x, i) => ({ ...x, n: i + 1 }))); setSelected(null); }} style={OUTLINE}>✕</button>
             </div>
           ))}
-          <button type="button" onClick={() => setAnnotations([])} style={{ ...OUTLINE, alignSelf: 'flex-start' }}>Clear all</button>
+          <button type="button" onClick={() => { setAnnotations([]); setSelected(null); }} style={{ ...OUTLINE, alignSelf: 'flex-start' }}>Clear all</button>
         </div>
       ) : null}
     </div>
@@ -447,7 +532,9 @@ function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis })
   );
 }
 
-function ReviewPanel({ verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy }) {
+function ReviewPanel({
+  verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy, saveStatus, onRetry, needVerdictMsg
+}) {
   const vBtn = (key) => ({
     ...OUTLINE,
     background: verdict === key ? '#E57200' : 'transparent',
@@ -455,9 +542,25 @@ function ReviewPanel({ verdict, setVerdict, missed, setMissed, gaps, setGaps, on
     color: verdict === key ? '#0b0f14' : 'var(--ar-text)',
     fontWeight: 700
   });
+  const statusEl = (() => {
+    if (saveStatus?.kind === 'saving') return <span style={{ color: '#9ca3af' }}>Saving…</span>;
+    if (saveStatus?.kind === 'saved') {
+      return <span style={{ color: '#22c55e' }}>Saved ✓ {saveStatus.at || ''}</span>;
+    }
+    if (saveStatus?.kind === 'error') {
+      return (
+        <span style={{ color: '#f87171' }} title={saveStatus.message || ''}>
+          Not saved.{' '}
+          <button type="button" onClick={onRetry} style={{ background: 'none', border: 0, color: '#f87171', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }}>Retry</button>
+        </span>
+      );
+    }
+    return null;
+  })();
   return (
     <div style={{ ...CARD, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h2 style={H2}>Your review</h2>
+      <h2 style={{ ...H2, marginBottom: 0 }}>Your review</h2>
+      {statusEl ? <p data-testid="review-save-status" style={{ margin: 0, fontSize: 13, fontFamily: FONT }}>{statusEl}</p> : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" onClick={() => setVerdict('match')} style={vBtn('match')}>Match</button>
         <button type="button" onClick={() => setVerdict('partial')} style={vBtn('partial')}>Partial</button>
@@ -482,9 +585,10 @@ function ReviewPanel({ verdict, setVerdict, missed, setMissed, gaps, setGaps, on
           );
         })}
       </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" className="ar-admin-btn" disabled={busy} onClick={() => onSave({ next: true })} style={{ padding: '9px 14px', fontFamily: FONT, fontWeight: 700 }}>Save &amp; next</button>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <button type="button" className="ar-admin-btn" disabled={busy} onClick={() => onSave({ next: true })} style={{ padding: '9px 14px', fontFamily: FONT, fontWeight: 700 }}>Done · next ›</button>
         <button type="button" disabled={busy} onClick={() => onSave({ worked: true })} style={OUTLINE}>Save as worked example</button>
+        {needVerdictMsg ? <span style={{ color: '#f87171', fontSize: 13 }}>Pick Match, Partial or Miss first</span> : null}
       </div>
     </div>
   );
@@ -550,16 +654,21 @@ export default function AdminCritiqueDetailPage() {
   const { id } = router.query;
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState('');
-  const [verdict, setVerdict] = useState('partial');
+  const [verdict, setVerdict] = useState(null);
   const [missed, setMissed] = useState('');
   const [gaps, setGaps] = useState([]);
   const [annotations, setAnnotations] = useState([]);
   const [findingMarks, setFindingMarks] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [saveStatus, setSaveStatus] = useState({ kind: 'idle' });
+  const [needVerdictMsg, setNeedVerdictMsg] = useState(false);
+  const [hydrateDone, setHydrateDone] = useState(false);
   const toReview = useReviewList();
   const session = typeof window !== 'undefined' ? getAdminSession() : null;
   const iframeRef = useRef(null);
   const saveRef = useRef({});
+  const saveTimer = useRef(null);
+  const skipAutosave = useRef(true);
 
   useEffect(() => {
     if (router.isReady && router.query.session) {
@@ -570,16 +679,22 @@ export default function AdminCritiqueDetailPage() {
 
   async function load() {
     if (!id) return;
+    skipAutosave.current = true;
+    setHydrateDone(false);
     const res = await adminFetch(`/api/admin/critiques/${id}`);
     const data = await res.json().catch(() => ({}));
     if (res.status === 403) return setError('Not an admin');
     if (!res.ok) return setError(data.error || 'Failed');
     setDetail(data);
-    setVerdict(data.review?.verdict || 'partial');
+    setVerdict(data.review?.verdict || null);
     setMissed(data.review?.missed_notes || '');
     setGaps(asArray(data.review?.gap_tags));
     setAnnotations(normalizeAnnotations(data.review?.annotations));
     setFindingMarks(asArray(data.review?.finding_marks));
+    setSaveStatus({ kind: 'idle' });
+    setNeedVerdictMsg(false);
+    setHydrateDone(true);
+    setTimeout(() => { skipAutosave.current = false; }, 50);
   }
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [id]);
@@ -599,6 +714,47 @@ export default function AdminCritiqueDetailPage() {
 
   useEffect(() => { pushMarksToIframe(findingMarks); }, [findingMarks]);
 
+  async function persistReview(extra = {}) {
+    const snap = { ...saveRef.current, ...extra };
+    if (!snap.id) return { ok: false, error: 'missing id' };
+    setSaveStatus({ kind: 'saving' });
+    const res = await adminFetch(`/api/admin/critiques/${snap.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        verdict: snap.verdict,
+        missed_notes: snap.missed,
+        gap_tags: snap.gaps,
+        annotations: snap.annotations,
+        finding_marks: snap.findingMarks,
+        is_worked_example: snap.worked
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const message = data.error || `Save failed (${res.status})`;
+      setSaveStatus({ kind: 'error', message });
+      return { ok: false, error: message };
+    }
+    const at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    setSaveStatus({ kind: 'saved', at });
+    return { ok: true, data };
+  }
+
+  function scheduleAutosave() {
+    if (skipAutosave.current) return;
+    setSaveStatus({ kind: 'saving' });
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      persistReview().catch((e) => setSaveStatus({ kind: 'error', message: e.message || String(e) }));
+    }, 800);
+  }
+
+  useEffect(() => {
+    if (!hydrateDone) return undefined;
+    scheduleAutosave();
+    return () => clearTimeout(saveTimer.current);
+  }, [verdict, missed, gaps, annotations, findingMarks, hydrateDone]);
+
   useEffect(() => {
     function onMsg(ev) {
       const data = ev?.data;
@@ -608,23 +764,10 @@ export default function AdminCritiqueDetailPage() {
       if (!kind || index == null || !mark) return;
       setFindingMarks((prev) => {
         const rest = prev.filter((m) => !(m.kind === kind && m.index === index));
-        const next = [...rest, {
+        return [...rest, {
           kind, index, text: text || '', mark,
           note: note || '', correction: note || ''
         }];
-        const snap = saveRef.current;
-        adminFetch(`/api/admin/critiques/${snap.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            verdict: snap.verdict,
-            missed_notes: snap.missed,
-            gap_tags: snap.gaps,
-            annotations: snap.annotations,
-            finding_marks: next,
-            is_worked_example: snap.worked
-          })
-        }).catch(() => {});
-        return next;
       });
     }
     window.addEventListener('message', onMsg);
@@ -632,21 +775,18 @@ export default function AdminCritiqueDetailPage() {
   }, [id]);
 
   async function onSave({ worked = false, next = false } = {}) {
+    if (next && !verdict) {
+      setNeedVerdictMsg(true);
+      return;
+    }
+    setNeedVerdictMsg(false);
     setBusy(true);
-    const res = await adminFetch(`/api/admin/critiques/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        verdict,
-        missed_notes: missed,
-        gap_tags: gaps,
-        annotations,
-        finding_marks: findingMarks,
-        is_worked_example: worked || !!detail?.review?.is_worked_example
-      })
+    clearTimeout(saveTimer.current);
+    const result = await persistReview({
+      worked: worked || !!detail?.review?.is_worked_example
     });
-    const data = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(data.error || 'Save failed');
+    if (!result.ok) return setError(result.error || 'Save failed');
     if (next) {
       const nxt = toReview.find((i) => i.id !== id);
       if (nxt) return router.push(`/academy/admin/critiques/${nxt.id}`);
@@ -737,6 +877,9 @@ export default function AdminCritiqueDetailPage() {
             missed={missed} setMissed={setMissed}
             gaps={gaps} setGaps={setGaps}
             onSave={onSave} busy={busy}
+            saveStatus={saveStatus}
+            onRetry={() => persistReview().catch((e) => setSaveStatus({ kind: 'error', message: e.message || String(e) }))}
+            needVerdictMsg={needVerdictMsg}
           />
 
           <PhotoCard photo={photo} annotations={annotations} setAnnotations={setAnnotations} />

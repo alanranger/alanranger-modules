@@ -154,9 +154,13 @@ module.exports = async (req, res) => {
 
   if (req.method === 'PATCH') {
     const body = readBody(req);
+    const verdict = body.verdict == null || body.verdict === '' ? null : body.verdict;
+    if (verdict != null && !['match', 'partial', 'miss'].includes(verdict)) {
+      return res.status(400).json({ error: 'verdict must be match, partial, miss, or null' });
+    }
     const payload = {
       critique_id: id,
-      verdict: body.verdict,
+      verdict,
       finding_marks: body.finding_marks || null,
       missed_notes: body.missed_notes || null,
       gap_tags: body.gap_tags || [],
@@ -165,9 +169,6 @@ module.exports = async (req, res) => {
       reviewed_at: new Date().toISOString(),
       reviewed_by: auth.email || 'admin'
     };
-    if (!['match', 'partial', 'miss'].includes(payload.verdict)) {
-      return res.status(400).json({ error: 'verdict must be match, partial, or miss' });
-    }
     const { data, error } = await sb.from('critique_reviews').upsert(payload, { onConflict: 'critique_id' }).select('*').single();
     if (error) return res.status(500).json({ error: error.message });
 

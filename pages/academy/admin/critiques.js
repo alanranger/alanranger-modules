@@ -203,7 +203,7 @@ function feedbackCell(it) {
 
 function reviewCell(it) {
   const sMeta = it.status && it.status !== 'complete' ? statusMeta(it.status) : null;
-  return sMeta ? <Tag meta={sMeta} /> : <Tag meta={verdictMeta(it.verdict, it.reviewed)} />;
+  return sMeta ? <Tag meta={sMeta} /> : <Tag meta={verdictMeta(it.verdict, it.reviewed, it.in_progress)} />;
 }
 
 function buildColumns(failedTab) {
