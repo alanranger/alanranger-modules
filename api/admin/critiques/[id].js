@@ -6,6 +6,13 @@ const {
   corsAllowed,
   readBody
 } = require('../../../lib/photo-critique/member-auth');
+const {
+  adminEmailSet,
+  fetchTestMemberIds,
+  isTestMember,
+  plainError,
+  retryCount
+} = require('../../../lib/photo-critique/critique-admin');
 
 function idFromReq(req) {
   if (req.query?.id) return req.query.id;
@@ -134,7 +141,15 @@ module.exports = async (req, res) => {
     const parent = await parentFor(sb, critique.parent_critique_id);
     const replaces = await replacedCritiqueFor(sb, critique.replaces_critique_id);
     const replaced_by = await latestReplacementFor(sb, critique.id);
-    return res.status(200).json({ critique, review, images: urls, image_rows: images || [], member, reedits, parent, replaces, replaced_by });
+    const testIds = await fetchTestMemberIds(sb);
+    const is_test = critique.source === 'test_batch'
+      || isTestMember(critique.member_id, member.email, adminEmailSet(), testIds);
+    const retries = retryCount(critique.attempt_log);
+    const error_summary = plainError(critique.last_error, critique.attempt_log);
+    return res.status(200).json({
+      critique, review, images: urls, image_rows: images || [], member, reedits, parent, replaces, replaced_by,
+      is_test, retries, error_summary
+    });
   }
 
   if (req.method === 'PATCH') {

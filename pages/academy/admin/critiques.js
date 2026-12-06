@@ -19,7 +19,17 @@ import {
   batchSummary
 } from '../../../lib/photo-critique/critique-ui';
 
-const TABS = [['to_review', 'To review'], ['reviewed', 'Reviewed'], ['not_really', "Members' \u201cNot really\u201d"], ['all', 'All']];
+const TABS = [
+  ['to_review', 'To review'],
+  ['reviewed', 'Reviewed'],
+  ['not_really', "Members' \u201cNot really\u201d"],
+  ['failed', 'Failed runs'],
+  ['all', 'All']
+];
+
+function isFailedItem(it) {
+  return it.status === 'failed' || it.status === 'error';
+}
 
 function Tag({ meta, children }) {
   return (
@@ -31,6 +41,8 @@ function Tag({ meta, children }) {
 }
 
 function matchesTab(it, tab) {
+  if (tab === 'failed') return isFailedItem(it);
+  if (isFailedItem(it)) return false;
   if (tab === 'to_review') return !it.reviewed;
   if (tab === 'reviewed') return it.reviewed;
   if (tab === 'not_really') return it.member_feedback === 'not_really';
@@ -62,15 +74,18 @@ function applyFilters(items, f) {
 
 function computeTiles(items) {
   const monthKey = monthKeyOf(new Date().toISOString());
+  const live = items.filter((i) => !isFailedItem(i));
   // Members' feedback is a real-member engagement stat, so tests are excluded.
-  const real = items.filter((i) => !i.is_test);
-  const toReview = items.filter((i) => !i.reviewed);
+  const real = live.filter((i) => !i.is_test);
+  const toReview = live.filter((i) => !i.reviewed);
   const answered = real.filter((i) => i.member_feedback);
   const notReally = real.filter((i) => i.member_feedback === 'not_really');
-  const reviewed = items.filter((i) => i.reviewed);
-  const month = items.filter((i) => monthKeyOf(i.created_at) === monthKey);
+  const reviewed = live.filter((i) => i.reviewed);
+  const month = live.filter((i) => monthKeyOf(i.created_at) === monthKey);
   const monthPence = month.reduce((s, i) => s + (Number(i.cost_pence) || 0), 0);
-  const tests = items.filter((i) => i.is_test);
+  const tests = live.filter((i) => i.is_test);
+  const failed = items.filter(isFailedItem);
+  const failedPence = failed.reduce((s, i) => s + (Number(i.cost_pence) || 0), 0);
   return {
     toReview: toReview.length,
     answered: answered.length,
@@ -84,7 +99,9 @@ function computeTiles(items) {
     monthCost: gbp(monthPence),
     monthAvg: gbp(month.length ? monthPence / month.length : 0),
     tests: tests.length,
-    real: items.length - tests.length
+    real: live.length - tests.length,
+    failedCount: failed.length,
+    failedCost: gbp(failedPence)
   };
 }
 
@@ -189,7 +206,18 @@ function reviewCell(it) {
   return sMeta ? <Tag meta={sMeta} /> : <Tag meta={verdictMeta(it.verdict, it.reviewed)} />;
 }
 
-function buildColumns() {
+function buildColumns(failedTab) {
+  if (failedTab) {
+    return [
+      { key: 'created_at', label: 'Date / time', sortValue: (it) => it.created_at, render: (it) => (<span>{ukDate(it.created_at)}<br /><span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>{ukTime(it.created_at)}</span></span>) },
+      { key: 'photo', label: 'Photo', sortValue: () => 0, render: photoCell },
+      { key: 'member', label: 'Member', sortValue: (it) => it.member_name || it.member_email || '', render: memberCell },
+      { key: 'intention', label: 'Route · intention', sortValue: (it) => intentionTag(it.route, it.intention_source), render: intentionCell },
+      { key: 'error', label: 'Error', sortValue: (it) => it.error_summary || '', render: (it) => <span style={{ color: '#fca5a5', fontSize: 13 }}>{it.error_summary || '—'}</span> },
+      { key: 'retries', label: 'Retries', sortValue: (it) => Number(it.retries) || 0, render: (it) => String(it.retries ?? 0) },
+      { key: 'cost_pence', label: 'Cost', sortValue: (it) => Number(it.cost_pence) || 0, render: (it) => gbp(it.cost_pence || 0) }
+    ];
+  }
   return [
     { key: 'created_at', label: 'Date / time', sortValue: (it) => it.created_at, render: (it) => (<span>{ukDate(it.created_at)}<br /><span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>{ukTime(it.created_at)}</span></span>) },
     { key: 'photo', label: 'Photo', sortValue: () => 0, render: photoCell },
@@ -241,7 +269,8 @@ export default function AdminCritiquesPage() {
     [items, tab, search, who, route, feedback, batch]
   );
   const summary = useMemo(() => (batch !== 'any' ? batchSummary(items, batch) : null), [items, batch]);
-  const columns = useMemo(() => buildColumns(), []);
+  const columns = useMemo(() => buildColumns(tab === 'failed'), [tab]);
+  const failedTabLabel = `Failed runs (${tiles.failedCount} · ${tiles.failedCost})`;
 
   async function uploadFiles(items_, rows) {
     for (let i = 0; i < items_.length; i += 1) {
@@ -325,7 +354,7 @@ export default function AdminCritiquesPage() {
       <div className="ar-admin-card">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
           {TABS.map(([k, label]) => (
-            <button key={k} onClick={() => setTab(k)} style={{ background: tab === k ? 'var(--ar-orange)' : 'transparent', color: tab === k ? '#111' : 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '5px 10px', fontWeight: tab === k ? 700 : 500 }}>{label}</button>
+            <button key={k} onClick={() => setTab(k)} style={{ background: tab === k ? 'var(--ar-orange)' : 'transparent', color: tab === k ? '#111' : 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '5px 10px', fontWeight: tab === k ? 700 : 500, fontFamily: 'Arial, Helvetica, sans-serif' }}>{k === 'failed' ? failedTabLabel : label}</button>
           ))}
           <span style={{ flex: 1 }} />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search member, title or intention" style={{ ...selectStyle, width: 260 }} />
@@ -365,6 +394,12 @@ export default function AdminCritiquesPage() {
           onRowClick={(it) => router.push(`/academy/admin/critiques/${it.id}`)}
           emptyMessage="No critiques match these filters."
         />
+
+        {tab === 'failed' ? (
+          <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ar-text-muted)', fontFamily: 'Arial, Helvetica, sans-serif' }}>
+            Failed runs never use a member credit; the cost is the AI spend only.
+          </p>
+        ) : null}
 
         <BatchUploadForm busy={batchBusy} progress={batchProgress} onQueue={uploadAndQueue} />
       </div>

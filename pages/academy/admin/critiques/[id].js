@@ -4,10 +4,28 @@ import { useRouter } from 'next/router';
 import AdminTabs from '../../../../components/admin/AdminTabs';
 import { adminFetch, asArray, getAdminSession } from '../../../../lib/photo-critique/client-session';
 import { GAP_TAGS, gbp, ukDateTime, feedbackMeta } from '../../../../lib/photo-critique/critique-ui';
+import {
+  STATUS,
+  step2Points,
+  step3Points,
+  techniqueLineDisplay
+} from '../../../../lib/photo-critique/result-framework';
 
-const CARD = { background: 'var(--ar-card)', border: '1px solid var(--ar-border)', borderRadius: 12, padding: 16, marginBottom: 16 };
-const H2 = { fontSize: 13, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--ar-text-muted)', margin: '0 0 10px' };
-const OUTLINE = { background: 'transparent', color: 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '8px 14px', fontWeight: 600, fontSize: 13, textDecoration: 'none', display: 'inline-block', cursor: 'pointer' };
+const FONT = 'Arial, Helvetica, sans-serif';
+const CARD = {
+  background: 'var(--ar-card)', border: '1px solid var(--ar-border)', borderRadius: 12,
+  padding: 16, marginBottom: 0, fontFamily: FONT, fontSize: 15
+};
+const H2 = {
+  fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--ar-text-muted)',
+  margin: '0 0 10px', fontWeight: 700, fontFamily: FONT
+};
+const OUTLINE = {
+  background: 'transparent', color: 'var(--ar-text)', border: '1px solid var(--ar-border)',
+  borderRadius: 8, padding: '8px 14px', fontWeight: 600, fontSize: 14, textDecoration: 'none',
+  display: 'inline-block', cursor: 'pointer', fontFamily: FONT
+};
+const PREVIEW = 3;
 
 function routeLabel(route, source) {
   const m = String(source || '').match(/^suggested_([123])$/);
@@ -27,7 +45,7 @@ function useReviewList() {
   useEffect(() => {
     adminFetch('/api/admin/critiques')
       .then((r) => r.json())
-      .then((d) => setToReview(asArray(d.items).filter((i) => !i.reviewed)))
+      .then((d) => setToReview(asArray(d.items).filter((i) => !i.reviewed && i.status !== 'failed' && i.status !== 'error')))
       .catch(() => {});
   }, []);
   return toReview;
@@ -37,50 +55,21 @@ function TopBar({ id, toReview, session }) {
   const idx = toReview.findIndex((i) => i.id === id);
   const prev = idx > 0 ? toReview[idx - 1] : null;
   const next = idx >= 0 && idx < toReview.length - 1 ? toReview[idx + 1] : null;
-  const memberUrl = session ? `/tools/photo-critique/${id}?session=${encodeURIComponent(session)}` : `/tools/photo-critique/${id}`;
+  const memberUrl = session
+    ? `/tools/photo-critique/${id}?session=${encodeURIComponent(session)}`
+    : `/tools/photo-critique/${id}`;
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, fontFamily: FONT }}>
       <div>
-        <Link href="/academy/admin/critiques" style={{ color: 'var(--ar-orange)' }}>← Back to review list</Link>
+        <Link href="/academy/admin/critiques" style={{ color: '#E57200' }}>← Back to review list</Link>
         {idx >= 0 ? <span style={{ fontSize: 12, color: 'var(--ar-text-muted)', marginLeft: 10 }}>{idx + 1} of {toReview.length} to review</span> : null}
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Link href={prev ? `/academy/admin/critiques/${prev.id}` : '#'} style={{ ...OUTLINE, opacity: prev ? 1 : 0.4, pointerEvents: prev ? 'auto' : 'none' }}>‹ Previous</Link>
         <Link href={next ? `/academy/admin/critiques/${next.id}` : '#'} style={{ ...OUTLINE, opacity: next ? 1 : 0.4, pointerEvents: next ? 'auto' : 'none' }}>Next ›</Link>
-        <a className="ar-admin-btn" href={memberUrl} target="_blank" rel="noopener noreferrer" style={{ padding: '8px 14px' }}>Open member view ↗</a>
+        <a href={memberUrl} target="_blank" rel="noopener noreferrer" style={OUTLINE}>Open member view in new tab ↗</a>
       </div>
     </div>
-  );
-}
-
-function MetaRow({ label, children }) {
-  return (<><div style={{ color: 'var(--ar-text-muted)' }}>{label}</div><div>{children}</div></>);
-}
-
-function WhatMemberWasTold({ critique, c }) {
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '6px 10px', fontSize: 13 }}>
-      <MetaRow label="Intention">&ldquo;{critique.intention || '(none)'}&rdquo; <span style={{ fontSize: 11, border: '1px solid var(--ar-border)', borderRadius: 5, padding: '1px 7px' }}>{sourceTag(critique.intention_source)}</span></MetaRow>
-      <MetaRow label="Main issue">{c.step4?.body || '—'}</MetaRow>
-      <MetaRow label="Working">{c.step3?.body || '—'}</MetaRow>
-      <MetaRow label="Edits given"><ol style={{ margin: '2px 0 0 18px', padding: 0 }}>{asArray(c.edits).map((e, i) => <li key={i}>{e}</li>)}</ol></MetaRow>
-      <MetaRow label="Next time">{c.next_time_habit || '—'}</MetaRow>
-    </div>
-  );
-}
-
-function TechniqueDetails({ c }) {
-  const lines = asArray(c.technique_lines);
-  const meas = [c.step2?.detail, c.step4?.detail].filter(Boolean);
-  if (!lines.length && !meas.length) return null;
-  return (
-    <details style={{ marginTop: 10 }}>
-      <summary style={{ cursor: 'pointer', color: 'var(--ar-text)' }}>▸ AI technique findings and measurements</summary>
-      <ul style={{ margin: '8px 0 0', paddingLeft: 18, color: 'var(--ar-text-muted)', fontSize: 13 }}>
-        {lines.map((f, i) => <li key={i}>{f.ok ? '✓' : '!'} {f.text}{f.detail ? ` — ${f.detail}` : ''}</li>)}
-        {meas.map((m, i) => <li key={`m${i}`}>{m}</li>)}
-      </ul>
-    </details>
   );
 }
 
@@ -101,6 +90,23 @@ function normalizeAnnotations(raw) {
       ry: Math.max(0.01, Number(a.ry) || Number(a.r) || 0.03),
       label: a.label || ''
     }));
+}
+
+function StatusIc({ kind }) {
+  const map = {
+    ok: { bg: STATUS.ok, icon: '✓' },
+    warn: { bg: STATUS.warn, icon: '!' },
+    main: { bg: STATUS.main, icon: '!' },
+    unknown: { bg: STATUS.mute, icon: '?' }
+  };
+  const m = map[kind] || map.unknown;
+  return (
+    <span style={{
+      width: 17, height: 17, borderRadius: '50%', display: 'inline-flex', alignItems: 'center',
+      justifyContent: 'center', fontSize: 10, fontWeight: 700, color: kind === 'unknown' ? '#e5e7eb' : '#0b0f14',
+      background: m.bg, flex: '0 0 17px', marginTop: 2
+    }}>{m.icon}</span>
+  );
 }
 
 function PhotoCard({ photo, annotations, setAnnotations }) {
@@ -186,23 +192,14 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
       setPreview(null);
       return;
     }
-    const next = { ...preview, n: annotations.length + 1 };
-    setAnnotations((a) => [...a, next]);
+    setAnnotations((a) => [...a, { ...preview, n: annotations.length + 1 }]);
     drag.current = null;
     setPreview(null);
   }
 
-  function setLabel(n, label) {
-    setAnnotations((a) => a.map((x) => (x.n === n ? { ...x, label } : x)));
-  }
-
-  function removeOne(n) {
-    setAnnotations((a) => a.filter((x) => x.n !== n).map((x, i) => ({ ...x, n: i + 1 })));
-  }
-
   return (
     <div style={CARD}>
-      <h2 style={H2}>The photo (whole frame)</h2>
+      <h2 style={H2}>Circle what it missed</h2>
       {photo ? (
         <canvas
           ref={canvasRef}
@@ -213,24 +210,24 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
           onTouchStart={onDown}
           onTouchMove={onMove}
           onTouchEnd={onUp}
-          style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', background: '#000', borderRadius: 8, display: 'block', cursor: 'crosshair', touchAction: 'none' }}
+          style={{ width: '100%', maxHeight: 280, objectFit: 'contain', background: '#000', borderRadius: 8, display: 'block', cursor: 'crosshair', touchAction: 'none' }}
         />
       ) : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
       <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }}>
-        Press and drag to circle what it missed (orange). Click without dragging for a default circle. Label each below.
+        Press and drag to circle what it missed (orange).
       </p>
       {annotations.length ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {annotations.map((a) => (
             <div key={a.n} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span style={{ color: 'var(--ar-orange)', fontWeight: 800, minWidth: 28 }}>{circGlyph(a.n)}</span>
+              <span style={{ color: '#E57200', fontWeight: 700, minWidth: 28 }}>{circGlyph(a.n)}</span>
               <input
                 value={a.label}
-                onChange={(e) => setLabel(a.n, e.target.value)}
-                placeholder="What's here? e.g. blown highlight on the beak"
-                style={{ flex: 1, background: '#000', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px' }}
+                onChange={(e) => setAnnotations((list) => list.map((x) => (x.n === a.n ? { ...x, label: e.target.value } : x)))}
+                placeholder="What's here?"
+                style={{ flex: 1, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', fontFamily: FONT }}
               />
-              <button type="button" aria-label={`Remove circle ${a.n}`} onClick={() => removeOne(a.n)} style={OUTLINE}>✕</button>
+              <button type="button" aria-label={`Remove circle ${a.n}`} onClick={() => setAnnotations((list) => list.filter((x) => x.n !== a.n).map((x, i) => ({ ...x, n: i + 1 })))} style={OUTLINE}>✕</button>
             </div>
           ))}
           <button type="button" onClick={() => setAnnotations([])} style={{ ...OUTLINE, alignSelf: 'flex-start' }}>Clear all</button>
@@ -240,10 +237,114 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
   );
 }
 
-function FindingsMarksCard({ rows, marks, setMarks, onWrongDiagnosis }) {
+function buildFindingGroups(c) {
+  const groups = [];
+  if (c.step4?.body) {
+    groups.push({
+      key: 'diagnosis',
+      label: 'Diagnosis',
+      rows: [{ kind: 'diagnosis', index: 0, text: c.step4.body, statusKind: 'main' }]
+    });
+  }
+  const s2 = step2Points(c.step2);
+  if (s2.length) {
+    groups.push({
+      key: 'step2',
+      label: `Step 2 · Where the eye goes (${s2.length})`,
+      rows: s2.map((p, i) => ({
+        kind: 'step2',
+        index: i,
+        text: p.label ? `${p.label}: ${p.text}` : String(p.text || p),
+        statusKind: p.status === 'warn' ? 'warn' : 'ok'
+      }))
+    });
+  }
+  const s3 = step3Points(c.step3).map((p) => ({ ...p, status: 'ok' }));
+  if (s3.length) {
+    groups.push({
+      key: 'step3',
+      label: `Step 3 · What's working (${s3.length})`,
+      rows: s3.map((p, i) => ({
+        kind: 'step3',
+        index: i,
+        text: String(p.text || p),
+        statusKind: 'ok'
+      }))
+    });
+  }
+  const tech = asArray(c.technique_lines);
+  if (tech.length) {
+    groups.push({
+      key: 'technique',
+      label: `Technique check (${tech.length})`,
+      rows: tech.map((f, i) => {
+        const td = techniqueLineDisplay(f);
+        return {
+          kind: 'technique',
+          index: i,
+          text: `${f.text || ''}${f.detail ? ` — ${f.detail}` : ''}`,
+          statusKind: td.status === 'unknown' ? 'unknown' : td.status === 'warn' ? 'warn' : 'ok'
+        };
+      })
+    });
+  }
+  const edits = asArray(c.edits);
+  if (edits.length) {
+    groups.push({
+      key: 'edit',
+      label: `Step 5 · Edits (${edits.length})`,
+      rows: edits.map((e, i) => ({
+        kind: 'edit',
+        index: i,
+        text: typeof e === 'string' ? e : (e?.text || e?.body || String(e)),
+        statusKind: null
+      }))
+    });
+  }
+  return groups;
+}
+
+function FindingRow({ row, mark, onMark, onCorrection }) {
+  const [open, setOpen] = useState(false);
+  const long = String(row.text || '').length > 110;
+  const shown = open || !long ? row.text : `${String(row.text).slice(0, 100).trim()}…`;
+  const btn = (on, ok) => ({
+    width: 30, height: 30, borderRadius: 6, cursor: 'pointer', fontWeight: 700, fontFamily: FONT,
+    border: `1px solid ${on ? (ok ? '#22c55e' : '#f87171') : 'var(--ar-border)'}`,
+    background: on ? (ok ? '#064e3b' : '#450a0a') : 'transparent',
+    color: on ? (ok ? '#6ee7b7' : '#fca5a5') : 'var(--ar-text-muted)'
+  });
+  return (
+    <div style={{ borderTop: '1px solid var(--ar-border)', padding: '6px 0' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr', gap: 8, alignItems: 'flex-start' }}>
+        <button type="button" aria-label="Agree" onClick={() => onMark(mark?.mark === 'agree' ? null : 'agree')} style={btn(mark?.mark === 'agree', true)}>✓</button>
+        <button type="button" aria-label="Wrong" onClick={() => onMark(mark?.mark === 'wrong' ? null : 'wrong')} style={btn(mark?.mark === 'wrong', false)}>✗</button>
+        <button type="button" onClick={() => setOpen((v) => !v)} style={{ background: 'transparent', border: 0, padding: 0, textAlign: 'left', cursor: long ? 'pointer' : 'default', color: 'var(--ar-text)', fontFamily: FONT, fontSize: 14 }}>
+          <span style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+            {row.statusKind ? <StatusIc kind={row.statusKind} /> : null}
+            <span>{shown}{long && !open ? <span style={{ color: 'var(--ar-text-muted)', fontSize: 12 }}> show more</span> : null}</span>
+          </span>
+        </button>
+      </div>
+      {mark?.mark === 'wrong' ? (
+        <input
+          value={mark.correction || ''}
+          onChange={(e) => onCorrection(e.target.value)}
+          placeholder="What's actually true?"
+          style={{ width: '100%', marginTop: 8, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', boxSizing: 'border-box', fontFamily: FONT }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis }) {
+  const [expanded, setExpanded] = useState({});
+
   function markFor(row) {
     return marks.find((m) => m.kind === row.kind && m.index === row.index) || null;
   }
+
   function setMark(row, mark) {
     setMarks((prev) => {
       const rest = prev.filter((m) => !(m.kind === row.kind && m.index === row.index));
@@ -254,47 +355,128 @@ function FindingsMarksCard({ rows, marks, setMarks, onWrongDiagnosis }) {
       return [...rest, next];
     });
   }
+
   function setCorrection(row, correction) {
+    setMarks((prev) => prev.map((m) => (m.kind === row.kind && m.index === row.index ? { ...m, correction } : m)));
+  }
+
+  function flagMark(i) {
+    return marks.find((m) => m.kind === 'flag' && m.index === i) || null;
+  }
+
+  function setFlagMark(i, mark, text) {
     setMarks((prev) => {
-      const existing = markFor(row);
-      if (!existing) return prev;
-      return prev.map((m) => (m.kind === row.kind && m.index === row.index ? { ...m, correction } : m));
+      const rest = prev.filter((m) => !(m.kind === 'flag' && m.index === i));
+      if (!mark) return rest;
+      return [...rest, { kind: 'flag', index: i, text, mark, correction: '' }];
     });
   }
-  const btn = (on, ok) => ({
-    width: 36, height: 36, borderRadius: 6, cursor: 'pointer', fontWeight: 800,
-    border: `1px solid ${on ? (ok ? '#22c55e' : '#ef4444') : 'var(--ar-border)'}`,
-    background: on ? (ok ? '#14532d' : '#7f1d1d') : 'transparent',
-    color: on ? (ok ? '#86efac' : '#fecaca') : 'var(--ar-text)'
-  });
+
   return (
     <div style={CARD}>
       <h2 style={H2}>Its findings: tick or cross each</h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {rows.map((row) => {
-          const m = markFor(row);
-          return (
-            <div key={`${row.kind}-${row.index}`} style={{ borderTop: '1px solid var(--ar-border)', paddingTop: 10 }}>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                <button type="button" aria-label="Agree" onClick={() => setMark(row, m?.mark === 'agree' ? null : 'agree')} style={btn(m?.mark === 'agree', true)}>✓</button>
-                <button type="button" aria-label="Wrong" onClick={() => setMark(row, m?.mark === 'wrong' ? null : 'wrong')} style={btn(m?.mark === 'wrong', false)}>✗</button>
-                <div style={{ flex: 1, fontSize: 13 }}>
-                  <div style={{ color: 'var(--ar-text-muted)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '.04em' }}>{row.kind}</div>
-                  <div>{row.text}</div>
+      <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--ar-text-muted)' }}>Same marks the member saw. Click a row to expand the full text.</p>
+      {groups.map((g) => {
+        const open = !!expanded[g.key];
+        const visible = open ? g.rows : g.rows.slice(0, PREVIEW);
+        const more = g.rows.length - visible.length;
+        return (
+          <div key={g.key}>
+            <div style={{ fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ar-text-muted)', margin: '10px 0 4px', fontWeight: 700 }}>{g.label}</div>
+            {visible.map((row) => (
+              <FindingRow
+                key={`${row.kind}-${row.index}`}
+                row={row}
+                mark={markFor(row)}
+                onMark={(m) => setMark(row, m)}
+                onCorrection={(v) => setCorrection(row, v)}
+              />
+            ))}
+            {more > 0 ? (
+              <button type="button" onClick={() => setExpanded((e) => ({ ...e, [g.key]: true }))} style={{ background: 'transparent', border: 0, color: 'var(--ar-text-muted)', fontSize: 12, padding: '4px 0', cursor: 'pointer', fontFamily: FONT }}>
+                + {more} more
+              </button>
+            ) : null}
+            {open && g.rows.length > PREVIEW ? (
+              <button type="button" onClick={() => setExpanded((e) => ({ ...e, [g.key]: false }))} style={{ background: 'transparent', border: 0, color: 'var(--ar-text-muted)', fontSize: 12, padding: '4px 0', cursor: 'pointer', fontFamily: FONT }}>
+                Show less
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+      {!groups.length ? <p style={{ color: 'var(--ar-text-muted)', margin: 0 }}>No findings to mark.</p> : null}
+
+      {flags.length ? (
+        <div>
+          <div style={{ fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ar-text-muted)', margin: '14px 0 4px', fontWeight: 700 }}>Checker flags</div>
+          {flags.map((f, i) => {
+            const fm = flagMark(i);
+            const warnBits = asArray(f.warn).map((w) => `[${w.section}] ${w.text}`).join(' · ') || '—';
+            const okBits = asArray(f.ok).map((w) => `[${w.section}] ${w.text}`).join(' · ') || '—';
+            const label = `${f.feature}${f.subject ? ` · ${f.subject}` : ''}`;
+            return (
+              <div key={`${f.feature}-${f.subject || i}`} style={{ borderTop: '1px solid var(--ar-border)', padding: '8px 0', fontSize: 14 }}>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+                  <StatusIc kind="warn" />
+                  <div style={{ flex: 1 }}>
+                    <strong>{label}</strong>
+                    <div style={{ fontSize: 12, color: 'var(--ar-text-muted)', marginTop: 4 }}>warn: {warnBits}</div>
+                    <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>ok: {okBits}</div>
+                    <div style={{ marginTop: 6, display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
+                      <span style={{ color: 'var(--ar-text-muted)' }}>Genuine?</span>
+                      <button type="button" onClick={() => setFlagMark(i, fm?.mark === 'agree' ? null : 'agree', label)} style={{ ...OUTLINE, padding: '4px 8px', borderColor: fm?.mark === 'agree' ? '#22c55e' : 'var(--ar-border)' }}>✓</button>
+                      <button type="button" onClick={() => setFlagMark(i, fm?.mark === 'wrong' ? null : 'wrong', label)} style={{ ...OUTLINE, padding: '4px 8px', borderColor: fm?.mark === 'wrong' ? '#f87171' : 'var(--ar-border)' }}>✗</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-              {m?.mark === 'wrong' ? (
-                <input
-                  value={m.correction || ''}
-                  onChange={(e) => setCorrection(row, e.target.value)}
-                  placeholder="What's actually true?"
-                  style={{ width: '100%', marginTop: 8, background: '#000', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', boxSizing: 'border-box' }}
-                />
-              ) : null}
-            </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ReviewPanel({ verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy }) {
+  const vBtn = (key) => ({
+    ...OUTLINE,
+    background: verdict === key ? '#E57200' : 'transparent',
+    borderColor: verdict === key ? '#E57200' : 'var(--ar-border)',
+    color: verdict === key ? '#0b0f14' : 'var(--ar-text)',
+    fontWeight: 700
+  });
+  return (
+    <div style={{ ...CARD, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h2 style={H2}>Your review</h2>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setVerdict('match')} style={vBtn('match')}>Match</button>
+        <button type="button" onClick={() => setVerdict('partial')} style={vBtn('partial')}>Partial</button>
+        <button type="button" onClick={() => setVerdict('miss')} style={vBtn('miss')}>Miss</button>
+      </div>
+      <label style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>What it missed or got wrong (one point per line)</label>
+      <textarea
+        value={missed}
+        onChange={(e) => setMissed(e.target.value)}
+        style={{ width: '100%', minHeight: 70, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', fontFamily: FONT, fontSize: 15, padding: 8, boxSizing: 'border-box' }}
+      />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {GAP_TAGS.map((t) => {
+          const on = gaps.includes(t);
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setGaps((g) => (on ? g.filter((x) => x !== t) : [...g, t]))}
+              style={{ border: `1px solid ${on ? '#E57200' : 'var(--ar-border)'}`, color: on ? '#E57200' : 'var(--ar-text)', background: 'transparent', borderRadius: 999, padding: '3px 10px', fontSize: 12, cursor: 'pointer', fontFamily: FONT }}
+            >{t}</button>
           );
         })}
-        {!rows.length ? <p style={{ color: 'var(--ar-text-muted)', margin: 0 }}>No findings to mark.</p> : null}
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" className="ar-admin-btn" disabled={busy} onClick={() => onSave({ next: true })} style={{ padding: '9px 14px', fontFamily: FONT, fontWeight: 700 }}>Save &amp; next</button>
+        <button type="button" disabled={busy} onClick={() => onSave({ worked: true })} style={OUTLINE}>Save as worked example</button>
       </div>
     </div>
   );
@@ -322,87 +504,37 @@ function ReeditCompareCard({ parent, photo, afterDate, c }) {
   if (!parent && !cmp) return null;
   const status = cmp ? (REEDIT_STATUS[cmp.parent_issue_status] || cmp.parent_issue_status) : '';
   return (
-    <div style={CARD}>
+    <div style={{ ...CARD, marginTop: 16 }}>
       <h2 style={H2}>Re-edit — before / after</h2>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <CompareImg src={parent?.image} cap={`Before · ${dayLabel(parent?.created_at)}`} />
         <CompareImg src={photo} cap={`Re-edit · ${dayLabel(afterDate)}`} />
       </div>
       {cmp ? (
-        <div style={{ marginTop: 12, fontSize: 13 }}>
-          <p style={{ margin: '0 0 6px', color: 'var(--ar-text-muted)' }}>
-            First main issue: <i>{cmp.parent_issue_summary}</i> — <b style={{ color: 'var(--ar-orange)' }}>{status}</b> · Edits tried {cmp.edits_tried} of {cmp.edits_total}
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-            <div><strong style={{ color: '#22c55e' }}>Improved</strong><ul style={{ margin: '4px 0 0 16px', padding: 0 }}>{asArray(cmp.improved).map((t, i) => <li key={i}>{t}</li>)}</ul></div>
-            <div><strong style={{ color: '#f59e0b' }}>Still holding</strong><ul style={{ margin: '4px 0 0 16px', padding: 0 }}>{asArray(cmp.still_holding).map((t, i) => <li key={i}>{t}</li>)}</ul></div>
-            <div><strong style={{ color: 'var(--ar-orange)' }}>Next step</strong><p style={{ margin: '4px 0 0' }}>{cmp.next_step}</p></div>
-          </div>
-        </div>
+        <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--ar-text-muted)' }}>
+          First main issue: <i>{cmp.parent_issue_summary}</i> — <b style={{ color: '#E57200' }}>{status}</b>
+        </p>
       ) : null}
       {parent ? <p style={{ margin: '10px 0 0', fontSize: 13 }}><Link href={`/academy/admin/critiques/${parent.id}`}>Open first version →</Link></p> : null}
     </div>
   );
 }
 
-function verdictLabel(verdict) {
-  if (verdict === 'match') return 'Match';
-  if (verdict === 'partial') return 'Partial';
-  if (verdict === 'miss') return 'Miss';
-  return verdict || 'Not reviewed';
-}
-
 function RerunCard({ replaces, replacedBy }) {
   if (!replaces && !replacedBy) return null;
   return (
-    <div style={CARD}>
+    <div style={{ ...CARD, marginTop: 16 }}>
       <h2 style={H2}>Test re-run</h2>
-      {replaces ? (
-        <p style={{ margin: '0 0 8px' }}>
-          Re-run of <Link href={`/academy/admin/critiques/${replaces.id}`}>{replaces.title || replaces.id}</Link>
-          {' '}from {ukDateTime(replaces.created_at)}.
-        </p>
-      ) : null}
-      {replaces?.verdict ? (
-        <p style={{ margin: '0 0 8px', color: 'var(--ar-text-muted)' }}>
-          Original verdict: <strong style={{ color: 'var(--ar-text)' }}>{verdictLabel(replaces.verdict.verdict)}</strong>
-        </p>
-      ) : null}
-      {replacedBy ? (
-        <p style={{ margin: 0, color: 'var(--ar-text-muted)' }}>
-          Latest replacement: <Link href={`/academy/admin/critiques/${replacedBy.id}`}>{replacedBy.title || replacedBy.id}</Link>
-          {' '}({ukDateTime(replacedBy.created_at)}{replacedBy.verdict ? ` · ${verdictLabel(replacedBy.verdict.verdict)}` : ''})
-        </p>
-      ) : null}
+      {replaces ? <p style={{ margin: 0, fontSize: 13 }}>Replaces <Link href={`/academy/admin/critiques/${replaces.id}`}>{replaces.title || replaces.id}</Link></p> : null}
+      {replacedBy ? <p style={{ margin: replaces ? '8px 0 0' : 0, fontSize: 13 }}>Replaced by <Link href={`/academy/admin/critiques/${replacedBy.id}`}>{replacedBy.title || replacedBy.id}</Link></p> : null}
     </div>
   );
 }
 
-function ReviewPanel({ verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy }) {
-  const seg = { border: '1px solid var(--ar-border)', borderRadius: 8, padding: '6px 14px', fontWeight: 700, cursor: 'pointer', background: 'transparent', color: 'var(--ar-text)' };
-  const segOn = { ...seg, background: 'var(--ar-orange)', color: '#111', borderColor: 'var(--ar-orange)' };
-  return (
-    <div style={CARD}>
-      <h2 style={H2}>Your review</h2>
-      <div style={{ display: 'flex', gap: 8, margin: '6px 0 10px' }}>
-        {['match', 'partial', 'miss'].map((v) => (
-          <button key={v} onClick={() => setVerdict(v)} style={verdict === v ? segOn : seg}>{v[0].toUpperCase() + v.slice(1)}</button>
-        ))}
-      </div>
-      <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>What it missed or got wrong (one point per line)</div>
-      <textarea value={missed} onChange={(e) => setMissed(e.target.value)} rows={4} style={{ width: '100%', background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: 'var(--ar-text)', padding: 8, boxSizing: 'border-box', marginTop: 4 }} />
-      <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {GAP_TAGS.map((t) => {
-          const on = gaps.includes(t);
-          return <button key={t} onClick={() => setGaps((g) => on ? g.filter((x) => x !== t) : [...g, t])} style={{ border: `1px solid ${on ? 'var(--ar-orange)' : 'var(--ar-border)'}`, color: on ? 'var(--ar-orange)' : 'var(--ar-text)', background: 'transparent', borderRadius: 999, padding: '3px 10px', fontSize: 12, cursor: 'pointer' }}>{t}</button>;
-        })}
-      </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-        <button className="ar-admin-btn" disabled={busy} onClick={() => onSave({ next: true })} style={{ padding: '8px 14px' }}>Save &amp; next</button>
-        <button disabled={busy} onClick={() => onSave({ worked: true })} style={OUTLINE}>Save as worked example</button>
-      </div>
-    </div>
-  );
+function costWithRetries(pence, retries) {
+  const base = gbp(pence);
+  if (!retries) return base;
+  return `${base} (${retries} ${retries === 1 ? 'retry' : 'retries'})`;
 }
 
 export default function AdminCritiqueDetailPage() {
@@ -470,17 +602,11 @@ export default function AdminCritiqueDetailPage() {
   const c = critique.critique || {};
   const fb = useMemo(() => feedbackMeta(critique.member_feedback), [critique.member_feedback]);
   const photo = detail?.images?.display || detail?.images?.working || detail?.images?.thumb || null;
-  const findingRows = useMemo(() => {
-    const rows = [];
-    if (c.step4?.body) rows.push({ kind: 'diagnosis', index: 0, text: c.step4.body });
-    asArray(c.technique_lines).forEach((f, i) => {
-      rows.push({ kind: 'technique', index: i, text: `${f.ok ? '✓' : '!'} ${f.text}${f.detail ? ` — ${f.detail}` : ''}` });
-    });
-    asArray(c.edits).forEach((e, i) => {
-      rows.push({ kind: 'edit', index: i, text: typeof e === 'string' ? e : (e?.text || e?.body || String(e)) });
-    });
-    return rows;
-  }, [c]);
+  const findingGroups = useMemo(() => buildFindingGroups(c), [c]);
+  const flags = asArray(critique.consistency_flags);
+  const memberUrl = session
+    ? `/tools/photo-critique/${id}?session=${encodeURIComponent(session)}`
+    : `/tools/photo-critique/${id}`;
 
   if (error) {
     return <div className="ar-admin-container"><AdminTabs /><p style={{ color: '#f87171' }}>{error}</p></div>;
@@ -490,78 +616,77 @@ export default function AdminCritiqueDetailPage() {
   }
 
   const memberLabel = detail.member?.name || detail.member?.email || critique.member_id;
-  const email = detail.member?.email ? ` (${detail.member.email})` : '';
   const version = critique.critique_criteria_versions?.version_label || '—';
   const isReedit = !!critique.parent_critique_id;
+  const isFailed = critique.status === 'failed' || critique.status === 'error';
 
   return (
-    <div className="ar-admin-container ar-admin-container--wide">
+    <div className="ar-admin-container ar-admin-container--wide" style={{ fontFamily: FONT, fontSize: 15 }}>
       <AdminTabs />
       <TopBar id={id} toReview={toReview} session={session} />
-      <h1 className="ar-admin-title" style={{ marginBottom: 2 }}>{c.title || 'Critique'}</h1>
-      <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '2px 0 14px' }}>
-        {ukDateTime(critique.created_at)} · {memberLabel}{email} · {routeLabel(critique.route, critique.intention_source)} · {critique.genre || '—'} · {gbp(critique.cost_pence)} · criteria {version}
+      <h1 className="ar-admin-title" style={{ marginBottom: 2, fontSize: 24, fontWeight: 700, fontFamily: FONT }}>{c.title || 'Critique'}</h1>
+      <p style={{ fontSize: 13, color: 'var(--ar-text-muted)', margin: '2px 0 14px', fontFamily: FONT }}>
+        {ukDateTime(critique.created_at)}
+        {' · '}{memberLabel}
+        {detail.is_test ? ' · TEST' : ''}
+        {' · '}{routeLabel(critique.route, critique.intention_source)}
+        {' · '}{sourceTag(critique.intention_source)}
+        {' · '}{critique.genre || '—'}
+        {' · '}{critique.edited ? 'edited' : 'unedited'}
+        {' · '}{costWithRetries(critique.cost_pence, detail.retries)}
+        {' · criteria '}{version}
       </p>
-      {Array.isArray(critique.consistency_flags) && critique.consistency_flags.length ? (
-        <div style={{ ...CARD, borderColor: '#92400e', marginBottom: 12 }}>
-          <h2 style={{ ...H2, color: '#fbbf24' }}>Consistency flags</h2>
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {critique.consistency_flags.map((f) => (
-              <li key={`${f.feature}:${f.subject || ''}`} style={{ marginBottom: 8 }}>
-                <strong>{f.feature}{f.subject ? ` · ${f.subject}` : ''}</strong>
-                <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>
-                  warn: {(f.warn || []).map((w) => `[${w.section}] ${w.text}`).join(' · ') || '—'}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>
-                  ok: {(f.ok || []).map((w) => `[${w.section}] ${w.text}`).join(' · ') || '—'}
-                </div>
-              </li>
-            ))}
-          </ul>
+
+      {isFailed ? (
+        <div style={{ ...CARD, borderColor: '#7f1d1d', marginBottom: 14, color: '#fca5a5' }}>
+          <h2 style={{ ...H2, color: '#f87171' }}>Run failed</h2>
+          <p style={{ margin: 0 }}>{detail.error_summary || critique.last_error || 'Failed (no error stored)'}</p>
         </div>
       ) : null}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,1fr)', gap: 16 }} className="ar-critique-detail-grid">
-        <div>
-          <PhotoCard photo={photo} annotations={annotations} setAnnotations={setAnnotations} />
-          {isReedit ? <ReeditCompareCard parent={detail.parent} photo={photo} afterDate={critique.created_at} c={c} /> : null}
-          <RerunCard replaces={detail.replaces} replacedBy={!isReedit ? detail.replaced_by : null} />
-          <div style={CARD}>
-            <h2 style={H2}>What the member was told</h2>
-            <WhatMemberWasTold critique={critique} c={c} />
-            <TechniqueDetails c={c} />
+      <div className="ar-critique-sbs-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.35fr) minmax(360px,1fr)', gap: 18, alignItems: 'start' }}>
+        <div style={{ border: '2px solid #374151', borderRadius: 12, overflow: 'hidden', background: '#0b0f14' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#161d2a', borderBottom: '1px solid #374151', fontSize: 13, color: '#cbd5e1' }}>
+            <span>WHAT THE MEMBER SAW (live member page)</span>
+            <span>scrolls independently</span>
           </div>
+          <iframe
+            title="Member critique view"
+            src={memberUrl}
+            style={{ width: '100%', height: 1180, border: 0, display: 'block', background: '#0b0f14' }}
+          />
         </div>
-        <div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'sticky', top: 12 }}>
           <div style={CARD}>
             <h2 style={H2}>Member&apos;s feedback</h2>
             {critique.member_feedback
               ? <p style={{ margin: 0 }}><span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 5, border: `1px solid ${fb.border}`, color: fb.color }}>{fb.label}</span></p>
-              : <p style={{ color: 'var(--ar-text-muted)' }}>No answer yet</p>}
-            {critique.member_feedback_note
-              ? (
-                <div style={{ marginTop: 10 }}>
-                  <p style={{ margin: 0, whiteSpace: 'pre-wrap', color: 'var(--ar-text)', background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, padding: 10 }}>
-                    💬 {critique.member_feedback_note}
-                  </p>
-                  {critique.member_feedback_at
-                    ? <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--ar-text-muted)' }}>{ukDateTime(critique.member_feedback_at)}</p>
-                    : null}
-                </div>
-              ) : null}
+              : <p style={{ color: 'var(--ar-text-muted)', margin: 0 }}>No answer yet</p>}
+            {critique.member_feedback_note ? (
+              <p style={{ margin: '10px 0 0', whiteSpace: 'pre-wrap', color: 'var(--ar-text)', background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, padding: 10 }}>
+                💬 {critique.member_feedback_note}
+              </p>
+            ) : null}
           </div>
-          <FindingsMarksCard
-            rows={findingRows}
-            marks={findingMarks}
-            setMarks={setFindingMarks}
-            onWrongDiagnosis={() => setGaps((g) => (g.includes('Diagnosis wrong') ? g : [...g, 'Diagnosis wrong']))}
-          />
+
           <ReviewPanel
             verdict={verdict} setVerdict={setVerdict}
             missed={missed} setMissed={setMissed}
             gaps={gaps} setGaps={setGaps}
             onSave={onSave} busy={busy}
           />
+
+          <PhotoCard photo={photo} annotations={annotations} setAnnotations={setAnnotations} />
+
+          <FindingsMarksCard
+            groups={findingGroups}
+            marks={findingMarks}
+            setMarks={setFindingMarks}
+            flags={flags}
+            onWrongDiagnosis={() => setGaps((g) => (g.includes('Diagnosis wrong') ? g : [...g, 'Diagnosis wrong']))}
+          />
+
           {asArray(detail.reedits).length ? (
             <div style={CARD}>
               <h2 style={H2}>Re-edits</h2>
@@ -574,7 +699,16 @@ export default function AdminCritiqueDetailPage() {
           ) : null}
         </div>
       </div>
-      <style>{`@media(max-width:1000px){.ar-critique-detail-grid{grid-template-columns:1fr !important}}`}</style>
+
+      {isReedit ? <ReeditCompareCard parent={detail.parent} photo={photo} afterDate={critique.created_at} c={c} /> : null}
+      <RerunCard replaces={detail.replaces} replacedBy={!isReedit ? detail.replaced_by : null} />
+
+      <style>{`
+        @media(max-width:1100px){
+          .ar-critique-sbs-grid{grid-template-columns:1fr !important}
+          .ar-critique-sbs-grid > div:last-child{position:static !important}
+        }
+      `}</style>
     </div>
   );
 }
