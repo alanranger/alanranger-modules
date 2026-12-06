@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "../styles/HueTest.module.css";
 import { HUE_TEST_CONFIG } from "../lib/hueTestConfig";
 import { scoreHueTest } from "../lib/hueTestScoring";
+import siteUrls from "../lib/site-urls";
+const { DASHBOARD_URL, LOGIN_URL } = siteUrls;
 
 function shuffleRow(row) {
   if (row.length <= 2) return row;
@@ -629,7 +631,7 @@ export default function HueTest({ embed = false }) {
           </div>
           <a
             className={styles.backButton}
-            href="https://www.alanranger.com/academy/dashboard"
+            href={DASHBOARD_URL}
           >
             <span aria-hidden="true">←</span>
             <span>Back to Dashboard</span>
@@ -870,7 +872,7 @@ export default function HueTest({ embed = false }) {
               {saveStatus === "not-logged-in" && (
                 <>
                   Sign in to save your score —{" "}
-                  <a href="https://www.alanranger.com/academy/login">
+                  <a href={LOGIN_URL}>
                     go to login
                   </a>
                 </>

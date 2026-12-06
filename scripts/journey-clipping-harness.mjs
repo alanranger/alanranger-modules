@@ -16,13 +16,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const { DASHBOARD_URL: DASH_URL } = createRequire(import.meta.url)("../lib/site-urls.js");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ARG_DIR = (process.argv.find((a) => a.startsWith("--dir=")) || "").slice("--dir=".length);
 const OUT_DIR = ARG_DIR ? path.resolve(ROOT, ARG_DIR) : path.join(ROOT, "outputs", "journey-clipping-2026-11-13");
 const LIVE_HTML = path.join(OUT_DIR, "live-dashboard-anon.html");
 const STRIP_FILE = path.join(ROOT, "Squarespace Snippets", "academy-do-next-strip-snippet-v2-sends-bearer-token.html");
-const DASH_URL = "https://www.alanranger.com/academy/dashboard";
 const API_HOST = "alanranger-modules.vercel.app";
 const FAKE_ID = "mem_harness_fake_000";
 const BLOCK_HOSTS = /google-analytics|googletagmanager|doubleclick|facebook|clarity\.ms|hotjar|alan-chat-proxy|\/api\/census|\/api\/1\/performance|sqs-analytics/i;
