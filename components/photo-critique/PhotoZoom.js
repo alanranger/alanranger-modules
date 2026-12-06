@@ -3,6 +3,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildMarkers } from '../../lib/photo-critique/markers';
+import { ADMIN_TIPS } from '../../lib/photo-critique/critique-ui';
 
 const OR = '#E57200';
 const WARN = '#facc15';
@@ -85,6 +86,7 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
       <button
         type="button"
         className={`ag${hit?.mark === 'agree' ? ' on' : ''}`}
+        title={ADMIN_TIPS.markerAgree}
         onClick={() => {
           setDisagree(false);
           onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'agree', note: '', text: m.text });
@@ -95,6 +97,7 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
       <button
         type="button"
         className={`dg${disagree || hit?.mark === 'wrong' ? ' on' : ''}`}
+        title={ADMIN_TIPS.markerDisagree}
         onClick={() => setDisagree(true)}
       >
         Disagree ✗
@@ -108,6 +111,7 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark }) {
       <button
         type="button"
         className="sv"
+        title={ADMIN_TIPS.markerSave}
         onClick={() => onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: 'wrong', note, text: m.text })}
       >
         Save
@@ -291,7 +295,7 @@ function LightboxLayer({
           <button type="button" className="ar-pz-btn" onClick={() => { const m = mid(); zoomAt(1 / state.current.s, m.x, m.y); }}>Actual size</button>
           <button type="button" className="ar-pz-btn" onClick={doFit}>Fit</button>
           {hasMarkers ? (
-            <button type="button" className={`ar-pz-btn${markersOn ? ' on' : ''}`} onClick={() => setMarkersOn(!markersOn)}>
+            <button type="button" className={`ar-pz-btn${markersOn ? ' on' : ''}`} title={ADMIN_TIPS.markersToggle} onClick={() => setMarkersOn(!markersOn)}>
               {markersOn ? 'Markers on' : 'Markers off'}
             </button>
           ) : null}
@@ -437,7 +441,7 @@ export function PhotoWithMarkers({
           </h2>
           <div style={{ display: 'flex', gap: 8 }}>
             {hasMarkers ? (
-              <button type="button" className={`ar-pz-btn${markersOn ? ' on' : ''}`} onClick={() => setMarkersOn(!markersOn)}>
+              <button type="button" className={`ar-pz-btn${markersOn ? ' on' : ''}`} title={ADMIN_TIPS.markersToggle} onClick={() => setMarkersOn(!markersOn)}>
                 {markersOn ? 'Markers on' : 'Markers off'}
               </button>
             ) : null}
@@ -503,7 +507,7 @@ export function ZoomOnlyButton({ src, natW }) {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <button type="button" className="ar-pz-btn" onClick={() => setOpen(true)} style={{ marginBottom: 8 }}>
+      <button type="button" className="ar-pz-btn" title={ADMIN_TIPS.zoom} onClick={() => setOpen(true)} style={{ marginBottom: 8 }}>
         Zoom ⤢
       </button>
       <img

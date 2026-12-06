@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AdminTabs from '../../../../components/admin/AdminTabs';
 import { adminFetch, asArray, getAdminSession } from '../../../../lib/photo-critique/client-session';
-import { GAP_TAGS, gbp, ukDateTime, feedbackMeta } from '../../../../lib/photo-critique/critique-ui';
+import { GAP_TAGS, GAP_TAG_TIPS, ADMIN_TIPS, gbp, ukDateTime, feedbackMeta } from '../../../../lib/photo-critique/critique-ui';
 import {
   STATUS,
   step2Points,
@@ -66,9 +66,9 @@ function TopBar({ id, toReview, session }) {
         {idx >= 0 ? <span style={{ fontSize: 12, color: 'var(--ar-text-muted)', marginLeft: 10 }}>{idx + 1} of {toReview.length} to review</span> : null}
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Link href={prev ? `/academy/admin/critiques/${prev.id}` : '#'} style={{ ...OUTLINE, opacity: prev ? 1 : 0.4, pointerEvents: prev ? 'auto' : 'none' }}>‹ Previous</Link>
-        <Link href={next ? `/academy/admin/critiques/${next.id}` : '#'} style={{ ...OUTLINE, opacity: next ? 1 : 0.4, pointerEvents: next ? 'auto' : 'none' }}>Next ›</Link>
-        <a href={memberUrl} target="_blank" rel="noopener noreferrer" style={OUTLINE}>Open member view in new tab ↗</a>
+        <Link href={prev ? `/academy/admin/critiques/${prev.id}` : '#'} title={ADMIN_TIPS.previous} style={{ ...OUTLINE, opacity: prev ? 1 : 0.4, pointerEvents: prev ? 'auto' : 'none' }}>‹ Previous</Link>
+        <Link href={next ? `/academy/admin/critiques/${next.id}` : '#'} title={ADMIN_TIPS.next} style={{ ...OUTLINE, opacity: next ? 1 : 0.4, pointerEvents: next ? 'auto' : 'none' }}>Next ›</Link>
+        <a href={memberUrl} target="_blank" rel="noopener noreferrer" title={ADMIN_TIPS.openMember} style={OUTLINE}>Open member view in new tab ↗</a>
       </div>
     </div>
   );
@@ -292,6 +292,7 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
       {photo ? (
         <canvas
           ref={canvasRef}
+          title={ADMIN_TIPS.circleCanvas}
           onMouseDown={onDown}
           onMouseMove={onMove}
           onMouseUp={onUp}
@@ -302,7 +303,7 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
           style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 8, cursor: 'crosshair', touchAction: 'none', background: 'transparent' }}
         />
       ) : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
-      <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }}>
+      <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }} title={ADMIN_TIPS.circleCanvas}>
         Drag on empty photo to draw. Click a circle to move or resize (handles). Esc deselects · Delete removes.
       </p>
       {annotations.length ? (
@@ -314,12 +315,13 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
                 value={a.label}
                 onChange={(e) => setAnnotations((list) => list.map((x) => (x.n === a.n ? { ...x, label: e.target.value } : x)))}
                 placeholder="What's here?"
+                title={ADMIN_TIPS.circleLabel}
                 style={{ flex: 1, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', fontFamily: FONT }}
               />
-              <button type="button" aria-label={`Remove circle ${a.n}`} onClick={() => { setAnnotations((list) => list.filter((x) => x.n !== a.n).map((x, i) => ({ ...x, n: i + 1 }))); setSelected(null); }} style={OUTLINE}>✕</button>
+              <button type="button" aria-label={`Remove circle ${a.n}`} title={ADMIN_TIPS.circleRemove} onClick={() => { setAnnotations((list) => list.filter((x) => x.n !== a.n).map((x, i) => ({ ...x, n: i + 1 }))); setSelected(null); }} style={OUTLINE}>✕</button>
             </div>
           ))}
-          <button type="button" onClick={() => { setAnnotations([]); setSelected(null); }} style={{ ...OUTLINE, alignSelf: 'flex-start' }}>Clear all</button>
+          <button type="button" title={ADMIN_TIPS.circleClear} onClick={() => { setAnnotations([]); setSelected(null); }} style={{ ...OUTLINE, alignSelf: 'flex-start' }}>Clear all</button>
         </div>
       ) : null}
     </div>
@@ -406,8 +408,8 @@ function FindingRow({ row, mark, onMark, onCorrection }) {
   return (
     <div style={{ borderTop: '1px solid var(--ar-border)', padding: '6px 0' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr', gap: 8, alignItems: 'flex-start' }}>
-        <button type="button" aria-label="Agree" onClick={() => onMark(mark?.mark === 'agree' ? null : 'agree')} style={btn(mark?.mark === 'agree', true)}>✓</button>
-        <button type="button" aria-label="Wrong" onClick={() => onMark(mark?.mark === 'wrong' ? null : 'wrong')} style={btn(mark?.mark === 'wrong', false)}>✗</button>
+        <button type="button" aria-label="Agree" title={ADMIN_TIPS.findingAgree} onClick={() => onMark(mark?.mark === 'agree' ? null : 'agree')} style={btn(mark?.mark === 'agree', true)}>✓</button>
+        <button type="button" aria-label="Wrong" title={ADMIN_TIPS.findingWrong} onClick={() => onMark(mark?.mark === 'wrong' ? null : 'wrong')} style={btn(mark?.mark === 'wrong', false)}>✗</button>
         <button type="button" onClick={() => setOpen((v) => !v)} style={{ background: 'transparent', border: 0, padding: 0, textAlign: 'left', cursor: long ? 'pointer' : 'default', color: 'var(--ar-text)', fontFamily: FONT, fontSize: 14 }}>
           <span style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
             {row.statusKind ? <StatusIc kind={row.statusKind} /> : null}
@@ -518,8 +520,8 @@ function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis })
                     <div style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>ok: {okBits}</div>
                     <div style={{ marginTop: 6, display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
                       <span style={{ color: 'var(--ar-text-muted)' }}>Genuine?</span>
-                      <button type="button" onClick={() => setFlagMark(i, fm?.mark === 'agree' ? null : 'agree', label)} style={{ ...OUTLINE, padding: '4px 8px', borderColor: fm?.mark === 'agree' ? '#22c55e' : 'var(--ar-border)' }}>✓</button>
-                      <button type="button" onClick={() => setFlagMark(i, fm?.mark === 'wrong' ? null : 'wrong', label)} style={{ ...OUTLINE, padding: '4px 8px', borderColor: fm?.mark === 'wrong' ? '#f87171' : 'var(--ar-border)' }}>✗</button>
+                      <button type="button" title={ADMIN_TIPS.flagGenuineYes} onClick={() => setFlagMark(i, fm?.mark === 'agree' ? null : 'agree', label)} style={{ ...OUTLINE, padding: '4px 8px', borderColor: fm?.mark === 'agree' ? '#22c55e' : 'var(--ar-border)' }}>✓</button>
+                      <button type="button" title={ADMIN_TIPS.flagGenuineNo} onClick={() => setFlagMark(i, fm?.mark === 'wrong' ? null : 'wrong', label)} style={{ ...OUTLINE, padding: '4px 8px', borderColor: fm?.mark === 'wrong' ? '#f87171' : 'var(--ar-border)' }}>✗</button>
                     </div>
                   </div>
                 </div>
@@ -550,18 +552,25 @@ function saveStatusLabel(saveStatus, onRetry) {
 
 function ReviewPanel({
   verdict, setVerdict, missed, setMissed, gaps, setGaps, onSave, busy,
-  saveStatus, onRetry, findingMarks, annotations
+  saveStatus, onRetry, findingMarks, annotations,
+  genre, isWorked, otherGenreModels, onSetWorked, onClearWorked
 }) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const agrees = (findingMarks || []).filter((m) => m.mark === 'agree').length;
   const disagrees = (findingMarks || []).filter((m) => m.mark === 'wrong').length;
   const marked = agrees + disagrees;
   const circles = (annotations || []).length;
   const matchLocked = disagrees > 0 || circles > 0;
   const doneReady = !!verdict;
+  const genreLabel = genre || 'this genre';
 
   useEffect(() => {
     if (matchLocked && verdict === 'match') setVerdict(null);
   }, [matchLocked, verdict, setVerdict]);
+
+  useEffect(() => {
+    if (!verdict) setConfirmOpen(false);
+  }, [verdict]);
 
   const statusEl = saveStatusLabel(saveStatus, onRetry);
   const prompt = !verdict
@@ -613,7 +622,7 @@ function ReviewPanel({
           disabled={matchLocked}
           onClick={() => !matchLocked && setVerdict('match')}
           style={vStyle('match', '#22c55e', '#064e3b')}
-          title={matchLocked ? 'You disagreed with a point or added circles, so it isn\'t a full match' : undefined}
+          title={matchLocked ? ADMIN_TIPS.matchLocked : ADMIN_TIPS.match}
         >
           ✓ Match
           <small style={{ fontSize: 12, fontWeight: 400, color: '#9ca3af' }}>
@@ -625,6 +634,7 @@ function ReviewPanel({
           data-testid="verdict-partial"
           onClick={() => setVerdict('partial')}
           style={vStyle('partial', '#facc15', '#3a2f05')}
+          title={ADMIN_TIPS.partial}
         >
           ! Partial
           <small style={{ fontSize: 12, fontWeight: 400, color: '#9ca3af' }}>Got the main point, missed some</small>
@@ -634,16 +644,18 @@ function ReviewPanel({
           data-testid="verdict-miss"
           onClick={() => setVerdict('miss')}
           style={vStyle('miss', '#f87171', '#450a0a')}
+          title={ADMIN_TIPS.miss}
         >
           ✗ Miss
           <small style={{ fontSize: 12, fontWeight: 400, color: '#9ca3af' }}>Main diagnosis wrong</small>
         </button>
       </div>
       <p data-testid="verdict-prompt" style={{ margin: 0, fontSize: 14, color: '#facc15', fontFamily: FONT }}>{prompt}</p>
-      <label style={{ fontSize: 14, color: 'var(--ar-text-muted)' }}>Anything else it missed or got wrong (optional, one point per line)</label>
+      <label style={{ fontSize: 14, color: 'var(--ar-text-muted)' }} title={ADMIN_TIPS.missedNotes}>Anything else it missed or got wrong (optional, one point per line)</label>
       <textarea
         value={missed}
         onChange={(e) => setMissed(e.target.value)}
+        title={ADMIN_TIPS.missedNotes}
         style={{ width: '100%', minHeight: 70, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', fontFamily: FONT, fontSize: 15, padding: 8, boxSizing: 'border-box' }}
       />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -653,6 +665,7 @@ function ReviewPanel({
             <button
               key={t}
               type="button"
+              title={GAP_TAG_TIPS[t] || t}
               onClick={() => setGaps((g) => (on ? g.filter((x) => x !== t) : [...g, t]))}
               style={{ border: `1px solid ${on ? '#E57200' : 'var(--ar-border)'}`, color: on ? '#E57200' : 'var(--ar-text)', background: 'transparent', borderRadius: 999, padding: '3px 10px', fontSize: 12, cursor: 'pointer', fontFamily: FONT }}
             >{t}</button>
@@ -667,6 +680,7 @@ function ReviewPanel({
           type="button"
           data-testid="done-next"
           disabled={busy || !doneReady}
+          title={ADMIN_TIPS.doneNext}
           onClick={() => onSave({ next: true })}
           style={{
             fontFamily: FONT, fontSize: 15, fontWeight: 700, borderRadius: 10, padding: '12px 20px', minHeight: 48, border: 0,
@@ -678,8 +692,79 @@ function ReviewPanel({
           Done · next ›
         </button>
         {statusEl ? <span data-testid="review-save-status-2" style={{ fontSize: 13 }}>{statusEl}</span> : null}
-        <button type="button" disabled={busy} onClick={() => onSave({ worked: true })} style={OUTLINE}>Save as worked example</button>
       </div>
+      {isWorked ? (
+        <div data-testid="model-answer-on" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontFamily: FONT, fontSize: 14 }}>
+          <span style={{ color: '#22c55e', fontWeight: 700 }}>✓ Model answer for {genreLabel}</span>
+          <button
+            type="button"
+            data-testid="model-answer-switch-off"
+            disabled={busy}
+            title={ADMIN_TIPS.modelSwitchOff}
+            onClick={() => onClearWorked?.()}
+            style={OUTLINE}
+          >
+            Switch off
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <button
+            type="button"
+            data-testid="model-answer-open"
+            disabled={busy || !verdict}
+            title={verdict ? ADMIN_TIPS.modelSet : ADMIN_TIPS.modelDisabled}
+            onClick={() => verdict && setConfirmOpen(true)}
+            style={{
+              ...OUTLINE,
+              opacity: verdict ? 1 : 0.45,
+              cursor: verdict && !busy ? 'pointer' : 'not-allowed',
+              alignSelf: 'flex-start'
+            }}
+          >
+            Use as model answer for future {genreLabel} critiques
+          </button>
+          {confirmOpen ? (
+            <div
+              data-testid="model-answer-confirm"
+              style={{
+                border: '1px solid var(--ar-border)', borderRadius: 10, padding: 12,
+                background: '#0b0f14', display: 'flex', flexDirection: 'column', gap: 10
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 14, color: '#e5e7eb', fontFamily: FONT, lineHeight: 1.45 }}>
+                This critique, your tags and your circle labels will be fed into every future {genreLabel} critique as a model answer, until you switch it off. {otherGenreModels} other {genreLabel} model answer{otherGenreModels === 1 ? '' : 's'} {otherGenreModels === 1 ? 'is' : 'are'} currently in use.
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  data-testid="model-answer-confirm-yes"
+                  disabled={busy}
+                  onClick={async () => {
+                    await onSetWorked?.();
+                    setConfirmOpen(false);
+                  }}
+                  style={{
+                    fontFamily: FONT, fontSize: 14, fontWeight: 700, borderRadius: 8, padding: '8px 14px',
+                    border: 0, background: '#E57200', color: '#0b0f14', cursor: busy ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  Use as model answer
+                </button>
+                <button
+                  type="button"
+                  data-testid="model-answer-confirm-cancel"
+                  disabled={busy}
+                  onClick={() => setConfirmOpen(false)}
+                  style={OUTLINE}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }
@@ -752,6 +837,7 @@ export default function AdminCritiqueDetailPage() {
   const [busy, setBusy] = useState(false);
   const [saveStatus, setSaveStatus] = useState({ kind: 'idle' });
   const [hydrateDone, setHydrateDone] = useState(false);
+  const [otherGenreModels, setOtherGenreModels] = useState(0);
   const toReview = useReviewList();
   const session = typeof window !== 'undefined' ? getAdminSession() : null;
   const iframeRef = useRef(null);
@@ -786,6 +872,21 @@ export default function AdminCritiqueDetailPage() {
   }
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [id]);
+
+  useEffect(() => {
+    const genre = detail?.critique?.genre;
+    if (!genre || !id) return undefined;
+    let cancelled = false;
+    adminFetch('/api/admin/critiques')
+      .then((res) => res.json().catch(() => ({})))
+      .then((data) => {
+        if (cancelled) return;
+        const n = asArray(data.items).filter((i) => i.is_worked_example && i.genre === genre && i.id !== id).length;
+        setOtherGenreModels(n);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [detail?.critique?.genre, id, detail?.review?.is_worked_example]);
 
   useEffect(() => {
     saveRef.current = {
@@ -862,12 +963,12 @@ export default function AdminCritiqueDetailPage() {
     return () => window.removeEventListener('message', onMsg);
   }, [id]);
 
-  async function onSave({ worked = false, next = false } = {}) {
+  async function onSave({ next = false } = {}) {
     if (next && !verdict) return;
     setBusy(true);
     clearTimeout(saveTimer.current);
     const result = await persistReview({
-      worked: worked || !!detail?.review?.is_worked_example
+      worked: !!detail?.review?.is_worked_example
     });
     setBusy(false);
     if (!result.ok) return setError(result.error || 'Save failed');
@@ -877,6 +978,16 @@ export default function AdminCritiqueDetailPage() {
       return router.push('/academy/admin/critiques');
     }
     return load();
+  }
+
+  async function setWorkedExample(on) {
+    setBusy(true);
+    clearTimeout(saveTimer.current);
+    const result = await persistReview({ worked: !!on });
+    setBusy(false);
+    if (!result.ok) return setError(result.error || 'Save failed');
+    setDetail((d) => (d ? { ...d, review: { ...(d.review || {}), is_worked_example: !!on } } : d));
+    return result;
   }
 
   const critique = detail?.critique || {};
@@ -965,6 +1076,11 @@ export default function AdminCritiqueDetailPage() {
             onRetry={() => persistReview().catch((e) => setSaveStatus({ kind: 'error', message: e.message || String(e) }))}
             findingMarks={findingMarks}
             annotations={annotations}
+            genre={critique.genre}
+            isWorked={!!detail?.review?.is_worked_example}
+            otherGenreModels={otherGenreModels}
+            onSetWorked={() => setWorkedExample(true)}
+            onClearWorked={() => setWorkedExample(false)}
           />
 
           <PhotoCard photo={photo} annotations={annotations} setAnnotations={setAnnotations} />

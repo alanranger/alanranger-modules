@@ -10,13 +10,15 @@ import {
   gbp,
   ukDate,
   ukTime,
+  ukDateTime,
   intentionTag,
   feedbackMeta,
   verdictMeta,
   monthKeyOf,
   statusMeta,
   distinctBatches,
-  batchSummary
+  batchSummary,
+  ADMIN_TIPS
 } from '../../../lib/photo-critique/critique-ui';
 
 const TABS = [
@@ -232,6 +234,74 @@ function buildColumns(failedTab) {
   ];
 }
 
+function ModelAnswersPanel({ items, onSwitchOff, busyId }) {
+  const [open, setOpen] = useState(false);
+  const models = useMemo(
+    () => items.filter((i) => i.is_worked_example).sort((a, b) => String(b.reviewed_at || '').localeCompare(String(a.reviewed_at || ''))),
+    [items]
+  );
+  const n = models.length;
+  return (
+    <div
+      data-testid="model-answers-panel"
+      style={{
+        marginBottom: 14, border: '1px solid var(--ar-border)', borderRadius: 10,
+        background: 'var(--ar-card)', fontFamily: 'Arial, Helvetica, sans-serif'
+      }}
+    >
+      <button
+        type="button"
+        data-testid="model-answers-toggle"
+        onClick={() => setOpen((v) => !v)}
+        style={{
+          width: '100%', textAlign: 'left', background: 'transparent', border: 0,
+          color: 'var(--ar-text)', padding: '12px 14px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 700
+        }}
+      >
+        Model answers in use: {n}{open ? ' ▾' : ' ▸'}
+      </button>
+      {open ? (
+        <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {n === 0 ? (
+            <p data-testid="model-answers-empty" style={{ margin: 0, fontSize: 13, color: 'var(--ar-text-muted)' }}>
+              None. Critiques are not using any model answers.
+            </p>
+          ) : models.map((it) => (
+            <div
+              key={it.id}
+              data-testid={`model-answer-row-${it.id}`}
+              style={{
+                display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center',
+                borderTop: '1px solid var(--ar-border)', paddingTop: 8, fontSize: 13
+              }}
+            >
+              <span style={{ fontWeight: 700, minWidth: 90 }}>{it.genre || '—'}</span>
+              <Link href={`/academy/admin/critiques/${it.id}`} style={{ color: '#E57200', fontWeight: 700 }}>
+                {it.title || '(untitled)'}
+              </Link>
+              <span style={{ color: 'var(--ar-text-muted)' }}>{ukDateTime(it.reviewed_at || it.created_at)}</span>
+              <button
+                type="button"
+                data-testid={`model-answer-off-${it.id}`}
+                disabled={busyId === it.id}
+                title={ADMIN_TIPS.modelSwitchOff}
+                onClick={() => onSwitchOff(it.id)}
+                style={{
+                  marginLeft: 'auto', background: 'transparent', color: 'var(--ar-text)',
+                  border: '1px solid var(--ar-border)', borderRadius: 8, padding: '5px 10px',
+                  cursor: busyId === it.id ? 'not-allowed' : 'pointer', fontFamily: 'inherit', fontSize: 13
+                }}
+              >
+                Switch off
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function AdminCritiquesPage() {
   const router = useRouter();
   const [items, setItems] = useState([]);
@@ -244,6 +314,7 @@ export default function AdminCritiquesPage() {
   const [batch, setBatch] = useState('any');
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState('');
+  const [modelBusyId, setModelBusyId] = useState('');
 
   async function loadList() {
     const res = await adminFetch('/api/admin/critiques');
@@ -319,6 +390,35 @@ export default function AdminCritiquesPage() {
     }
   }
 
+  async function switchOffModelAnswer(critiqueId) {
+    setModelBusyId(critiqueId);
+    setError('');
+    try {
+      const res = await adminFetch(`/api/admin/critiques/${critiqueId}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Load failed');
+      const r = data.review || {};
+      const patch = await adminFetch(`/api/admin/critiques/${critiqueId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          verdict: r.verdict,
+          missed_notes: r.missed_notes,
+          gap_tags: r.gap_tags || [],
+          annotations: r.annotations,
+          finding_marks: r.finding_marks,
+          is_worked_example: false
+        })
+      });
+      const patchData = await patch.json().catch(() => ({}));
+      if (!patch.ok) throw new Error(patchData.error || 'Switch off failed');
+      await loadList();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setModelBusyId('');
+    }
+  }
+
   async function rerunMisses(batchId) {
     setBatchBusy(true);
     try {
@@ -350,6 +450,8 @@ export default function AdminCritiquesPage() {
         <Tile label="This month" value={tiles.monthCost} sub={`${tiles.monthCount} critiques · avg ${tiles.monthAvg}`} />
         <Tile label="Test vs real" value={`${tiles.tests} / ${tiles.real}`} sub="tests (admin + test accounts) / real members" />
       </div>
+
+      <ModelAnswersPanel items={items} onSwitchOff={switchOffModelAnswer} busyId={modelBusyId} />
 
       <div className="ar-admin-card">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
