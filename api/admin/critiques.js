@@ -11,7 +11,7 @@ const { enqueueBatch, pollAllQueued, pollBatchProvider, rerunMisses } = require(
 const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
 const { randomUUID } = require('crypto');
 
-const LIST_SELECT = 'id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, batch_id, batch_label, parent_critique_id, replaces_critique_id, critique, consistency_flags, edited, last_error, attempt_log, critique_reviews(verdict, is_worked_example)';
+const LIST_SELECT = 'id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, batch_id, batch_label, parent_critique_id, replaces_critique_id, critique, consistency_flags, edited, last_error, critique_reviews(verdict, is_worked_example)';
 
 function isFailedStatus(r) {
   return r.status === 'failed' || r.status === 'error';
@@ -25,6 +25,23 @@ function isListable(r) {
   return !!(r.critique_reviews && (Array.isArray(r.critique_reviews) ? r.critique_reviews.length : true));
 }
 
+/** attempt_log is heavy — load it only for failed rows so the list stays under PostgREST limits. */
+async function attachFailedLogs(sb, rows) {
+  const failedIds = rows.filter(isFailedStatus).map((r) => r.id);
+  if (!failedIds.length) return rows;
+  const { data: logs } = await sb.from('critiques').select('id, attempt_log, last_error').in('id', failedIds);
+  const byId = new Map((logs || []).map((r) => [r.id, r]));
+  return rows.map((r) => {
+    const extra = byId.get(r.id);
+    if (!extra) return r;
+    return {
+      ...r,
+      attempt_log: extra.attempt_log,
+      last_error: r.last_error || extra.last_error
+    };
+  });
+}
+
 async function handleGet(sb, res) {
   const { data: rows, error } = await sb
     .from('critiques')
@@ -32,7 +49,9 @@ async function handleGet(sb, res) {
     .order('created_at', { ascending: false })
     .limit(400);
   if (error) return res.status(500).json({ error: error.message });
-  const items = await buildCritiqueListItems(sb, (rows || []).filter(isListable));
+  const listable = (rows || []).filter(isListable);
+  const withLogs = await attachFailedLogs(sb, listable);
+  const items = await buildCritiqueListItems(sb, withLogs);
   return res.status(200).json({ items });
 }
 
