@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { critiqueHandoffHref, HANDOFF_URL, LOGIN_URL } from '../lib/photo-critique/client-session.js';
+
+const require = createRequire(import.meta.url);
+const siteUrls = require('../lib/site-urls.js');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const ROUTING_RE = /https:\/\/(?:www\.)?alanranger\.com\/(?:photo-critique-(?:test|review)|academy\/(?:login|dashboard)|book-a-photography-course-near-me)/g;
+const SKIP_DIRS = new Set(['node_modules', '.git', 'archive', 'output', '.next']);
+
+function stripSitePathBlocks(text) {
+  return text.replace(/\/\/ SITE PATHS[\s\S]*?\/\/ END SITE PATHS/g, '');
+}
+
+function stripComments(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+function scanText(text, file) {
+  const cleaned = stripComments(stripSitePathBlocks(text))
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/href\s*=\s*["'][^"']+["']/gi, '');
+  const hits = [];
+  let m;
+  const re = new RegExp(ROUTING_RE.source, 'g');
+  while ((m = re.exec(cleaned))) hits.push({ file, match: m[0] });
+  return hits;
+}
+
+function walk(dir, acc = []) {
+  for (const name of fs.readdirSync(dir)) {
+    if (SKIP_DIRS.has(name) || name.startsWith('tmp-')) continue;
+    const full = path.join(dir, name);
+    const st = fs.statSync(full);
+    if (st.isDirectory()) walk(full, acc);
+    else if (/\.(js|mjs|cjs|jsx|html)$/.test(name) && !name.startsWith('.')) acc.push(full);
+  }
+  return acc;
+}
+
+function isAllowedLoginRedirect(raw, origin, site) {
+  const u = new URL(raw, origin);
+  if (u.origin !== origin) return false;
+  if (u.pathname.indexOf(site.CRITIQUE_PAGE) === 0) return true;
+  if (u.pathname.indexOf(site.CRITIQUE_PAGE_LEGACY) === 0) return true;
+  if (u.pathname.indexOf('/academy/') === 0) return true;
+  return false;
+}
+
+test('routing URLs resolve through lib/site-urls.js', () => {
+  assert.equal(siteUrls.PATHS.CRITIQUE_PAGE, '/photo-critique-review');
+  assert.equal(siteUrls.CRITIQUE_PAGE_URL, 'https://www.alanranger.com/photo-critique-review');
+  assert.equal(siteUrls.LOGIN_URL, 'https://www.alanranger.com/academy/login');
+  assert.equal(HANDOFF_URL, siteUrls.CRITIQUE_PAGE_URL);
+  assert.equal(LOGIN_URL, siteUrls.LOGIN_URL);
+});
+
+test('handoff keeps return, resume and parent on /photo-critique-review', () => {
+  const back = 'https://alanranger-modules.vercel.app/tools/photo-critique?resume=abc&parent=def&return=keep';
+  const href = critiqueHandoffHref(back);
+  const u = new URL(href);
+  assert.equal(u.origin, 'https://www.alanranger.com');
+  assert.equal(u.pathname, '/photo-critique-review');
+  const ret = new URL(u.searchParams.get('return'));
+  assert.equal(ret.searchParams.get('resume'), 'abc');
+  assert.equal(ret.searchParams.get('parent'), 'def');
+  assert.equal(ret.searchParams.get('return'), 'keep');
+});
+
+test('login snippet allowlist accepts both critique paths and rejects other origins', () => {
+  const html = fs.readFileSync(
+    path.join(root, 'Squarespace Snippets/academy-login-squarespace-snippet-v1.html'),
+    'utf8'
+  );
+  assert.match(html, /CRITIQUE_PAGE:\s*"\/photo-critique-review"/);
+  assert.match(html, /CRITIQUE_PAGE_LEGACY:\s*"\/photo-critique-test"/);
+  assert.match(html, /isAllowedLoginRedirect/);
+  const origin = 'https://www.alanranger.com';
+  const site = siteUrls.PATHS;
+  assert.equal(isAllowedLoginRedirect(`${origin}/photo-critique-review?return=/x`, origin, site), true);
+  assert.equal(isAllowedLoginRedirect(`${origin}/photo-critique-test?return=/x`, origin, site), true);
+  assert.equal(isAllowedLoginRedirect(`${origin}/academy/dashboard`, origin, site), true);
+  assert.equal(isAllowedLoginRedirect('https://evil.example/photo-critique-review', origin, site), false);
+});
+
+test('guard fails on a planted hard-coded routing path', () => {
+  const planted = "const x = 'https://www.alanranger.com/academy/login';";
+  assert.ok(scanText(planted, 'plant.js').length >= 1);
+});
+
+test('repo has no new hard-coded routing URLs outside site-urls and snippet SITE PATHS', () => {
+  const allow = new Set([
+    path.join(root, 'lib', 'site-urls.js'),
+    path.join(root, 'tests', 'site-urls.test.mjs')
+  ]);
+  const hits = [];
+  for (const dir of ['lib', 'pages', 'api', 'scripts', 'tests', 'components', 'Squarespace Snippets']) {
+    const abs = path.join(root, dir);
+    if (!fs.existsSync(abs)) continue;
+    for (const file of walk(abs)) {
+      if (allow.has(file)) continue;
+      if (file.includes(`${path.sep}archive${path.sep}`)) continue;
+      hits.push(...scanText(fs.readFileSync(file, 'utf8'), path.relative(root, file)));
+    }
+  }
+  assert.deepEqual(hits, []);
+});

@@ -17,10 +17,10 @@
 // without the email prefill (member can still reach the Academy manually).
 
 const crypto = require("node:crypto");
+const { LOGIN_URL } = require("../../lib/site-urls");
 
 const REENGAGE_LINK_SECRET =
   process.env.REENGAGE_LINK_SECRET || process.env.ORPHANED_WEBHOOK_SECRET || "";
-const LOGIN_URL = "https://www.alanranger.com/academy/login";
 
 function base64UrlDecode(input) {
   const pad = 4 - (input.length % 4);

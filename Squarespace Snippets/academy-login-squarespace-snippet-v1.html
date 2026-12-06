@@ -1,6 +1,7 @@
 <!--
-  Academy Login - Squarespace Code Block (v4 - Native Memberstack signup modal)
+  Academy Login - Squarespace Code Block (v5 - critique return paths from SITE PATHS)
   Page: /academy/login
+  SITE PATHS below match lib/site-urls.js (CRITIQUE_PAGE, CRITIQUE_PAGE_LEGACY, ACADEMY_LOGIN).
 
   Trial flow
   ----------
@@ -338,6 +339,16 @@
 
 <script>
 (function () {
+  // SITE PATHS — change here only (keep in step with lib/site-urls.js)
+  var AR_SITE = {
+    ORIGIN: "https://www.alanranger.com",
+    ACADEMY_LOGIN: "/academy/login",
+    ACADEMY_DASHBOARD: "/academy/dashboard",
+    CRITIQUE_PAGE: "/photo-critique-review",
+    CRITIQUE_PAGE_LEGACY: "/photo-critique-test"
+  };
+  // END SITE PATHS
+
   function keepVisible() {
     var btn = document.getElementById("arpLoginBtn");
     if (!btn) return;
@@ -418,11 +429,11 @@
   async function doLogout(){
     var ms = await waitForMemberstack();
     if (!ms || typeof ms.logout !== "function") {
-      window.location.href = "/academy/login?loggedout=1";
+      window.location.href = AR_SITE.ACADEMY_LOGIN + "?loggedout=1";
       return;
     }
     try { await ms.logout(); } catch (e) {}
-    window.location.href = "/academy/login?loggedout=1";
+    window.location.href = AR_SITE.ACADEMY_LOGIN + "?loggedout=1";
   }
 
   var logoutBtn = document.getElementById("arpLogoutInlineBtn");
@@ -563,7 +574,10 @@
     try {
       var u = new URL(raw, window.location.origin);
       if (u.origin !== window.location.origin) return false;
-      if (u.pathname.indexOf("/photo-critique-test") === 0) return true;
+      var critiquePaths = [AR_SITE.CRITIQUE_PAGE, AR_SITE.CRITIQUE_PAGE_LEGACY];
+      for (var i = 0; i < critiquePaths.length; i++) {
+        if (u.pathname.indexOf(critiquePaths[i]) === 0) return true;
+      }
       if (u.pathname.indexOf("/academy/") === 0) return true;
       return false;
     } catch (e) {

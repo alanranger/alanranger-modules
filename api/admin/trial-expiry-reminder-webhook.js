@@ -39,7 +39,7 @@
 
 const { createClient } = require("@supabase/supabase-js");
 const memberstackAdmin = require("@memberstack/admin");
-const { LIFECYCLE_BCC, DASHBOARD_URL } = require("../../lib/lifecycleEmailConfig");
+const { LIFECYCLE_BCC } = require("../../lib/lifecycleEmailConfig");
 const nodemailer = require("nodemailer");
 const stripe = require("stripe");
 const crypto = require("crypto");
@@ -85,8 +85,9 @@ const memberstack = memberstackAdmin.init(MEMBERSTACK_SECRET_KEY);
 // auto-applied inside the grace window. Using a single URL keeps the
 // Memberstack session, Stripe customer id and Supabase trial row all
 // stitched together through the upgrade flow.
+const { DASHBOARD_URL, LOGIN_URL, abs, PATHS } = require("../../lib/site-urls");
 const MEMBERSTACK_UPGRADE_URL =
-  process.env.ACADEMY_UPGRADE_URL || "https://www.alanranger.com/academy/dashboard";
+  process.env.ACADEMY_UPGRADE_URL || DASHBOARD_URL;
 const UPGRADE_URL_FALLBACK = MEMBERSTACK_UPGRADE_URL;
 // Vercel base URL for our own serverless endpoints. Used for the reengage
 // redirect hop that guarantees login-page email prefill survives Memberstack
@@ -205,8 +206,8 @@ async function generateCheckoutUrl(memberId, memberEmail, memberName, opts = {})
           },
         ],
         mode: 'subscription',
-        success_url: `https://www.alanranger.com/academy/dashboard?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: 'https://www.alanranger.com/academy/login',
+        success_url: `${DASHBOARD_URL}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: LOGIN_URL,
         metadata: {
           memberstack_member_id: memberId,
           memberstack_price_id: ANNUAL_MEMBERSHIP_PRICE_ID,
@@ -224,7 +225,7 @@ async function generateCheckoutUrl(memberId, memberEmail, memberName, opts = {})
     // Fallback: Create a link to checkout page that uses Memberstack client-side checkout
     // This page will automatically initiate checkout for the member
     console.warn(`[trial-expiry-reminder] Stripe not fully configured (stripeClient: ${!!stripeClient}, STRIPE_PRICE_ID: ${!!STRIPE_PRICE_ID}), using checkout page for member ${memberId}`);
-    return `https://www.alanranger.com/academy/checkout?memberId=${encodeURIComponent(memberId)}&priceId=${encodeURIComponent(ANNUAL_MEMBERSHIP_PRICE_ID)}`;
+    return `${abs(PATHS.ACADEMY_CHECKOUT)}?memberId=${encodeURIComponent(memberId)}&priceId=${encodeURIComponent(ANNUAL_MEMBERSHIP_PRICE_ID)}`;
   } catch (error) {
     console.error(`[trial-expiry-reminder] Error generating checkout URL for member ${memberId}:`, error.message);
     // Return fallback URL if checkout generation fails

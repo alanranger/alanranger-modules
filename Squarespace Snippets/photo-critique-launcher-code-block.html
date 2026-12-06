@@ -1,12 +1,12 @@
 <!--
 Photo Critique launcher — Squarespace Code Block
-INSTALLED AT: https://www.alanranger.com/photo-critique-test (hidden/unlinked Code Block)
-VERSION: 1.1.0 — member + admin ?return= hand-off (paths /tools/photo-critique… and /academy/admin…)
-Paste into a hidden, unlinked page: https://www.alanranger.com/photo-critique-test
+INSTALLED AT: https://www.alanranger.com/photo-critique-review (hidden/unlinked Code Block)
+VERSION: 1.2.0 — SITE PATHS from lib/site-urls.js (CRITIQUE_PAGE, ACADEMY_LOGIN)
+Paste into a hidden, unlinked page: https://www.alanranger.com/photo-critique-review
 Does NOT change the Academy dashboard snippet.
 Visible text to find the block: heading "Photo Critique" + "Testing entry point…"
 -->
-<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.1.0">
+<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.2.0">
   <style>
     #ar-pc-launch {
       --ar-pc-orange: #E57200;
@@ -115,7 +115,7 @@ Visible text to find the block: heading "Photo Critique" + "Testing entry point�
 
   <div id="ar-pc-logged-out" hidden>
     <p class="ar-pc-login">Log in to the Academy first.<br>
-      <a href="https://www.alanranger.com/academy/login">Academy login</a>
+      <a id="ar-pc-login-link" href="/academy/login">Academy login</a>
     </p>
   </div>
 
@@ -130,10 +130,21 @@ Visible text to find the block: heading "Photo Critique" + "Testing entry point�
     if (!ROOT || ROOT.getAttribute('data-ar-pc-ready')) return;
     ROOT.setAttribute('data-ar-pc-ready', '1');
 
+    // SITE PATHS — change here only (keep in step with lib/site-urls.js)
+    var AR_SITE = {
+      ORIGIN: 'https://www.alanranger.com',
+      ACADEMY_LOGIN: '/academy/login',
+      ACADEMY_DASHBOARD: '/academy/dashboard',
+      CRITIQUE_PAGE: '/photo-critique-review',
+      CRITIQUE_PAGE_LEGACY: '/photo-critique-test'
+    };
+    // END SITE PATHS
     var APP = 'https://alanranger-modules.vercel.app';
     // create-session avoids the /api/photo-critique/[id] collision that made /session return 405
     var SESSION_URL = APP + '/api/photo-critique/create-session';
-    var LOGIN_URL = 'https://www.alanranger.com/academy/login';
+    var LOGIN_URL = AR_SITE.ORIGIN + AR_SITE.ACADEMY_LOGIN;
+    var loginLink = document.getElementById('ar-pc-login-link');
+    if (loginLink) loginLink.href = LOGIN_URL;
     var statusEl = document.getElementById('ar-pc-status');
     var outEl = document.getElementById('ar-pc-logged-out');
     var inEl = document.getElementById('ar-pc-logged-in');

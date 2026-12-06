@@ -88,6 +88,7 @@ async function interceptHandoff(page) {
 
 function returnFromHandoff(handoffUrl) {
   const u = new URL(handoffUrl);
+  expect(u.pathname).toBe('/photo-critique-review');
   const ret = u.searchParams.get('return');
   expect(ret).toBeTruthy();
   return new URL(ret);

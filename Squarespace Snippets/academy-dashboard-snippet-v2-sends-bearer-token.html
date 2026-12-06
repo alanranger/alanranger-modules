@@ -3187,8 +3187,17 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
 
   <script>
   (function(){
-    var LOGIN_URL = "/academy/login";
-    var DASHBOARD_URL = "/academy/dashboard";
+    // SITE PATHS — change here only (keep in step with lib/site-urls.js)
+    var AR_SITE = {
+      ORIGIN: "https://www.alanranger.com",
+      ACADEMY_LOGIN: "/academy/login",
+      ACADEMY_DASHBOARD: "/academy/dashboard",
+      CRITIQUE_PAGE: "/photo-critique-review",
+      CRITIQUE_PAGE_LEGACY: "/photo-critique-test"
+    };
+    // END SITE PATHS
+    var LOGIN_URL = AR_SITE.ACADEMY_LOGIN;
+    var DASHBOARD_URL = AR_SITE.ACADEMY_DASHBOARD;
     // Trial expiry no longer bounces to /academy/trial-expired — expired members
     // now stay on the dashboard in locked mode with an upgrade modal (Trial Duration v2).
     var API_BASE = "https://alanranger-modules.vercel.app";
@@ -3222,7 +3231,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
 
     function academyLoginUrl() {
       var ret = encodeURIComponent(window.location.href.split("#")[0]);
-      return "https://www.alanranger.com/academy/login?redirect=" + ret;
+      return AR_SITE.ORIGIN + AR_SITE.ACADEMY_LOGIN + "?redirect=" + ret;
     }
 
     function showLoginExpiredNotice(el) {

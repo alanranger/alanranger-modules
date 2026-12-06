@@ -39,13 +39,13 @@ require("dotenv").config({ path: require("node:path").join(__dirname, "..", ".en
 
 const Stripe = require("stripe");
 const { createClient } = require("@supabase/supabase-js");
+const { DASHBOARD_URL } = require("../lib/site-urls");
 
 const DAY_MS = 86400000;
 const DEFAULT_MEMBER_ID = "mem_cmnmycye827od0so41xvx4bdf";
 const DEFAULT_EMAIL = "marketing@alanranger.com";
 const ANNUAL_PLAN_ID = "pln_academy-annual-membership-h57x0h8g";
 const API_BASE = "https://alanranger-modules.vercel.app";
-const DASHBOARD_URL = "https://www.alanranger.com/academy/dashboard";
 
 function line(ch) { console.log((ch || "-").repeat(64)); }
 function header(t) { console.log("\n" + t); line(); }

@@ -16,6 +16,7 @@ const { getFoundationModuleMeta } = require("../lib/foundation-module-meta");
 const { FOUNDATION_MODULE_PATHS } = require("../lib/academy-module-paths");
 const { formatCouponExpiryDate } = require("../lib/reengage-link");
 const { LIFECYCLE_BCC } = require("../lib/lifecycleEmailConfig");
+const { DASHBOARD_URL } = require("../lib/site-urls");
 
 const ROOT = path.join(__dirname, "..");
 const envPath = path.join(ROOT, ".env.local");
@@ -73,8 +74,8 @@ function baseVars(modulesOpened, modulesToNextBadge, examsToNextBadge) {
     save20PriceGbp: 59,
     annualPriceGbp: 79,
     couponExpiryDate,
-    upgradeUrl: "https://www.alanranger.com/academy/dashboard?ar_rewind=TEST-REWIND20",
-    dashboardUrl: "https://www.alanranger.com/academy/dashboard",
+    upgradeUrl: `${DASHBOARD_URL}?ar_rewind=TEST-REWIND20`,
+    dashboardUrl: DASHBOARD_URL,
     unsubUrl: "https://alanranger-modules.vercel.app/api/academy/reengagement-unsubscribe?token=test-unsub",
   });
 }

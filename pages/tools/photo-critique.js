@@ -16,6 +16,8 @@ import {
   pollCritique,
   shouldPollRunResponse
 } from '../../lib/photo-critique/client-run-wait';
+import siteUrls from '../../lib/site-urls';
+const { DASHBOARD_URL } = siteUrls;
 
 const GENRES = [
   'Landscape',
@@ -144,7 +146,7 @@ export default function PhotoCritiqueUploadPage() {
     if (!allowance || allowance.unlimited) return null;
     const trialUsed = allowance.plan === 'trial' && (allowance.remaining ?? 0) <= 0;
     const noPlan = allowance.plan === 'none' && (allowance.left || 0) <= 0;
-    if (trialUsed || noPlan) return allowance.upgrade_url || 'https://www.alanranger.com/academy/dashboard';
+    if (trialUsed || noPlan) return allowance.upgrade_url || DASHBOARD_URL;
     return null;
   }, [allowance]);
 

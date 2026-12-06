@@ -3,8 +3,11 @@
  */
 import { chromium } from "playwright";
 import { config } from "dotenv";
+import { createRequire } from "node:module";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
+
+const { LOGIN_URL, DASHBOARD_URL } = createRequire(import.meta.url)("../lib/site-urls.js");
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 config({ path: join(__dirname, "..", ".env.local"), override: true });
@@ -47,7 +50,7 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const page = await context.newPage();
 
-await page.goto("https://www.alanranger.com/academy/login", { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.goto(LOGIN_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
 await page.getByRole("button", { name: /GOT IT/i }).click({ timeout: 5000 }).catch(() => {});
 
 await page.locator("#arpLoginBtn").click();
@@ -57,14 +60,14 @@ await page.locator('button[type="submit"]:has-text("Log in"), button:has-text("L
 await page.waitForTimeout(5000);
 await page.waitForFunction(() => window.$memberstackDom?.purchasePlansWithCheckout, { timeout: 30000 });
 
-const checkoutResult = await page.evaluate(async () => {
+const checkoutResult = await page.evaluate(async ({ successUrl, cancelUrl }) => {
   return window.$memberstackDom.purchasePlansWithCheckout({
     priceId: "prc_30-day-free-trial-mg18p0u9z",
-    successUrl: "https://www.alanranger.com/academy/dashboard",
-    cancelUrl: "https://www.alanranger.com/academy/login",
+    successUrl,
+    cancelUrl,
     autoRedirect: false,
   });
-});
+}, { successUrl: DASHBOARD_URL, cancelUrl: LOGIN_URL });
 
 const checkoutUrl = checkoutResult?.data?.url;
 if (!checkoutUrl) throw new Error("No checkout URL from Memberstack");

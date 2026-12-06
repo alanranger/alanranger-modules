@@ -11,7 +11,7 @@ Live **v2 Bearer** snippets that call `alanranger-modules` APIs now send **Autho
 
 > Your login has expired. **Log in again** to see your progress.
 
-(link → `https://www.alanranger.com/academy/login?redirect=` current page URL)
+(link → `/academy/login?redirect=` current page URL on www.alanranger.com)
 
 Polling pauses while logged out; **visibilitychange** resumes fetches only when a bearer token is present again.
 
@@ -67,12 +67,12 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.1.0** paste first |
 | `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Modules Map / Foundation hub | `/academy/online-photography-course` | **v2.1.0** paste |
 | `academy-header-elements-snippet-v2-sends-bearer-token.html` | Academy header chrome | `/academy/dashboard` page Code Block | **v2.1.0** paste |
-| `academy-login-squarespace-snippet-v1.html` | Academy login + `?redirect=` | `/academy/login` | login v1 |
+| `academy-login-squarespace-snippet-v1.html` | Academy login + `?redirect=` | `/academy/login` | **v5** paste (allows `/photo-critique-review`) |
 | `academy-login-rewind-prefill-snippet.html` | Rewind / prefill helpers | Login-related block | as pasted |
 | `academy-upgrade-squarespace-snippet-v1.html` | Upgrade funnel | `/academy/upgrade` | v1 |
 | `academy-signup-source-capture-snippet-v1.html` | Signup source capture | Signup pages | v1 |
 | `academy-questions-answers-squarespace-snippet-v1.html` | Q&A UI | Q&A page | **v1.1.0** paste |
-| `photo-critique-launcher-code-block.html` | Photo critique launcher | `/photo-critique-test` | as pasted |
+| `photo-critique-launcher-code-block.html` | Photo critique launcher | `/photo-critique-review` | **v1.2.0** paste |
 | `academy-exams-page-header-squarespace-snippet-v1.html` | Exams top header | Exams page block 1 | live |
 | `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation exams + Bearer | Exams page block 2 | **v2.1.0** paste |
 | `academy-exams-page-cert2-snippet-v2-sends-bearer-token.html` | Cert2 exams + Bearer | Exams page block 3 | **v2.1.0** paste |

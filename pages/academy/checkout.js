@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Script from 'next/script';
+import siteUrls from '../../lib/site-urls';
+const { DASHBOARD_URL, LOGIN_URL } = siteUrls;
 
 /**
  * Checkout redirect page for trial members upgrading to annual membership
@@ -62,8 +64,8 @@ export default function CheckoutPage() {
       // Create checkout session
       const checkoutResult = await ms.purchasePlansWithCheckout({
         priceId: targetPriceId,
-        successUrl: 'https://www.alanranger.com/academy/dashboard',
-        cancelUrl: 'https://www.alanranger.com/academy/login',
+        successUrl: DASHBOARD_URL,
+        cancelUrl: LOGIN_URL,
         autoRedirect: true
       });
 

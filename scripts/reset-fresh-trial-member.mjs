@@ -7,6 +7,9 @@ import memberstackAdmin from "@memberstack/admin";
 import { config } from "dotenv";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
+import { createRequire } from "node:module";
+
+const { LOGIN_URL, DASHBOARD_URL } = createRequire(import.meta.url)("../lib/site-urls.js");
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 config({ path: join(__dirname, "..", ".env.local"), override: true });
@@ -154,8 +157,8 @@ async function main() {
     console.log("After logging in as this member on www.alanranger.com, run in the browser console:\n");
     console.log(`  await $memberstackDom.purchasePlansWithCheckout({
     priceId: "prc_30-day-free-trial-mg18p0u9z",
-    successUrl: "https://www.alanranger.com/academy/dashboard",
-    cancelUrl: "https://www.alanranger.com/academy/login",
+    successUrl: "${DASHBOARD_URL}",
+    cancelUrl: "${LOGIN_URL}",
     autoRedirect: true
   });`);
     console.log("\nComplete the £0 Stripe checkout (no card required). Supabase history is already cleared.\n");

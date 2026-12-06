@@ -40,7 +40,9 @@ import {
 } from '../../../lib/photo-critique/result-framework';
 import { buildMarkers } from '../../../lib/photo-critique/markers';
 import { PhotoWithMarkers, MarkerBadge, MarkerLabelLink } from '../../../components/photo-critique/PhotoZoom';
+import siteUrls from '../../../lib/site-urls';
 
+const { BOOK_COURSE_URL } = siteUrls;
 const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
 const H = '#f9fafb';
 const TXT = '#e5e7eb';
@@ -1287,7 +1289,7 @@ export default function PhotoCritiqueDetailPage() {
             >
               Upload my re-edit
             </a>
-            <a href="https://www.alanranger.com/book-a-photography-course-near-me" style={outlineBtn}>Book a 1-2-1 on this photo</a>
+            <a href={BOOK_COURSE_URL} style={outlineBtn}>Book a 1-2-1 on this photo</a>
             <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
           </div>
         </div>

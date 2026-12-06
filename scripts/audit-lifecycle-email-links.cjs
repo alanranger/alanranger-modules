@@ -15,6 +15,7 @@ const { enrichRenderVars } = require("../lib/emailMergeVars");
 const { getFoundationModuleMeta } = require("../lib/foundation-module-meta");
 const { FOUNDATION_MODULE_PATHS } = require("../lib/academy-module-paths");
 const { formatCouponExpiryDate } = require("../lib/reengage-link");
+const { DASHBOARD_URL } = require("../lib/site-urls");
 
 const ROOT = path.join(__dirname, "..");
 const env = dotenv.parse(fs.readFileSync(path.join(ROOT, ".env.local")));
@@ -42,8 +43,8 @@ const sampleVars = enrichRenderVars({
   daysLeft: 7,
   daysWord: "days",
   daysLeftPhrase: "**7 days**",
-  upgradeUrl: "https://www.alanranger.com/academy/dashboard?ar_rewind=SAMPLE-TOKEN",
-  dashboardUrl: "https://www.alanranger.com/academy/dashboard",
+  upgradeUrl: `${DASHBOARD_URL}?ar_rewind=SAMPLE-TOKEN`,
+  dashboardUrl: DASHBOARD_URL,
   moduleMapUrl: "https://www.alanranger.com/academy/online-photography-course/",
   unsubUrl: "https://alanranger-modules.vercel.app/api/academy/reengagement-unsubscribe?token=sample",
 });

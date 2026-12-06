@@ -2812,7 +2812,17 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
 
 
-  var SITE = "https://www.alanranger.com";
+  // SITE PATHS — change here only (keep in step with lib/site-urls.js)
+  var AR_SITE = {
+    ORIGIN: "https://www.alanranger.com",
+    ACADEMY_LOGIN: "/academy/login",
+    ACADEMY_DASHBOARD: "/academy/dashboard",
+    CRITIQUE_PAGE: "/photo-critique-review",
+    CRITIQUE_PAGE_LEGACY: "/photo-critique-test"
+  };
+  // END SITE PATHS
+
+  var SITE = AR_SITE.ORIGIN;
 
   var API_BASE = "https://alanranger-modules.vercel.app";
 
@@ -2868,7 +2878,7 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
     var ret = encodeURIComponent(window.location.href.split("#")[0]);
 
-    return "https://www.alanranger.com/academy/login?redirect=" + ret;
+    return AR_SITE.ORIGIN + AR_SITE.ACADEMY_LOGIN + "?redirect=" + ret;
 
   }
 

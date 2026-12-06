@@ -855,9 +855,19 @@ v1.4.4: Shared __arMsReader — one deduped getCurrentMember+getMemberJSON bundl
     return Promise.resolve('');
   }
 
+  // SITE PATHS — change here only (keep in step with lib/site-urls.js)
+  var AR_SITE = {
+    ORIGIN: 'https://www.alanranger.com',
+    ACADEMY_LOGIN: '/academy/login',
+    ACADEMY_DASHBOARD: '/academy/dashboard',
+    CRITIQUE_PAGE: '/photo-critique-review',
+    CRITIQUE_PAGE_LEGACY: '/photo-critique-test'
+  };
+  // END SITE PATHS
+
   function academyLoginUrl() {
     var ret = encodeURIComponent(window.location.href.split('#')[0]);
-    return 'https://www.alanranger.com/academy/login?redirect=' + ret;
+    return AR_SITE.ORIGIN + AR_SITE.ACADEMY_LOGIN + '?redirect=' + ret;
   }
 
   function showLoginExpiredNotice(el) {

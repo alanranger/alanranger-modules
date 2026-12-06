@@ -8,6 +8,8 @@ import AdminTabs from '../../../components/admin/AdminTabs';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import { useAdminSessionCache } from '../../../components/admin/AdminSessionCacheProvider';
 import { adminFetch, asArray } from '../../../lib/photo-critique/client-session';
+import siteUrls from '../../../lib/site-urls';
+const { DASHBOARD_URL } = siteUrls;
 
 function GateRow({ label, met, children }) {
   return (
@@ -224,7 +226,7 @@ export default function GhostLogin() {
     } else if (member.email) {
       params.set("ghostEmail", member.email);
     }
-    const dashboardUrl = `https://www.alanranger.com/academy/dashboard?${params.toString()}`;
+    const dashboardUrl = `${DASHBOARD_URL}?${params.toString()}`;
     window.open(dashboardUrl, "_blank", "noopener,noreferrer");
   }
 

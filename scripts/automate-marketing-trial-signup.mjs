@@ -4,15 +4,16 @@
  */
 import { chromium } from "playwright";
 import { config } from "dotenv";
+import { createRequire } from "module";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 config({ path: join(__dirname, "..", ".env.local"), override: true });
+const { LOGIN_URL } = createRequire(import.meta.url)("../lib/site-urls.js");
 
 const EMAIL = "marketing@alanranger.com";
 const PASSWORD = process.env.MARKETING_TEST_PASSWORD || "AcademyTest!2026";
-const LOGIN_URL = "https://www.alanranger.com/academy/login";
 
 async function findMemberByEmail(email) {
   const key = process.env.MEMBERSTACK_SECRET_KEY;
