@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.1.0 — Bearer only)
+PASTE INSTRUCTIONS (do-next strip v2.2.0 — Journey tile 5 Photo critique, beta unlinked)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -12,9 +12,9 @@ Which block: starts with
 
 Action: Replace the ENTIRE code block with this file (all of it).
 
-Rollback: v2.0.0 from git history
+Rollback: v2.1.0 from git history
   (Squarespace Snippets/academy-do-next-strip-snippet-v2-sends-bearer-token.html
-  at the commit before this v2.0.1), or paste
+  at the commit before this v2.2.0), or paste
   archive/academy-do-next-strip-squarespace-snippet-v1.html (v1.3.76).
 
 How to test:
@@ -25,7 +25,8 @@ How to test:
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.1.0 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.2.0 / based on v1.3.76
+v2.2.0: Journey tile 5 Photo critique (CRITIQUE_TILE_LIVE=false; members keep 4 tiles; admin preview unlinked).
 v2.1.0: Bearer-only API identity; expired-login notice; no ?memberId= on trial-status.
 v2.0.0: Send Authorization Bearer via getMsBearerToken() on whoami, progress,
         engagement-summary, track-page-view, track-tile-open, ghost-login.
@@ -613,6 +614,299 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
     #ar-do-next-strip .ar-do-next-tile{
 
       flex:1 1 100%;
+
+    }
+
+  }
+
+  #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile--goal-checklist,
+  #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile--critique{
+
+    flex:0 0 292px;
+
+    width:292px;
+
+    max-width:292px;
+
+  }
+
+  #ar-do-next-strip .ar-do-next-tile--critique{
+
+    position:relative;
+
+    background:#17202b;
+
+    border:2px solid #E57200;
+
+    color:#f9fafb;
+
+    min-height:196px;
+
+    cursor:default;
+
+    font-family:Arial, Helvetica, sans-serif;
+
+    font-weight:400;
+
+  }
+
+  #ar-do-next-strip .ar-do-next-tile--critique:hover{
+
+    animation:none;
+
+    opacity:1;
+
+  }
+
+  #ar-do-next-strip .ar-do-next-tile--critique .ar-do-next-tile__eyebrow{
+
+    color:#E57200;
+
+    font-size:15px;
+
+    font-weight:700;
+
+    letter-spacing:.04em;
+
+    text-transform:uppercase;
+
+    margin:0 0 12px;
+
+  }
+
+  #ar-do-next-strip .ar-pc-newtag{
+
+    position:absolute;
+
+    top:-10px;
+
+    right:12px;
+
+    background:#E57200;
+
+    color:#0b0f14;
+
+    font-size:11px;
+
+    font-weight:700;
+
+    padding:3px 8px;
+
+    border-radius:999px;
+
+  }
+
+  #ar-do-next-strip .ar-pc-credits{
+
+    display:flex;
+
+    align-items:baseline;
+
+    gap:8px;
+
+    margin-bottom:4px;
+
+  }
+
+  #ar-do-next-strip .ar-pc-credits .n{
+
+    font-size:30px;
+
+    font-weight:700;
+
+    color:#f9fafb;
+
+    line-height:1;
+
+  }
+
+  #ar-do-next-strip .ar-pc-credits .t{
+
+    font-size:13px;
+
+    color:#9ca3af;
+
+    font-weight:400;
+
+  }
+
+  #ar-do-next-strip .ar-pc-renew{
+
+    font-size:12px;
+
+    color:#9ca3af;
+
+    margin-bottom:12px;
+
+    font-weight:400;
+
+  }
+
+  #ar-do-next-strip .ar-pc-last{
+
+    background:#0b0f14;
+
+    border-radius:8px;
+
+    padding:9px 11px;
+
+    font-size:12px;
+
+    display:flex;
+
+    gap:10px;
+
+    align-items:center;
+
+    margin-bottom:12px;
+
+  }
+
+  #ar-do-next-strip .ar-pc-thumb{
+
+    width:38px;
+
+    height:28px;
+
+    border-radius:4px;
+
+    background:#2b313a;
+
+    flex:none;
+
+    object-fit:cover;
+
+  }
+
+  #ar-do-next-strip .ar-pc-last .tt{
+
+    font-weight:700;
+
+    color:#f9fafb;
+
+  }
+
+  #ar-do-next-strip .ar-pc-last .st{
+
+    color:#9ca3af;
+
+    font-weight:400;
+
+  }
+
+  #ar-do-next-strip .ar-pc-act{
+
+    font-size:14px;
+
+    line-height:1.45;
+
+    font-weight:400;
+
+    margin-bottom:10px;
+
+    color:#f9fafb;
+
+  }
+
+  #ar-do-next-strip .ar-pc-btns{
+
+    display:flex;
+
+    gap:8px;
+
+    margin-top:auto;
+
+  }
+
+  #ar-do-next-strip .ar-pc-btn{
+
+    flex:1;
+
+    text-align:center;
+
+    border-radius:8px;
+
+    padding:10px 8px;
+
+    font-size:13px;
+
+    font-weight:700;
+
+    text-decoration:none !important;
+
+    box-sizing:border-box;
+
+    border:0;
+
+    cursor:default;
+
+  }
+
+  #ar-do-next-strip .ar-pc-btn.is-primary{
+
+    background:#E57200;
+
+    color:#0b0f14;
+
+  }
+
+  #ar-do-next-strip .ar-pc-btn.is-secondary{
+
+    background:transparent;
+
+    color:#f9fafb;
+
+    border:1px solid #3a4452;
+
+  }
+
+  #ar-do-next-strip .ar-pc-btn.is-disabled{
+
+    opacity:0.55;
+
+    pointer-events:none;
+
+  }
+
+  #ar-do-next-strip .ar-pc-beta{
+
+    margin-top:8px;
+
+    font-size:11px;
+
+    font-weight:700;
+
+    color:#9ca3af;
+
+    text-align:center;
+
+  }
+
+  @media (max-width:900px){
+
+    #ar-do-next-strip .ar-do-next-strip__tiles.is-five{
+
+      flex-direction:column;
+
+      flex-wrap:nowrap;
+
+      gap:12px;
+
+    }
+
+    #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-tile{
+
+      flex:1 1 100%;
+
+      width:100%;
+
+      max-width:none;
+
+    }
+
+    #ar-do-next-strip .ar-do-next-strip__tiles.is-five .ar-do-next-strip__tile-arrow{
+
+      display:none;
 
     }
 
@@ -2060,7 +2354,7 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
 
 
-<div id="ar-do-next-strip" aria-hidden="true" data-ar-strip-version="1.3.76">
+<div id="ar-do-next-strip" aria-hidden="true" data-ar-strip-version="2.2.0">
 
   <div class="ar-do-next-strip__inner">
 
@@ -2114,9 +2408,19 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
   window.__arDoNextStripInit = true;
 
+  var CRITIQUE_TILE_LIVE = false;
+
+  var CRITIQUE_UPLOAD_URL = "https://alanranger-modules.vercel.app/tools/photo-critique";
+
+  var CRITIQUE_LIST_URL = "https://alanranger-modules.vercel.app/tools/photo-critique";
+
+  var viewerIsAdmin = false;
+
 
 
   function isDashboardPath(){
+
+    if (window.__arDoNextStripTest && window.__arDoNextStripTest.harness) return true;
 
     var p = (window.location && window.location.pathname) ? window.location.pathname : "";
 
@@ -3800,6 +4104,376 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
     el.innerHTML = TILE_ARROW_SVG;
 
     return el;
+
+  }
+
+
+
+  function critiqueTileLive(){
+
+    var t = window.__arDoNextStripTest;
+
+    if (t && typeof t.live === "boolean") return t.live;
+
+    return CRITIQUE_TILE_LIVE;
+
+  }
+
+
+
+  function critiqueTileAdmin(){
+
+    var t = window.__arDoNextStripTest;
+
+    if (t && typeof t.admin === "boolean") return t.admin;
+
+    return viewerIsAdmin;
+
+  }
+
+
+
+  function shouldShowCritiqueTile(){
+
+    return critiqueTileLive() || critiqueTileAdmin();
+
+  }
+
+
+
+  function nextMonthName(){
+
+    var d = new Date();
+
+    d.setMonth(d.getMonth() + 1, 1);
+
+    return d.toLocaleString("en-GB", { month: "long" });
+
+  }
+
+
+
+  function parentIssuePlain(status){
+
+    var map = { fixed: "fixed", largely_fixed: "largely fixed", partly: "partly fixed", not_yet: "not yet" };
+
+    return map[status] || "";
+
+  }
+
+
+
+  function lastCritiqueStatusLine(last){
+
+    if (!last) return "";
+
+    if (last.parent_critique_id) {
+
+      var plain = parentIssuePlain(last.parent_issue_status);
+
+      return plain ? ("Re-edit \u00b7 main issue " + plain) : "Re-edit";
+
+    }
+
+    return last.genre ? String(last.genre) : "Open it, or upload your re-edit";
+
+  }
+
+
+
+  function makePcBtn(label, href, kind, linked){
+
+    var el = linked ? document.createElement("a") : document.createElement("span");
+
+    el.className = "ar-pc-btn " + kind;
+
+    el.textContent = label;
+
+    if (linked && href) el.setAttribute("href", href);
+
+    return el;
+
+  }
+
+
+
+  function renderCritiqueTile(data){
+
+    var box = document.createElement("div");
+
+    box.className = "ar-do-next-tile ar-do-next-tile--critique";
+
+    box.setAttribute("data-ar-critique-tile", "1");
+
+    var tag = document.createElement("span");
+
+    tag.className = "ar-pc-newtag";
+
+    tag.textContent = "NEW";
+
+    box.appendChild(tag);
+
+    var eyebrow = document.createElement("span");
+
+    eyebrow.className = "ar-do-next-tile__eyebrow";
+
+    eyebrow.textContent = "5 \u00b7 Photo critique";
+
+    box.appendChild(eyebrow);
+
+    var linked = critiqueTileLive();
+
+    var disabled = !data || data.failed;
+
+    var allowance = data && data.allowance ? data.allowance : null;
+
+    var last = data && data.last ? data.last : null;
+
+    var remaining = 0;
+
+    var plan = allowance && allowance.plan ? allowance.plan : "";
+
+    if (allowance && allowance.unlimited) remaining = 3;
+
+    else if (allowance) remaining = Math.max(0, Number(allowance.remaining != null ? allowance.remaining : allowance.left) || 0);
+
+    var month = nextMonthName();
+
+    var credits = document.createElement("div");
+
+    credits.className = "ar-pc-credits";
+
+    var nEl = document.createElement("span");
+
+    nEl.className = "n";
+
+    var tEl = document.createElement("span");
+
+    tEl.className = "t";
+
+    var renew = document.createElement("div");
+
+    renew.className = "ar-pc-renew";
+
+    var btns = document.createElement("div");
+
+    btns.className = "ar-pc-btns";
+
+    var state = "main";
+
+    if (disabled) state = "empty";
+
+    else if (plan === "trial") state = "trial";
+
+    else if (!last && remaining > 0) state = "empty";
+
+    else if (remaining <= 0 && plan !== "unlimited") state = "none";
+
+    if (state === "empty") {
+
+      var act = document.createElement("div");
+
+      act.className = "ar-pc-act";
+
+      act.textContent = "Upload a photo and get Alan's mentor-style critique: what works, the one thing holding it back, and edits to try.";
+
+      box.appendChild(act);
+
+      nEl.textContent = String(remaining || 3);
+
+      tEl.textContent = "critiques this month";
+
+      credits.appendChild(nEl);
+
+      credits.appendChild(tEl);
+
+      box.appendChild(credits);
+
+      var first = makePcBtn("Get your first critique \u2192", CRITIQUE_UPLOAD_URL, "is-primary", linked);
+
+      if (disabled) first.classList.add("is-disabled");
+
+      btns.appendChild(first);
+
+    } else if (state === "trial") {
+
+      nEl.textContent = String(remaining);
+
+      tEl.textContent = remaining === 1 ? "critique in your trial" : "critiques in your trial";
+
+      credits.appendChild(nEl);
+
+      credits.appendChild(tEl);
+
+      box.appendChild(credits);
+
+      renew.textContent = "Annual members get 3 a month";
+
+      box.appendChild(renew);
+
+      var trialBtn = makePcBtn("Get a critique \u2192", CRITIQUE_UPLOAD_URL, "is-primary", linked);
+
+      if (disabled) trialBtn.classList.add("is-disabled");
+
+      btns.appendChild(trialBtn);
+
+    } else if (state === "none") {
+
+      nEl.textContent = "0";
+
+      tEl.textContent = "critiques left this month";
+
+      credits.appendChild(nEl);
+
+      credits.appendChild(tEl);
+
+      box.appendChild(credits);
+
+      renew.textContent = "3 more on 1 " + month;
+
+      box.appendChild(renew);
+
+      if (last) {
+
+        box.appendChild(lastRow(last));
+
+      }
+
+      btns.appendChild(makePcBtn("My critiques", CRITIQUE_LIST_URL, "is-secondary", linked));
+
+    } else {
+
+      nEl.textContent = String(remaining);
+
+      tEl.textContent = "critiques left this month";
+
+      credits.appendChild(nEl);
+
+      credits.appendChild(tEl);
+
+      box.appendChild(credits);
+
+      renew.textContent = "Renews 1 " + month + " \u00b7 no rollover";
+
+      box.appendChild(renew);
+
+      if (last) box.appendChild(lastRow(last));
+
+      btns.appendChild(makePcBtn("Get a critique \u2192", CRITIQUE_UPLOAD_URL, "is-primary", linked));
+
+      btns.appendChild(makePcBtn("My critiques", CRITIQUE_LIST_URL, "is-secondary", linked));
+
+    }
+
+    box.appendChild(btns);
+
+    if (!linked) {
+
+      var beta = document.createElement("div");
+
+      beta.className = "ar-pc-beta";
+
+      beta.textContent = "BETA \u00b7 not linked yet";
+
+      box.appendChild(beta);
+
+    }
+
+    return box;
+
+  }
+
+
+
+  function lastRow(last){
+
+    var row = document.createElement("div");
+
+    row.className = "ar-pc-last";
+
+    if (last.thumb_url) {
+
+      var img = document.createElement("img");
+
+      img.className = "ar-pc-thumb";
+
+      img.alt = "";
+
+      img.src = last.thumb_url;
+
+      row.appendChild(img);
+
+    } else {
+
+      var ph = document.createElement("span");
+
+      ph.className = "ar-pc-thumb";
+
+      row.appendChild(ph);
+
+    }
+
+    var meta = document.createElement("span");
+
+    var tt = document.createElement("span");
+
+    tt.className = "tt";
+
+    tt.textContent = last.title || "Your last critique";
+
+    meta.appendChild(tt);
+
+    meta.appendChild(document.createElement("br"));
+
+    var st = document.createElement("span");
+
+    st.className = "st";
+
+    st.textContent = lastCritiqueStatusLine(last);
+
+    meta.appendChild(st);
+
+    row.appendChild(meta);
+
+    return row;
+
+  }
+
+
+
+  function loadCritiqueTileData(){
+
+    var t = window.__arDoNextStripTest;
+
+    if (t && t.critiqueData) return Promise.resolve(t.critiqueData);
+
+    return bearerOnlyHeaders().then(function(headers){
+
+      if (!headers) return { failed: true };
+
+      return fetch(API_BASE + "/api/photo-critique/list?summary=1", {
+
+        method: "GET",
+
+        credentials: "omit",
+
+        headers: headers
+
+      }).then(function(r){
+
+        if (!r.ok) return { failed: true };
+
+        return r.json();
+
+      }).then(function(json){
+
+        if (!json || json.failed) return { failed: true };
+
+        return { allowance: json.allowance || null, last: json.last || null, failed: false };
+
+      }).catch(function(){ return { failed: true }; });
+
+    });
 
   }
 
@@ -5760,6 +6434,8 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     tilesEl.innerHTML = "";
 
+    tilesEl.classList.remove("is-five");
+
     stage.tiles.forEach(function(tile, idx){
 
       if (idx > 0) tilesEl.appendChild(buildTileArrow());
@@ -5767,6 +6443,30 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
       tilesEl.appendChild(renderTile(tile));
 
     });
+
+    if (shouldShowCritiqueTile()) {
+
+      tilesEl.classList.add("is-five");
+
+      tilesEl.appendChild(buildTileArrow());
+
+      var hold = document.createElement("div");
+
+      hold.className = "ar-do-next-tile ar-do-next-tile--critique";
+
+      hold.setAttribute("data-ar-critique-tile", "1");
+
+      tilesEl.appendChild(hold);
+
+      loadCritiqueTileData().then(function(data){
+
+        var next = renderCritiqueTile(data);
+
+        if (hold.parentNode) hold.parentNode.replaceChild(next, hold);
+
+      });
+
+    }
 
 
 
@@ -6641,7 +7341,77 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
 
 
+  function mountCritiqueTileTest(opts){
+
+    var strip = document.getElementById("ar-do-next-strip");
+
+    if (strip) {
+
+      strip.classList.add("is-ready");
+
+      strip.removeAttribute("aria-hidden");
+
+    }
+
+    var tilesEl = document.getElementById("ar-do-next-tiles");
+
+    if (!tilesEl) return;
+
+    tilesEl.innerHTML = "";
+
+    tilesEl.classList.remove("is-five");
+
+    ["1 \u00b7 Resume/Study", "2 \u00b7 Test yourself", "3 \u00b7 Put it into practice"].forEach(function(lab, idx){
+
+      if (idx > 0) tilesEl.appendChild(buildTileArrow());
+
+      var a = document.createElement("a");
+
+      a.className = "ar-do-next-tile ar-do-next-tile--resume";
+
+      a.href = "#t" + (idx + 1);
+
+      a.innerHTML = '<span class="ar-do-next-tile__eyebrow">' + lab + "</span>";
+
+      tilesEl.appendChild(a);
+
+    });
+
+    tilesEl.appendChild(buildTileArrow());
+
+    var goal = document.createElement("div");
+
+    goal.className = "ar-do-next-tile ar-do-next-tile--amber ar-do-next-tile--goal-checklist";
+
+    goal.innerHTML = '<span class="ar-do-next-tile__eyebrow">4 \u00b7 Goal: next badge</span>';
+
+    tilesEl.appendChild(goal);
+
+    if (opts && opts.showFive) {
+
+      tilesEl.classList.add("is-five");
+
+      tilesEl.appendChild(buildTileArrow());
+
+      tilesEl.appendChild(renderCritiqueTile(opts.data || { failed: true }));
+
+    }
+
+  }
+
+
+
   async function init(){
+
+    if (window.__arDoNextStripTest && window.__arDoNextStripTest.harness) {
+
+      window.__arMountCritiqueTileTest = mountCritiqueTileTest;
+
+      window.__arRenderCritiqueTile = renderCritiqueTile;
+
+      return;
+
+    }
 
     if (!isDashboardPath()) return;
 
@@ -6846,6 +7616,8 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
     }
 
     var memberEmail = getMemberEmail(member);
+
+    viewerIsAdmin = isAdminPreviewUser(memberId, memberEmail);
 
     var preview = parsePreviewConfig(memberId, memberEmail);
 

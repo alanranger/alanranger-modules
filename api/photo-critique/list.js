@@ -9,6 +9,41 @@ const {
 
 const PAGE_SIZE = 5;
 
+async function lastCompleteItem(sb, memberId) {
+  const { data, error } = await sb
+    .from('critiques')
+    .select('id, created_at, status, genre, intention, parent_critique_id, critique')
+    .eq('member_id', memberId)
+    .eq('source', 'member')
+    .is('member_hidden_at', null)
+    .eq('status', 'complete')
+    .order('created_at', { ascending: false })
+    .limit(1);
+  if (error || !data || !data[0]) return null;
+  const row = data[0];
+  const { data: thumb } = await sb
+    .from('critique_images')
+    .select('storage_path, bucket, deleted_at')
+    .eq('critique_id', row.id)
+    .eq('kind', 'thumb')
+    .maybeSingle();
+  let thumb_url = null;
+  if (thumb && !thumb.deleted_at) {
+    thumb_url = await signedReadUrl(sb, thumb.bucket || THUMBS, thumb.storage_path);
+  }
+  const c = row.critique && typeof row.critique === 'object' ? row.critique : {};
+  const cmp = c.comparison && typeof c.comparison === 'object' ? c.comparison : {};
+  return {
+    id: row.id,
+    title: c.title || row.intention || 'Your last critique',
+    genre: row.genre || null,
+    thumb_url,
+    parent_critique_id: row.parent_critique_id || null,
+    parent_issue_status: cmp.parent_issue_status || null,
+    created_at: row.created_at
+  };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('x-ar-route', 'api/photo-critique/list.js');
   setCors(req, res);
@@ -39,7 +74,8 @@ module.exports = async (req, res) => {
   const critiqued_total = critiquedTotal || 0;
 
   if (summaryOnly) {
-    return res.status(200).json({ allowance, critiqued_total, items: [] });
+    const last = await lastCompleteItem(sb, memberId);
+    return res.status(200).json({ allowance, critiqued_total, items: [], last });
   }
 
   const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
