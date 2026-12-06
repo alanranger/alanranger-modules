@@ -18,8 +18,8 @@ const css = `
 .ar-pz-review .ar-pz-mk .ar-pz-tip{width:300px}
 .ar-pz-mk .ar-pz-tip .src{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin-bottom:4px}
 .ar-pz-mk:hover .ar-pz-tip,.ar-pz-mk.open .ar-pz-tip{display:block}
-.ar-pz-review .ar-pz-mk:hover .ar-pz-tip{display:none}
-.ar-pz-review .ar-pz-mk.open .ar-pz-tip{display:block}
+.ar-pz-review .ar-pz-mk:hover:not(.open) .ar-pz-tip{display:none}
+.ar-pz-review .ar-pz-mk.open .ar-pz-tip,.ar-pz-review .ar-pz-mk.open:hover .ar-pz-tip{display:block}
 .ar-pz-review .ar-pz-mk:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px ${OR}}
 .ar-pz-mk.r .ar-pz-tip{left:auto;right:-8px;transform:none}.ar-pz-mk.l .ar-pz-tip{left:-8px;transform:none}.ar-pz-mk.b .ar-pz-tip{bottom:auto;top:34px}
 .ar-pz-hide .ar-pz-mk{display:none}
