@@ -547,7 +547,8 @@ export default function PhotoCritiqueUploadPage() {
           source_width: prepared.width || null,
           source_height: prepared.height || null,
           crop_px: prepared.crop_px || null,
-          small_file: !!prepared.small_file
+          small_file: !!prepared.small_file,
+          upload_filename: file?.name || null
         })
       });
       const up = await upRes.json();

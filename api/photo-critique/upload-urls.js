@@ -42,6 +42,8 @@ module.exports = async (req, res) => {
   const sourceWidth = Number(body.source_width) || null;
   const sourceHeight = Number(body.source_height) || null;
   const cropPx = Number(body.crop_px) || null;
+  const rawName = String(body.upload_filename || '').replace(/^.*[\\/]/, '').trim();
+  const upload_filename = rawName ? rawName.slice(0, 120) : null;
   const row = {
     member_id: memberId,
     source,
@@ -55,7 +57,8 @@ module.exports = async (req, res) => {
     source_width: sourceWidth,
     source_height: sourceHeight,
     crop_px: cropPx,
-    small_file: body.small_file === true || (cropPx != null && cropPx < 256)
+    small_file: body.small_file === true || (cropPx != null && cropPx < 256),
+    upload_filename
   };
 
   const { data: critique, error } = await sb.from('critiques').insert(row).select('*').single();

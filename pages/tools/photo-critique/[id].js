@@ -861,6 +861,24 @@ export default function PhotoCritiqueDetailPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <p style={{ ...labelStyle, marginTop: 0 }}>Your critique · {dateLabel}</p>
               <h1 style={{ ...h1Style, marginTop: 6 }}>{c.title || 'Your critique'}</h1>
+              {row.upload_filename ? (
+                <p
+                  title={row.upload_filename}
+                  style={{
+                    margin: '6px 0 0',
+                    fontFamily: 'Arial, Helvetica, sans-serif',
+                    fontSize: 13,
+                    fontWeight: 400,
+                    color: '#9ca3af',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    maxWidth: '100%'
+                  }}
+                >
+                  File: {row.upload_filename}
+                </p>
+              ) : null}
               {intention ? (
                 <div style={{
                   margin: '16px 0', border: `1.5px solid ${BRAND}`, borderRadius: 12, padding: '16px 18px',
