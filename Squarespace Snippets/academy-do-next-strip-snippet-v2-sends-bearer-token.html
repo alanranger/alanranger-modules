@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.3.0 — tile 5 pack wording from credit_plans)
+PASTE INSTRUCTIONS (do-next strip v2.3.1 — tile 5 Buy more from can_buy_packs)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -25,7 +25,8 @@ How to test:
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.3.0 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.3.1 / based on v1.3.76
+v2.3.1: Tile 5 Buy more only when allowance.can_buy_packs is true.
 v2.3.0: Tile 5 pack/free wording from allowance API (no hard-coded 3 a month).
 v2.2.2: Tile 5 no height cap / no clip; heading one line; BETA under buttons.
 v2.2.1: Tile 5 admin latch (no downgrade if a later init loses the email); 196px five-tile row; button nowrap.
@@ -4356,6 +4357,14 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
 
 
+  function canBuyPacks(allowance){
+
+    return !!(allowance && allowance.can_buy_packs === true);
+
+  }
+
+
+
   function appendPackRows(box, allowance, remaining){
 
     var monthly = annualAllowanceFigure(allowance);
@@ -4563,7 +4572,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       btns.appendChild(makePcBtn("Past critiques", CRITIQUE_LIST_URL, "is-secondary", linked));
 
-      btns.appendChild(makePcBtn("Buy more \u2192", CRITIQUE_BUY_URL, "is-primary", linked));
+      if (canBuyPacks(allowance)) btns.appendChild(makePcBtn("Buy more \u2192", CRITIQUE_BUY_URL, "is-primary", linked));
 
     } else {
 
@@ -4573,7 +4582,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       btns.appendChild(makePcBtn("Critique a photo", CRITIQUE_UPLOAD_URL, "is-primary", linked));
 
-      btns.appendChild(makePcBtn("Buy more \u2192", CRITIQUE_BUY_URL, "is-link", linked));
+      if (canBuyPacks(allowance)) btns.appendChild(makePcBtn("Buy more \u2192", CRITIQUE_BUY_URL, "is-link", linked));
 
     }
 

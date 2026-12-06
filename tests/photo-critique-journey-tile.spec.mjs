@@ -8,7 +8,7 @@ const snippetPath = path.join(root, 'Squarespace Snippets', 'academy-do-next-str
 const shotDir = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/1802-journey-tile-5';
 
 const MAIN = {
-  allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3 },
+  allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3, can_buy_packs: true },
   last: {
     title: 'Zig-zag pier in haze',
     thumb_url: '',
@@ -16,10 +16,10 @@ const MAIN = {
     parent_issue_status: 'partly'
   }
 };
-const EMPTY = { allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3 }, last: null };
-const TRIAL = { allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1, annual_allowance: 2 }, last: null };
+const EMPTY = { allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3, can_buy_packs: true }, last: null };
+const TRIAL = { allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1, annual_allowance: 2, can_buy_packs: false }, last: null };
 const NONE = {
-  allowance: { plan: 'annual', remaining: 0, left: 0, allowance: 3 },
+  allowance: { plan: 'annual', remaining: 0, left: 0, allowance: 3, can_buy_packs: true },
   last: { title: 'Your last critique', thumb_url: '', parent_critique_id: null, parent_issue_status: null }
 };
 
