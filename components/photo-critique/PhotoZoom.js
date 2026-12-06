@@ -110,7 +110,9 @@ function LightboxLayer({
 
   const zoomAt = useCallback((factor, cx, cy) => {
     const st = state.current;
-    const ns = Math.min(4, Math.max(st.fit, st.s * factor));
+    // Floor is min(fit, 1) so Actual size (100%) works when Fit is already > 1 on large screens.
+    const minZ = Math.min(st.fit, 1);
+    const ns = Math.min(4, Math.max(minZ, st.s * factor));
     st.tx = cx - (cx - st.tx) * (ns / st.s);
     st.ty = cy - (cy - st.ty) * (ns / st.s);
     st.s = ns;
