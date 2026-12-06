@@ -8,6 +8,7 @@ const {
   mainIssueEditOk,
   isMovementBlurLine
 } = require('../lib/photo-critique/v26-backstops.js');
+const { becauseCitesDistinctive } = require('../lib/photo-critique/consistency.js');
 const { normalizeAndFixStageVerdicts } = require('../lib/photo-critique/schema.js');
 const { runConsistencyPass } = require('../lib/photo-critique/consistency.js');
 const {
@@ -141,4 +142,93 @@ test('mainIssueEditOk requires Main issue: prefix and headline overlap', () => {
   const prefixedMiss = structuredClone(ok);
   prefixedMiss.edits[0] = 'Main issue: Melt the horizon with a graduated filter.';
   assert.equal(mainIssueEditOk(prefixedMiss), false);
+});
+
+test('becauseCitesDistinctive still allows substring (other callers unchanged)', () => {
+  assert.equal(becauseCitesDistinctive('bring back the veins', new Set(['ring'])), true);
+  assert.equal(becauseCitesDistinctive('they block part of the square', new Set(['square'])), true);
+});
+
+test('mainIssueEditOk rejects ring-in-bring substring trap', () => {
+  const data = {
+    diagnosis_type: 'imbalance',
+    main_issue_stage: 'technique',
+    step4: {
+      headline: 'The ring of bracts is squeezed against the top and bottom edges, so the radial symmetry feels cramped in the landscape frame.'
+    },
+    edits: [
+      'Main issue: with a brush over the upper and right-hand petals, lower Highlights about −30 and Whites about −15, then add a little Texture (+10) to bring back the veins.'
+    ]
+  };
+  assert.equal(mainIssueEditOk(data), false);
+});
+
+test('mainIssueEditOk rejects a single generic word (square)', () => {
+  const data = {
+    diagnosis_type: 'competition',
+    main_issue_stage: 'see',
+    step4: {
+      headline: 'The warm, busy rooftops across the top third outshine the grey square, pulling the eye away from the symmetry you want seen.'
+    },
+    edits: [
+      'Main issue: brush over the statue row in the bottom quarter. Use −0.3 exposure so the stone recedes. They physically block part of the square, so editing only reduces their pull.'
+    ]
+  };
+  assert.equal(mainIssueEditOk(data), false);
+});
+
+test('mainIssueEditOk rejects a composition main issue with a tonal edit', () => {
+  const data = {
+    diagnosis_type: 'imbalance',
+    main_issue_stage: 'see',
+    step4: {
+      headline: 'The ring of bracts is squeezed against the top and bottom edges, so the radial symmetry feels cramped.'
+    },
+    edits: [
+      'Main issue: brush the bract ring with −30 Highlights so the veins return.'
+    ]
+  };
+  assert.equal(mainIssueEditOk(data), false);
+});
+
+test('mainIssueEditOk passes crop language for a cramped headline', () => {
+  const data = {
+    diagnosis_type: 'imbalance',
+    main_issue_stage: 'see',
+    step4: {
+      headline: 'The ring of bracts is squeezed against the top and bottom edges, so the radial symmetry feels cramped.'
+    },
+    edits: [
+      'Main issue: extend the green background at the top and bottom so the ring of bracts has equal space; the real fix is stepping back or a square format.'
+    ]
+  };
+  assert.equal(mainIssueEditOk(data), true);
+});
+
+test('mainIssueEditOk matches hyphenated middle-left to middle posts', () => {
+  const data = {
+    diagnosis_type: 'competition',
+    main_issue_stage: 'see',
+    step4: {
+      headline: 'The overlapping posts and horizontal beam in the middle-left merge into one dark block.'
+    },
+    edits: [
+      'Main issue: brush over the rear posts in the middle cluster with about +0.3 exposure so they fade back.'
+    ]
+  };
+  assert.equal(mainIssueEditOk(data), true);
+});
+
+test('mainIssueEditOk passes a tonal edit that names the bright pool', () => {
+  const data = {
+    diagnosis_type: 'imbalance',
+    main_issue_stage: 'see',
+    step4: {
+      headline: 'The bright, featureless plunge pool across the bottom third is the heaviest area, so the eye stalls there before climbing the cascade.'
+    },
+    edits: [
+      'Main issue: add a graduated filter from the bottom edge up to about a third of the frame, pulling Highlights and Whites down so the foam steps back.'
+    ]
+  };
+  assert.equal(mainIssueEditOk(data), true);
 });
