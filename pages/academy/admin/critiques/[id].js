@@ -10,6 +10,7 @@ import {
   step3Points,
   techniqueLineDisplay
 } from '../../../../lib/photo-critique/result-framework';
+import { ZoomOnlyButton } from '../../../../components/photo-critique/PhotoZoom';
 
 const FONT = 'Arial, Helvetica, sans-serif';
 const CARD = {
@@ -200,6 +201,7 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
   return (
     <div style={CARD}>
       <h2 style={H2}>Circle what it missed</h2>
+      {photo ? <ZoomOnlyButton src={photo} /> : null}
       {photo ? (
         <canvas
           ref={canvasRef}
@@ -214,7 +216,7 @@ function PhotoCard({ photo, annotations, setAnnotations }) {
         />
       ) : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
       <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }}>
-        Press and drag to circle what it missed (orange).
+        Press and drag to circle what it missed (orange). Zoom opens a read-only viewer; circling stays on this canvas.
       </p>
       {annotations.length ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

@@ -1,0 +1,385 @@
+/**
+ * Photo zoom lightbox + markers (port of Photo-Critique-Photo-Markers-and-Zoom-TARGET-v1).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { buildMarkers } from '../../lib/photo-critique/markers';
+
+const OR = '#E57200';
+const WARN = '#facc15';
+const MAIN = '#f87171';
+const FONT = 'Arial, Helvetica, sans-serif';
+
+const css = `
+.ar-pz-fig{position:relative;border-radius:10px;overflow:visible;cursor:zoom-in}
+.ar-pz-fig img{display:block;width:100%;border-radius:10px}
+.ar-pz-mk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #0b0f14;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0b0f14;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.85);font-family:${FONT};z-index:2}
+.ar-pz-mk.warn{background:${WARN}}.ar-pz-mk.main{background:${MAIN}}
+.ar-pz-mk .ar-pz-tip{display:none;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(280px,70vw);background:#0b0f14;border:1px solid #374151;border-radius:8px;padding:10px 12px;color:#e5e7eb;font-size:13px;font-weight:400;line-height:1.45;text-align:left;z-index:5;cursor:default}
+.ar-pz-mk .ar-pz-tip .src{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin-bottom:4px}
+.ar-pz-mk:hover .ar-pz-tip,.ar-pz-mk.open .ar-pz-tip{display:block}
+.ar-pz-mk.r .ar-pz-tip{left:auto;right:-8px;transform:none}.ar-pz-mk.l .ar-pz-tip{left:-8px;transform:none}.ar-pz-mk.b .ar-pz-tip{bottom:auto;top:34px}
+.ar-pz-hide .ar-pz-mk{display:none}
+.ar-pz-btn{font-family:${FONT};font-size:14px;border-radius:8px;padding:8px 12px;min-height:40px;border:1px solid #374151;background:transparent;color:#f9fafb;cursor:pointer}
+.ar-pz-btn.on{border-color:${OR};color:${OR}}
+.ar-pz-lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:80;font-family:${FONT}}
+.ar-pz-lb.open{display:flex}
+.ar-pz-lbbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:8px;flex-wrap:wrap}
+.ar-pz-lbview{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
+.ar-pz-lbinner{position:absolute;left:0;top:0;transform-origin:0 0}
+.ar-pz-lbinner img{display:block}
+.ar-pz-lbinner .ar-pz-mk{width:22px;height:22px;font-size:12px}
+.ar-pz-go{color:#f9fafb;font-weight:700;text-decoration:underline dotted ${OR};text-underline-offset:4px;text-decoration-thickness:2px;cursor:pointer}
+.ar-pz-go::after{content:" ⤢";color:${OR};font-size:12px}
+.ar-pz-go:hover{color:${OR}}
+.ar-pz-num{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#0b0f14;font-family:${FONT}}
+.ar-pz-num.warn{background:${WARN}}.ar-pz-num.main{background:${MAIN}}
+`;
+
+function MarkerNode({ m, openId, setOpenId }) {
+  const open = openId === m.id;
+  return (
+    <div
+      className={`ar-pz-mk ${m.kind} ${m.tipClass || ''}${open ? ' open' : ''}`}
+      style={{ left: `${m.x}%`, top: `${m.y}%` }}
+      data-n={m.id}
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.stopPropagation();
+        setOpenId(open ? null : m.id);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setOpenId(open ? null : m.id);
+        }
+      }}
+    >
+      {m.glyph}
+      <span className="ar-pz-tip">
+        <span className="src">{m.src}</span>
+        {m.text}
+      </span>
+    </div>
+  );
+}
+
+function LightboxLayer({
+  src, natW, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open
+}) {
+  const viewRef = useRef(null);
+  const innerRef = useRef(null);
+  const imgRef = useRef(null);
+  const state = useRef({ s: 1, tx: 0, ty: 0, fit: 1, drag: null, pinch: null });
+  const pointers = useRef(new Map());
+
+  const apply = useCallback(() => {
+    const { s, tx, ty } = state.current;
+    const el = innerRef.current;
+    if (!el) return;
+    el.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+    el.querySelectorAll('.ar-pz-mk').forEach((node) => {
+      node.style.transform = `translate(-50%,-50%) scale(${1 / s})`;
+    });
+  }, []);
+
+  const doFit = useCallback(() => {
+    const view = viewRef.current;
+    const img = imgRef.current;
+    if (!view || !img || !natW) return;
+    const r = (img.naturalHeight || 1) / (img.naturalWidth || 1);
+    img.style.width = `${natW}px`;
+    img.style.height = `${natW * r}px`;
+    const fit = Math.min(view.clientWidth / natW, view.clientHeight / (natW * r));
+    state.current.fit = fit;
+    state.current.s = fit;
+    state.current.tx = (view.clientWidth - natW * fit) / 2;
+    state.current.ty = (view.clientHeight - natW * r * fit) / 2;
+    apply();
+  }, [natW, apply]);
+
+  const zoomAt = useCallback((factor, cx, cy) => {
+    const st = state.current;
+    const ns = Math.min(4, Math.max(st.fit, st.s * factor));
+    st.tx = cx - (cx - st.tx) * (ns / st.s);
+    st.ty = cy - (cy - st.ty) * (ns / st.s);
+    st.s = ns;
+    apply();
+  }, [apply]);
+
+  const focusMarker = useCallback((id) => {
+    const view = viewRef.current;
+    const img = imgRef.current;
+    const m = markers.find((x) => x.id === id);
+    if (!view || !img || !m || !natW) return;
+    const r = (img.naturalHeight || 1) / (img.naturalWidth || 1);
+    const st = state.current;
+    const ns = Math.max(st.fit * 2.5, Math.min(4, st.fit * 2.5));
+    st.s = ns;
+    st.tx = view.clientWidth / 2 - (m.x / 100) * natW * ns;
+    st.ty = view.clientHeight / 2 - (m.y / 100) * natW * r * ns;
+    apply();
+    setFocusId(id);
+  }, [markers, natW, apply, setFocusId]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const frame = requestAnimationFrame(() => {
+      doFit();
+      if (focusId != null) focusMarker(focusId);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, focusId, doFit, focusMarker]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const mid = () => ({
+    x: (viewRef.current?.clientWidth || 0) / 2,
+    y: (viewRef.current?.clientHeight || 0) / 2
+  });
+
+  return (
+    <div className="ar-pz-lb open" role="dialog" aria-modal="true" aria-label="Zoom viewer">
+      <div className="ar-pz-lbbar">
+        <span style={{ color: '#fff', fontSize: 14 }}>Zoom · scroll / pinch to zoom, drag to move</span>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="ar-pz-btn" onClick={() => { const m = mid(); zoomAt(1 / 1.5, m.x, m.y); }}>−</button>
+          <button type="button" className="ar-pz-btn" onClick={() => { const m = mid(); zoomAt(1.5, m.x, m.y); }}>+</button>
+          <button type="button" className="ar-pz-btn" onClick={() => { const m = mid(); zoomAt(1 / state.current.s, m.x, m.y); }}>100%</button>
+          <button type="button" className="ar-pz-btn" onClick={doFit}>Fit</button>
+          {hasMarkers ? (
+            <button type="button" className={`ar-pz-btn${markersOn ? ' on' : ''}`} onClick={() => setMarkersOn(!markersOn)}>
+              {markersOn ? 'Markers on' : 'Markers off'}
+            </button>
+          ) : null}
+          <button type="button" className="ar-pz-btn" onClick={onClose}>Close ✕</button>
+        </div>
+      </div>
+      <div
+        className="ar-pz-lbview"
+        ref={viewRef}
+        onWheel={(e) => {
+          e.preventDefault();
+          const r = viewRef.current.getBoundingClientRect();
+          zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+        }}
+        onPointerDown={(e) => {
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.current.size === 2) {
+            const pts = [...pointers.current.values()];
+            const dx = pts[0].x - pts[1].x;
+            const dy = pts[0].y - pts[1].y;
+            state.current.pinch = { dist: Math.sqrt(dx * dx + dy * dy), s: state.current.s };
+            state.current.drag = null;
+            return;
+          }
+          if (e.target.closest('.ar-pz-mk')) return;
+          state.current.drag = { x: e.clientX - state.current.tx, y: e.clientY - state.current.ty };
+          e.currentTarget.setPointerCapture(e.pointerId);
+          e.currentTarget.style.cursor = 'grabbing';
+        }}
+        onPointerMove={(e) => {
+          if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (state.current.pinch && pointers.current.size === 2) {
+            const pts = [...pointers.current.values()];
+            const dx = pts[0].x - pts[1].x;
+            const dy = pts[0].y - pts[1].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const factor = dist / (state.current.pinch.dist || dist);
+            const cx = (pts[0].x + pts[1].x) / 2;
+            const cy = (pts[0].y + pts[1].y) / 2;
+            const r = viewRef.current.getBoundingClientRect();
+            const target = state.current.pinch.s * factor;
+            if (state.current.s > 0) zoomAt(target / state.current.s, cx - r.left, cy - r.top);
+            return;
+          }
+          const d = state.current.drag;
+          if (!d) return;
+          state.current.tx = e.clientX - d.x;
+          state.current.ty = e.clientY - d.y;
+          apply();
+        }}
+        onPointerUp={(e) => {
+          pointers.current.delete(e.pointerId);
+          state.current.pinch = null;
+          state.current.drag = null;
+          e.currentTarget.style.cursor = 'grab';
+        }}
+        onPointerCancel={(e) => {
+          pointers.current.delete(e.pointerId);
+          state.current.pinch = null;
+          state.current.drag = null;
+        }}
+      >
+        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}`} ref={innerRef}>
+          <img ref={imgRef} src={src} alt="" draggable={false} onLoad={doFit} />
+          {markers.map((m) => (
+            <MarkerNode key={m.id} m={m} openId={focusId} setOpenId={setFocusId} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Hero photo with markers + Zoom button + lightbox. */
+export function PhotoWithMarkers({
+  src,
+  zoomSrc,
+  critique,
+  natW: natWProp,
+  title = 'Your photo'
+}) {
+  const { markers, byKey } = useMemo(() => buildMarkers(critique), [critique]);
+  const hasMarkers = markers.length > 0;
+  const [markersOn, setMarkersOn] = useState(true);
+  const [openId, setOpenId] = useState(null);
+  const [lbOpen, setLbOpen] = useState(false);
+  const [lbFocus, setLbFocus] = useState(null);
+  const [natW, setNatW] = useState(natWProp || 0);
+  const bigSrc = zoomSrc || src;
+
+  useEffect(() => {
+    if (natWProp) setNatW(natWProp);
+  }, [natWProp]);
+
+  const openZoom = useCallback((markerId) => {
+    setLbFocus(markerId || null);
+    setLbOpen(true);
+  }, []);
+
+  useEffect(() => {
+    window.__arPz = {
+      openZoom,
+      byKey,
+      markers,
+      highlight: (id, on) => setOpenId(on ? id : null),
+      hasMarkers
+    };
+    return () => { delete window.__arPz; };
+  }, [openZoom, byKey, markers, hasMarkers]);
+
+  if (!src) {
+    return <div style={{ width: '100%', aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 12 }} />;
+  }
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <h2 style={{ margin: 0, fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: '#9ca3af', fontFamily: FONT, fontWeight: 700 }}>
+            {title}{hasMarkers ? ` · ${markers.length} point${markers.length === 1 ? '' : 's'} to look at` : ''}
+          </h2>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {hasMarkers ? (
+              <button type="button" className={`ar-pz-btn${markersOn ? ' on' : ''}`} onClick={() => setMarkersOn(!markersOn)}>
+                {markersOn ? 'Markers on' : 'Markers off'}
+              </button>
+            ) : null}
+            <button type="button" className="ar-pz-btn" onClick={() => openZoom(null)}>Zoom ⤢</button>
+          </div>
+        </div>
+        <div
+          className={`ar-pz-fig${markersOn ? '' : ' ar-pz-hide'}`}
+          onClick={() => openZoom(null)}
+          role="presentation"
+        >
+          <img
+            src={src}
+            alt=""
+            onLoad={(e) => {
+              if (!natWProp && e.target.naturalWidth) setNatW(e.target.naturalWidth);
+            }}
+          />
+          {markers.map((m) => (
+            <MarkerNode key={m.id} m={m} openId={openId} setOpenId={setOpenId} />
+          ))}
+        </div>
+        <p style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
+          {hasMarkers
+            ? 'Hover or tap a number to read the point. Click the photo to zoom in.'
+            : 'Click the photo to zoom in.'}
+        </p>
+      </div>
+      <LightboxLayer
+        open={lbOpen}
+        src={bigSrc}
+        natW={natW || 1500}
+        markers={markers}
+        markersOn={markersOn}
+        setMarkersOn={setMarkersOn}
+        hasMarkers={hasMarkers}
+        focusId={lbFocus}
+        setFocusId={setLbFocus}
+        onClose={() => { setLbOpen(false); setLbFocus(null); }}
+      />
+    </>
+  );
+}
+
+/** Admin circle panel: Zoom only (read-only lightbox, no markers required). */
+export function ZoomOnlyButton({ src, natW }) {
+  const [open, setOpen] = useState(false);
+  const [w, setW] = useState(natW || 0);
+  if (!src) return null;
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <button type="button" className="ar-pz-btn" onClick={() => setOpen(true)} style={{ marginBottom: 8 }}>
+        Zoom ⤢
+      </button>
+      <img
+        src={src}
+        alt=""
+        style={{ display: 'none' }}
+        onLoad={(e) => { if (!natW && e.target.naturalWidth) setW(e.target.naturalWidth); }}
+      />
+      <LightboxLayer
+        open={open}
+        src={src}
+        natW={w || natW || 1500}
+        markers={[]}
+        markersOn={false}
+        setMarkersOn={() => {}}
+        hasMarkers={false}
+        focusId={null}
+        setFocusId={() => {}}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
+}
+
+export function MarkerBadge({ markerId, kind = 'warn' }) {
+  if (!markerId) return null;
+  const glyph = kind === 'main' ? '!' : String(markerId);
+  return <span className={`ar-pz-num ${kind === 'main' ? 'main' : 'warn'}`}>{glyph}</span>;
+}
+
+export function MarkerLabelLink({ text, markerId }) {
+  if (!markerId) {
+    return <strong style={{ color: '#f9fafb' }}>{text}</strong>;
+  }
+  return (
+    <a
+      href={`#marker-${markerId}`}
+      className="ar-pz-go"
+      onClick={(e) => {
+        e.preventDefault();
+        window.__arPz?.openZoom(markerId);
+      }}
+      onMouseEnter={() => window.__arPz?.highlight(markerId, true)}
+      onMouseLeave={() => window.__arPz?.highlight(markerId, false)}
+    >
+      {text}
+    </a>
+  );
+}

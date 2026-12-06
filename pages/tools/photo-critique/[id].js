@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   authHeaders,
@@ -34,6 +34,8 @@ import {
   STATUS,
   STEP_QUESTION_ID
 } from '../../../lib/photo-critique/result-framework';
+import { buildMarkers } from '../../../lib/photo-critique/markers';
+import { PhotoWithMarkers, MarkerBadge, MarkerLabelLink } from '../../../components/photo-critique/PhotoZoom';
 
 const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
 const H = '#f9fafb';
@@ -146,7 +148,7 @@ function pointKind(status) {
   return status === 'warn' ? 'warn' : 'ok';
 }
 
-function IcList({ items, labelKey }) {
+function IcList({ items, labelKey, markerByKey, keyPrefix }) {
   if (!items?.length) return null;
   return (
     <ul className="ar-pc-iclist" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -154,11 +156,17 @@ function IcList({ items, labelKey }) {
         const kind = pointKind(pt.status);
         const label = labelKey ? pt[labelKey] : null;
         const text = pt.text || pt;
+        const mid = markerByKey && keyPrefix ? markerByKey[`${keyPrefix}:${i}`] : null;
+        const linkable = kind === 'warn' && mid && label;
         return (
           <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 16, color: TXT }}>
-            <StatusIc kind={kind} />
+            {mid ? <MarkerBadge markerId={mid} kind={kind === 'warn' ? 'warn' : 'ok'} /> : <StatusIc kind={kind} />}
             <span>
-              {label ? <><strong style={{ color: H }}>{label}:</strong> {text}</> : text}
+              {linkable ? (
+                <><MarkerLabelLink text={`${label}:`} markerId={mid} /> {text}</>
+              ) : label ? (
+                <><strong style={{ color: H }}>{label}:</strong> {text}</>
+              ) : text}
             </span>
           </li>
         );
@@ -725,6 +733,10 @@ export default function PhotoCritiqueDetailPage() {
     };
   }, []);
 
+  const rowEarly = data?.critique || {};
+  const critiqueBody = rowEarly.critique || {};
+  const { byKey: markerByKey } = useMemo(() => buildMarkers(critiqueBody), [critiqueBody]);
+
   if (error) {
     return (
       <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40 }}>
@@ -747,6 +759,8 @@ export default function PhotoCritiqueDetailPage() {
   const c = row.critique || {};
   const images = data.images || {};
   const photo = images.display || images.working || images.thumb;
+  const zoomPhoto = images.working || images.display || images.thumb;
+  const natW = Number(row.source_width) || 0;
 
   if (row.status === 'awaiting_intention') {
     return (
@@ -848,16 +862,15 @@ export default function PhotoCritiqueDetailPage() {
           ) : null}
 
           <div className="ar-pc-hero" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 440px) 1fr', gap: 28, alignItems: 'start' }}>
-            {photo ? (
-              <img
-                className="ar-pc-hero-img"
+            <div className="ar-pc-hero-img" style={{ maxHeight: '70vh' }}>
+              <PhotoWithMarkers
                 src={photo}
-                alt=""
-                style={{ width: '100%', height: 'auto', maxHeight: '70vh', objectFit: 'contain', borderRadius: 12, display: 'block', background: '#0b0f14' }}
+                zoomSrc={zoomPhoto}
+                critique={c}
+                natW={natW}
+                title="Your photo"
               />
-            ) : (
-              <div style={{ width: '100%', aspectRatio: '1500 / 1071', background: '#1f2937', borderRadius: 12 }} />
-            )}
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, maxWidth: '100%' }}>
               <p style={{ ...labelStyle, marginTop: 0 }}>Your critique · {dateLabel}</p>
               <h1 style={{ ...h1Style, marginTop: 6 }}>{c.title || 'Your critique'}</h1>
@@ -977,7 +990,7 @@ export default function PhotoCritiqueDetailPage() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <StepHeading stage="see" n={2} title="Where the eye goes" />
-                {step2Pts.length ? <IcList items={step2Pts} labelKey="label" /> : <BodyBullets text={c.step2?.body} />}
+                {step2Pts.length ? <IcList items={step2Pts} labelKey="label" markerByKey={markerByKey} keyPrefix="step2" /> : <BodyBullets text={c.step2?.body} />}
                 <MeasurementsBox lines={[c.step2?.detail]} />
                 <WhyLesson why={c.step2?.why_it_matters} lessonId={c.step2?.lesson_id} />
                 <StepMetaLine step={2} areaIds={c.step2?.area_ids} areas={fw} stepData={c.step2} />
@@ -1005,7 +1018,12 @@ export default function PhotoCritiqueDetailPage() {
                   extra={<span style={TAG_MAIN}>Main issue</span>}
                 />
                 {c.step4?.headline ? (
-                  <p style={{ margin: 0, fontSize: 18, fontWeight: 700, color: H }}>{c.step4.headline}</p>
+                  <p style={{ margin: 0, fontSize: 18, fontWeight: 700, color: H, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                    {markerByKey['step4:0'] ? <MarkerBadge markerId={markerByKey['step4:0']} kind="main" /> : null}
+                    {markerByKey['step4:0'] ? (
+                      <MarkerLabelLink text={c.step4.headline} markerId={markerByKey['step4:0']} />
+                    ) : c.step4.headline}
+                  </p>
                 ) : null}
                 {step4Bullets.length ? (
                   <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 16, color: TXT }}>
@@ -1029,10 +1047,13 @@ export default function PhotoCritiqueDetailPage() {
                   {(c.technique_lines || []).map((line, i) => {
                     const td = techniqueLineDisplay(line);
                     const kind = td.status === 'unknown' ? 'na' : td.status === 'warn' ? 'warn' : 'ok';
+                    const mid = markerByKey[`technique:${i}`];
                     return (
                       <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                        <StatusIc kind={kind} />
-                        <span>{line.text}</span>
+                        {mid ? <MarkerBadge markerId={mid} kind="warn" /> : <StatusIc kind={kind} />}
+                        <span>
+                          {mid ? <MarkerLabelLink text={`${line.text}`} markerId={mid} /> : line.text}
+                        </span>
                       </li>
                     );
                   })}
