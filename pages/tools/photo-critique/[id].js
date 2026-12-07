@@ -342,6 +342,7 @@ function AwaitingIntention({ row, images, onDone }) {
   const [selected, setSelected] = useState(null);
   const [err, setErr] = useState('');
   const [elapsed, setElapsed] = useState(0);
+  const currentRef = useRef(null);
   const thumb = images.thumb || images.working;
 
   useEffect(() => {
@@ -359,6 +360,18 @@ function AwaitingIntention({ row, images, onDone }) {
     const fromJson = Array.isArray(row.critique?.suggested_intentions) ? row.critique.suggested_intentions : null;
     setChoices(fromCol || fromJson || []);
   }, [row]);
+
+  useEffect(() => {
+    const el = currentRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mobile = window.matchMedia('(max-width: 600px)').matches;
+    const offset = 24 + (mobile ? 64 : 0);
+    const top = el.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+    const focusable = el.querySelector('button:not([disabled]), textarea');
+    if (focusable) focusable.focus({ preventScroll: true });
+  }, [choices]);
 
   async function pick(text, intention_source = 'own_written') {
     if (!text?.trim() || busy) return;
@@ -392,10 +405,17 @@ function AwaitingIntention({ row, images, onDone }) {
           <img src={thumb} alt="" style={{ width: 'min(320px,90vw)', height: 'auto', maxHeight: '70vh', objectFit: 'contain', borderRadius: 12, display: 'block' }} />
         ) : null}
         <div style={{ flex: '1 1 280px' }}>
-          <h1 style={h1Style}>Choose an intention</h1>
+          <h1 style={h1Style} data-step-heading="1">Choose an intention</h1>
           <p style={{ margin: '8px 0 0', color: SUB, fontSize: 16 }}>Pick the one closest to what made you stop, or write your own</p>
         </div>
       </div>
+      <div ref={currentRef} className={pcStyles.stepWrap} data-step="intention" data-step-mode="current">
+        <p className={pcStyles.youAreHere}>▼ YOU ARE HERE</p>
+        <section className={`${pcStyles.stepCard} ${pcStyles.stepMode_current}`} aria-current="step">
+          <div className={pcStyles.stepCardHead}>
+            <h3 className={pcStyles.stepLabel}>Your intention</h3>
+            <span className={`${pcStyles.stepPill} ${pcStyles.pill_current}`}>Do this now</span>
+          </div>
       {choices.map((c, i) => {
         const isSel = busy && selected === c;
         const dim = busy && selected && selected !== c;
@@ -466,6 +486,8 @@ function AwaitingIntention({ row, images, onDone }) {
               : `Writing the critique · Thinking… ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`}
         </p>
       ) : null}
+        </section>
+      </div>
     </div>
   );
 }
