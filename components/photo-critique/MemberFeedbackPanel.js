@@ -33,6 +33,7 @@ const css = `
 .ar-mf-btn:disabled{opacity:.55;cursor:default}
 .ar-mf-cmt{width:100%;margin-top:8px;background:#0f151c;border:1px solid ${LINE};border-radius:6px;color:${H};padding:8px;font:13px Arial;min-height:54px;box-sizing:border-box}
 .ar-mf-lbl{font-size:12px;color:${MUT};margin-top:8px}
+.ar-mf-how{margin:0 0 12px;font-size:14px;line-height:1.45;color:${H};font-weight:400}
 .ar-mf-tb{background:#243041;color:${H};border:1px solid ${LINE};border-radius:6px;padding:8px 12px;font:700 13px Arial;cursor:pointer}
 .ar-mf-tb.on{background:#1e3a8a;border-color:${BLUE}}
 .ar-mf-send{margin-top:12px;background:${BRAND};color:#fff;border:0;border-radius:6px;padding:11px 16px;font:700 14px Arial;cursor:pointer}
@@ -268,6 +269,11 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
       ) : null}
       <div className="ar-mf-wrap">
         <div className="ar-mf-frame">
+          {locked ? null : (
+            <p className="ar-mf-how" data-testid="mf-howto">
+              Click a number on the photo to agree, disagree or comment. Circle anything it missed, then Send.
+            </p>
+          )}
           <PhotoWithMarkers
             src={photo}
             zoomSrc={zoomSrc}

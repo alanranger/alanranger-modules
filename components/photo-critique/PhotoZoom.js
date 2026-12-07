@@ -746,7 +746,7 @@ export function PhotoWithMarkers({
         />
         <p style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
           {circleEdit
-            ? 'Click a number to comment on that point. Drag on the photo to circle something. Use Zoom to enlarge.'
+            ? 'Use Zoom if you want a closer look.'
             : hasMarkers
               ? (reviewMode
                 ? 'Click a number to open its card, then Agree or Disagree. Click the photo to zoom in.'
