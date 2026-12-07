@@ -157,7 +157,7 @@ export default function PhotoCritiqueUploadPage() {
         month: '∞'
       };
     }
-    const remaining = Math.max(0, Number(allowance.remaining ?? allowance.left) || 0);
+    const remaining = Math.max(0, Number(allowance.left ?? allowance.remaining) || 0);
     const used = Math.max(0, Number(allowance.used_this_period) || 0);
     const total = Math.max(0, Number(allowance.allowance) || 0);
     return {
