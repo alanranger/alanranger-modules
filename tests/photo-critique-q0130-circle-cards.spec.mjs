@@ -175,12 +175,11 @@ test('circle letter on outline, card under photo, marker tip closes', async ({ p
   await page.screenshot({ path: path.join(shots, 'desktop-circle-a.png'), fullPage: true });
 
   await page.getByTestId('mf-circ-A').click();
+  const live = await page.getByTestId('mf-draw-surface').boundingBox();
   const beforeRx = Number(await page.getByTestId('mf-draw-surface').getAttribute('data-rx'));
-  const east = { x: first.to.x, y: first.from.y };
-  await dragMouse(page, east, { x: east.x + 36, y: east.y });
-  const afterRx = Number(await page.getByTestId('mf-draw-surface').getAttribute('data-rx'));
-  expect(afterRx).toBeGreaterThan(beforeRx);
-  await dragMouse(page, first.from, boxPoint(first.box, 0.28, 0.4));
+  await dragMouse(page, boxPoint(live, 0.34, 0.18), boxPoint(live, 0.52, 0.18));
+  await expect.poll(async () => Number(await page.getByTestId('mf-draw-surface').getAttribute('data-rx'))).toBeGreaterThan(beforeRx);
+  await dragMouse(page, boxPoint(live, 0.18, 0.18), boxPoint(live, 0.28, 0.4));
   await page.screenshot({ path: path.join(shots, 'desktop-circle-moved.png'), fullPage: true });
   await page.getByTestId('mf-circ-remove-A').click();
   await expect(page.getByTestId('mf-circ-A')).toHaveCount(0);
@@ -217,12 +216,11 @@ test('circle letter on outline, card under photo, marker tip closes', async ({ p
   const drawn = await drawOn(adminPage, 'admin-circle-canvas');
   await expect(adminPage.getByPlaceholder("What's here?")).toBeVisible({ timeout: 8000 });
   expect(hasOrangeBadge(await sampleAround(adminPage, 'admin-circle-canvas', drawn.shape))).toBeTruthy();
+  const adminBox = await adminPage.getByTestId('admin-circle-canvas').boundingBox();
   const adminBefore = Number(await adminPage.getByTestId('admin-circle-canvas').getAttribute('data-rx'));
-  const adminEast = { x: drawn.to.x, y: drawn.from.y };
-  await dragMouse(adminPage, adminEast, { x: adminEast.x + 36, y: adminEast.y });
-  const adminAfter = Number(await adminPage.getByTestId('admin-circle-canvas').getAttribute('data-rx'));
-  expect(adminAfter).toBeGreaterThan(adminBefore);
-  await dragMouse(adminPage, drawn.from, boxPoint(drawn.box, 0.3, 0.4));
+  await dragMouse(adminPage, boxPoint(adminBox, 0.34, 0.18), boxPoint(adminBox, 0.52, 0.18));
+  await expect.poll(async () => Number(await adminPage.getByTestId('admin-circle-canvas').getAttribute('data-rx'))).toBeGreaterThan(adminBefore);
+  await dragMouse(adminPage, boxPoint(adminBox, 0.18, 0.18), boxPoint(adminBox, 0.3, 0.4));
   await adminPage.getByLabel('Remove circle 1').click();
   await expect(adminPage.getByPlaceholder("What's here?")).toHaveCount(0);
   await adminPage.screenshot({ path: path.join(shots, 'admin-circles.png'), fullPage: true });
@@ -240,10 +238,10 @@ test('phone: card under photo, letter on outline, tip closes', async ({ page }) 
   expect(hasBlueBadge(await sampleAround(page, 'mf-draw-surface', first.shape))).toBeTruthy();
   await page.screenshot({ path: path.join(shots, 'phone-circle-a.png'), fullPage: true });
   await page.getByTestId('mf-circ-A').click();
+  const live = await page.getByTestId('mf-draw-surface').boundingBox();
   const beforeRx = Number(await page.getByTestId('mf-draw-surface').getAttribute('data-rx'));
-  const east = { x: first.to.x, y: first.from.y };
-  await dragMouse(page, east, { x: east.x + 36, y: east.y });
-  expect(Number(await page.getByTestId('mf-draw-surface').getAttribute('data-rx'))).toBeGreaterThan(beforeRx);
+  await dragMouse(page, boxPoint(live, 0.34, 0.18), boxPoint(live, 0.52, 0.18));
+  await expect.poll(async () => Number(await page.getByTestId('mf-draw-surface').getAttribute('data-rx'))).toBeGreaterThan(beforeRx);
   await page.getByTestId('mf-circ-remove-A').click();
   await expect(page.getByTestId('mf-circ-A')).toHaveCount(0);
   await page.getByTestId('mf-circle-mode').click();

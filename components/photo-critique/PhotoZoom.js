@@ -17,8 +17,8 @@ const css = `
 .ar-pz-fig img{display:block;width:100%;border-radius:10px}
 .ar-pz-mk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #0b0f14;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0b0f14;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.85);font-family:${FONT};z-index:2;transition:opacity .15s,width .15s,height .15s,box-shadow .15s}
 .ar-pz-mk.warn{background:${WARN}}.ar-pz-mk.main{background:${MAIN}}
-.ar-pz-mk .ar-pz-tip{display:none;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(280px,70vw);background:#0b0f14;border:1px solid #374151;border-radius:8px;padding:10px 12px;color:#e5e7eb;font-size:13px;font-weight:400;line-height:1.45;text-align:left;z-index:5;cursor:default;pointer-events:auto}
-.ar-pz-review .ar-pz-mk .ar-pz-tip{width:min(440px,90vw);font-size:18px;line-height:1.55;padding:12px 14px}
+.ar-pz-mk .ar-pz-tip{display:none;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(280px,70vw);background:#0b0f14;border:1px solid #374151;border-radius:8px;padding:10px 12px;color:#e5e7eb;font-size:13px;font-weight:400;line-height:1.45;text-align:left;z-index:5;cursor:default;pointer-events:none}
+.ar-pz-review .ar-pz-mk .ar-pz-tip{width:min(440px,90vw);font-size:18px;line-height:1.55;padding:12px 14px;pointer-events:auto}
 .ar-pz-mk .ar-pz-tip .src-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .ar-pz-mk .ar-pz-tip .src{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;font-weight:700}
 .ar-pz-review .ar-pz-mk .ar-pz-tip .src{font-size:14px}
