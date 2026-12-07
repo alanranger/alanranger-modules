@@ -24,7 +24,10 @@ const {
   memberFacingRunError,
   MEMBER_CRITIQUE_FAILURE
 } = require('../lib/photo-critique/member-errors.js');
-const { tryReeditComparison } = require('../lib/photo-critique/run-critique.js');
+const {
+  tryReeditComparison,
+  shouldSpendCritiqueCredit
+} = require('../lib/photo-critique/run-critique.js');
 
 test('Opus and Sonnet prices match Alan’s table', () => {
   expect(pricesFor('claude-opus-5-5')).toMatchObject({ input: 4, output: 20 });
@@ -118,12 +121,12 @@ test('comparison cap raised above measured 800-token failure', () => {
   expect(DETECT_GENRE_MAX_TOKENS).toBe(64);
 });
 
-test('failed critique does not spend credit (spend only on complete)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../lib/photo-critique/run-critique.js', import.meta.url), 'utf8');
-  expect(src).toMatch(/source === 'member' && patch\.status === 'complete'/);
-  expect(src).toMatch(/status: 'failed'/);
-  expect(src.indexOf('spendCritiqueCredit')).toBeGreaterThan(-1);
+test('failed critique does not spend credit (spend only on complete)', () => {
+  expect(shouldSpendCritiqueCredit('member', 'complete')).toBe(true);
+  expect(shouldSpendCritiqueCredit('member', 'failed')).toBe(false);
+  expect(shouldSpendCritiqueCredit('member', 'awaiting_intention')).toBe(false);
+  expect(shouldSpendCritiqueCredit('test_batch', 'complete')).toBe(false);
+  expect(shouldSpendCritiqueCredit(null, 'failed')).toBe(false);
 });
 
 test('comparison step failure still returns critique JSON', async () => {
@@ -148,7 +151,7 @@ test('comparison step failure still returns critique JSON', async () => {
   });
   expect(out.skipped).toMatch(/max_tokens/);
   expect(out.critiqueJson.comparison).toBeUndefined();
-  expect(out.consistencyFlags.some((f) => f.type === 'comparison_skipped')).toBe(true);
+  expect(out.consistencyFlags.some((f) => f.feature === 'comparison_skipped')).toBe(true);
   expect(validateCritique(out.critiqueJson)).toBeNull();
 });
 
