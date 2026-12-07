@@ -191,7 +191,7 @@ test('circle letter on outline, card under photo, marker tip closes', async ({ p
   await page.screenshot({ path: path.join(shots, 'desktop-marker-open.png'), fullPage: true });
   const mk = await panel.getByTestId('mf-marker-2').boundingBox();
   await page.mouse.move(mk.x + mk.width / 2, mk.y + mk.height / 2);
-  await page.mouse.move(mk.x + mk.width / 2, mk.y - 80);
+  await page.mouse.move(mk.x + mk.width / 2 + 140, mk.y + mk.height / 2);
   await expect(panel.getByTestId('mf-marker-2')).not.toHaveClass(/open/);
   await panel.getByTestId('mf-marker-2').click();
   await expect(panel.getByTestId('mf-marker-2').getByTestId('mf-marker-tip')).toBeVisible();
