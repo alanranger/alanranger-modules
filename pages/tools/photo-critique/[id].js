@@ -45,8 +45,9 @@ import CritiqueInlineText from '../../../components/photo-critique/CritiqueInlin
 import siteUrls from '../../../lib/site-urls';
 import { BrandRow } from '../../../components/BrandLogo';
 import { formatCritiqueWhen } from '../../../lib/photo-critique/critique-time';
+import pcStyles from '../../../styles/PhotoCritique.module.css';
 
-const { BOOK_COURSE_URL } = siteUrls;
+const { BOOK_COURSE_URL, DASHBOARD_URL } = siteUrls;
 const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
 const H = '#f9fafb';
 const TXT = '#e5e7eb';
@@ -382,7 +383,10 @@ function AwaitingIntention({ row, images, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+        <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+        <a className={pcStyles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
+      </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
         {thumb ? (
           <img src={thumb} alt="" style={{ width: 'min(320px,90vw)', height: 'auto', maxHeight: '70vh', objectFit: 'contain', borderRadius: 12, display: 'block' }} />
@@ -779,7 +783,10 @@ export default function PhotoCritiqueDetailPage() {
       <div className="ar-pc-root" style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, fontWeight: 400, padding: '28px 16px 60px', boxSizing: 'border-box' }}>
         <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 16, lineHeight: 1.6, color: TXT }}>
           <BrandRow size="results">
-            <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+              <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+              <a className={pcStyles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
+            </div>
           </BrandRow>
 
           {(data.original || data.parent) && c.comparison ? (

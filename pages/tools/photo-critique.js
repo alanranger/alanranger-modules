@@ -853,6 +853,7 @@ export default function PhotoCritiqueUploadPage() {
               <span>Critiqued (all-time): <strong>{countLabels.critiqued}</strong></span>
               <span>This month: <strong>{countLabels.month}</strong></span>
               <span>Remaining credits: <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
+              <a className={styles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
               {upgradeHref ? <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a> : null}
               {canBuyPacks ? <a className={styles.buyBtn} href="/tools/photo-critique?buy=1">Buy more critiques</a> : null}
             </div>

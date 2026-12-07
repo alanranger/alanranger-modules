@@ -337,6 +337,27 @@
   filter: brightness(1.08);
 }
 
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  color: var(--ar-text);
+  border: 1px solid var(--ar-step-border);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  min-height: 32px;
+  line-height: 1;
+}
+
+.backBtn:hover {
+  text-decoration: none;
+  border-color: var(--ar-orange);
+  color: var(--ar-orange);
+}
+
 .progressWrap {
   margin-top: 12px;
 }
