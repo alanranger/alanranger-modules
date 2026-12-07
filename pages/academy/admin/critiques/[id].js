@@ -621,7 +621,11 @@ function ReeditCompareCard({ parent, photo, afterDate, c }) {
             ? <>No main issue on the first critique — <b style={{ color: '#E57200' }}>{status}</b></>
             : <>First main issue: <i>{cmp.parent_issue_summary}</i> — <b style={{ color: '#E57200' }}>{status}</b></>}
         </p>
-      ) : null}
+      ) : (
+        <p style={{ margin: '10px 0 0', fontSize: 13, color: '#fbbf24' }}>
+          Comparison step did not run or was skipped — member still saw their critique. Check consistency flags.
+        </p>
+      )}
       {parent ? <p style={{ margin: '10px 0 0', fontSize: 13 }}><Link href={`/academy/admin/critiques/${parent.id}`}>Open first version →</Link></p> : null}
     </div>
   );

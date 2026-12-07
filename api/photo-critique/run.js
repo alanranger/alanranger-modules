@@ -9,6 +9,7 @@ const {
   corsAllowed,
   readBody
 } = require('../../lib/photo-critique/member-auth');
+const { memberFacingRunError } = require('../../lib/photo-critique/member-errors');
 
 module.exports = async (req, res) => {
   res.setHeader('x-ar-route', 'api/photo-critique/run.js');
@@ -102,7 +103,7 @@ module.exports = async (req, res) => {
     });
   } catch (e) {
     return res.status(500).json({
-      error: e.message || String(e),
+      error: memberFacingRunError(e.message || String(e)),
       stop_reason: e.stop_reason || null,
       retryable: true
     });

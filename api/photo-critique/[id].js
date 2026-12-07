@@ -8,6 +8,7 @@ const {
   corsAllowed,
   readBody
 } = require('../../lib/photo-critique/member-auth');
+const { memberFacingRunError } = require('../../lib/photo-critique/member-errors');
 
 /**
  * Static sibling routes that must not be captured by this [id] handler.
@@ -104,7 +105,11 @@ module.exports = async (req, res) => {
   }
 
   const parent = await parentSummary(sb, critique.parent_critique_id);
-  return res.status(200).json({ critique, images: urls, parent });
+  const memberRow = { ...critique };
+  if (memberRow.status === 'failed' && memberRow.last_error) {
+    memberRow.last_error = memberFacingRunError(memberRow.last_error);
+  }
+  return res.status(200).json({ critique: memberRow, images: urls, parent });
 };
 
 /** For re-edits: the immediate parent's title, date and whole-frame image (display → thumb). */

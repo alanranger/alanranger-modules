@@ -10,9 +10,21 @@ const {
   CRITIQUE_A_SCHEMA,
   CRITIQUE_B_SCHEMA,
   INTENTIONS_SCHEMA,
-  mergeCritiqueParts
+  mergeCritiqueParts,
+  FULL_MAX_TOKENS,
+  B_MAX_TOKENS,
+  INTENT_MAX_TOKENS,
+  COMPARISON_MAX_TOKENS,
+  EDITS_ONLY_MAX_TOKENS,
+  CACHE_WARM_MAX_TOKENS,
+  DETECT_GENRE_MAX_TOKENS
 } = require('../lib/photo-critique/claude-call.js');
 const { validateCritique, mockCritique } = require('../lib/photo-critique/schema.js');
+const {
+  memberFacingRunError,
+  MEMBER_CRITIQUE_FAILURE
+} = require('../lib/photo-critique/member-errors.js');
+const { tryReeditComparison } = require('../lib/photo-critique/run-critique.js');
 
 test('Opus and Sonnet prices match Alan’s table', () => {
   expect(pricesFor('claude-opus-5-5')).toMatchObject({ input: 4, output: 20 });
@@ -89,6 +101,55 @@ test('parseJsonText reads structured text block', () => {
   };
   const data = parseJsonText(resp);
   expect(validateCritique(data)).toBeNull();
+});
+
+test('member-facing errors hide model/token wording', () => {
+  expect(memberFacingRunError('Model reply was cut off (max_tokens). Raise the limit')).toBe(MEMBER_CRITIQUE_FAILURE);
+  expect(memberFacingRunError('No critiques left this month. Your allowance resets on 1 Jan.')).toMatch(/No critiques left/);
+});
+
+test('comparison cap raised above measured 800-token failure', () => {
+  expect(COMPARISON_MAX_TOKENS).toBeGreaterThan(800);
+  expect(FULL_MAX_TOKENS).toBe(8000);
+  expect(B_MAX_TOKENS).toBe(12000);
+  expect(INTENT_MAX_TOKENS).toBe(4096);
+  expect(EDITS_ONLY_MAX_TOKENS).toBe(400);
+  expect(CACHE_WARM_MAX_TOKENS).toBe(4);
+  expect(DETECT_GENRE_MAX_TOKENS).toBe(64);
+});
+
+test('failed critique does not spend credit (spend only on complete)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lib/photo-critique/run-critique.js', import.meta.url), 'utf8');
+  expect(src).toMatch(/source === 'member' && patch\.status === 'complete'/);
+  expect(src).toMatch(/status: 'failed'/);
+  expect(src.indexOf('spendCritiqueCredit')).toBeGreaterThan(-1);
+});
+
+test('comparison step failure still returns critique JSON', async () => {
+  const base = mockCritique({ intention: 'quiet pier', genre: 'Landscape' });
+  const reedit = { main_issue: 'bright sky', edits: ['darken sky'], parent_no_main_issue: false };
+  const out = await tryReeditComparison({
+    reedit,
+    critiqueJson: base,
+    consistencyFlags: null,
+    attempt_log: [],
+    model: 'mock',
+    criteriaText: 'x',
+    workingBuffer: null,
+    workingJpeg: Buffer.alloc(0),
+    lockedRecord: () => Promise.resolve(),
+    logGate: Promise.resolve(),
+    compareFn: async () => {
+      const err = new Error('Model reply was cut off (max_tokens). Raise the limit or shorten the schema.');
+      err.stop_reason = 'max_tokens';
+      throw err;
+    }
+  });
+  expect(out.skipped).toMatch(/max_tokens/);
+  expect(out.critiqueJson.comparison).toBeUndefined();
+  expect(out.consistencyFlags.some((f) => f.type === 'comparison_skipped')).toBe(true);
+  expect(validateCritique(out.critiqueJson)).toBeNull();
 });
 
 test('parseJsonText fails cleanly on truncated JSON', () => {
