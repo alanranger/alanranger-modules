@@ -1,7 +1,7 @@
 <!--
   Academy Login - Squarespace Code Block (v5 - critique return paths from SITE PATHS)
   Page: /academy/login
-  SITE PATHS below match lib/site-urls.js (CRITIQUE_PAGE, CRITIQUE_PAGE_LEGACY, ACADEMY_LOGIN).
+  SITE PATHS below match lib/site-urls.js (CRITIQUE_PAGE, CRITIQUE_PAGE_LEGACY_PATHS, ACADEMY_LOGIN).
 
   Trial flow
   ----------
@@ -344,8 +344,8 @@
     ORIGIN: "https://www.alanranger.com",
     ACADEMY_LOGIN: "/academy/login",
     ACADEMY_DASHBOARD: "/academy/dashboard",
-    CRITIQUE_PAGE: "/photo-critique-review",
-    CRITIQUE_PAGE_LEGACY: "/photo-critique-test"
+    CRITIQUE_PAGE: "/academy/photo-critique-review",
+    CRITIQUE_PAGE_LEGACY_PATHS: ["/photo-critique-review", "/photo-critique-test"]
   };
   // END SITE PATHS
 
@@ -574,7 +574,7 @@
     try {
       var u = new URL(raw, window.location.origin);
       if (u.origin !== window.location.origin) return false;
-      var critiquePaths = [AR_SITE.CRITIQUE_PAGE, AR_SITE.CRITIQUE_PAGE_LEGACY];
+      var critiquePaths = [AR_SITE.CRITIQUE_PAGE].concat(AR_SITE.CRITIQUE_PAGE_LEGACY_PATHS || []);
       for (var i = 0; i < critiquePaths.length; i++) {
         if (u.pathname.indexOf(critiquePaths[i]) === 0) return true;
       }

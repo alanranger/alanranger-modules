@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const siteUrls = require('../lib/site-urls.js');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const ROUTING_RE = /https:\/\/(?:www\.)?alanranger\.com\/(?:photo-critique-(?:test|review)|academy\/(?:login|dashboard)|book-a-photography-course-near-me)/g;
+const ROUTING_RE = /https:\/\/(?:www\.)?alanranger\.com\/(?:photo-critique-(?:test|review)|academy\/(?:login|dashboard|photo-critique-review)|book-a-photography-course-near-me)/g;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'archive', 'output', '.next']);
 
 function stripSitePathBlocks(text) {
@@ -45,18 +45,30 @@ function walk(dir, acc = []) {
   return acc;
 }
 
+function legacyCritiquePaths(site) {
+  if (site.CRITIQUE_PAGE_LEGACY_PATHS) return site.CRITIQUE_PAGE_LEGACY_PATHS;
+  if (site.CRITIQUE_PAGE_LEGACY) return [site.CRITIQUE_PAGE_LEGACY];
+  return [];
+}
+
 function isAllowedLoginRedirect(raw, origin, site) {
   const u = new URL(raw, origin);
   if (u.origin !== origin) return false;
   if (u.pathname.indexOf(site.CRITIQUE_PAGE) === 0) return true;
-  if (u.pathname.indexOf(site.CRITIQUE_PAGE_LEGACY) === 0) return true;
+  for (const leg of legacyCritiquePaths(site)) {
+    if (u.pathname.indexOf(leg) === 0) return true;
+  }
   if (u.pathname.indexOf('/academy/') === 0) return true;
   return false;
 }
 
 test('routing URLs resolve through lib/site-urls.js', () => {
-  assert.equal(siteUrls.PATHS.CRITIQUE_PAGE, '/photo-critique-review');
-  assert.equal(siteUrls.CRITIQUE_PAGE_URL, 'https://www.alanranger.com/photo-critique-review');
+  assert.equal(siteUrls.PATHS.CRITIQUE_PAGE, '/academy/photo-critique-review');
+  assert.equal(siteUrls.CRITIQUE_PAGE_URL, 'https://www.alanranger.com/academy/photo-critique-review');
+  assert.deepEqual(siteUrls.PATHS.CRITIQUE_PAGE_LEGACY_PATHS, [
+    '/photo-critique-review',
+    '/photo-critique-test'
+  ]);
   assert.equal(siteUrls.LOGIN_URL, 'https://www.alanranger.com/academy/login');
   assert.equal(siteUrls.CRITIQUE_TOOL_URL, 'https://alanranger-modules.vercel.app/tools/photo-critique');
   assert.equal(siteUrls.BOOK_121_URL, siteUrls.BOOK_COURSE_URL);
@@ -64,28 +76,29 @@ test('routing URLs resolve through lib/site-urls.js', () => {
   assert.equal(LOGIN_URL, siteUrls.LOGIN_URL);
 });
 
-test('handoff keeps return, resume and parent on /photo-critique-review', () => {
+test('handoff keeps return, resume and parent on /academy/photo-critique-review', () => {
   const back = 'https://alanranger-modules.vercel.app/tools/photo-critique?resume=abc&parent=def&return=keep';
   const href = critiqueHandoffHref(back);
   const u = new URL(href);
   assert.equal(u.origin, 'https://www.alanranger.com');
-  assert.equal(u.pathname, '/photo-critique-review');
+  assert.equal(u.pathname, '/academy/photo-critique-review');
   const ret = new URL(u.searchParams.get('return'));
   assert.equal(ret.searchParams.get('resume'), 'abc');
   assert.equal(ret.searchParams.get('parent'), 'def');
   assert.equal(ret.searchParams.get('return'), 'keep');
 });
 
-test('login snippet allowlist accepts both critique paths and rejects other origins', () => {
+test('login snippet allowlist accepts critique paths and rejects other origins', () => {
   const html = fs.readFileSync(
     path.join(root, 'Squarespace Snippets/academy-login-squarespace-snippet-v1.html'),
     'utf8'
   );
-  assert.match(html, /CRITIQUE_PAGE:\s*"\/photo-critique-review"/);
-  assert.match(html, /CRITIQUE_PAGE_LEGACY:\s*"\/photo-critique-test"/);
+  assert.match(html, /CRITIQUE_PAGE:\s*"\/academy\/photo-critique-review"/);
+  assert.match(html, /CRITIQUE_PAGE_LEGACY_PATHS/);
   assert.match(html, /isAllowedLoginRedirect/);
   const origin = 'https://www.alanranger.com';
   const site = siteUrls.PATHS;
+  assert.equal(isAllowedLoginRedirect(`${origin}/academy/photo-critique-review?return=/x`, origin, site), true);
   assert.equal(isAllowedLoginRedirect(`${origin}/photo-critique-review?return=/x`, origin, site), true);
   assert.equal(isAllowedLoginRedirect(`${origin}/photo-critique-test?return=/x`, origin, site), true);
   assert.equal(isAllowedLoginRedirect(`${origin}/academy/dashboard`, origin, site), true);

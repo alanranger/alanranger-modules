@@ -1,12 +1,12 @@
 <!--
 Photo Critique launcher — Squarespace Code Block
-INSTALLED AT: https://www.alanranger.com/photo-critique-review (hidden/unlinked Code Block)
-VERSION: 1.2.0 — SITE PATHS from lib/site-urls.js (CRITIQUE_PAGE, ACADEMY_LOGIN)
-Paste into a hidden, unlinked page: https://www.alanranger.com/photo-critique-review
+INSTALLED AT: https://www.alanranger.com/academy/photo-critique-review (hidden/unlinked Code Block)
+VERSION: 1.2.1 — SITE PATHS from lib/site-urls.js (CRITIQUE_PAGE, ACADEMY_LOGIN)
+Paste into a hidden, unlinked page: https://www.alanranger.com/academy/photo-critique-review
 Does NOT change the Academy dashboard snippet.
 Visible text to find the block: heading "Photo Critique" + "Testing entry point…"
 -->
-<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.2.0">
+<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.2.1">
   <style>
     #ar-pc-launch {
       --ar-pc-orange: #E57200;
@@ -135,8 +135,8 @@ Visible text to find the block: heading "Photo Critique" + "Testing entry point�
       ORIGIN: 'https://www.alanranger.com',
       ACADEMY_LOGIN: '/academy/login',
       ACADEMY_DASHBOARD: '/academy/dashboard',
-      CRITIQUE_PAGE: '/photo-critique-review',
-      CRITIQUE_PAGE_LEGACY: '/photo-critique-test'
+      CRITIQUE_PAGE: '/academy/photo-critique-review',
+      CRITIQUE_PAGE_LEGACY_PATHS: ['/photo-critique-review', '/photo-critique-test']
     };
     // END SITE PATHS
     var APP = 'https://alanranger-modules.vercel.app';
