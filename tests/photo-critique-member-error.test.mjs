@@ -54,6 +54,7 @@ test('comparison-step failure keeps the critique and flags admin', async () => {
   });
   assert.match(out.skipped, /max_tokens/);
   assert.equal(out.critiqueJson.comparison, undefined);
+  assert.equal(out.skipEntry.stop_reason, 'max_tokens');
   assert.equal(out.consistencyFlags.some((f) => f.feature === 'comparison_skipped'), true);
   assert.equal(validateCritique(out.critiqueJson), null);
 });

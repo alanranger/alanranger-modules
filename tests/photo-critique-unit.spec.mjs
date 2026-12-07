@@ -151,6 +151,7 @@ test('comparison step failure still returns critique JSON', async () => {
   });
   expect(out.skipped).toMatch(/max_tokens/);
   expect(out.critiqueJson.comparison).toBeUndefined();
+  expect(out.skipEntry.stop_reason).toBe('max_tokens');
   expect(out.consistencyFlags.some((f) => f.feature === 'comparison_skipped')).toBe(true);
   expect(validateCritique(out.critiqueJson)).toBeNull();
 });
