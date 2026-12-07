@@ -127,6 +127,7 @@ function snapshotToVars(snapshot) {
     examsToNextBadge: snapshot.examsToNextBadge,
     percentToNextBadge: snapshot.percentToNextBadge,
     nextBadge: snapshot.nextBadge,
+    badgeGapPhrase: snapshot.badgeGapPhrase,
     nextModuleTitle: snapshot.nextModuleTitle,
     nextModuleUrl: snapshot.nextModuleUrl,
     nextModuleRef: snapshot.nextModuleRef,
