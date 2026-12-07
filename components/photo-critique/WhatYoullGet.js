@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import styles from '../../styles/PhotoCritique.module.css';
 import { STATUS, STAGE_COLOURS } from '../../lib/photo-critique/result-framework';
 
@@ -19,7 +20,12 @@ function Ic({ ok }) {
     <span
       className={styles.getIc}
       data-get-ic={ok ? 'ok' : 'warn'}
-      style={{ background: ok ? STATUS.ok : STATUS.warn, color: '#0b0f14' }}
+      style={{
+        background: ok ? STATUS.ok : STATUS.warn,
+        color: '#0b0f14',
+        display: 'grid',
+        placeItems: 'center'
+      }}
       aria-hidden="true"
     >
       <span className={styles.getGlyph}>{ok ? '✓' : '!'}</span>
@@ -28,6 +34,22 @@ function Ic({ ok }) {
 }
 
 export default function WhatYoullGet() {
+  const areasRef = useRef(null);
+  useLayoutEffect(() => {
+    const grid = areasRef.current;
+    if (!grid || typeof window === 'undefined') return undefined;
+    const sync = () => {
+      const cards = [...grid.children];
+      cards.forEach((c) => { c.style.minHeight = ''; });
+      if (window.matchMedia('(max-width: 600px)').matches || cards.length < 2) return;
+      const maxH = Math.max(...cards.map((c) => c.scrollHeight));
+      cards.forEach((c) => { c.style.minHeight = `${maxH}px`; });
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
+
   return (
     <div className={styles.sideCard} data-get-panel="1">
       <h2>What you&rsquo;ll get</h2>
@@ -37,7 +59,7 @@ export default function WhatYoullGet() {
         <span className={styles.getLead}>1</span>
         Your photo in Alan&rsquo;s four judgement areas
       </p>
-      <div className={styles.getAreas} data-get-areas="1">
+      <div ref={areasRef} className={styles.getAreas} data-get-areas="1">
         {AREAS.map((a) => (
           <div key={a.key} className={styles.getArea}>
             <Ic ok={a.ok} />
