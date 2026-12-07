@@ -290,6 +290,19 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
             <button type="button" className="ar-mf-tb" disabled={locked || !circles.length} data-testid="mf-undo" onClick={undoCircle}>Undo</button>
           </div>
           <p className="ar-mf-lbl">Tap or drag on the photo to circle something. Then type a few words about it.</p>
+          <div data-testid="mf-circ-stack">
+            {circles.map((c) => (
+              <CircleCard
+                key={c.n}
+                circle={c}
+                locked={locked}
+                selected={focus.kind === 'circ' && focus.id === c.n}
+                onSelect={selectCircle}
+                onLabel={(n, label) => setCirclesTouched((list) => list.map((x) => (x.n === n ? { ...x, label } : x)))}
+                onRemove={removeCircle}
+              />
+            ))}
+          </div>
         </div>
         <div className="ar-mf-frame">
           <div style={{ fontWeight: 700, marginBottom: 4 }}>Was this critique right?</div>
@@ -306,17 +319,6 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
               onSelect={(id) => setFocus({ kind: 'point', id })}
               onMark={onMark}
               onComment={onComment}
-            />
-          ))}
-          {circles.map((c) => (
-            <CircleCard
-              key={c.n}
-              circle={c}
-              locked={locked}
-              selected={focus.kind === 'circ' && focus.id === c.n}
-              onSelect={selectCircle}
-              onLabel={(n, label) => setCirclesTouched((list) => list.map((x) => (x.n === n ? { ...x, label } : x)))}
-              onRemove={removeCircle}
             />
           ))}
           <div style={{ marginTop: 16 }}>

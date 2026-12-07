@@ -181,12 +181,15 @@ export default function CircleCanvas({
       width: '100%', height: 'auto', display: 'block', borderRadius: 8,
       cursor: 'crosshair', touchAction: 'none', background: 'transparent'
     };
+  const sel = shapes.find((s) => s.n === selected);
 
   return (
     <canvas
       ref={canvasRef}
       title={title}
       data-testid={testId}
+      data-rx={sel ? String(sel.rx) : ''}
+      data-ry={sel ? String(sel.ry) : ''}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}

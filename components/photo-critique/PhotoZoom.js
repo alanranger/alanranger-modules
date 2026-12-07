@@ -34,6 +34,7 @@ const css = `
 .ar-pz-mk.r .ar-pz-tip{left:auto;right:-8px;transform:none}.ar-pz-mk.l .ar-pz-tip{left:-8px;transform:none}.ar-pz-mk.b .ar-pz-tip{bottom:auto;top:34px}
 .ar-pz-mk.r .ar-pz-tip::after{left:auto;right:14px;transform:none}.ar-pz-mk.l .ar-pz-tip::after{left:14px;transform:none}
 .ar-pz-hide .ar-pz-mk,.ar-pz-hide .ar-pz-dot,.ar-pz-hide .ar-pz-leader{display:none}
+.ar-pz-hide-tips .ar-pz-mk .ar-pz-tip{display:none!important}
 .ar-pz-done{position:absolute;right:-8px;top:-8px;width:14px;height:14px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center;color:#0b0f14;font-weight:700}
 .ar-pz-mk.ok .ar-pz-done{display:flex;background:#22c55e}.ar-pz-mk.no .ar-pz-done{display:flex;background:#f87171}
 .ar-pz-dot{position:absolute;width:6px;height:6px;border-radius:50%;background:#f9fafb;border:1px solid #0b0f14;transform:translate(-50%,-50%);z-index:1;pointer-events:none;box-sizing:border-box}
@@ -295,11 +296,14 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
         data-dim={dim ? '1' : '0'}
         role="button"
         tabIndex={0}
+        onMouseLeave={() => {
+          if (!reviewMode) setOpenId(null);
+        }}
         onClick={(e) => {
           e.stopPropagation();
           setOpenId(open ? null : m.id);
           if (onActivate) onActivate(m);
-        }}
+        }}}
         onKeyDown={(e) => {
           if (isTypingTarget(e.target)) return;
           if (e.key === 'Enter' || e.key === ' ') {
@@ -311,7 +315,7 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
       >
         {m.glyph}
         <span className="ar-pz-done">{st.done}</span>
-        <span className="ar-pz-tip" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <span className="ar-pz-tip" data-testid="mf-marker-tip" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <span className="src-row">
             <span className={`ar-pz-num ${m.kind === 'main' ? 'main' : 'warn'}`}>{m.glyph}</span>
             <span className="src">{m.src}</span>
@@ -683,9 +687,22 @@ export function PhotoWithMarkers({
       if (isTypingTarget(e.target)) return;
       setOpenId(null);
     };
+    const onPtr = (e) => {
+      const node = e.target;
+      if (node && node.closest && node.closest('.ar-pz-mk')) return;
+      setOpenId(null);
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPtr);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPtr);
+    };
   }, [openId]);
+
+  useEffect(() => {
+    if (circleEdit && circleEdit.allowDraw) setOpenId(null);
+  }, [circleEdit && circleEdit.allowDraw]);
 
   if (!src) {
     return <div style={{ width: '100%', aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 12 }} />;
@@ -712,7 +729,7 @@ export function PhotoWithMarkers({
           src={src}
           natWProp={natWProp}
           setNatW={setNatW}
-          extra={`${markersOn ? '' : ' ar-pz-hide'}${reviewMode && openId ? ' ar-pz-has-open' : ''}`}
+          extra={`${markersOn ? '' : ' ar-pz-hide'}${reviewMode && openId ? ' ar-pz-has-open' : ''}${circleEdit && circleEdit.allowDraw ? ' ar-pz-hide-tips' : ''}`}
           markers={markers}
           openId={openId}
           setOpenId={setOpenId}

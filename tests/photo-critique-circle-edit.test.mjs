@@ -17,7 +17,8 @@ const {
   removeShape,
   circGlyph,
   circleLetter,
-  maxLetterIndex
+  maxLetterIndex,
+  outlineTopLeft
 } = require('../lib/photo-critique/circle-edit.js');
 
 const A = { n: 'A', x: 0.3, y: 0.3, rx: 0.1, ry: 0.08, label: '' };
@@ -79,4 +80,12 @@ test('circGlyph and letter helpers', () => {
   used.add('B');
   assert.equal(circleLetter('', used), 'A');
   assert.equal(maxLetterIndex([{ n: 'B' }, { n: 'A' }]), 2);
+});
+
+test('outlineTopLeft sits on the ellipse at top-left', () => {
+  const p = outlineTopLeft(A);
+  const dx = (p.x - A.x) / A.rx;
+  const dy = (p.y - A.y) / A.ry;
+  assert.ok(Math.abs(dx * dx + dy * dy - 1) < 1e-9);
+  assert.ok(p.x < A.x && p.y < A.y);
 });
