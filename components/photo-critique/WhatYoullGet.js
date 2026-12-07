@@ -22,7 +22,7 @@ function Ic({ ok }) {
       style={{ background: ok ? STATUS.ok : STATUS.warn, color: '#0b0f14' }}
       aria-hidden="true"
     >
-      {ok ? '✓' : '!'}
+      <span className={styles.getGlyph}>{ok ? '✓' : '!'}</span>
     </span>
   );
 }
@@ -53,7 +53,7 @@ export default function WhatYoullGet() {
         <span className={styles.getLead}>2</span>
         See · Feel · Technique at a glance
       </p>
-      <div className={styles.getGlance}>
+      <div className={styles.getGlance} data-get-glance="1">
         {GLANCE.map((g) => (
           <div
             key={g.key}

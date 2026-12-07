@@ -210,14 +210,16 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.getGlyph {
+  display: block;
   font-family: Arial, Helvetica, sans-serif;
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  padding: 0;
 }
 .getGlance {
   display: grid;
