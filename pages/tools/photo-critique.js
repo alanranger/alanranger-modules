@@ -896,7 +896,7 @@ export default function PhotoCritiqueUploadPage() {
             <div className={styles.counts} aria-live="polite">
               <span className={styles.countItem}>Critiqued (all-time) <strong>{countLabels.critiqued}</strong></span>
               <span className={styles.countItem}>This month <strong>{countLabels.month}</strong></span>
-              <span className={styles.countItem}>Remaining credits <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
+              <span className={`${styles.countItem} ${styles.countRemain}`}>Remaining credits <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
               <a className={styles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
               {upgradeHref ? <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a> : null}
               {canBuyPacks ? <a className={styles.buyBtn} href="/tools/photo-critique?buy=1">Buy more critiques</a> : null}

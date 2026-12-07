@@ -82,6 +82,14 @@
   line-height: 1.1;
 }
 
+.countRemain {
+  border-color: var(--ar-orange);
+}
+
+.counts strong.allowance {
+  color: var(--ar-orange);
+}
+
 @media (max-width: 600px) {
   .countItem { flex: 1 1 calc(50% - 12px); min-width: 0; }
   .buyBtn { margin-left: 0; }
