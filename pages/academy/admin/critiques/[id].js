@@ -11,7 +11,9 @@ import {
   techniqueLineDisplay
 } from '../../../../lib/photo-critique/result-framework';
 import { ZoomOnlyButton } from '../../../../components/photo-critique/PhotoZoom';
+import CircleCanvas from '../../../../components/photo-critique/CircleCanvas';
 import { feedbackPoints } from '../../../../lib/photo-critique/member-feedback';
+import { circGlyph, normalizeAnnotations, removeShape } from '../../../../lib/photo-critique/circle-edit';
 
 const FONT = 'Arial, Helvetica, sans-serif';
 const CARD = {
@@ -75,25 +77,6 @@ function TopBar({ id, toReview, session }) {
   );
 }
 
-const CIRC_NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
-
-function circGlyph(n) {
-  return CIRC_NUMS[Number(n) - 1] || `(${n})`;
-}
-
-function normalizeAnnotations(raw) {
-  return asArray(raw)
-    .filter((a) => a && Number(a.x) <= 1 && Number(a.y) <= 1)
-    .map((a, i) => ({
-      n: Number(a.n) || i + 1,
-      x: Number(a.x) || 0.5,
-      y: Number(a.y) || 0.5,
-      rx: Math.max(0.01, Number(a.rx) || Number(a.r) || 0.03),
-      ry: Math.max(0.01, Number(a.ry) || Number(a.r) || 0.03),
-      label: a.label || ''
-    }));
-}
-
 function StatusIc({ kind }) {
   const map = {
     ok: { bg: STATUS.ok, icon: '✓' },
@@ -111,217 +94,25 @@ function StatusIc({ kind }) {
   );
 }
 
-function hitCircle(p, a) {
-  const dx = (p.x - a.x) / Math.max(0.01, a.rx);
-  const dy = (p.y - a.y) / Math.max(0.01, a.ry);
-  return (dx * dx + dy * dy) <= 1;
-}
-
-function hitHandle(p, a) {
-  const hs = 0.018;
-  const pts = [
-    { k: 'n', x: a.x, y: a.y - a.ry },
-    { k: 'e', x: a.x + a.rx, y: a.y },
-    { k: 's', x: a.x, y: a.y + a.ry },
-    { k: 'w', x: a.x - a.rx, y: a.y }
-  ];
-  for (const h of pts) {
-    if (Math.abs(p.x - h.x) <= hs && Math.abs(p.y - h.y) <= hs) return h.k;
-  }
-  return null;
-}
-
-function strokeEllipse(ctx, canvas, shape, color, label, dashed) {
-  const cx = shape.x * canvas.width;
-  const cy = shape.y * canvas.height;
-  const rx = shape.rx * canvas.width;
-  const ry = shape.ry * canvas.height;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(2, canvas.width * 0.004);
-  ctx.setLineDash(dashed ? [8, 6] : []);
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = color;
-  ctx.font = `bold ${Math.max(14, Math.round(canvas.width * 0.028))}px Arial`;
-  ctx.fillText(label, cx + rx + 6, cy - ry);
-}
-
 function PhotoCard({ photo, annotations, setAnnotations, memberCircles = [] }) {
-  const canvasRef = useRef(null);
-  const imgRef = useRef(null);
-  const drag = useRef(null);
-  const [preview, setPreview] = useState(null);
   const [selected, setSelected] = useState(null);
-
-  function redraw(extra) {
-    const canvas = canvasRef.current;
-    const img = imgRef.current;
-    if (!canvas || !img) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    ctx.drawImage(img, 0, 0);
-    const list = [...annotations, ...(extra ? [extra] : [])];
-    const hs = Math.max(6, canvas.width * 0.01);
-    for (const shape of memberCircles || []) {
-      strokeEllipse(ctx, canvas, shape, '#93c5fd', String(shape.n), true);
-    }
-    for (const shape of list) {
-      const cx = shape.x * canvas.width;
-      const cy = shape.y * canvas.height;
-      const rx = shape.rx * canvas.width;
-      const ry = shape.ry * canvas.height;
-      const isSel = selected === shape.n;
-      strokeEllipse(ctx, canvas, shape, '#E57200', circGlyph(shape.n), isSel);
-      if (isSel) {
-        for (const [hx, hy] of [[cx, cy - ry], [cx + rx, cy], [cx, cy + ry], [cx - rx, cy]]) {
-          ctx.fillStyle = '#fff';
-          ctx.strokeStyle = '#E57200';
-          ctx.lineWidth = 2;
-          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
-          ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
-        }
-      }
-    }
-  }
-
-  useEffect(() => {
-    if (!photo || !canvasRef.current) return;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      imgRef.current = img;
-      redraw(preview);
-    };
-    img.src = photo;
-  }, [photo, annotations, preview, selected, memberCircles]);
-
-  useEffect(() => {
-    function typingTarget(el) {
-      if (!el || !el.closest) return false;
-      const tag = String(el.tagName || '').toUpperCase();
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-      return !!el.closest('textarea, input, select, [contenteditable="true"]');
-    }
-    function onKey(e) {
-      if (typingTarget(e.target)) return;
-      if (e.key === 'Escape') setSelected(null);
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selected != null) {
-        e.preventDefault();
-        setAnnotations((list) => list.filter((x) => x.n !== selected).map((x, i) => ({ ...x, n: i + 1 })));
-        setSelected(null);
-      }
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selected, setAnnotations]);
-
-  function pointFromEvent(e) {
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const clientX = e.clientX ?? e.touches?.[0]?.clientX;
-    const clientY = e.clientY ?? e.touches?.[0]?.clientY;
-    return {
-      x: ((clientX - rect.left) / rect.width),
-      y: ((clientY - rect.top) / rect.height)
-    };
-  }
-
-  function onDown(e) {
-    e.preventDefault();
-    const p = pointFromEvent(e);
-    const sel = selected != null ? annotations.find((a) => a.n === selected) : null;
-    if (sel) {
-      const handle = hitHandle(p, sel);
-      if (handle) {
-        drag.current = { mode: 'resize', n: sel.n, handle, start: { ...sel } };
-        return;
-      }
-      if (hitCircle(p, sel)) {
-        drag.current = { mode: 'move', n: sel.n, ox: p.x - sel.x, oy: p.y - sel.y };
-        return;
-      }
-    }
-    for (let i = annotations.length - 1; i >= 0; i -= 1) {
-      const a = annotations[i];
-      if (hitHandle(p, a) || hitCircle(p, a)) {
-        setSelected(a.n);
-        const handle = hitHandle(p, a);
-        drag.current = handle
-          ? { mode: 'resize', n: a.n, handle, start: { ...a } }
-          : { mode: 'move', n: a.n, ox: p.x - a.x, oy: p.y - a.y };
-        return;
-      }
-    }
-    setSelected(null);
-    drag.current = { mode: 'draw', x0: p.x, y0: p.y };
-    setPreview({ n: annotations.length + 1, x: p.x, y: p.y, rx: 0.03, ry: 0.03, label: '' });
-  }
-
-  function onMove(e) {
-    if (!drag.current) return;
-    e.preventDefault();
-    const p = pointFromEvent(e);
-    const d = drag.current;
-    if (d.mode === 'draw') {
-      const rx = Math.max(0.01, Math.abs(p.x - d.x0));
-      const ry = Math.max(0.01, Math.abs(p.y - d.y0));
-      const tiny = rx < 0.008 && ry < 0.008;
-      setPreview({
-        n: annotations.length + 1, x: d.x0, y: d.y0,
-        rx: tiny ? 0.03 : rx, ry: tiny ? 0.03 : ry, label: ''
-      });
-      return;
-    }
-    if (d.mode === 'move') {
-      setAnnotations((list) => list.map((a) => (a.n === d.n
-        ? { ...a, x: Math.min(1, Math.max(0, p.x - d.ox)), y: Math.min(1, Math.max(0, p.y - d.oy)) }
-        : a)));
-      return;
-    }
-    if (d.mode === 'resize') {
-      const s = d.start;
-      let rx = s.rx;
-      let ry = s.ry;
-      if (d.handle === 'e' || d.handle === 'w') rx = Math.max(0.01, Math.abs(p.x - s.x));
-      if (d.handle === 'n' || d.handle === 's') ry = Math.max(0.01, Math.abs(p.y - s.y));
-      setAnnotations((list) => list.map((a) => (a.n === d.n ? { ...a, rx, ry } : a)));
-    }
-  }
-
-  function onUp() {
-    const d = drag.current;
-    if (d?.mode === 'draw' && preview) {
-      const n = annotations.length + 1;
-      setAnnotations((a) => [...a, { ...preview, n }]);
-      setSelected(n);
-    }
-    drag.current = null;
-    setPreview(null);
-  }
-
   return (
     <div style={CARD}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
         <h2 style={{ ...H2, margin: 0 }}>Circle what it missed</h2>
         {photo ? <ZoomOnlyButton src={photo} /> : null}
       </div>
-      {photo ? (
-        <canvas
-          ref={canvasRef}
-          title={ADMIN_TIPS.circleCanvas}
-          onMouseDown={onDown}
-          onMouseMove={onMove}
-          onMouseUp={onUp}
-          onMouseLeave={onUp}
-          onTouchStart={onDown}
-          onTouchMove={onMove}
-          onTouchEnd={onUp}
-          style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 8, cursor: 'crosshair', touchAction: 'none', background: 'transparent' }}
-        />
-      ) : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
+      <CircleCanvas
+        photo={photo}
+        shapes={annotations}
+        setShapes={setAnnotations}
+        overlayShapes={memberCircles}
+        selected={selected}
+        onSelect={setSelected}
+        idKind="number"
+        title={ADMIN_TIPS.circleCanvas}
+        testId="admin-circle-canvas"
+      />
       <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }} title={ADMIN_TIPS.circleCanvas}>
         Drag on empty photo to draw. Click a circle to move or resize (handles). Esc deselects · Delete removes.
       </p>
@@ -337,7 +128,7 @@ function PhotoCard({ photo, annotations, setAnnotations, memberCircles = [] }) {
                 title={ADMIN_TIPS.circleLabel}
                 style={{ flex: 1, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', fontFamily: FONT }}
               />
-              <button type="button" aria-label={`Remove circle ${a.n}`} title={ADMIN_TIPS.circleRemove} onClick={() => { setAnnotations((list) => list.filter((x) => x.n !== a.n).map((x, i) => ({ ...x, n: i + 1 }))); setSelected(null); }} style={OUTLINE}>✕</button>
+              <button type="button" aria-label={`Remove circle ${a.n}`} title={ADMIN_TIPS.circleRemove} onClick={() => { setAnnotations((list) => removeShape(list, a.n, 'number')); setSelected(null); }} style={OUTLINE}>✕</button>
             </div>
           ))}
           <button type="button" title={ADMIN_TIPS.circleClear} onClick={() => { setAnnotations([]); setSelected(null); }} style={{ ...OUTLINE, alignSelf: 'flex-start' }}>Clear all</button>

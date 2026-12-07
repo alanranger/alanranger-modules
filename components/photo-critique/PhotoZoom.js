@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildMarkers } from '../../lib/photo-critique/markers';
 import { ADMIN_TIPS } from '../../lib/photo-critique/critique-ui';
 import { ellipseFromDrag, fracPoint } from '../../lib/photo-critique/member-feedback';
+import CircleCanvas from './CircleCanvas';
 
 const OR = '#E57200';
 const WARN = '#facc15';
@@ -28,6 +29,7 @@ const css = `
 .ar-pz-review .ar-pz-mk.open .ar-pz-tip,.ar-pz-review .ar-pz-mk.open:hover .ar-pz-tip{display:block}
 .ar-pz-review .ar-pz-mk:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px ${OR}}
 .ar-pz-review .ar-pz-mk.open{width:34px !important;height:34px !important;font-size:15px;z-index:6;box-shadow:0 0 0 3px ${OR},0 0 0 5px rgba(255,255,255,.9)}
+.ar-pz-mk.sel{box-shadow:0 0 0 3px ${OR},0 0 0 5px rgba(255,255,255,.9)}
 .ar-pz-has-open .ar-pz-mk:not(.open){opacity:.5}
 .ar-pz-mk.r .ar-pz-tip{left:auto;right:-8px;transform:none}.ar-pz-mk.l .ar-pz-tip{left:-8px;transform:none}.ar-pz-mk.b .ar-pz-tip{bottom:auto;top:34px}
 .ar-pz-mk.r .ar-pz-tip::after{left:auto;right:14px;transform:none}.ar-pz-mk.l .ar-pz-tip::after{left:14px;transform:none}
@@ -262,18 +264,18 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark, onDone }) {
   );
 }
 
-function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingMark }) {
+function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingMark, highlightId, onActivate }) {
   const open = openId === m.id;
   const st = markStatus(findingMarks, m);
   const dim = !!(reviewMode && openId && !open);
-  const active = !!(reviewMode && open);
+  const active = !!(reviewMode && open) || highlightId === m.id;
   const dx = m.dx || 0;
   const dy = m.dy || 0;
   return (
     <>
       <LeaderBits m={m} />
       <div
-        className={`ar-pz-mk ${m.kind} ${m.tipClass || ''} ${st.cls}${open ? ' open' : ''}`}
+        className={`ar-pz-mk ${m.kind} ${m.tipClass || ''} ${st.cls}${open ? ' open' : ''}${highlightId === m.id ? ' sel' : ''}`}
         style={{
           left: `${m.ox != null ? m.ox : m.x}%`,
           top: `${m.oy != null ? m.oy : m.y}%`,
@@ -284,6 +286,7 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
           zIndex: active ? 6 : undefined,
           boxShadow: active ? `0 0 0 3px ${OR}, 0 0 0 5px rgba(255,255,255,.9)` : undefined
         }}
+        data-testid={`mf-marker-${m.id}`}
         data-n={m.id}
         data-dx={dx}
         data-dy={dy}
@@ -295,12 +298,14 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
         onClick={(e) => {
           e.stopPropagation();
           setOpenId(open ? null : m.id);
+          if (onActivate) onActivate(m);
         }}
         onKeyDown={(e) => {
           if (isTypingTarget(e.target)) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             setOpenId(open ? null : m.id);
+            if (onActivate) onActivate(m);
           }
         }}
       >
@@ -335,7 +340,7 @@ function zoomHint() {
 
 function LightboxLayer({
   src, natW, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open,
-  reviewMode, findingMarks, onFindingMark
+  reviewMode, findingMarks, onFindingMark, highlightId, onActivate
 }) {
   const viewRef = useRef(null);
   const innerRef = useRef(null);
@@ -554,11 +559,73 @@ function LightboxLayer({
               reviewMode={reviewMode}
               findingMarks={findingMarks}
               onFindingMark={onFindingMark}
+              highlightId={highlightId}
+              onActivate={onActivate}
             />
           ))}
         </div>
       </div>
     </div>
+  );
+}
+
+function PhotoFig({
+  src, natWProp, setNatW, extra, markers, openId, setOpenId, reviewMode,
+  findingMarks, onFindingMark, highlightId, onActivate, circleEdit,
+  drawCircleMode, onCircleDrawn, memberCircles, onZoom
+}) {
+  const nodes = (
+    <>
+      <img
+        src={src}
+        alt=""
+        onLoad={(e) => {
+          if (!natWProp && e.target.naturalWidth) setNatW(e.target.naturalWidth);
+        }}
+      />
+      {markers.map((m) => (
+        <MarkerNode
+          key={m.id}
+          m={m}
+          openId={openId}
+          setOpenId={setOpenId}
+          reviewMode={reviewMode}
+          findingMarks={findingMarks}
+          onFindingMark={onFindingMark}
+          highlightId={highlightId}
+          onActivate={onActivate}
+        />
+      ))}
+    </>
+  );
+  if (circleEdit) {
+    return (
+      <div className={`ar-pz-fig${circleEdit.allowDraw ? ' draw' : ''}${extra}`} role="presentation">
+        {nodes}
+        <CircleCanvas
+          overlay
+          shapes={circleEdit.shapes}
+          setShapes={circleEdit.setShapes}
+          selected={circleEdit.selected}
+          onSelect={circleEdit.onSelect}
+          idKind="letter"
+          readOnly={!!circleEdit.readOnly}
+          allowDraw={!!circleEdit.allowDraw}
+          testId={circleEdit.allowDraw ? 'mf-draw-surface' : 'mf-circle-canvas'}
+        />
+      </div>
+    );
+  }
+  return (
+    <CircleDrawHost
+      enabled={!!drawCircleMode}
+      onDrawn={onCircleDrawn}
+      extraClass={extra}
+      onClick={onZoom}
+    >
+      {nodes}
+      <CircleShapes circles={memberCircles} />
+    </CircleDrawHost>
   );
 }
 
@@ -574,7 +641,10 @@ export function PhotoWithMarkers({
   onFindingMark = null,
   memberCircles = [],
   drawCircleMode = false,
-  onCircleDrawn = null
+  onCircleDrawn = null,
+  highlightId = null,
+  onMarkerActivate = null,
+  circleEdit = null
 }) {
   const { markers, byKey } = useMemo(() => buildMarkers(critique), [critique]);
   const hasMarkers = markers.length > 0;
@@ -638,38 +708,33 @@ export function PhotoWithMarkers({
             <button type="button" className="ar-pz-btn" onClick={() => openZoom(null)}>Zoom ⤢</button>
           </div>
         </div>
-        <CircleDrawHost
-          enabled={!!drawCircleMode}
-          onDrawn={onCircleDrawn}
-          extraClass={`${markersOn ? '' : ' ar-pz-hide'}${reviewMode && openId ? ' ar-pz-has-open' : ''}`}
-          onClick={() => openZoom(null)}
-        >
-          <img
-            src={src}
-            alt=""
-            onLoad={(e) => {
-              if (!natWProp && e.target.naturalWidth) setNatW(e.target.naturalWidth);
-            }}
-          />
-          {markers.map((m) => (
-            <MarkerNode
-              key={m.id}
-              m={m}
-              openId={openId}
-              setOpenId={setOpenId}
-              reviewMode={reviewMode}
-              findingMarks={findingMarks}
-              onFindingMark={onFindingMark}
-            />
-          ))}
-          <CircleShapes circles={memberCircles} />
-        </CircleDrawHost>
+        <PhotoFig
+          src={src}
+          natWProp={natWProp}
+          setNatW={setNatW}
+          extra={`${markersOn ? '' : ' ar-pz-hide'}${reviewMode && openId ? ' ar-pz-has-open' : ''}`}
+          markers={markers}
+          openId={openId}
+          setOpenId={setOpenId}
+          reviewMode={reviewMode}
+          findingMarks={findingMarks}
+          onFindingMark={onFindingMark}
+          highlightId={highlightId}
+          onActivate={onMarkerActivate}
+          circleEdit={circleEdit}
+          drawCircleMode={drawCircleMode}
+          onCircleDrawn={onCircleDrawn}
+          memberCircles={memberCircles}
+          onZoom={() => openZoom(null)}
+        />
         <p style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
-          {hasMarkers
-            ? (reviewMode
-              ? 'Click a number to open its card, then Agree or Disagree. Click the photo to zoom in.'
-              : 'Hover or tap a number to read the point. Click the photo to zoom in.')
-            : 'Click the photo to zoom in.'}
+          {circleEdit
+            ? 'Click a number to comment on that point. Drag on the photo to circle something. Use Zoom to enlarge.'
+            : hasMarkers
+              ? (reviewMode
+                ? 'Click a number to open its card, then Agree or Disagree. Click the photo to zoom in.'
+                : 'Hover or tap a number to read the point. Click the photo to zoom in.')
+              : 'Click the photo to zoom in.'}
         </p>
       </div>
       <LightboxLayer
@@ -686,6 +751,8 @@ export function PhotoWithMarkers({
         reviewMode={reviewMode}
         findingMarks={findingMarks}
         onFindingMark={onFindingMark}
+        highlightId={highlightId}
+        onActivate={onMarkerActivate}
       />
     </>
   );

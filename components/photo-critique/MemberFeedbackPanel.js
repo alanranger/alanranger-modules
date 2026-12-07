@@ -38,6 +38,10 @@ const css = `
 .ar-mf-send{margin-top:12px;background:${BRAND};color:#fff;border:0;border-radius:6px;padding:11px 16px;font:700 14px Arial;cursor:pointer}
 .ar-mf-send:disabled{opacity:.55;cursor:default}
 .ar-mf-thanks{background:#0f2a1a;border:1px solid #14532d;border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+.ar-mf-pt.sel-pt{box-shadow:0 0 0 2px ${BRAND}}
+.ar-mf-pt.sel-circ{box-shadow:0 0 0 2px ${BLUE}}
+.ar-mf-x{margin-left:auto;background:transparent;border:1px solid ${LINE};color:${H};border-radius:8px;padding:4px 10px;font:700 13px Arial;cursor:pointer}
+.ar-mf-x:disabled{opacity:.55;cursor:default}
 @media(max-width:820px){.ar-mf-wrap{grid-template-columns:1fr}}
 `;
 
@@ -47,10 +51,10 @@ function badgeStyle(kind) {
   return { background: WARN, color: '#111' };
 }
 
-function PointCard({ point, mark, locked, onMark, onComment }) {
+function PointCard({ point, mark, locked, selected, onSelect, onMark, onComment }) {
   const openComment = mark?.openComment || mark?.mark === 'not_right' || !!mark?.comment;
   return (
-    <div className="ar-mf-pt" data-testid={`mf-point-${point.key}`}>
+    <div className={`ar-mf-pt${selected ? ' sel-pt' : ''}`} data-testid={`mf-point-${point.key}`} data-mf-card={point.id} onClick={() => onSelect(point.id)}>
       <div className="ar-mf-head">
         <div className="ar-mf-badge" style={badgeStyle(point.kind)}>{point.kind === 'main' ? '!' : point.id}</div>
         <div>
@@ -74,9 +78,9 @@ function PointCard({ point, mark, locked, onMark, onComment }) {
   );
 }
 
-function CircleCard({ circle, locked, onLabel }) {
+function CircleCard({ circle, locked, selected, onSelect, onLabel, onRemove }) {
   return (
-    <div className="ar-mf-pt" style={{ borderColor: BLUE }} data-testid={`mf-circ-${circle.n}`}>
+    <div className={`ar-mf-pt${selected ? ' sel-circ' : ''}`} style={{ borderColor: BLUE }} data-testid={`mf-circ-${circle.n}`} onClick={() => onSelect(circle.n)}>
       <div className="ar-mf-head">
         <div className="ar-mf-badge" style={{ background: BLUE }}>{circle.n}</div>
         <div style={{ flex: 1 }}>
@@ -90,6 +94,16 @@ function CircleCard({ circle, locked, onLabel }) {
             onChange={(e) => onLabel(circle.n, e.target.value)}
           />
         </div>
+        <button
+          type="button"
+          className="ar-mf-x"
+          disabled={locked}
+          aria-label={`Remove circle ${circle.n}`}
+          data-testid={`mf-circ-remove-${circle.n}`}
+          onClick={(e) => { e.stopPropagation(); onRemove(circle.n); }}
+        >
+          ✕
+        </button>
       </div>
     </div>
   );
@@ -122,6 +136,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
   const [marks, setMarks] = useState({});
   const [circles, setCircles] = useState([]);
   const [drawOn, setDrawOn] = useState(false);
+  const [focus, setFocus] = useState({ kind: null, id: null });
   const [usefulness, setUsefulness] = useState('');
   const [note, setNote] = useState('');
   const [locked, setLocked] = useState(false);
@@ -159,6 +174,9 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
     touched.current = true;
     setMarks((prev) => {
       const cur = prev[key] || {};
+      if (opts.openComment) {
+        return { ...prev, [key]: { ...cur, openComment: true } };
+      }
       if (opts.toggleComment) {
         return { ...prev, [key]: { ...cur, openComment: !cur.openComment } };
       }
@@ -170,16 +188,45 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
     setMarks((prev) => ({ ...prev, [key]: { ...(prev[key] || {}), comment } }));
   }
 
-  function onCircleDrawn(shape) {
+  function setCirclesTouched(fn) {
     touched.current = true;
-    setCircles((list) => {
-      const n = String.fromCharCode(65 + list.length);
-      return [...list, { ...shape, n, label: '' }];
+    setCircles((list) => (typeof fn === 'function' ? fn(list) : fn));
+  }
+
+  function activatePoint(m) {
+    const id = m.id;
+    const key = (m.keys && m.keys[0]) || '';
+    setFocus({ kind: 'point', id });
+    if (key) onMark(key, null, { openComment: true });
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-mf-card="${id}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }
 
+  function selectCircle(n) {
+    if (locked) return;
+    setFocus(n == null ? { kind: null, id: null } : { kind: 'circ', id: n });
+    if (n == null) return;
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-testid="mf-circ-${n}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+
+  function removeCircle(n) {
+    touched.current = true;
+    setCircles((list) => list.filter((x) => x.n !== n));
+    setFocus((f) => (f.kind === 'circ' && f.id === n ? { kind: null, id: null } : f));
+  }
+
   function undoCircle() {
-    setCircles((list) => list.slice(0, -1));
+    setCircles((list) => {
+      const next = list.slice(0, -1);
+      const gone = list[list.length - 1];
+      if (gone) setFocus((f) => (f.kind === 'circ' && f.id === gone.n ? { kind: null, id: null } : f));
+      return next;
+    });
   }
 
   async function send() {
@@ -227,9 +274,16 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
             critique={critique}
             natW={natW}
             title="Your photo"
-            memberCircles={circles}
-            drawCircleMode={drawOn && !locked}
-            onCircleDrawn={locked ? null : onCircleDrawn}
+            highlightId={focus.kind === 'point' ? focus.id : null}
+            onMarkerActivate={activatePoint}
+            circleEdit={{
+              shapes: circles,
+              setShapes: setCirclesTouched,
+              selected: focus.kind === 'circ' ? focus.id : null,
+              onSelect: selectCircle,
+              readOnly: locked,
+              allowDraw: drawOn && !locked
+            }}
           />
           <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
             <button type="button" className={`ar-mf-tb${drawOn ? ' on' : ''}`} disabled={locked} data-testid="mf-circle-mode" onClick={() => setDrawOn((v) => !v)}>◯ Circle something it missed</button>
@@ -243,10 +297,27 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
             Optional. Your feedback goes to Alan and helps improve the tool. It doesn&apos;t change your critique.
           </p>
           {points.map((p) => (
-            <PointCard key={p.key} point={p} mark={marks[p.key]} locked={locked} onMark={onMark} onComment={onComment} />
+            <PointCard
+              key={p.key}
+              point={p}
+              mark={marks[p.key]}
+              locked={locked}
+              selected={focus.kind === 'point' && focus.id === p.id}
+              onSelect={(id) => setFocus({ kind: 'point', id })}
+              onMark={onMark}
+              onComment={onComment}
+            />
           ))}
           {circles.map((c) => (
-            <CircleCard key={c.n} circle={c} locked={locked} onLabel={(n, label) => setCircles((list) => list.map((x) => (x.n === n ? { ...x, label } : x)))} />
+            <CircleCard
+              key={c.n}
+              circle={c}
+              locked={locked}
+              selected={focus.kind === 'circ' && focus.id === c.n}
+              onSelect={selectCircle}
+              onLabel={(n, label) => setCirclesTouched((list) => list.map((x) => (x.n === n ? { ...x, label } : x)))}
+              onRemove={removeCircle}
+            />
           ))}
           <div style={{ marginTop: 16 }}>
             <div style={{ fontWeight: 700 }}>Overall, how useful was this critique?</div>

@@ -51,6 +51,18 @@ test('valid marks and circles are accepted', () => {
   assert.equal(ok.payload.circles[0].n, 'A');
 });
 
+test('a lone circle keeps letter B when A was deleted', () => {
+  const critique = withWheres(mockCritique({ intention: 'quiet light', genre: 'Landscape' }));
+  const ok = buildMemberFeedbackPayload({
+    circles: [{ n: 'B', x: 0.4, y: 0.3, rx: 0.06, ry: 0.05, label: 'tree' }],
+    usefulness: 'quite'
+  }, critique);
+  assert.equal(ok.ok, true, ok.error);
+  assert.equal(ok.payload.circles.length, 1);
+  assert.equal(ok.payload.circles[0].n, 'B');
+  assert.equal(ok.payload.circles[0].label, 'tree');
+});
+
 test('other members cannot write feedback', () => {
   const auth = { ok: true, memberId: 'pw-q2305-a' };
   assert.equal(canWriteFeedback(auth, { member_id: 'pw-q2305-b' }), false);
