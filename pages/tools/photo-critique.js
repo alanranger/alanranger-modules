@@ -228,10 +228,9 @@ export default function PhotoCritiqueUploadPage() {
   const blockUploadFlow = showPackPanel && !showBuyPacksOnly;
   const uploaded = !!critiqueId && uploadReady;
   const awaitingIntention = Array.isArray(choices) && choices.length > 0 && !!pendingId;
+  const intentionPicked = !!(selectedChoice || ownIntention.trim());
   const canUpload = !!file && !busy && !uploaded && hasCredits;
-  const intentionReady = awaitingIntention
-    ? !!(selectedChoice || ownIntention.trim())
-    : true;
+  const intentionReady = awaitingIntention ? intentionPicked : true;
   const canStart = uploaded && !busy && hasCredits && intentionReady;
   const previewSrc = localPreview || thumbUrl;
   const suggesting = busy && uploaded && !awaitingIntention && !reedit && !intention.trim();
@@ -239,13 +238,14 @@ export default function PhotoCritiqueUploadPage() {
     1: !!(file || resumeName),
     2: uploaded,
     3: !!(reedit || genreDone),
-    4: !!(reedit || intentionDone || awaitingIntention),
+    4: !!(reedit || intentionDone || (awaitingIntention && !!selectedChoice && !ownIntention.trim())),
     5: false
   };
   const currentStep = (() => {
-    if (awaitingIntention) return 4;
-    if (busy && uploaded) return 5;
+    if (awaitingIntention && !selectedChoice) return 4;
     if (editingStep) return editingStep;
+    if (awaitingIntention && selectedChoice) return 5;
+    if (busy && uploaded) return 5;
     if (!stepDone[1]) return 1;
     if (!stepDone[2]) return 2;
     if (!stepDone[3]) return 3;
@@ -418,6 +418,12 @@ export default function PhotoCritiqueUploadPage() {
           setFileDims({ w: row.source_width, h: row.source_height });
         }
         if (row.status === 'failed') setRetryId(row.id);
+        if (row.status === 'awaiting_intention') {
+          const next = row.suggested_intentions
+            || data.critique?.suggested_intentions
+            || [];
+          if (Array.isArray(next) && next.length) savePending(row.id, next);
+        }
       } catch (_e) { /* keep empty form */ }
     })();
     return () => { cancelled = true; };
@@ -1110,7 +1116,11 @@ export default function PhotoCritiqueUploadPage() {
                         n={4}
                         title={awaitingIntention ? 'Your intention' : 'Your intention (optional)'}
                         mode={stepMode(4, currentStep, stepDone)}
-                        summary={intentionSkipped ? 'Skipped' : (intention.trim() || 'Intention saved')}
+                        summary={
+                          awaitingIntention && intentionPicked
+                            ? (ownIntention.trim() || selectedChoice)
+                            : (intentionSkipped ? 'Skipped' : (intention.trim() || 'Intention saved'))
+                        }
                         teaser="What did you want the viewer to notice or feel?"
                         onChange={() => setEditingStep(4)}
                         currentRef={currentStepRef}
@@ -1133,6 +1143,7 @@ export default function PhotoCritiqueUploadPage() {
                                     setOwnIntention('');
                                     setIntentionSource(`suggested_${i + 1}`);
                                     setChoiceError('');
+                                    setEditingStep(null);
                                   }}
                                 >
                                   <span className={styles.intentionRadio} aria-hidden="true" />
@@ -1152,9 +1163,19 @@ export default function PhotoCritiqueUploadPage() {
                                 setSelectedChoice(null);
                                 setIntentionSource('own_written');
                                 setChoiceError('');
+                                setEditingStep(null);
                               }}
                             />
                             <p className={styles.hint}>Choosing one of the 3, or typing your own, replaces the other.</p>
+                            <button
+                              className={styles.btn}
+                              type="button"
+                              style={{ marginTop: 12 }}
+                              disabled={!intentionPicked || busy}
+                              onClick={() => startCritique()}
+                            >
+                              Continue with this intention
+                            </button>
                           </>
                         ) : (
                           <>
@@ -1238,7 +1259,11 @@ export default function PhotoCritiqueUploadPage() {
                         disabled={!canStart}
                         onClick={() => startCritique()}
                       >
-                        {busy && uploaded ? 'Working…' : (reedit ? 'Start re-edit critique' : 'Start Critique Assessment')}
+                        {busy && uploaded
+                          ? 'Working…'
+                          : (reedit
+                            ? 'Start re-edit critique'
+                            : (awaitingIntention ? 'Continue with this intention' : 'Start Critique Assessment'))}
                       </button>
                     </div>
                     {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
