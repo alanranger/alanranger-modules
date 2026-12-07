@@ -112,7 +112,8 @@ function renderTemplateClient(source, vars) {
 const SNAPSHOT_MERGE_TAGS = [
   'firstName', 'currentBadge', 'modulesOpened', 'modulesOpenedPhrase',
   'modulesToNextBadge', 'modulesToNextBadgePhrase', 'examsToNextBadge',
-  'percentToNextBadge', 'nextBadge', 'nextModuleTitle', 'nextModuleUrl',
+  'activeDaysToNextBadge', 'percentToNextBadge', 'nextBadge', 'badgeGapPhrase',
+  'nextModuleTitle', 'nextModuleUrl',
   'trialDayNumber', 'trialDaysRemaining', 'daysSinceLastLogin', 'upgradeUrl',
 ];
 
@@ -131,6 +132,9 @@ const TEMPLATE_PREVIEW_VARS = Object.freeze({
   modulesOpenedPhrase: '2 modules',
   modulesToNextBadge: 1,
   modulesToNextBadgePhrase: '1 module',
+  examsToNextBadge: 0,
+  activeDaysToNextBadge: 0,
+  badgeGapPhrase: '1 module',
   nextBadge: 'Foundation',
   nextModuleTitle: 'Shutter Speed',
   nextModuleUrl: 'https://www.alanranger.com/blog-on-photography/what-is-shutter-speed',
@@ -1258,7 +1262,12 @@ function TemplateBody({ stage, onEdit }) {
 }
 
 function buildPreviewHtml(bodyMd) {
-  const rendered = renderTemplateClient(bodyMd || '', TEMPLATE_PREVIEW_VARS);
+  const previewVars = {
+    ...TEMPLATE_PREVIEW_VARS,
+    badgeGapPhrase: TEMPLATE_PREVIEW_VARS.badgeGapPhrase || TEMPLATE_PREVIEW_VARS.modulesToNextBadgePhrase,
+    modulesToNextBadgePhrase: TEMPLATE_PREVIEW_VARS.badgeGapPhrase || TEMPLATE_PREVIEW_VARS.modulesToNextBadgePhrase,
+  };
+  const rendered = renderTemplateClient(bodyMd || '', previewVars);
   const htmlBody = markdownLiteToSafeHtml(rendered);
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     html, body { background: #e5e7eb; }

@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { computeBadgeGapPhrase, zeroGapFallback } from "../lib/badge-gap-phrase.js";
-import { badgeGapPhrase } from "../lib/emailMergeVars.js";
+import { badgeGapPhrase, enrichRenderVars } from "../lib/emailMergeVars.js";
 import { DEFAULTS, renderTemplate } from "../lib/emailTemplateDefaults.js";
-import { enrichRenderVars } from "../lib/emailMergeVars.js";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { remainingGapFromGate } = require("../lib/admin-gate-stats.js");
 
 test("computeBadgeGapPhrase — foundation active days only", () => {
   const phrase = computeBadgeGapPhrase({
@@ -67,6 +70,9 @@ test("legacy badgeGapPhrase modules and exams", () => {
   assert.equal(badgeGapPhrase(2, 1, 5), "2 modules and 1 exam");
   assert.equal(badgeGapPhrase(2, 0, 5), "2 modules");
   assert.equal(badgeGapPhrase(0, 1, 5), "1 exam");
+  assert.equal(badgeGapPhrase(0, 0, 5, 1), "1 more active day");
+  assert.equal(badgeGapPhrase(2, 0, 1, 1), "2 modules and 1 more active day");
+  assert.equal(badgeGapPhrase(0, 0, 8), "a single step");
 });
 
 test("zero gap fallback reads in template context", () => {
@@ -86,7 +92,7 @@ test("render templates with gap cases", () => {
     { label: "modules + active days", vars: { modulesOpened: 1, modulesToNextBadge: 2, examsToNextBadge: 0, badgeGapPhrase: "2 modules and 2 more active days", nextBadge: "Foundation", currentBadge: "Enrolled", firstName: "Alex" } },
     { label: "modules + exams", vars: { modulesOpened: 8, modulesToNextBadge: 2, examsToNextBadge: 1, badgeGapPhrase: "2 modules and 1 exam", nextBadge: "Practitioner", currentBadge: "Foundation", firstName: "Alex" } },
     { label: "zero gap", vars: { modulesOpened: 8, modulesToNextBadge: 0, examsToNextBadge: 0, badgeGapPhrase: "a single step", nextBadge: "Foundation", currentBadge: "Enrolled", firstName: "Alex" } },
-    { label: "unknown start", vars: { modulesOpened: 0, modulesToNextBadge: 0, examsToNextBadge: 0, badgeGapPhrase: "still near the start", nextBadge: "Foundation", currentBadge: "Enrolled", firstName: "Alex" } },
+    { label: "unknown start", vars: { modulesOpened: 0, modulesToNextBadge: 0, examsToNextBadge: 0, badgeGapPhrase: "a single step", nextBadge: "Foundation", currentBadge: "Enrolled", firstName: "Alex" } },
   ];
   for (const [stageKey, t] of TEMPLATE_SNIPPETS) {
     for (const c of cases) {
@@ -96,4 +102,17 @@ test("render templates with gap cases", () => {
       assert.ok(!rendered.includes("{{badgeGapPhrase}}"), `${stageKey} / ${c.label} unresolved merge`);
     }
   }
+});
+
+test("remainingGapFromGate counts foundation active days", () => {
+  const gap = remainingGapFromGate("foundation", {
+    modulesOpened: 3,
+    modulesTarget: 3,
+    activeDaysFirst14: 2,
+    activeDaysTarget: 3,
+    activeDaysDegraded: false,
+  });
+  assert.equal(gap.modules, 0);
+  assert.equal(gap.exams, 0);
+  assert.equal(gap.activeDays, 1);
 });
