@@ -28,7 +28,7 @@ function Ic({ ok }) {
       }}
       aria-hidden="true"
     >
-      <span className={styles.getGlyph}>{ok ? '✓' : '!'}</span>
+      <span className={styles.getGlyph} style={{ color: '#0b0f14' }}>{ok ? '✓' : '!'}</span>
     </span>
   );
 }
