@@ -31,7 +31,7 @@
   font-size: 36px;
   font-weight: 500;
   letter-spacing: 0.01em;
-  margin: 0 0 12px;
+  margin: 0;
   line-height: 1.15;
   color: var(--ar-orange);
 }

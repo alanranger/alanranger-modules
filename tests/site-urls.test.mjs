@@ -69,6 +69,7 @@ test('routing URLs resolve through lib/site-urls.js', () => {
     '/photo-critique-review',
     '/photo-critique-test'
   ]);
+  assert.equal(siteUrls.HOME_URL, 'https://www.alanranger.com');
   assert.equal(siteUrls.LOGIN_URL, 'https://www.alanranger.com/academy/login');
   assert.equal(siteUrls.CRITIQUE_TOOL_URL, 'https://alanranger-modules.vercel.app/tools/photo-critique');
   assert.equal(siteUrls.BOOK_121_URL, siteUrls.BOOK_COURSE_URL);

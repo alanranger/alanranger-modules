@@ -43,6 +43,7 @@ import { PhotoWithMarkers, MarkerBadge, MarkerLabelLink } from '../../../compone
 import MemberFeedbackPanel from '../../../components/photo-critique/MemberFeedbackPanel';
 import CritiqueInlineText from '../../../components/photo-critique/CritiqueInlineText';
 import siteUrls from '../../../lib/site-urls';
+import { BrandRow } from '../../../components/BrandLogo';
 import { formatCritiqueWhen } from '../../../lib/photo-critique/critique-time';
 
 const { BOOK_COURSE_URL } = siteUrls;
@@ -777,7 +778,9 @@ export default function PhotoCritiqueDetailPage() {
       </Head>
       <div className="ar-pc-root" style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, fontWeight: 400, padding: '28px 16px 60px', boxSizing: 'border-box' }}>
         <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 16, lineHeight: 1.6, color: TXT }}>
-          <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+          <BrandRow size="results">
+            <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+          </BrandRow>
 
           {(data.original || data.parent) && c.comparison ? (
             <>

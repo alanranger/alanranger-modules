@@ -18,6 +18,7 @@ import {
 } from '../../lib/photo-critique/client-run-wait';
 import siteUrls from '../../lib/site-urls';
 import CritiquePacksPanel from '../../components/photo-critique/CritiquePacksPanel';
+import { BrandRow } from '../../components/BrandLogo';
 import { formatCritiqueWhen } from '../../lib/photo-critique/critique-time';
 const { DASHBOARD_URL } = siteUrls;
 
@@ -844,7 +845,9 @@ export default function PhotoCritiqueUploadPage() {
       <Head><title>Photo Critique | Alan Ranger Academy</title></Head>
       <div className={styles.page}>
         <div className={styles.wrap}>
-          <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> Photo Critique</h1>
+          <BrandRow size="upload" spaced>
+            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> Photo Critique</h1>
+          </BrandRow>
           {loggedIn ? (
             <div className={styles.counts} aria-live="polite">
               <span>Critiqued (all-time): <strong>{countLabels.critiqued}</strong></span>
