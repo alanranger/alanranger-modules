@@ -24,6 +24,7 @@ const {
   isTestMember,
   setTestMemberId
 } = require('../../lib/photo-critique/critique-admin');
+const { fundingSummary, fetchMonthSpendGbp, fetchTopups } = require('../../lib/photo-critique/api-funding');
 
 const HIDDEN_MEMBER_IDS = new Set(['live-scenario-admin']);
 
@@ -173,6 +174,8 @@ module.exports = async (req, res) => {
       .select('cost_pence, status, intention_source, member_id, source')
       .gte('created_at', monthStart);
 
+    const logSpend = await fetchMonthSpendGbp(sb, monthKey).catch(() => null);
+
     // Emails for cost rows so we can split test spend from the (all-inclusive) total.
     const costMemberMap = await fetchMemberMap(sb, (costRows || []).map((r) => r.member_id));
     const costIsTest = (r) => r.source === 'test_batch'
@@ -207,10 +210,17 @@ module.exports = async (req, res) => {
       }
     }
 
-    summary.api_cost_pence = Math.round(completePence * 100) / 100;
-    summary.api_cost_pounds = Math.round(completePence) / 100;
-    summary.api_cost_tests_pence = Math.round(testCompletePence * 100) / 100;
-    summary.api_cost_tests_pounds = Math.round(testCompletePence) / 100;
+    if (logSpend) {
+      summary.api_cost_pence = logSpend.api_cost_pence;
+      summary.api_cost_pounds = Math.round(logSpend.api_cost_pence * 100) / 100;
+      summary.api_cost_tests_pence = logSpend.api_cost_tests_pence;
+      summary.api_cost_tests_pounds = Math.round(logSpend.api_cost_tests_pence * 100) / 100;
+    } else {
+      summary.api_cost_pence = Math.round(completePence * 100) / 100;
+      summary.api_cost_pounds = Math.round(completePence) / 100;
+      summary.api_cost_tests_pence = Math.round(testCompletePence * 100) / 100;
+      summary.api_cost_tests_pounds = Math.round(testCompletePence) / 100;
+    }
     summary.completed_count = completeN;
     summary.avg_cost_pence = completeN ? Math.round((completePence / completeN) * 100) / 100 : 0;
     summary.avg_cost_pounds = Math.round(summary.avg_cost_pence) / 100;
@@ -242,7 +252,9 @@ module.exports = async (req, res) => {
       summary.budget_used_pct = null;
     }
 
-    return res.status(200).json({ accounts: rows, summary });
+    const funding = await fundingSummary(sb).catch(() => null);
+
+    return res.status(200).json({ accounts: rows, summary, funding });
   }
 
   if (req.method === 'POST') {
@@ -286,6 +298,36 @@ module.exports = async (req, res) => {
       } catch (e) {
         return res.status(400).json({ error: e.message });
       }
+    }
+    if (body.action === 'add_api_topup') {
+      const paidOn = String(body.paid_on || '').trim();
+      const receiptNo = String(body.receipt_no || '').trim();
+      const creditUsd = Number(body.credit_usd);
+      const vatUsd = Number(body.vat_usd);
+      if (!paidOn || !receiptNo || !Number.isFinite(creditUsd) || creditUsd <= 0) {
+        return res.status(400).json({ error: 'paid_on, receipt_no and credit_usd required' });
+      }
+      const vat = Number.isFinite(vatUsd) ? vatUsd : 0;
+      const total = Math.round((creditUsd + vat) * 100) / 100;
+      const { data, error } = await sb.from('api_topups').insert({
+        paid_on: paidOn,
+        receipt_no: receiptNo,
+        credit_usd: creditUsd,
+        vat_usd: vat,
+        total_usd: total,
+        note: body.note || null
+      }).select('*').single();
+      if (error) return res.status(400).json({ error: error.message });
+      const funding = await fundingSummary(sb);
+      return res.status(200).json({ row: data, funding });
+    }
+    if (body.action === 'delete_api_topup') {
+      const id = String(body.id || '').trim();
+      if (!id) return res.status(400).json({ error: 'id required' });
+      const { error } = await sb.from('api_topups').delete().eq('id', id);
+      if (error) return res.status(400).json({ error: error.message });
+      const funding = await fundingSummary(sb);
+      return res.status(200).json({ ok: true, funding });
     }
     if (body.action === 'set_monthly_budget') {
       const pounds = Number(body.budget_pounds);

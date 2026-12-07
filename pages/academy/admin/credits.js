@@ -20,6 +20,12 @@ export default function AdminCreditsPage() {
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({ delta: '3', reason: 'promo', note: '' });
   const [budgetInput, setBudgetInput] = useState('');
+  const [topupForm, setTopupForm] = useState({
+    paid_on: '',
+    receipt_no: '',
+    credit_usd: '',
+    vat_usd: ''
+  });
 
   function gbp(n) {
     if (n == null || !Number.isFinite(Number(n))) return '—';
@@ -108,6 +114,52 @@ export default function AdminCreditsPage() {
     }
   }
 
+  async function addTopup(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const res = await adminFetch('/api/photo-critique/admin-credits', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'add_api_topup',
+          paid_on: topupForm.paid_on,
+          receipt_no: topupForm.receipt_no,
+          credit_usd: Number(topupForm.credit_usd),
+          vat_usd: Number(topupForm.vat_usd || 0)
+        })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
+      if (!res.ok) throw new Error(json.error || 'Failed');
+      setTopupForm({ paid_on: '', receipt_no: '', credit_usd: '', vat_usd: '' });
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteTopup(id) {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await adminFetch('/api/photo-critique/admin-credits', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'delete_api_topup', id })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
+      if (!res.ok) throw new Error(json.error || 'Failed');
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function toggleTest(account) {
     if (!account?.memberstack_id) return;
     setBusy(true);
@@ -133,6 +185,10 @@ export default function AdminCreditsPage() {
   }
 
   const s = data?.summary || {};
+  const f = data?.funding || null;
+  const paid = f?.paid || {};
+  const spend = f?.spend || {};
+  const leftUsd = f?.estimated_left_usd;
   const detail = (data?.accounts || []).find((a) => a.id === selected) || null;
   const leftPct = s.budget_pence != null && s.budget_pence > 0
     ? Math.max(0, 100 - (Number(s.budget_used_pct) || 0))
@@ -149,6 +205,59 @@ export default function AdminCreditsPage() {
       <AdminTabs />
       <h1 className="ar-admin-title">Credits</h1>
       {error ? <p style={{ color: '#f87171' }}>{error}</p> : null}
+
+      {f ? (
+        <div className="ar-admin-card" style={{ marginBottom: 16 }}>
+          <h2 className="ar-admin-card-title">API funding (USD)</h2>
+          <div className="ar-admin-kpi-grid" style={{ marginBottom: 12 }}>
+            <div className="ar-admin-kpi-tile">
+              <div className="ar-admin-kpi-label">Paid in</div>
+              <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
+                ${paid.credit_usd?.toFixed(2)} + VAT ${paid.vat_usd?.toFixed(2)} = ${paid.total_usd?.toFixed(2)}
+              </div>
+            </div>
+            <div className="ar-admin-kpi-tile">
+              <div className="ar-admin-kpi-label">Spent since first top-up</div>
+              <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
+                ${spend.spent_usd?.toFixed(2)}
+              </div>
+              <div className="ar-admin-kpi-period">Members ${spend.members_usd?.toFixed(2)} · Tests ${spend.tests_usd?.toFixed(2)}</div>
+            </div>
+            <div className="ar-admin-kpi-tile">
+              <div className="ar-admin-kpi-label">Estimated left</div>
+              <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
+                ${Number.isFinite(leftUsd) ? leftUsd.toFixed(2) : '—'}
+              </div>
+              <div className="ar-admin-kpi-period">Credit excl. VAT minus logged spend</div>
+            </div>
+          </div>
+          {Number.isFinite(leftUsd) && leftUsd < 20 ? (
+            <p style={{ color: '#f2c419', fontWeight: 700, margin: '0 0 10px' }}>
+              Estimated API credit is below $20 — consider a top-up soon.
+            </p>
+          ) : null}
+          <p style={{ fontSize: 12, color: 'var(--ar-muted)', margin: '0 0 12px', lineHeight: 1.4 }}>
+            Spend before the 7 Dec test clean-ups was not recorded, so the real balance may be lower — check the Anthropic Console.
+          </p>
+          <form onSubmit={addTopup} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+            <input type="date" required value={topupForm.paid_on} onChange={(e) => setTopupForm({ ...topupForm, paid_on: e.target.value })} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }} />
+            <input required value={topupForm.receipt_no} onChange={(e) => setTopupForm({ ...topupForm, receipt_no: e.target.value })} placeholder="Receipt no" style={{ width: 140, padding: 6, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }} />
+            <input required type="number" min="0" step="0.01" value={topupForm.credit_usd} onChange={(e) => setTopupForm({ ...topupForm, credit_usd: e.target.value })} placeholder="Credit $" style={{ width: 88, padding: 6, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }} />
+            <input type="number" min="0" step="0.01" value={topupForm.vat_usd} onChange={(e) => setTopupForm({ ...topupForm, vat_usd: e.target.value })} placeholder="VAT $" style={{ width: 72, padding: 6, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }} />
+            <button type="submit" disabled={busy} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '6px 10px', fontWeight: 700 }}>Add top-up</button>
+          </form>
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+            {(f.topups || []).map((t) => (
+              <li key={t.id} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 6, fontSize: 13 }}>
+                <span>{t.paid_on}</span>
+                <span style={{ color: 'var(--ar-muted)' }}>{t.receipt_no}</span>
+                <span>${Number(t.credit_usd).toFixed(2)} + VAT ${Number(t.vat_usd).toFixed(2)} = ${Number(t.total_usd).toFixed(2)}</span>
+                <button type="button" disabled={busy} onClick={() => deleteTopup(t.id)} style={{ background: 'transparent', border: '1px solid var(--ar-border)', borderRadius: 6, padding: '2px 8px', fontSize: 11, color: 'var(--ar-muted)', cursor: 'pointer' }}>Delete</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="ar-admin-kpi-grid">
         <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Month</div><div className="ar-admin-kpi-value">{s.month_key || '—'}</div></div>
