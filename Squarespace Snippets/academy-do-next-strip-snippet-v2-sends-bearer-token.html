@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.3.1 — tile 5 Buy more from can_buy_packs)
+PASTE INSTRUCTIONS (do-next strip v2.4.0 — tile 5 live for annual + trial)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -12,9 +12,9 @@ Which block: starts with
 
 Action: Replace the ENTIRE code block with this file (all of it).
 
-Rollback: v2.2.2 from git history
+Rollback: v2.3.1 from git history
   (Squarespace Snippets/academy-do-next-strip-snippet-v2-sends-bearer-token.html
-  at the commit before this v2.3.0), or paste
+  at the commit before this v2.4.0), or paste
   archive/academy-do-next-strip-squarespace-snippet-v1.html (v1.3.76).
 
 How to test:
@@ -25,7 +25,8 @@ How to test:
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.3.1 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.4.0 / based on v1.3.76
+v2.4.0: Tile 5 ON for annual + trial (not lapsed/none). Headline uses spendable left. Linked.
 v2.3.1: Tile 5 Buy more only when allowance.can_buy_packs is true.
 v2.3.0: Tile 5 pack/free wording from allowance API (no hard-coded 3 a month).
 v2.2.2: Tile 5 no height cap / no clip; heading one line; BETA under buttons.
@@ -2492,7 +2493,7 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
   window.__arDoNextStripInit = true;
 
-  var CRITIQUE_TILE_LIVE = false;
+  var CRITIQUE_TILE_LIVE = true;
 
   var CRITIQUE_UPLOAD_URL = "https://alanranger-modules.vercel.app/tools/photo-critique";
 
@@ -4281,6 +4282,22 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
 
 
+  function critiqueTileEligible(data){
+
+    if (critiqueTileAdmin()) return true;
+
+    if (!critiqueTileLive()) return false;
+
+    if (!data || data.failed) return true;
+
+    var plan = data.allowance && data.allowance.plan ? String(data.allowance.plan) : "";
+
+    return plan === "annual" || plan === "trial" || plan === "unlimited";
+
+  }
+
+
+
   function nextMonthName(){
 
     var d = new Date();
@@ -4469,13 +4486,25 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     var last = data && data.last ? data.last : null;
 
-    var remaining = 0;
+    var monthlyLeft = 0;
+
+    var spendable = 0;
 
     var plan = allowance && allowance.plan ? allowance.plan : "";
 
-    if (allowance && allowance.unlimited) remaining = 3;
+    if (allowance && allowance.unlimited) {
 
-    else if (allowance) remaining = Math.max(0, Number(allowance.remaining != null ? allowance.remaining : allowance.left) || 0);
+      spendable = 3;
+
+      monthlyLeft = 3;
+
+    } else if (allowance) {
+
+      monthlyLeft = Math.max(0, Number(allowance.remaining) || 0);
+
+      spendable = Math.max(0, Number(allowance.left != null ? allowance.left : allowance.remaining) || 0);
+
+    }
 
     var month = nextMonthName();
 
@@ -4505,9 +4534,9 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     else if (plan === "trial") state = "trial";
 
-    else if (!last && remaining > 0) state = "empty";
+    else if (!last && spendable > 0) state = "empty";
 
-    else if (remaining <= 0 && plan !== "unlimited") state = "none";
+    else if (spendable <= 0 && plan !== "unlimited") state = "none";
 
     if (state === "empty") {
 
@@ -4519,9 +4548,9 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       box.appendChild(act);
 
-      nEl.textContent = String(remaining);
+      nEl.textContent = String(spendable);
 
-      tEl.textContent = remaining === 1 ? "critique this month" : "critiques this month";
+      tEl.textContent = spendable === 1 ? "credit left" : "credits left";
 
       credits.appendChild(nEl);
 
@@ -4537,9 +4566,9 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     } else if (state === "trial") {
 
-      nEl.textContent = String(remaining);
+      nEl.textContent = String(spendable);
 
-      tEl.textContent = remaining === 1 ? "critique in your trial" : "critiques in your trial";
+      tEl.textContent = spendable === 1 ? "critique in your trial" : "critiques in your trial";
 
       credits.appendChild(nEl);
 
@@ -4576,7 +4605,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     } else {
 
-      appendPackRows(box, allowance, remaining);
+      appendPackRows(box, allowance, monthlyLeft);
 
       if (last) box.appendChild(lastRow(last));
 
@@ -6683,6 +6712,24 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       loadCritiqueTileData().then(function(data){
 
+        if (!critiqueTileEligible(data)) {
+
+          tilesEl.classList.remove("is-five");
+
+          var arrow = hold.previousSibling;
+
+          if (arrow && arrow.classList && arrow.classList.contains("ar-do-next-strip__tile-arrow") && arrow.parentNode) {
+
+            arrow.parentNode.removeChild(arrow);
+
+          }
+
+          if (hold.parentNode) hold.parentNode.removeChild(hold);
+
+          return;
+
+        }
+
         var next = renderCritiqueTile(data);
 
         if (hold.parentNode) hold.parentNode.replaceChild(next, hold);
@@ -7643,6 +7690,8 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
       window.__arRenderCritiqueTile = renderCritiqueTile;
 
       window.__arShouldShowCritiqueTile = shouldShowCritiqueTile;
+
+      window.__arCritiqueTileEligible = critiqueTileEligible;
 
       window.__arSimulateAdminInit = function(memberId, email, ghostMode){
 

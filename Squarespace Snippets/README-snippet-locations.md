@@ -3,7 +3,7 @@
 Standing map of every file in `Squarespace Snippets/`.  
 **Git push does not go live** — Alan must paste into Squarespace.
 
-Updated: 2026-12-06 (**v2.3.0** tile 5 pack wording from credit_plans).
+Updated: 2026-12-07 (**v2.4.0** tile 5 live for annual + trial).
 
 ## v2.1.0 note (Q1240)
 
@@ -53,7 +53,7 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | # | Paste file (current) | Notes |
 |---|---|---|
 | Header | **`academy-header-elements-snippet-v2-sends-bearer-token.html`** (**v2.1.0**) | Bearer on member-data / track-login |
-| 1 (Strip S) | **`academy-do-next-strip-snippet-v2-sends-bearer-token.html`** (**v2.3.0**) | Pack/free wording from allowance API |
+| 1 (Strip S) | **`academy-do-next-strip-snippet-v2-sends-bearer-token.html`** (**v2.4.0**) | Tile 5 live for annual + trial |
 | 2 (Dashboard D) | **`academy-dashboard-snippet-v2-sends-bearer-token.html`** (**v2.1.0** — paste first) | Bearer-only + expired notice; stops 30s exam poll |
 
 ## All current root snippet files
@@ -63,7 +63,7 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-module-open-tracking-squarespace-snippet-v1.html` | Module-open stats + dashboard counters | Section Loader block 1 of 3 | **v1.3.1** live (no Bearer API identity) |
 | `academy-bookmark-buttons-snippet-v2-sends-bearer-token.html` | Bookmark / nav / lesson progress | Section Loader block 2 of 3 | **v2.1.0** paste |
 | `academy-module-footer-cta-snippet-v2-sends-bearer-token.html` | End-of-lesson CTA | Section Loader block 3 of 3 | **v2.1.0** paste |
-| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Do-next / Journey strip | `/academy/dashboard` block 1 | **v2.3.0** paste (can wait until tile 5 is live) |
+| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Do-next / Journey strip | `/academy/dashboard` block 1 | **v2.4.0** paste (tile 5 on for annual + trial) |
 | `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.1.0** paste first |
 | `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Modules Map / Foundation hub | `/academy/online-photography-course` | **v2.1.0** paste |
 | `academy-header-elements-snippet-v2-sends-bearer-token.html` | Academy header chrome | `/academy/dashboard` page Code Block | **v2.1.0** paste |
@@ -72,7 +72,7 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-upgrade-squarespace-snippet-v1.html` | Upgrade funnel | `/academy/upgrade` | v1 |
 | `academy-signup-source-capture-snippet-v1.html` | Signup source capture | Signup pages | v1 |
 | `academy-questions-answers-squarespace-snippet-v1.html` | Q&A UI | Q&A page | **v1.1.0** paste |
-| `photo-critique-launcher-code-block.html` | Photo critique launcher | `/photo-critique-review` | **v1.2.0** paste |
+| `photo-critique-launcher-code-block.html` | Photo critique launcher | `/academy/photo-critique-review` | **v1.3.0** paste (member wording) |
 | `academy-exams-page-header-squarespace-snippet-v1.html` | Exams top header | Exams page block 1 | live |
 | `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation exams + Bearer | Exams page block 2 | **v2.1.0** paste |
 | `academy-exams-page-cert2-snippet-v2-sends-bearer-token.html` | Cert2 exams + Bearer | Exams page block 3 | **v2.1.0** paste |

@@ -22,6 +22,14 @@ const NONE = {
   allowance: { plan: 'annual', remaining: 0, left: 0, allowance: 3, can_buy_packs: true },
   last: { title: 'Your last critique', thumb_url: '', parent_critique_id: null, parent_issue_status: null }
 };
+const BONUS = {
+  allowance: { plan: 'annual', remaining: 2, left: 8, allowance: 2, bonus_left: 6, can_buy_packs: true },
+  last: null
+};
+const LAPSED = {
+  allowance: { plan: 'none', remaining: 0, left: 0, allowance: 0, can_buy_packs: false },
+  last: null
+};
 
 function pageHtml(testOpts) {
   const raw = fs.readFileSync(snippetPath, 'utf8');
@@ -154,6 +162,19 @@ test.describe('Journey tile 5 Photo critique', () => {
     await expect(page.locator('.ar-do-next-tile')).toHaveCount(4);
   });
 
+  test('live true: spendable left on empty annual tile', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, { harness: true, live: true, admin: false }, {
+      showFive: true,
+      data: {
+        allowance: { plan: 'annual', remaining: 2, left: 8, allowance: 3, can_buy_packs: true },
+        last: null
+      }
+    });
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('8');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('credits left');
+  });
+
   test('switch true, member: links go to critique URLs', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: MAIN });
@@ -191,5 +212,31 @@ test.describe('Journey tile 5 Photo critique', () => {
     expect(lay.overflowHidden).toBe(false);
     fs.mkdirSync(shotDir, { recursive: true });
     await page.screenshot({ path: path.join(shotDir, 'admin-390.png'), fullPage: true });
+  });
+
+  test('live: annual and trial eligible, lapsed is not', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: EMPTY });
+    const elig = await page.evaluate((rows) => rows.map((d) => window.__arCritiqueTileEligible(d)), [
+      EMPTY, TRIAL, LAPSED, { failed: true }
+    ]);
+    expect(elig).toEqual([true, true, false, true]);
+  });
+
+  test('live: headline uses spendable left; trial has no Buy more', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    fs.mkdirSync(shotDir, { recursive: true });
+    await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: BONUS });
+    await expect(page.locator('[data-ar-critique-tile] .n')).toHaveText('8');
+    await expect(page.locator('[data-ar-critique-tile] .t')).toHaveText('credits left');
+    await expect(page.locator('[data-ar-critique-tile] a')).toContainText(['Get your first critique']);
+    await page.screenshot({ path: path.join(shotDir, 'q1820-annual-credits.png'), fullPage: true });
+
+    await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: TRIAL });
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('1');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('critique in your trial');
+    await expect(page.locator('[data-ar-critique-tile] a')).toHaveCount(1);
+    await expect(page.locator('[data-ar-critique-tile]')).not.toContainText(/Buy more/i);
+    await page.screenshot({ path: path.join(shotDir, 'q1820-trial.png'), fullPage: true });
   });
 });

@@ -624,6 +624,10 @@ test('launcher HTML shows login, member-only, and admin buttons', async ({ page 
   await page.waitForFunction(() => document.getElementById('ar-pc-launch')?._arPcReady);
   await page.evaluate(() => document.getElementById('ar-pc-launch')._arPcReady);
 
+  await expect(page.locator('h2')).toHaveText('Photo Critique');
+  await expect(page.locator('.ar-pc-sub')).toContainText('mentor-style critique');
+  await expect(page.locator('.ar-pc-sub')).not.toContainText(/Testing/i);
+
   await page.evaluate(() => document.getElementById('ar-pc-launch')._arPcTest.setLoggedOut());
   await expect(page.locator('#ar-pc-logged-out')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Academy login' })).toBeVisible();
