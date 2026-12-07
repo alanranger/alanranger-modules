@@ -303,7 +303,7 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
           e.stopPropagation();
           setOpenId(open ? null : m.id);
           if (onActivate) onActivate(m);
-        }}}
+        }}
         onKeyDown={(e) => {
           if (isTypingTarget(e.target)) return;
           if (e.key === 'Enter' || e.key === ' ') {
