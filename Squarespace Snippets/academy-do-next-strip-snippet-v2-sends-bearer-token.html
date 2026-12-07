@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.4.0 — tile 5 live for annual + trial)
+PASTE INSTRUCTIONS (do-next strip v2.4.1 — tile 5 unlimited + bonus credits)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -25,7 +25,8 @@ How to test:
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.4.0 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.4.1 / based on v1.3.76
+v2.4.1: Tile 5 unlimited = "Unlimited (admin)"; bonus row; Number(null) no longer "x of 0".
 v2.4.0: Tile 5 ON for annual + trial (not lapsed/none). Headline uses spendable left. Linked.
 v2.3.1: Tile 5 Buy more only when allowance.can_buy_packs is true.
 v2.3.0: Tile 5 pack/free wording from allowance API (no hard-coded 3 a month).
@@ -4366,9 +4367,13 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     if (!allowance) return null;
 
-    var n = allowance.annual_allowance != null ? allowance.annual_allowance : allowance.allowance;
+    var raw = allowance.annual_allowance != null ? allowance.annual_allowance : allowance.allowance;
 
-    return Number.isFinite(Number(n)) ? Number(n) : null;
+    if (raw == null || raw === "") return null;
+
+    var n = Number(raw);
+
+    return Number.isFinite(n) ? n : null;
 
   }
 
@@ -4434,6 +4439,32 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     box.appendChild(pack);
 
+    var bonus = allowance && Number(allowance.bonus_left) ? Number(allowance.bonus_left) : 0;
+
+    if (bonus > 0) {
+
+      var bonusRow = document.createElement("div");
+
+      bonusRow.className = "ar-pc-packrow";
+
+      var bonusLeft = document.createElement("span");
+
+      bonusLeft.textContent = "Bonus credits";
+
+      var bonusRight = document.createElement("span");
+
+      bonusRight.textContent = bonus + " left";
+
+      bonusRight.className = "ok";
+
+      bonusRow.appendChild(bonusLeft);
+
+      bonusRow.appendChild(bonusRight);
+
+      box.appendChild(bonusRow);
+
+    }
+
     var extra = document.createElement("div");
 
     extra.className = "ar-pc-renew ar-pc-renew--pack";
@@ -4494,9 +4525,9 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     if (allowance && allowance.unlimited) {
 
-      spendable = 3;
+      spendable = 1;
 
-      monthlyLeft = 3;
+      monthlyLeft = 0;
 
     } else if (allowance) {
 
@@ -4532,11 +4563,13 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     if (disabled) state = "empty";
 
+    else if (allowance && allowance.unlimited) state = "unlimited";
+
     else if (plan === "trial") state = "trial";
 
     else if (!last && spendable > 0) state = "empty";
 
-    else if (spendable <= 0 && plan !== "unlimited") state = "none";
+    else if (spendable <= 0) state = "none";
 
     if (state === "empty") {
 
@@ -4568,7 +4601,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       nEl.textContent = String(spendable);
 
-      tEl.textContent = spendable === 1 ? "critique in your trial" : "critiques in your trial";
+      tEl.textContent = "left";
 
       credits.appendChild(nEl);
 
@@ -4588,6 +4621,20 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
       if (disabled) trialBtn.classList.add("is-disabled");
 
       btns.appendChild(trialBtn);
+
+    } else if (state === "unlimited") {
+
+      var uLine = document.createElement("div");
+
+      uLine.className = "ar-pc-credits";
+
+      uLine.textContent = "Unlimited (admin)";
+
+      box.appendChild(uLine);
+
+      if (last) box.appendChild(lastRow(last));
+
+      btns.appendChild(makePcBtn("Critique a photo", CRITIQUE_UPLOAD_URL, "is-primary", linked));
 
     } else if (state === "none") {
 

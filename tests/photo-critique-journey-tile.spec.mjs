@@ -30,6 +30,22 @@ const LAPSED = {
   allowance: { plan: 'none', remaining: 0, left: 0, allowance: 0, can_buy_packs: false },
   last: null
 };
+const UNLIMITED = {
+  allowance: {
+    plan: 'unlimited',
+    unlimited: true,
+    remaining: null,
+    left: null,
+    allowance: null,
+    annual_allowance: null,
+    can_buy_packs: true
+  },
+  last: { title: 'Admin shot', thumb_url: '', parent_critique_id: null, parent_issue_status: null }
+};
+const BONUS_MAIN = {
+  allowance: { plan: 'annual', remaining: 2, left: 8, allowance: 2, bonus_left: 6, can_buy_packs: true },
+  last: { title: 'Last photo', thumb_url: '', parent_critique_id: null, parent_issue_status: null }
+};
 
 function pageHtml(testOpts) {
   const raw = fs.readFileSync(snippetPath, 'utf8');
@@ -189,7 +205,7 @@ test.describe('Journey tile 5 Photo critique', () => {
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: EMPTY });
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('Get your first critique');
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: TRIAL });
-    await expect(page.locator('[data-ar-critique-tile]')).toContainText('critique in your trial');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('left');
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('Annual members get');
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: NONE });
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('0 of 3 left');
@@ -234,9 +250,26 @@ test.describe('Journey tile 5 Photo critique', () => {
 
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: TRIAL });
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('1');
-    await expect(page.locator('[data-ar-critique-tile]')).toContainText('critique in your trial');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('left');
     await expect(page.locator('[data-ar-critique-tile] a')).toHaveCount(1);
     await expect(page.locator('[data-ar-critique-tile]')).not.toContainText(/Buy more/i);
-    await page.screenshot({ path: path.join(shotDir, 'q1820-trial.png'), fullPage: true });
+    await page.screenshot({ path: path.join(shotDir, 'q1845-trial.png'), fullPage: true });
+  });
+
+  test('unlimited admin never shows x of 0; bonus row on annual', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    fs.mkdirSync(shotDir, { recursive: true });
+    await open(page, { harness: true, live: true, admin: true }, { showFive: true, data: UNLIMITED });
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('Unlimited (admin)');
+    await expect(page.locator('[data-ar-critique-tile]')).not.toContainText(/of 0/);
+    await expect(page.locator('[data-ar-critique-tile]')).not.toContainText('Free this month');
+    await page.screenshot({ path: path.join(shotDir, 'q1845-unlimited.png'), fullPage: true });
+
+    await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: BONUS_MAIN });
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('2 of 2 left');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('Bonus credits');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('6 left');
+    await expect(page.locator('[data-ar-critique-tile]')).not.toContainText(/of 0/);
+    await page.screenshot({ path: path.join(shotDir, 'q1845-annual-bonus.png'), fullPage: true });
   });
 });
