@@ -176,7 +176,7 @@ test('member JPG upload produces critique; working/crops deleted; thumb remains'
   await page.addInitScript((session) => {
     window.sessionStorage.setItem('ar_critique_session', session);
   }, token);
-  await page.goto(`/tools/photo-critique/${up.critique_id}`);
+  await page.goto(`/tools/photo-critique/${up.critique_id}?session=${encodeURIComponent(token)}`);
   await expect(page.getByText('At a glance')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'SEE' })).toBeVisible();
   await expect(page.getByTestId('mf-panel')).toBeVisible();
@@ -201,7 +201,7 @@ test('non-JPG is rejected in the UI', async ({ page }) => {
   await page.addInitScript((session) => {
     window.sessionStorage.setItem('ar_critique_session', session);
   }, token);
-  await page.goto('/tools/photo-critique');
+  await page.goto(`/tools/photo-critique?session=${encodeURIComponent(token)}`);
   await expect(page.getByRole('button', { name: /Start critique/i })).toBeVisible();
   await page.evaluate(() => {
     const input = document.querySelector('input[type="file"]');
@@ -219,7 +219,7 @@ test('upload form step order: choose → upload → optional fields → start', 
   await page.addInitScript((session) => {
     window.sessionStorage.setItem('ar_critique_session', session);
   }, token);
-  await page.goto('/tools/photo-critique');
+  await page.goto(`/tools/photo-critique?session=${encodeURIComponent(token)}`);
   await expect(page.getByText('Step 1: Choose your photo')).toBeVisible();
   await expect(page.getByText('Step 2: Upload')).toBeVisible();
   await expect(page.getByText('Step 3: Your intention')).toBeVisible();
@@ -264,7 +264,7 @@ test('Route B UI: suggestions in Step 4, select then Start', async ({ page }) =>
   await page.addInitScript((session) => {
     window.sessionStorage.setItem('ar_critique_session', session);
   }, token);
-  await page.goto('/tools/photo-critique');
+  await page.goto(`/tools/photo-critique?session=${encodeURIComponent(token)}`);
   await page.setInputFiles('input[type="file"]', fixture);
   await expect(page.getByRole('heading', { name: 'Your photo', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Upload photo/i }).click();
@@ -591,7 +591,7 @@ test('client /run 504 polls and completes without a second POST', async ({ page 
   await page.addInitScript((session) => {
     window.sessionStorage.setItem('ar_critique_session', session);
   }, token);
-  await page.goto('/tools/photo-critique');
+  await page.goto(`/tools/photo-critique?session=${encodeURIComponent(token)}`);
   await page.setInputFiles('input[type="file"]', fixture);
   await page.getByRole('button', { name: /Upload photo/i }).click();
   await expect(page.locator('[data-start-critique]')).toBeEnabled({ timeout: 30000 });

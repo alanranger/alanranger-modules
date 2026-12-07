@@ -124,7 +124,7 @@ async function loginPage(page, token, id) {
     window.sessionStorage.setItem('ar_critique_session', session);
     window.localStorage.setItem('ar_critique_session_ls', session);
   }, token);
-  await page.goto(`/tools/photo-critique/${id}`);
+  await page.goto(`/tools/photo-critique/${id}?session=${encodeURIComponent(token)}`);
   await expect(page.getByTestId('mf-panel')).toBeVisible();
 }
 

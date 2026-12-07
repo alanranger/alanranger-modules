@@ -4,7 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { loadEnv } from '../scripts/load-env.mjs';
-import { sessionNeedsRefresh, sessionMsLeft, REFRESH_BEFORE_MS } from '../lib/photo-critique/client-session.js';
+import {
+  sessionNeedsRefresh,
+  sessionMsLeft,
+  REFRESH_BEFORE_MS,
+  resolveMemberToolSession
+} from '../lib/photo-critique/client-session.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
@@ -26,4 +31,52 @@ test('sessionNeedsRefresh is false when more than 10 minutes remain', () => {
   const ok = mintSession({ memberId: 't', email: 't@test' }, 2 * 60 * 60);
   assert.equal(sessionNeedsRefresh(ok), false);
   assert.ok(sessionMsLeft(ok) > REFRESH_BEFORE_MS);
+});
+
+test('resolveMemberToolSession handoffs on Academy referrer with stale storage', () => {
+  const stale = mintSession({ memberId: 'admin-1', email: 'a@test', isAdmin: true }, 3600);
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: 'www.alanranger.com',
+      boundMemberId: 'admin-1',
+      storedToken: stale
+    }),
+    { action: 'handoff' }
+  );
+});
+
+test('resolveMemberToolSession adopts launcher session query', () => {
+  const fresh = mintSession({ memberId: 'mem-b', email: 'b@test' }, 3600);
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: fresh,
+      referrerHost: 'www.alanranger.com',
+      boundMemberId: 'admin-1',
+      storedToken: mintSession({ memberId: 'admin-1', email: 'a@test', isAdmin: true }, 3600)
+    }),
+    { action: 'adopt', token: fresh }
+  );
+});
+
+test('resolveMemberToolSession keeps same-tab refresh when bound member matches', () => {
+  const tok = mintSession({ memberId: 'mem-b', email: 'b@test' }, 3600);
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: '',
+      boundMemberId: 'mem-b',
+      storedToken: tok
+    }),
+    { action: 'keep', token: tok }
+  );
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: '',
+      boundMemberId: null,
+      storedToken: tok
+    }),
+    { action: 'handoff' }
+  );
 });

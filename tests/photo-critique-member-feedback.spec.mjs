@@ -117,7 +117,7 @@ test('member can mark points, draw a circle, send, edit; admin lock stops edits'
     window.sessionStorage.setItem('ar_critique_session', session);
     window.localStorage.setItem('ar_critique_session_ls', session);
   }, token);
-  await page.goto(`/tools/photo-critique/${id}`);
+  await page.goto(`/tools/photo-critique/${id}?session=${encodeURIComponent(token)}`);
   await expect(page.getByTestId('mf-panel')).toBeVisible();
   await page.getByTestId('mf-agree-step4:0').click();
   await page.getByTestId('mf-not-right-step2:3').click();
@@ -197,7 +197,7 @@ test('circle drawing works on a mobile viewport', async ({ page, request }) => {
     window.sessionStorage.setItem('ar_critique_session', session);
     window.localStorage.setItem('ar_critique_session_ls', session);
   }, mobile.token);
-  await page.goto(`/tools/photo-critique/${mobile.id}`);
+  await page.goto(`/tools/photo-critique/${mobile.id}?session=${encodeURIComponent(mobile.token)}`);
   await expect(page.getByTestId('mf-panel')).toBeVisible();
   await page.getByTestId('mf-circle-mode').click();
   await drawCircle(page);

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   authHeaders,
+  bindMemberToolSession,
   ensureSession,
   clearCritiqueHandoffAttempted,
   critiqueHandoffHref,
@@ -605,14 +606,18 @@ export default function PhotoCritiqueDetailPage() {
   }
 
   useEffect(() => {
-    if (!router.isReady) return;
+    if (!router.isReady || !id) return;
+    if (!bindMemberToolSession()) {
+      if (reloginForCritique()) return;
+      setNeedLogin(true);
+      return;
+    }
     if (router.query.session) {
       const { session: _drop, ...rest } = router.query;
       router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
     }
-  }, [router.isReady]);
-
-  useEffect(() => { load(); }, [id]);
+    load();
+  }, [router.isReady, id]);
 
   useEffect(() => {
     function onVis() {
@@ -648,7 +653,7 @@ export default function PhotoCritiqueDetailPage() {
   const reviewMode = useMemo(() => {
     if (typeof window === 'undefined' || !router.isReady) return false;
     if (String(router.query.review || '') !== '1') return false;
-    const tok = getStoredSession('critique') || getStoredSession('admin');
+    const tok = getStoredSession('critique');
     return !!decodeSessionPayload(tok)?.admin;
   }, [router.isReady, router.query.review]);
 

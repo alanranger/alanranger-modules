@@ -5,6 +5,7 @@ import styles from '../../styles/PhotoCritique.module.css';
 import { assertJpeg, prepareJpeg, putSigned } from '../../lib/photo-critique/prepare-client';
 import {
   authHeaders,
+  bindMemberToolSession,
   ensureSession,
   clearCritiqueHandoffAttempted,
   critiqueHandoffHref,
@@ -158,12 +159,12 @@ export default function PhotoCritiqueUploadPage() {
       };
     }
     const remaining = Math.max(0, Number(allowance.left ?? allowance.remaining) || 0);
-    const used = Math.max(0, Number(allowance.used_this_period) || 0);
+    const monthlyLeft = Math.max(0, Number(allowance.monthly_left ?? allowance.remaining) || 0);
     const total = Math.max(0, Number(allowance.allowance) || 0);
     return {
       critiqued: String(critiquedTotal || 0),
       remaining: String(remaining),
-      month: total ? `${used} of ${total}` : String(used)
+      month: total ? `${monthlyLeft} of ${total} left` : String(monthlyLeft)
     };
   }, [allowance, critiquedTotal]);
 
@@ -318,6 +319,11 @@ export default function PhotoCritiqueUploadPage() {
 
   useEffect(() => {
     if (!router.isReady) return;
+    if (!bindMemberToolSession()) {
+      if (reloginForCritique(resumeOpts())) return;
+      setLoggedIn(false);
+      return;
+    }
     ensureSession()
       .then(async (token) => {
         if (router.query.session) {

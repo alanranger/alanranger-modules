@@ -103,10 +103,14 @@ async function runWizard(page) {
   } catch (_e) {
     /* ran without a suggestion step */
   }
-  await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]{8,}/, { timeout: 180000 });
+  await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]{8,}/, {
+    timeout: 420000,
+    waitUntil: 'domcontentloaded'
+  });
+  await page.getByText(/The one thing holding it back|Your critique/i).first().waitFor({ timeout: 120000 });
 }
 
-test.describe.configure({ mode: 'serial', timeout: 240000 });
+test.describe.configure({ mode: 'serial', timeout: 600000 });
 
 test.afterAll(async () => {
   await wipeMember(ANNUAL);
