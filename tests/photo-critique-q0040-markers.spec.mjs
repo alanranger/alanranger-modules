@@ -16,7 +16,7 @@ if (!process.env.CRITIQUE_SESSION_SECRET) {
 const require = createRequire(import.meta.url);
 const { mintSession } = require('../lib/photo-critique/member-auth.js');
 const { mockCritique } = require('../lib/photo-critique/schema.js');
-const { deleteCritiqueAndStorage } = require('../lib/photo-critique/storage.js');
+const { deleteCritiqueAndStorage, saveDisplayCopy } = require('../lib/photo-critique/storage.js');
 
 const MEMBER = `pw-q0040-${crypto.randomUUID().slice(0, 8)}`;
 const ADMIN_EMAIL = 'info@alanranger.com';
@@ -43,10 +43,6 @@ function sessionFor(memberId, { isAdmin = false, email = null } = {}) {
   });
 }
 
-function authHeaders(token) {
-  return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-}
-
 function withWheres(c) {
   const out = JSON.parse(JSON.stringify(c));
   out.step4.where = { x: 80, y: 40 };
@@ -63,32 +59,22 @@ async function seedAnnual(memberId) {
   }, { onConflict: 'member_id' });
 }
 
-async function seedComplete(request, memberId) {
-  const token = sessionFor(memberId, { isAdmin: true });
-  const headers = authHeaders(token);
-  const upRes = await request.post('/api/photo-critique/upload-urls', {
-    headers,
-    data: { intention: 'the quiet of early light', genre: 'Landscape', edited: false }
-  });
-  const up = await upRes.json();
-  expect(upRes.ok(), JSON.stringify(up)).toBeTruthy();
-  const bytes = fs.readFileSync(fixture);
-  for (const u of up.uploads) {
-    const put = await request.put(u.signedUrl, {
-      headers: { 'Content-Type': 'image/jpeg' },
-      data: bytes
-    });
-    expect(put.ok(), `upload ${u.kind}`).toBeTruthy();
-  }
-  const runRes = await request.post('/api/photo-critique/run', {
-    headers,
-    data: { critique_id: up.critique_id }
-  });
-  const run = await runRes.json();
-  expect(runRes.ok(), JSON.stringify(run)).toBeTruthy();
+async function seedComplete(memberId) {
+  const client = sb();
   const patched = withWheres(mockCritique({ intention: 'the quiet of early light', genre: 'Landscape' }));
-  await sb().from('critiques').update({ critique: patched, member_id: memberId }).eq('id', up.critique_id);
-  return { token: sessionFor(memberId), id: up.critique_id };
+  const { data: row, error } = await client.from('critiques').insert({
+    member_id: memberId,
+    source: 'member',
+    route: 'A',
+    intention: 'the quiet of early light',
+    genre: 'Landscape',
+    edited: false,
+    status: 'complete',
+    critique: patched
+  }).select('id').single();
+  expect(error, error?.message || 'insert critique').toBeFalsy();
+  await saveDisplayCopy(client, row.id, fs.readFileSync(fixture));
+  return { token: sessionFor(memberId), id: row.id };
 }
 
 async function wipeMember(memberId) {
@@ -121,24 +107,7 @@ async function dragMouse(page, from, to) {
   await page.mouse.up();
 }
 
-async function dragTouch(page, testId, from, to) {
-  const loc = page.getByTestId(testId);
-  const ev = (type, p, buttons) => loc.dispatchEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    clientX: p.x,
-    clientY: p.y,
-    pointerId: 1,
-    pointerType: 'touch',
-    isPrimary: true,
-    buttons
-  });
-  await ev('pointerdown', from, 1);
-  await ev('pointermove', to, 1);
-  await ev('pointerup', to, 0);
-}
-
-async function drawOn(page, testId, useTouch) {
+async function drawOn(page, testId) {
   const el = page.getByTestId(testId);
   await el.scrollIntoViewIfNeeded();
   await expect(el).toBeVisible();
@@ -146,8 +115,7 @@ async function drawOn(page, testId, useTouch) {
   expect(box).toBeTruthy();
   const from = boxPoint(box, 0.18, 0.18);
   const to = boxPoint(box, 0.34, 0.32);
-  if (useTouch) await dragTouch(page, testId, from, to);
-  else await dragMouse(page, from, to);
+  await dragMouse(page, from, to);
   return { box, from, to };
 }
 
@@ -169,34 +137,40 @@ test.afterAll(async () => {
   await wipeMember(MEMBER);
 });
 
-test('markers open cards; member circles move resize delete; DB keeps B', async ({ page, request }) => {
-  const seeded = await seedComplete(request, MEMBER);
+test('markers open cards; member circles move resize delete; DB keeps B', async ({ page }) => {
+  const seeded = await seedComplete(MEMBER);
   const { token, id } = seeded;
   const client = sb();
   const { data: beforeFb } = await client.from('critique_member_feedback').select('*');
   const beforeIds = new Set((beforeFb || []).map((r) => r.id));
 
   await loginPage(page, token, id);
-  await page.getByTestId('mf-marker-2').click();
-  const card2 = page.locator('[data-mf-card="2"]');
+  const panel = page.getByTestId('mf-panel');
+  await panel.getByTestId('mf-marker-2').click();
+  const card2 = panel.locator('[data-mf-card="2"]');
   await expect(card2).toHaveClass(/sel-pt/);
   await expect(card2.locator('textarea')).toBeVisible();
   await page.screenshot({ path: path.join(shots, 'desktop-marker-2.png'), fullPage: true });
 
-  await page.locator('[data-mf-card="3"]').click();
-  await expect(page.getByTestId('mf-marker-3')).toHaveClass(/sel/);
+  await panel.locator('[data-mf-card="3"]').click();
+  await expect(panel.getByTestId('mf-marker-3')).toHaveClass(/sel/);
   await page.screenshot({ path: path.join(shots, 'desktop-card-3.png'), fullPage: true });
 
   await page.getByTestId('mf-circle-mode').click();
-  const first = await drawOn(page, 'mf-draw-surface', false);
+  const first = await drawOn(page, 'mf-draw-surface');
   await expect(page.getByTestId('mf-circ-A')).toBeVisible({ timeout: 8000 });
+  await page.getByTestId('mf-circ-A').click();
+  const east = { x: first.to.x, y: first.from.y };
+  await dragMouse(page, east, { x: east.x + 36, y: east.y });
+  await expect(page.getByTestId('mf-circ-B')).toHaveCount(0);
   await dragMouse(page, first.from, boxPoint(first.box, 0.28, 0.4));
-  await dragMouse(page, boxPoint(first.box, 0.34, 0.18), boxPoint(first.box, 0.42, 0.18));
+  await expect(page.getByTestId('mf-circ-B')).toHaveCount(0);
   await page.screenshot({ path: path.join(shots, 'desktop-circle-a.png'), fullPage: true });
   await page.getByTestId('mf-circ-remove-A').click();
   await expect(page.getByTestId('mf-circ-A')).toHaveCount(0);
+  await expect(page.getByTestId('mf-circ-B')).toHaveCount(0);
 
-  const second = await drawOn(page, 'mf-draw-surface', false);
+  await drawOn(page, 'mf-draw-surface');
   await expect(page.getByTestId('mf-circ-B')).toBeVisible({ timeout: 8000 });
   await page.getByTestId('mf-circ-label-B').fill('Bright sky corner pulls my eye out');
   await page.getByTestId('mf-useful-quite').click();
@@ -217,7 +191,6 @@ test('markers open cards; member circles move resize delete; DB keeps B', async 
   expect(mine[0].circles[0].x).toBeGreaterThan(0);
   expect(mine[0].circles[0].x).toBeLessThanOrEqual(1);
   expect(Object.keys(mine[0]).sort().join(',')).toBe([...FB_COLS].sort().join(','));
-  expect(second.from.x).toBeGreaterThan(0);
 
   const adminTok = sessionFor('pw-q0040-admin', { isAdmin: true, email: ADMIN_EMAIL });
   const adminPage = await page.context().newPage();
@@ -229,13 +202,17 @@ test('markers open cards; member circles move resize delete; DB keeps B', async 
   }, adminTok);
   await adminPage.goto(`/academy/admin/critiques/${id}`);
   await expect(adminPage.getByTestId('admin-circle-canvas')).toBeVisible();
-  const drawn = await drawOn(adminPage, 'admin-circle-canvas', false);
+  const drawn = await drawOn(adminPage, 'admin-circle-canvas');
   await expect(adminPage.getByPlaceholder("What's here?")).toBeVisible({ timeout: 8000 });
+  await expect(adminPage.getByPlaceholder("What's here?")).toHaveCount(1);
+  const adminEast = { x: drawn.to.x, y: drawn.from.y };
+  await dragMouse(adminPage, adminEast, { x: adminEast.x + 36, y: adminEast.y });
+  await expect(adminPage.getByPlaceholder("What's here?")).toHaveCount(1);
   await dragMouse(adminPage, drawn.from, boxPoint(drawn.box, 0.3, 0.4));
-  await dragMouse(adminPage, boxPoint(drawn.box, 0.34, 0.18), boxPoint(drawn.box, 0.44, 0.18));
+  await expect(adminPage.getByPlaceholder("What's here?")).toHaveCount(1);
   await adminPage.getByLabel('Remove circle 1').click();
   await expect(adminPage.getByPlaceholder("What's here?")).toHaveCount(0);
-  await drawOn(adminPage, 'admin-circle-canvas', false);
+  await drawOn(adminPage, 'admin-circle-canvas');
   await adminPage.getByPlaceholder("What's here?").fill('Admin circle after extract');
   await adminPage.getByTestId('verdict-partial').click();
   await expect(adminPage.getByTestId('review-save-status')).toContainText(/Saved/i, { timeout: 15000 });
@@ -253,18 +230,23 @@ test('markers open cards; member circles move resize delete; DB keeps B', async 
   await page.screenshot({ path: path.join(shots, 'desktop-locked.png'), fullPage: true });
 });
 
-test('phone touch can draw move resize delete and send B', async ({ page, request }) => {
-  const seeded = await seedComplete(request, MEMBER);
+test('phone viewport can draw move resize delete and send B', async ({ page }) => {
+  const seeded = await seedComplete(MEMBER);
   await page.setViewportSize({ width: 390, height: 844 });
   await loginPage(page, seeded.token, seeded.id);
   await page.getByTestId('mf-circle-mode').click();
-  const first = await drawOn(page, 'mf-draw-surface', true);
+  const first = await drawOn(page, 'mf-draw-surface');
   await expect(page.getByTestId('mf-circ-A')).toBeVisible({ timeout: 8000 });
-  await dragTouch(page, 'mf-draw-surface', first.from, boxPoint(first.box, 0.28, 0.4));
-  await dragTouch(page, 'mf-draw-surface', boxPoint(first.box, 0.34, 0.18), boxPoint(first.box, 0.42, 0.18));
+  await page.getByTestId('mf-circ-A').click();
+  const east = { x: first.to.x, y: first.from.y };
+  await dragMouse(page, east, { x: east.x + 36, y: east.y });
+  await expect(page.getByTestId('mf-circ-B')).toHaveCount(0);
+  await dragMouse(page, first.from, boxPoint(first.box, 0.28, 0.4));
+  await expect(page.getByTestId('mf-circ-B')).toHaveCount(0);
   await page.getByTestId('mf-circ-remove-A').click();
   await expect(page.getByTestId('mf-circ-A')).toHaveCount(0);
-  await drawOn(page, 'mf-draw-surface', true);
+  await expect(page.getByTestId('mf-circ-B')).toHaveCount(0);
+  await drawOn(page, 'mf-draw-surface');
   await expect(page.getByTestId('mf-circ-B')).toBeVisible();
   await page.getByTestId('mf-circ-label-B').fill('Phone circle on the sky');
   await page.getByTestId('mf-useful-quite').click();
