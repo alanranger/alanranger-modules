@@ -46,6 +46,7 @@ async function assertLogo(page, expectedWidth) {
   await expect(el).toHaveAttribute('href', brand.HOME_URL);
   await expect(el).toHaveAttribute('target', '_blank');
   await expect(el.locator('img').first()).toHaveAttribute('alt', brand.ALT);
+  await expect(el.locator('img').nth(1)).toBeHidden();
   return box;
 }
 
