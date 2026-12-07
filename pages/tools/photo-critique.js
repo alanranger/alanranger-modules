@@ -890,7 +890,7 @@ export default function PhotoCritiqueUploadPage() {
                   ) : !blockUploadFlow ? (
                   <div className={styles.stepBlock}>
                     <label className={styles.stepLabel}><span className={styles.stepNum}>Step 1:</span> Choose your photo</label>
-                    <p className={styles.stepHelp}>
+                    <p className={styles.stepHelp} data-ar-step-help="1">
                       JPG only. Preparation stays on your device. Large photos are resized automatically for the critique
                       (long edge capped at 4,000px) — there is no strict minimum size, but clearer detail helps.
                     </p>

@@ -2,11 +2,9 @@ import { useEffect, useState } from 'react';
 import styles from '../../styles/PhotoCritique.module.css';
 import siteUrls from '../../lib/site-urls';
 import { authHeaders } from '../../lib/photo-critique/client-session';
-import {
-  critiqueWord,
-  usedMonthCopy,
-  packFirstCopy
-} from '../../lib/photo-critique/pack-copy';
+import packCopy from '../../lib/photo-critique/pack-copy';
+
+const { critiqueWord, usedMonthCopy, packFirstCopy } = packCopy;
 
 const { BOOK_121_URL, CHECKOUT_URL } = siteUrls;
 

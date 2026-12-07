@@ -71,8 +71,9 @@ test.afterAll(async () => {
 
 test('pack terms match Step 1 body text and never say Your 0', async ({ page }) => {
   await page.goto(`/tools/photo-critique?session=${encodeURIComponent(tokenFor(ANNUAL))}`);
-  await expect(page.locator('[class*="stepHelp"]').first()).toBeVisible({ timeout: 60000 });
-  const step = await textStyle(page, '[class*="stepHelp"]');
+  await expect(page.getByText('Step 1:')).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('[data-ar-step-help]')).toBeVisible();
+  const step = await textStyle(page, '[data-ar-step-help]');
 
   await page.goto(`/tools/photo-critique?packs=1&session=${encodeURIComponent(tokenFor(ANNUAL))}`);
   await expect(page.locator('[data-ar-pack-terms] li').first()).toBeVisible({ timeout: 60000 });
