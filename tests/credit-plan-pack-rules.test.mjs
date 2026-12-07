@@ -25,7 +25,7 @@ test('packRulesFromRow denies when row is missing', () => {
   assert.deepEqual(packRulesFromRow(null), PACK_RULES_DENY);
 });
 
-test('seeded rules: annual can buy and use; trial and none cannot', async () => {
+test('seeded rules: annual can buy and use; none can use packs but not buy; trial cannot', async () => {
   const client = sb();
   const annual = await packRulesFor(client, 'annual');
   const trial = await packRulesFor(client, 'trial');
@@ -35,7 +35,7 @@ test('seeded rules: annual can buy and use; trial and none cannot', async () => 
   assert.equal(trial.can_buy_packs, false);
   assert.equal(trial.can_use_packs, false);
   assert.equal(none.can_buy_packs, false);
-  assert.equal(none.can_use_packs, false);
+  assert.equal(none.can_use_packs, true);
 });
 
 test('unknown plan kind is not allowed', async () => {
@@ -60,13 +60,13 @@ test('unlimited admin on annual plan inherits can_buy_packs from credit_plans', 
   if (acct?.id) await client.from('credit_accounts').delete().eq('id', acct.id);
 });
 
-test('unlimited admin with no plan cannot buy packs', async () => {
+test('unlimited admin with no plan cannot buy packs but can use them', async () => {
   const client = sb();
   const memberId = `pw-q2350-n-${crypto.randomUUID().slice(0, 8)}`;
   const a = await allowanceFromCredits(client, memberId, { unlimited: true });
   assert.equal(a.unlimited, true);
   assert.equal(a.can_buy_packs, false);
-  assert.equal(a.can_use_packs, false);
+  assert.equal(a.can_use_packs, true);
   const { data: acct } = await client.from('credit_accounts').select('id').eq('memberstack_id', memberId).maybeSingle();
   if (acct?.id) await client.from('credit_accounts').delete().eq('id', acct.id);
 });

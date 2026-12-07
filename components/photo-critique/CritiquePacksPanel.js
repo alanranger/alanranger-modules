@@ -6,7 +6,7 @@ import packCopy from '../../lib/photo-critique/pack-copy';
 
 const { critiqueWord, usedMonthCopy, packFirstCopy } = packCopy;
 
-const { BOOK_121_URL, CHECKOUT_URL } = siteUrls;
+const { BOOK_121_URL } = siteUrls;
 
 export default function CritiquePacksPanel({
   allowance,
@@ -19,8 +19,6 @@ export default function CritiquePacksPanel({
 
   const monthName = allowance?.period_label || 'this month';
   const reset = allowance?.renews_label || 'the 1st';
-  const purchased = Number(allowance?.purchased_left) || 0;
-  const paused = !!allowance?.purchased_paused;
 
   useEffect(() => {
     let cancelled = false;
@@ -61,21 +59,6 @@ export default function CritiquePacksPanel({
     }
   }
 
-  if (paused) {
-    return (
-      <div className={styles.packPanel} data-ar-pack-panel="lapsed">
-        <div className={styles.packLapsed}>
-          Your annual membership has ended, so your <strong>{purchased} pack {critiqueWord(purchased)} are paused</strong>.
-          Renew your membership and they&apos;ll be restored, as long as it&apos;s within 12 months of when you bought them
-          {allowance?.pack_expires_label ? <> (valid until {allowance.pack_expires_label})</> : null}.
-        </div>
-        <a className={styles.packBtn} href={CHECKOUT_URL} style={{ maxWidth: 260, textAlign: 'center', textDecoration: 'none' }}>
-          Renew annual membership
-        </a>
-      </div>
-    );
-  }
-
   const usedMonth = usedMonthCopy(allowance, monthName);
 
   return (
@@ -111,7 +94,7 @@ export default function CritiquePacksPanel({
       <ul className={styles.packTerms} data-ar-pack-terms="1">
         <li>Pack critiques are valid for <b>12 months</b> from purchase.</li>
         <li>{packFirstCopy(allowance)}</li>
-        <li>Pack critiques need an <b>active annual membership</b>. If your membership lapses you can&apos;t use them, but if you renew, any unused critiques still within 12 months of purchase are restored.</li>
+        <li><b>Pack critiques are yours to use, with or without a membership.</b></li>
       </ul>
       <div className={styles.packAlt} data-ar-pack-alt="1">
         Prefer to talk it through? <a href={BOOK_121_URL}>Book a 1-2-1 with Alan</a>

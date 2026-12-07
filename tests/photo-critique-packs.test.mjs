@@ -21,6 +21,7 @@ const {
   remainingBySource,
   monthlyRemaining,
   resolveMemberPlan,
+  allowanceFromCredits,
   planCredits,
   ANNUAL_PLAN_KEY
 } = require('../lib/photo-critique/credits.js');
@@ -69,6 +70,8 @@ test('checkout copy matches the mock-up and prices come from DB rows', async () 
   assert.equal(byKey.critique_pack_25.credits, 25);
   assert.equal(byKey.critique_pack_25.price_pence, 4500);
   assert.equal(packProductName(12), 'Photo Critique Pack: 12 critiques');
+  assert.match(PACK_TERMS, /valid for 12 months from purchase/);
+  assert.match(PACK_TERMS, /with or without a membership/);
   assert.match(PACK_TERMS, /No VAT is charged/);
 });
 
@@ -121,12 +124,11 @@ test('webhook grant is idempotent on source_ref and sets +12 month expiry', asyn
   }
 });
 
-test('spend order is monthly first then pack; lapsed packs cannot be spent; expired pack is not restored', async () => {
+test('spend order is monthly first then pack; expired pack stops counting', async () => {
   const client = sb();
   const account = await throwawayAccount(client, 'spend');
   const critiqueA = `q2300-a-${crypto.randomUUID()}`;
   const critiqueB = `q2300-b-${crypto.randomUUID()}`;
-  const critiqueC = `q2300-c-${crypto.randomUUID()}`;
   try {
     const soon = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString();
     const later = packExpiresAt();
@@ -165,15 +167,6 @@ test('spend order is monthly first then pack; lapsed packs cannot be spent; expi
     assert.equal(second.error, null, JSON.stringify(second.error));
     assert.equal(second.data.grant_id, pack.id);
 
-    const lapsed = await client.rpc('credit_spend_for_critique', {
-      p_account_id: account.id,
-      p_critique_id: critiqueC,
-      p_created_by: 'q2300-test',
-      p_allow_packs: false
-    });
-    assert.ok(lapsed.error, 'lapsed spend should fail');
-    assert.match(String(lapsed.error.message || lapsed.error), /NO_CREDITS/);
-
     const { purchased } = await remainingBySource(client, account.id);
     assert.equal(purchased, 1);
 
@@ -185,6 +178,44 @@ test('spend order is monthly first then pack; lapsed packs cannot be spent; expi
     const monthlyLeft = await monthlyRemaining(client, account.id);
     assert.equal(monthlyLeft, 0);
   } finally {
+    await wipe(client, account.id);
+  }
+});
+
+test('lapsed member (plan none) can still spend unexpired pack credits', async () => {
+  const client = sb();
+  const account = await throwawayAccount(client, 'lapsed');
+  const critiqueId = `q1700-lapsed-${crypto.randomUUID()}`;
+  try {
+    await client.from('ms_members_cache').upsert({
+      member_id: account.memberstack_id,
+      email: account.email,
+      plan_summary: { status: 'CANCELED', is_paid: false }
+    }, { onConflict: 'member_id' });
+    const { data: pack } = await client.from('credit_ledger').insert({
+      account_id: account.id,
+      delta: 2,
+      reason: 'pack_purchase',
+      source_ref: `cs_test_${crypto.randomUUID()}`,
+      expires_at: packExpiresAt(),
+      created_by: 'q1700-test'
+    }).select('*').single();
+    const plan = await resolveMemberPlan(client, account.memberstack_id);
+    assert.equal(plan.kind, 'none');
+    const a = await allowanceFromCredits(client, account.memberstack_id);
+    assert.equal(a.can_use_packs, true);
+    assert.equal(a.purchased_paused, false);
+    assert.equal(a.purchased_left, 2);
+    const spent = await client.rpc('credit_spend_for_critique', {
+      p_account_id: account.id,
+      p_critique_id: critiqueId,
+      p_created_by: 'q1700-test',
+      p_allow_packs: true
+    });
+    assert.equal(spent.error, null, JSON.stringify(spent.error));
+    assert.equal(spent.data.grant_id, pack.id);
+  } finally {
+    await client.from('ms_members_cache').delete().eq('member_id', account.memberstack_id);
     await wipe(client, account.id);
   }
 });
