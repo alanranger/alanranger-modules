@@ -18,6 +18,7 @@ import {
 } from '../../lib/photo-critique/client-run-wait';
 import siteUrls from '../../lib/site-urls';
 import CritiquePacksPanel from '../../components/photo-critique/CritiquePacksPanel';
+import { formatCritiqueWhen } from '../../lib/photo-critique/critique-time';
 const { DASHBOARD_URL } = siteUrls;
 
 const GENRES = [
@@ -89,40 +90,14 @@ function reeditCreditLine(allowance) {
   return 'Uses 1 critique.';
 }
 
-function ukDay(iso) {
-  if (!iso) return '';
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
-
-function buildReeditState(row, latest) {
-  const requestedTitle = (row.critique && row.critique.title) || 'your photo';
-  const hasNewer = !!(latest && latest.id && latest.id !== row.id);
+function buildReeditState(row, chainEnd) {
+  const end = chainEnd && chainEnd.id ? chainEnd : row;
   return {
-    requestedId: row.id,
-    requestedAt: row.created_at,
-    requestedTitle,
-    requestedIntention: row.intention,
-    latestId: hasNewer ? latest.id : null,
-    latestAt: hasNewer ? latest.created_at : null,
-    latestTitle: hasNewer ? (latest.title || requestedTitle) : null,
-    latestIntention: hasNewer ? (latest.intention || row.intention) : null,
-    id: hasNewer ? latest.id : row.id,
-    title: hasNewer ? (latest.title || requestedTitle) : requestedTitle,
-    created_at: hasNewer ? latest.created_at : row.created_at,
-    intention: hasNewer ? (latest.intention || row.intention) : row.intention,
+    id: end.id,
+    title: end.title || (row.critique && row.critique.title) || 'your photo',
+    created_at: end.created_at || row.created_at,
+    intention: end.intention || row.intention,
     intention_source: row.intention_source || null
-  };
-}
-
-function withCompareChoice(reedit, choice) {
-  if (!reedit) return reedit;
-  const useLatest = choice !== 'this' && reedit.latestId;
-  return {
-    ...reedit,
-    id: useLatest ? reedit.latestId : reedit.requestedId,
-    title: useLatest ? (reedit.latestTitle || reedit.requestedTitle) : reedit.requestedTitle,
-    created_at: useLatest ? reedit.latestAt : reedit.requestedAt,
-    intention: useLatest ? (reedit.latestIntention || reedit.requestedIntention) : reedit.requestedIntention
   };
 }
 
@@ -160,7 +135,6 @@ export default function PhotoCritiqueUploadPage() {
   const [intentionSource, setIntentionSource] = useState(null);
   const [loggedIn, setLoggedIn] = useState(null);
   const [reedit, setReedit] = useState(null);
-  const [compareChoice, setCompareChoice] = useState('latest');
   const lastProgress = useRef(Date.now());
   const thumbObj = useRef(null);
 
@@ -372,8 +346,7 @@ export default function PhotoCritiqueUploadPage() {
         const data = await res.json();
         const row = data.critique;
         if (cancelled || !row || row.status !== 'complete' || !row.intention) return;
-        const next = buildReeditState(row, data.latest_reedit);
-        setCompareChoice(next.latestId ? 'latest' : 'this');
+        const next = buildReeditState(row, data.chain_end);
         setReedit(next);
         setIntention(next.intention);
         setEdited('yes');
@@ -892,45 +865,10 @@ export default function PhotoCritiqueUploadPage() {
             <div style={{ border: '1.5px solid #E57200', borderRadius: 12, padding: '16px 18px', background: '#141008', marginBottom: 16, fontFamily: 'Arial, Helvetica, sans-serif' }}>
               <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#E57200' }}>
                 Re-edit of &ldquo;{reedit.title}&rdquo;
-                {reedit.created_at ? <span style={{ color: '#9ca3af', fontWeight: 400 }}> · critiqued {ukDay(reedit.created_at)}</span> : null}
+                {reedit.created_at ? <span style={{ color: '#9ca3af', fontWeight: 400 }}> · critiqued {formatCritiqueWhen(reedit.created_at)}</span> : null}
               </p>
-              {reedit.latestId ? (
-                <div style={{ marginTop: 10 }}>
-                  <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#E57200' }}>
-                    You&rsquo;ve already re-edited this. Compare against your latest version ({ukDay(reedit.latestAt)})?
-                  </p>
-                  <label style={{ display: 'block', marginTop: 8, fontSize: 14, fontWeight: 400, color: '#f3f5f7' }}>
-                    <input
-                      type="radio"
-                      name="reedit-compare"
-                      checked={compareChoice !== 'this'}
-                      onChange={() => {
-                        setCompareChoice('latest');
-                        setReedit((r) => withCompareChoice(r, 'latest'));
-                        setIntention((reedit.latestIntention || reedit.requestedIntention || intention));
-                      }}
-                      style={{ marginRight: 8 }}
-                    />
-                    Latest version ({ukDay(reedit.latestAt)})
-                  </label>
-                  <label style={{ display: 'block', marginTop: 6, fontSize: 14, fontWeight: 400, color: '#f3f5f7' }}>
-                    <input
-                      type="radio"
-                      name="reedit-compare"
-                      checked={compareChoice === 'this'}
-                      onChange={() => {
-                        setCompareChoice('this');
-                        setReedit((r) => withCompareChoice(r, 'this'));
-                        setIntention(reedit.requestedIntention || intention);
-                      }}
-                      style={{ marginRight: 8 }}
-                    />
-                    This version ({ukDay(reedit.requestedAt)})
-                  </label>
-                </div>
-              ) : null}
               <p style={{ margin: '8px 0 0', fontSize: 13, color: '#9ca3af' }}>
-                Your re-edit will be judged against the same intention, and compared with your first version. {reeditCreditLine(allowance)}
+                Your re-edit will be judged against the same intention. {reeditCreditLine(allowance)}
               </p>
               <a href="/tools/photo-critique" style={{ display: 'inline-block', marginTop: 8, fontSize: 13, color: '#E57200' }}>
                 Want a different intention? Start a new critique instead.
@@ -1203,7 +1141,7 @@ export default function PhotoCritiqueUploadPage() {
                   {it.thumb_url ? <img className={styles.thumb} src={it.thumb_url} alt="" /> : <div className={styles.thumb} />}
                   <div>
                     <div className={styles.listTitle}>{it.genre || 'Critique'} · {statusLabel(it.status)}</div>
-                    <div className={styles.listMeta}>{new Date(it.created_at).toLocaleString()}</div>
+                    <div className={styles.listMeta}>{formatCritiqueWhen(it.created_at)}</div>
                   </div>
                 </a>
                 <button

@@ -8,8 +8,12 @@ const {
   formatChain,
   tokenEstimate,
   pickReeditParent,
-  walkChainToRoot
+  pickChainEndParent,
+  resolveRootAndLatest,
+  walkChainToRoot,
+  latestInTree
 } = require('../lib/photo-critique/reedit-chain.js');
+const { formatCritiqueWhen } = require('../lib/photo-critique/critique-time.js');
 const { findAdviceReversals } = require('../lib/photo-critique/advice-reversal.js');
 const { reeditInstruction } = require('../lib/photo-critique/claude-call.js');
 
@@ -67,6 +71,39 @@ test('chain loading: 3 levels oldest-first and labelled', async () => {
   assert.match(prompt, /1\)/);
   assert.match(prompt, /3\)/);
   console.log('Q1240 chain token estimate', tokenEstimate(text));
+});
+
+test('4-level chain resolves original root and latest', async () => {
+  const a = row('a', '2026-12-07T00:27:00Z', null, 'original issue');
+  const b = row('b', '2026-12-07T11:52:00Z', 'a', 'mid 1');
+  const c = row('c', '2026-12-07T12:14:00Z', 'b', 'mid 2');
+  const d = row('d', '2026-12-07T12:57:00Z', 'c', 'latest');
+  const byId = { a, b, c, d };
+  const kids = { a: [b], b: [c], c: [d], d: [] };
+  const chain = await walkChainToRoot('d', async (id) => byId[id]);
+  assert.deepEqual(chain.map((r) => r.id), ['a', 'b', 'c', 'd']);
+  const ends = resolveRootAndLatest(chain);
+  assert.equal(ends.root.id, 'a');
+  assert.equal(ends.latest.id, 'd');
+  const tree = await latestInTree('b', async (id) => byId[id], async (id) => kids[id] || []);
+  assert.equal(tree.root.id, 'a');
+  assert.equal(tree.latest.id, 'd');
+});
+
+test('upload from a middle version attaches to the chain end', async () => {
+  const a = row('a', '2026-12-07T00:27:00Z', null, 'original');
+  const b = row('b', '2026-12-07T11:52:00Z', 'a', 'middle');
+  const c = row('c', '2026-12-07T12:57:00Z', 'a', 'latest sibling');
+  const byId = { a, b, c };
+  const kids = { a: [b, c], b: [], c: [] };
+  const tree = await latestInTree('b', async (id) => byId[id], async (id) => kids[id] || []);
+  assert.equal(pickChainEndParent({ clickedId: 'b', latestId: tree.latest.id }), 'c');
+});
+
+test('formatCritiqueWhen uses Europe/London including BST and GMT', () => {
+  assert.equal(formatCritiqueWhen('2026-12-07T12:14:00.000Z'), '7 Dec, 12:14');
+  assert.equal(formatCritiqueWhen('2026-06-07T11:14:00.000Z'), '7 Jun, 12:14');
+  assert.equal(formatCritiqueWhen('2026-12-07T00:27:44.000Z'), '7 Dec, 00:27');
 });
 
 test('newer version choice defaults to latest', () => {

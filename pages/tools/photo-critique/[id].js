@@ -43,6 +43,7 @@ import { PhotoWithMarkers, MarkerBadge, MarkerLabelLink } from '../../../compone
 import MemberFeedbackPanel from '../../../components/photo-critique/MemberFeedbackPanel';
 import CritiqueInlineText from '../../../components/photo-critique/CritiqueInlineText';
 import siteUrls from '../../../lib/site-urls';
+import { formatCritiqueWhen } from '../../../lib/photo-critique/critique-time';
 
 const { BOOK_COURSE_URL } = siteUrls;
 const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
@@ -472,18 +473,14 @@ const REEDIT_STATUS = {
   not_yet: 'not yet'
 };
 
-function fmtDay(d) {
-  return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
-}
-
-function PairCell({ src, cap, onOpen }) {
+function PairCell({ src, cap, onOpen, capColor }) {
   if (!src) return <div><div style={{ aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 10 }} /><p className="ar-pc-cap">{cap}</p></div>;
   return (
     <div>
       <button type="button" onClick={() => onOpen({ src, label: cap })} style={{ padding: 0, border: 0, background: 'transparent', cursor: 'pointer', width: '100%', display: 'block' }}>
         <img src={src} alt={cap} style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', borderRadius: 10, display: 'block', background: '#0b0f14' }} />
       </button>
-      <p className="ar-pc-cap" style={{ margin: '6px 0 0', fontSize: 12, letterSpacing: '.06em', textTransform: 'uppercase', color: '#9ca3af' }}>{cap}</p>
+      <p className="ar-pc-cap" style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 700, letterSpacing: 0, textTransform: 'none', color: capColor || '#9ca3af' }}>{cap}</p>
     </div>
   );
 }
@@ -492,8 +489,8 @@ function ReeditPair({ before, beforeDate, after, afterDate, onOpen }) {
   return (
     <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: 18 }}>
       <div className="ar-pc-pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-        <PairCell src={before} cap={`Before · ${fmtDay(beforeDate)}`} onOpen={onOpen} />
-        <PairCell src={after} cap={`Re-edit · ${fmtDay(afterDate)}`} onOpen={onOpen} />
+        <PairCell src={before} cap={`ORIGINAL · ${formatCritiqueWhen(beforeDate)}`} capColor={BRAND} onOpen={onOpen} />
+        <PairCell src={after} cap={`LATEST RE-EDIT · ${formatCritiqueWhen(afterDate)}`} onOpen={onOpen} />
       </div>
       <p style={{ margin: '8px 0 0', fontSize: 13, color: '#9ca3af' }}>Tap either photo to view it full size. On phones they stack.</p>
     </div>
@@ -511,24 +508,34 @@ function SinceColumn({ title, color, items }) {
   );
 }
 
-function SinceFirstVersion({ cmp }) {
+function SinceOriginal({ cmp, original }) {
   const status = REEDIT_STATUS[cmp.parent_issue_status] || cmp.parent_issue_status;
+  const quoted = original?.main_issue || cmp.parent_issue_summary;
+  const noMain = cmp.parent_issue_status === 'fixed' && /^no main issue$/i.test(String(quoted || ''));
   return (
     <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: 18 }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700, color: H }}>Since your first version</h2>
+      <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700, color: H }}>Since your original</h2>
       <p style={{ margin: '0 0 12px', fontSize: 13, color: '#9ca3af' }}>
-        Judged against the same intention. {cmp.parent_issue_status === 'fixed' && /^no main issue$/i.test(String(cmp.parent_issue_summary || ''))
-          ? <>Your first critique had <i>no main issue</i>.</>
-          : <>Your first critique&apos;s main issue was: <i>{cmp.parent_issue_summary}</i></>}
+        {noMain
+          ? <>Your original critique had <i>no main issue</i>.</>
+          : <>Your original main issue was: <i>{quoted}</i></>}
+        {' '}Now: <b style={{ color: '#22c55e' }}>{status}</b>.
       </p>
-      <div className="ar-pc-tech" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 12 }}>
-        <SinceColumn title="✓ What improved" color="#22c55e" items={cmp.improved} />
+      <SinceColumn title="✓ What improved" color="#22c55e" items={cmp.improved} />
+    </div>
+  );
+}
+
+function SinceLastVersion({ cmp, lastWhen }) {
+  return (
+    <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 12, padding: 18 }}>
+      <h2 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 700, color: H }}>
+        Since your last version{lastWhen ? ` (${lastWhen})` : ''}
+      </h2>
+      {cmp.since_last ? <p style={{ margin: '0 0 12px', fontSize: 15, color: TXT }}>{cmp.since_last}</p> : null}
+      <div className="ar-pc-tech" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 12 }}>
         <SinceColumn title="! Still holding it back" color={STATUS.warn} items={cmp.still_holding} />
         <SinceColumn title="→ One next step" color={BRAND} items={[cmp.next_step]} />
-      </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-        <span style={{ border: '1px solid #374151', borderRadius: 999, padding: '3px 10px', fontSize: 12, color: '#cbd5e1' }}>Main issue from first critique: <b style={{ color: '#22c55e' }}>{status}</b></span>
-        <span style={{ border: '1px solid #374151', borderRadius: 999, padding: '3px 10px', fontSize: 12, color: '#cbd5e1' }}>Edits tried: {cmp.edits_tried} of {cmp.edits_total}</span>
       </div>
     </div>
   );
@@ -772,16 +779,17 @@ export default function PhotoCritiqueDetailPage() {
         <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 16, lineHeight: 1.6, color: TXT }}>
           <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
 
-          {data.parent && c.comparison ? (
+          {(data.original || data.parent) && c.comparison ? (
             <>
               <ReeditPair
-                before={data.parent.image}
-                beforeDate={data.parent.created_at}
+                before={(data.original || data.parent).image}
+                beforeDate={(data.original || data.parent).created_at}
                 after={photo}
                 afterDate={row.created_at}
                 onOpen={setLightbox}
               />
-              <SinceFirstVersion cmp={c.comparison} />
+              <SinceOriginal cmp={c.comparison} original={data.original || data.parent} />
+              <SinceLastVersion cmp={c.comparison} lastWhen={formatCritiqueWhen((data.parent || data.original).created_at)} />
             </>
           ) : null}
 

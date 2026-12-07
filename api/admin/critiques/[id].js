@@ -14,6 +14,7 @@ const {
   retryCount
 } = require('../../../lib/photo-critique/critique-admin');
 const { lockMemberFeedback } = require('../../../lib/photo-critique/member-feedback');
+const { latestInTreeFromSb } = require('../../../lib/photo-critique/reedit-chain');
 
 function idFromReq(req) {
   if (req.query?.id) return req.query.id;
@@ -50,7 +51,11 @@ async function parentFor(sb, parentId) {
   for (const im of imgs || []) { if (!im.deleted_at) byKind[im.kind] = im; }
   const pick = byKind.display || byKind.thumb;
   const image = pick ? await signedReadUrl(sb, pick.bucket, pick.storage_path) : null;
-  return { id: p.id, created_at: p.created_at, title: (p.critique && p.critique.title) || null, image };
+  const s4 = p.critique && p.critique.step4;
+  const main_issue = s4 && s4.no_main_issue
+    ? 'No main issue'
+    : (String(s4?.headline || s4?.body || '').trim() || null);
+  return { id: p.id, created_at: p.created_at, title: (p.critique && p.critique.title) || null, image, main_issue };
 }
 
 /** Child re-edits (parent_critique_id = this). */
@@ -140,6 +145,8 @@ module.exports = async (req, res) => {
     const member = await memberFor(sb, critique.member_id);
     const reedits = await reeditsFor(sb, id);
     const parent = await parentFor(sb, critique.parent_critique_id);
+    const tree = await latestInTreeFromSb(sb, critique.id);
+    const original = tree.root ? await parentFor(sb, tree.root.id) : null;
     const replaces = await replacedCritiqueFor(sb, critique.replaces_critique_id);
     const replaced_by = await latestReplacementFor(sb, critique.id);
     const testIds = await fetchTestMemberIds(sb);
@@ -153,7 +160,7 @@ module.exports = async (req, res) => {
       .eq('critique_id', id)
       .maybeSingle();
     return res.status(200).json({
-      critique, review, images: urls, image_rows: images || [], member, reedits, parent, replaces, replaced_by,
+      critique, review, images: urls, image_rows: images || [], member, reedits, parent, original, replaces, replaced_by,
       is_test, retries, error_summary, member_point_feedback: member_point_feedback || null
     });
   }

@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import AdminTabs from '../../../../components/admin/AdminTabs';
 import { adminFetch, asArray, getAdminSession } from '../../../../lib/photo-critique/client-session';
 import { GAP_TAGS, GAP_TAG_TIPS, ADMIN_TIPS, gbp, ukDateTime, feedbackMeta } from '../../../../lib/photo-critique/critique-ui';
+import { formatCritiqueWhen } from '../../../../lib/photo-critique/critique-time';
 import {
   STATUS,
   step2Points,
@@ -590,7 +591,7 @@ function ReviewPanel({
 const REEDIT_STATUS = { fixed: 'fixed', largely_fixed: 'largely fixed', partly: 'partly', not_yet: 'not yet' };
 
 function dayLabel(d) {
-  return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+  return formatCritiqueWhen(d);
 }
 
 function CompareImg({ src, cap }) {
@@ -599,34 +600,44 @@ function CompareImg({ src, cap }) {
       {src
         ? <img src={src} alt={cap} style={{ width: '100%', aspectRatio: '3/2', objectFit: 'contain', background: '#000', borderRadius: 8, display: 'block' }} />
         : <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />}
-      <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '6px 0 0' }}>{cap}</p>
+      <p style={{ fontSize: 12, fontWeight: 700, color: String(cap || '').startsWith('ORIGINAL') ? '#E57200' : 'var(--ar-text-muted)', margin: '6px 0 0' }}>{cap}</p>
     </div>
   );
 }
 
-function ReeditCompareCard({ parent, photo, afterDate, c }) {
+function ReeditCompareCard({ original, parent, photo, afterDate, c }) {
   const cmp = c && c.comparison;
-  if (!parent && !cmp) return null;
+  const before = original || parent;
+  if (!before && !cmp) return null;
   const status = cmp ? (REEDIT_STATUS[cmp.parent_issue_status] || cmp.parent_issue_status) : '';
+  const quoted = before?.main_issue || cmp?.parent_issue_summary;
+  const lastWhen = formatCritiqueWhen(parent?.created_at);
   return (
     <div style={{ ...CARD, marginTop: 16 }}>
       <h2 style={H2}>Re-edit — before / after</h2>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <CompareImg src={parent?.image} cap={`Before · ${dayLabel(parent?.created_at)}`} />
-        <CompareImg src={photo} cap={`Re-edit · ${dayLabel(afterDate)}`} />
+        <CompareImg src={before?.image} cap={`ORIGINAL · ${dayLabel(before?.created_at)}`} />
+        <CompareImg src={photo} cap={`LATEST RE-EDIT · ${dayLabel(afterDate)}`} />
       </div>
       {cmp ? (
-        <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--ar-text-muted)' }}>
-          {/^no main issue$/i.test(String(cmp.parent_issue_summary || ''))
-            ? <>No main issue on the first critique — <b style={{ color: '#E57200' }}>{status}</b></>
-            : <>First main issue: <i>{cmp.parent_issue_summary}</i> — <b style={{ color: '#E57200' }}>{status}</b></>}
-        </p>
+        <>
+          <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--ar-text-muted)' }}>
+            <b>Since your original.</b>{' '}
+            {/^no main issue$/i.test(String(quoted || ''))
+              ? <>No main issue on the original — <b style={{ color: '#E57200' }}>{status}</b></>
+              : <>Original main issue: <i>{quoted}</i> — <b style={{ color: '#E57200' }}>{status}</b></>}
+          </p>
+          <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--ar-text-muted)' }}>
+            <b>Since your last version{lastWhen ? ` (${lastWhen})` : ''}.</b>{' '}
+            {cmp.since_last || '—'}
+          </p>
+        </>
       ) : (
         <p style={{ margin: '10px 0 0', fontSize: 13, color: '#fbbf24' }}>
           Comparison step did not run or was skipped — member still saw their critique. Check consistency flags.
         </p>
       )}
-      {parent ? <p style={{ margin: '10px 0 0', fontSize: 13 }}><Link href={`/academy/admin/critiques/${parent.id}`}>Open first version →</Link></p> : null}
+      {before ? <p style={{ margin: '10px 0 0', fontSize: 13 }}><Link href={`/academy/admin/critiques/${before.id}`}>Open original →</Link></p> : null}
     </div>
   );
 }
@@ -992,7 +1003,7 @@ export default function AdminCritiqueDetailPage() {
         </div>
       </div>
 
-      {isReedit ? <ReeditCompareCard parent={detail.parent} photo={photo} afterDate={critique.created_at} c={c} /> : null}
+      {isReedit ? <ReeditCompareCard original={detail.original} parent={detail.parent} photo={photo} afterDate={critique.created_at} c={c} /> : null}
       <RerunCard replaces={detail.replaces} replacedBy={!isReedit ? detail.replaced_by : null} />
 
       <style>{`

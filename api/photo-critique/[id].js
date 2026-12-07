@@ -9,7 +9,7 @@ const {
   readBody
 } = require('../../lib/photo-critique/member-auth');
 const { memberFacingRunError } = require('../../lib/photo-critique/member-errors');
-const { latestReeditFromSb } = require('../../lib/photo-critique/reedit-chain');
+const { latestInTreeFromSb } = require('../../lib/photo-critique/reedit-chain');
 
 /**
  * Static sibling routes that must not be captured by this [id] handler.
@@ -106,12 +106,19 @@ module.exports = async (req, res) => {
   }
 
   const parent = await parentSummary(sb, critique.parent_critique_id);
-  const latest_reedit = await latestReeditFromSb(sb, critique.id);
+  const tree = await latestInTreeFromSb(sb, critique.id);
+  const original = tree.root ? await parentSummary(sb, tree.root.id) : null;
+  const chain_end = tree.latest ? {
+    id: tree.latest.id,
+    created_at: tree.latest.created_at,
+    title: (tree.latest.critique && tree.latest.critique.title) || null,
+    intention: tree.latest.intention || null
+  } : null;
   const memberRow = { ...critique };
   if (memberRow.status === 'failed' && memberRow.last_error) {
     memberRow.last_error = memberFacingRunError(memberRow.last_error);
   }
-  return res.status(200).json({ critique: memberRow, images: urls, parent, latest_reedit });
+  return res.status(200).json({ critique: memberRow, images: urls, parent, original, chain_end });
 };
 
 /** For re-edits: the immediate parent's title, date and whole-frame image (display → thumb). */
@@ -132,10 +139,15 @@ async function parentSummary(sb, parentId) {
   for (const im of imgs || []) { if (!im.deleted_at) byKind[im.kind] = im; }
   const pick = byKind.display || byKind.thumb;
   const image = pick ? await signedReadUrl(sb, pick.bucket, pick.storage_path) : null;
+  const s4 = p.critique && p.critique.step4;
+  const main_issue = s4 && s4.no_main_issue
+    ? 'No main issue'
+    : (String(s4?.headline || s4?.body || '').trim() || null);
   return {
     id: p.id,
     created_at: p.created_at,
     title: (p.critique && p.critique.title) || null,
-    image
+    image,
+    main_issue
   };
 };
