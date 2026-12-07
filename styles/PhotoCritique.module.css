@@ -122,6 +122,137 @@
 .sideCard li { margin-bottom: 10px; }
 .sideCard li::marker { color: var(--ar-orange); font-weight: 700; }
 
+.getSub {
+  margin: -4px 0 14px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ar-muted);
+}
+.getHead {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ar-text);
+}
+.getLead {
+  color: #d98a1c;
+  font-weight: 700;
+  margin-right: 6px;
+}
+.getAreas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.getArea {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #0b0f14;
+  border: 1px solid var(--ar-border);
+  border-radius: 10px;
+  padding: 10px;
+}
+.getArea strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ar-text);
+}
+.getArea span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ar-muted);
+}
+.getIc {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 1px;
+}
+.getGlance {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  background: #0b0f14;
+  border: 1px solid var(--ar-border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 0 0 8px;
+}
+.getGlanceCell {
+  padding: 10px 8px 12px;
+  border-top: 3px solid transparent;
+  border-right: 1px solid #4b5563;
+}
+.getGlanceCell:last-child { border-right: 0; }
+.getGlanceTitle {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.getGlanceState {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ar-text);
+}
+.getNote {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ar-muted);
+  line-height: 1.4;
+}
+.getItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ar-text);
+}
+.getSq {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(217, 138, 28, 0.18);
+  color: #d98a1c;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.getFoot {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--ar-border);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ar-muted);
+  line-height: 1.4;
+}
+@media (max-width: 600px) {
+  .getAreas { grid-template-columns: 1fr; }
+}
+
 .stepHelp {
   color: var(--ar-help);
   font-size: 16px;

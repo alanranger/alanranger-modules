@@ -20,6 +20,7 @@ import siteUrls from '../../lib/site-urls';
 import CritiquePacksPanel from '../../components/photo-critique/CritiquePacksPanel';
 import { BrandRow } from '../../components/BrandLogo';
 import StepCard, { stepMode } from '../../components/photo-critique/StepCard';
+import WhatYoullGet from '../../components/photo-critique/WhatYoullGet';
 import { formatCritiqueWhen } from '../../lib/photo-critique/critique-time';
 const { DASHBOARD_URL } = siteUrls;
 
@@ -1249,15 +1250,7 @@ export default function PhotoCritiqueUploadPage() {
               </div>
 
               <aside>
-                <div className={styles.sideCard}>
-                  <h2>What you&rsquo;ll get</h2>
-                  <ol>
-                    <li>A technical check at 100%: focus, tones, colour, light, edges.</li>
-                    <li>Where the eye goes, and what&rsquo;s working.</li>
-                    <li>One main diagnosis, linked to the lesson that explains it.</li>
-                    <li>Up to four ranked edits to try next.</li>
-                  </ol>
-                </div>
+                <WhatYoullGet />
               </aside>
             </div>
           ) : null}
