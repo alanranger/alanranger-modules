@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import styles from '../../styles/PhotoCritique.module.css';
 import siteUrls from '../../lib/site-urls';
 import { authHeaders } from '../../lib/photo-critique/client-session';
+import {
+  critiqueWord,
+  usedMonthCopy,
+  packFirstCopy
+} from '../../lib/photo-critique/pack-copy';
 
 const { BOOK_121_URL, CHECKOUT_URL } = siteUrls;
-
-function critiqueWord(n) {
-  return Number(n) === 1 ? 'critique' : 'critiques';
-}
 
 export default function CritiquePacksPanel({
   allowance,
@@ -18,8 +19,6 @@ export default function CritiquePacksPanel({
   const [error, setError] = useState('');
   const [busyKey, setBusyKey] = useState('');
 
-  const plan = allowance?.plan;
-  const monthly = Number(allowance?.allowance);
   const monthName = allowance?.period_label || 'this month';
   const reset = allowance?.renews_label || 'the 1st';
   const purchased = Number(allowance?.purchased_left) || 0;
@@ -79,9 +78,7 @@ export default function CritiquePacksPanel({
     );
   }
 
-  const usedMonth = Number.isFinite(monthly)
-    ? `You've used your ${monthly} ${critiqueWord(monthly)} for ${monthName}.`
-    : `You've used your free critiques for ${monthName}.`;
+  const usedMonth = usedMonthCopy(allowance, monthName);
 
   return (
     <div className={styles.packPanel} data-ar-pack-panel={mode}>
@@ -113,16 +110,12 @@ export default function CritiquePacksPanel({
           </div>
         ))}
       </div>
-      <ul className={styles.packTerms}>
+      <ul className={styles.packTerms} data-ar-pack-terms="1">
         <li>Pack critiques are valid for <b>12 months</b> from purchase.</li>
-        <li>
-          {Number.isFinite(monthly)
-            ? <>Your {monthly} free monthly {critiqueWord(monthly)} are always used first; pack critiques after.</>
-            : <>Your free monthly critiques are always used first; pack critiques after.</>}
-        </li>
+        <li>{packFirstCopy(allowance)}</li>
         <li>Pack critiques need an <b>active annual membership</b>. If your membership lapses you can&apos;t use them, but if you renew, any unused critiques still within 12 months of purchase are restored.</li>
       </ul>
-      <div className={styles.packAlt}>
+      <div className={styles.packAlt} data-ar-pack-alt="1">
         Prefer to talk it through? <a href={BOOK_121_URL}>Book a 1-2-1 with Alan</a>
       </div>
     </div>
