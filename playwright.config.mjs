@@ -11,6 +11,7 @@ process.env.CRITIQUE_SESSION_SECRET = process.env.CRITIQUE_SESSION_SECRET
   || 'photo-critique-test-secret';
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
+const local = /localhost|127\.0\.0\.1/.test(baseURL);
 
 export default defineConfig({
   testDir: 'tests',
@@ -24,10 +25,10 @@ export default defineConfig({
     baseURL,
     headless: true
   },
-  webServer: {
+  webServer: local ? {
     command: 'node scripts/dev-photo-critique.mjs',
     url: `${baseURL}/tools/photo-critique`,
     reuseExistingServer: true,
     timeout: 180000
-  }
+  } : undefined
 });
