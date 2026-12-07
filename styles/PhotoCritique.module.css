@@ -176,22 +176,27 @@
 .getAreas {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  align-items: stretch;
   gap: 8px;
   margin: 0 0 16px;
 }
 .getArea {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 5px;
+  min-width: 0;
+  box-sizing: border-box;
   background: #0b0f14;
   border: 1px solid var(--ar-border);
   border-radius: 10px;
-  padding: 10px;
+  padding: 7px 8px;
 }
 .getArea strong {
   display: block;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.2;
   color: var(--ar-text);
 }
 .getArea span {
@@ -208,9 +213,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
   font-weight: 700;
-  margin-top: 1px;
+  line-height: 1;
+  padding: 0;
 }
 .getGlance {
   display: grid;

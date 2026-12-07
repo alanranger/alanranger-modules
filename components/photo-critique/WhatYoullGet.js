@@ -2,10 +2,10 @@ import styles from '../../styles/PhotoCritique.module.css';
 import { STATUS, STAGE_COLOURS } from '../../lib/photo-critique/result-framework';
 
 const AREAS = [
-  { name: 'Purpose & feeling', state: 'Strength', ok: true },
-  { name: 'Attention & structure', state: 'Fine', ok: true },
-  { name: 'Relationships', state: 'Strength', ok: true },
-  { name: 'Review & refinement', state: 'Room to improve', ok: false }
+  { key: 'purpose', title: 'Purpose & feeling', state: 'Strength', ok: true },
+  { key: 'attention', title: <>Attention &amp;<br />structure</>, state: 'Fine', ok: true },
+  { key: 'relationships', title: 'Relationships', state: 'Strength', ok: true },
+  { key: 'refinement', title: 'Review & refinement', state: 'Room to improve', ok: false }
 ];
 
 const GLANCE = [
@@ -18,6 +18,7 @@ function Ic({ ok }) {
   return (
     <span
       className={styles.getIc}
+      data-get-ic={ok ? 'ok' : 'warn'}
       style={{ background: ok ? STATUS.ok : STATUS.warn, color: '#0b0f14' }}
       aria-hidden="true"
     >
@@ -38,10 +39,10 @@ export default function WhatYoullGet() {
       </p>
       <div className={styles.getAreas} data-get-areas="1">
         {AREAS.map((a) => (
-          <div key={a.name} className={styles.getArea}>
+          <div key={a.key} className={styles.getArea}>
             <Ic ok={a.ok} />
             <div>
-              <strong>{a.name}</strong>
+              <strong>{a.title}</strong>
               <span>{a.state}</span>
             </div>
           </div>
