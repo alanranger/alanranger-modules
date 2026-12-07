@@ -41,6 +41,7 @@ import {
 import { buildMarkers } from '../../../lib/photo-critique/markers';
 import { PhotoWithMarkers, MarkerBadge, MarkerLabelLink } from '../../../components/photo-critique/PhotoZoom';
 import MemberFeedbackPanel from '../../../components/photo-critique/MemberFeedbackPanel';
+import CritiqueInlineText from '../../../components/photo-critique/CritiqueInlineText';
 import siteUrls from '../../../lib/site-urls';
 
 const { BOOK_COURSE_URL } = siteUrls;
@@ -170,10 +171,12 @@ function IcList({ items, labelKey, markerByKey, keyPrefix }) {
             {mid ? <MarkerBadge markerId={mid} kind={kind === 'warn' ? 'warn' : 'ok'} /> : <StatusIc kind={kind} />}
             <span>
               {linkable ? (
-                <><MarkerLabelLink text={`${label}:`} markerId={mid} /> {text}</>
+                <><MarkerLabelLink text={`${label}:`} markerId={mid} /> <CritiqueInlineText text={text} /></>
               ) : label ? (
-                <><strong style={{ color: H }}>{label}:</strong> {text}</>
-              ) : text}
+                <><strong style={{ color: H }}>{label}:</strong> <CritiqueInlineText text={text} /></>
+              ) : (
+                <CritiqueInlineText text={text} />
+              )}
             </span>
           </li>
         );
@@ -255,10 +258,18 @@ function glanceStepLink(stage, mainStage) {
 function BodyBullets({ text }) {
   const items = bodyToBullets(text);
   if (!items.length) return null;
-  if (items.length === 1) return <p style={{ margin: 0, fontSize: 16, color: TXT }}>{items[0]}</p>;
+  if (items.length === 1) {
+    return (
+      <p style={{ margin: 0, fontSize: 16, color: TXT }}>
+        <CritiqueInlineText text={items[0]} />
+      </p>
+    );
+  }
   return (
     <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 16, color: TXT }}>
-      {items.map((line, i) => <li key={i}>{line}</li>)}
+      {items.map((line, i) => (
+        <li key={i}><CritiqueInlineText text={line} /></li>
+      ))}
     </ul>
   );
 }
@@ -267,10 +278,12 @@ function MeasurementsBox({ lines, defaultOpen = false }) {
   const items = (lines || []).map((l) => String(l || '').trim()).filter(Boolean);
   if (!items.length) return null;
   const body = items.length === 1 && !items[0].includes('\n')
-    ? <p style={{ margin: '6px 0 0', color: MUT }}>{items[0]}</p>
+    ? <p style={{ margin: '6px 0 0', color: MUT }}><CritiqueInlineText text={items[0]} /></p>
     : (
       <ul style={{ margin: '6px 0 0', paddingLeft: 18, color: MUT }}>
-        {items.map((line, i) => <li key={i}>{line}</li>)}
+        {items.map((line, i) => (
+          <li key={i}><CritiqueInlineText text={line} /></li>
+        ))}
       </ul>
     );
   return (
@@ -288,7 +301,8 @@ function WhyLesson({ why, lessonId }) {
   if (!why && !lesson) return null;
   return (
     <p style={{ margin: 0, fontSize: 15, color: SUB }}>
-      <strong style={{ color: H }}>Why it matters:</strong> {why || ''}
+      <strong style={{ color: H }}>Why it matters:</strong>{' '}
+      {why ? <CritiqueInlineText text={why} /> : null}
       {lesson?.url ? (
         <>
           {' '}
@@ -868,10 +882,13 @@ export default function PhotoCritiqueDetailPage() {
                     <p style={smallStyle}>{meta.sub}</p>
                     {v.because ? (
                       <p style={{ margin: 0, fontSize: 15, color: SUB }}>
-                        <strong style={{ color: H }}>Because:</strong> {upperFirstKeepI(v.because)}
+                        <strong style={{ color: H }}>Because:</strong>{' '}
+                        <CritiqueInlineText text={upperFirstKeepI(v.because)} />
                       </p>
                     ) : (c.at_a_glance?.[k]?.sentence ? (
-                      <p style={{ margin: 0, fontSize: 16, color: TXT }}>{c.at_a_glance[k].sentence}</p>
+                      <p style={{ margin: 0, fontSize: 16, color: TXT }}>
+                        <CritiqueInlineText text={c.at_a_glance[k].sentence} />
+                      </p>
                     ) : null)}
                     <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid #374151', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <VerdictInline v={v} showLabel />
@@ -936,7 +953,7 @@ export default function PhotoCritiqueDetailPage() {
                     {markerByKey['step4:0'] ? <MarkerBadge markerId={markerByKey['step4:0']} kind="main" /> : null}
                     {markerByKey['step4:0'] ? (
                       <MarkerLabelLink text={c.step4.headline} markerId={markerByKey['step4:0']} />
-                    ) : c.step4.headline}
+                    ) : <CritiqueInlineText text={c.step4.headline} />}
                   </p>
                 ) : null}
                 {step4Bullets.length ? (
@@ -944,7 +961,7 @@ export default function PhotoCritiqueDetailPage() {
                     {step4Bullets.map((line, i) => (
                       <li key={i} style={s4.noMainIssue ? { display: 'flex', gap: 10, alignItems: 'flex-start' } : undefined}>
                         {s4.noMainIssue ? <span style={{ color: STATUS.ok, fontWeight: 700 }} aria-hidden="true">✓</span> : null}
-                        <span>{line}</span>
+                        <span><CritiqueInlineText text={line} /></span>
                       </li>
                     ))}
                   </ul>
@@ -971,7 +988,7 @@ export default function PhotoCritiqueDetailPage() {
                       <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                         {mid ? <MarkerBadge markerId={mid} kind="warn" /> : <StatusIc kind={kind} />}
                         <span>
-                          {mid ? <MarkerLabelLink text={`${line.text}`} markerId={mid} /> : line.text}
+                          {mid ? <MarkerLabelLink text={`${line.text}`} markerId={mid} /> : <CritiqueInlineText text={line.text} />}
                         </span>
                       </li>
                     );
@@ -1019,7 +1036,11 @@ export default function PhotoCritiqueDetailPage() {
                     const m = String(e).match(/^([^.:]+[.:])\s*(.*)$/s);
                     return (
                       <li key={i}>
-                        {m ? <><strong style={{ color: H }}>{m[1]}</strong> {m[2]}</> : e}
+                        {m ? (
+                          <><strong style={{ color: H }}>{m[1]}</strong> <CritiqueInlineText text={m[2]} /></>
+                        ) : (
+                          <CritiqueInlineText text={e} />
+                        )}
                       </li>
                     );
                   })}
@@ -1029,7 +1050,9 @@ export default function PhotoCritiqueDetailPage() {
 
               <div style={{ background: INSET, border: `1px solid ${LINE}`, borderRadius: 10, padding: 16 }}>
                 <h3 style={{ ...h3Style, marginBottom: 6 }}>Next time you shoot</h3>
-                <p style={{ margin: 0, fontSize: 16, color: TXT }}>{c.next_time_habit}</p>
+                <p style={{ margin: 0, fontSize: 16, color: TXT }}>
+                  <CritiqueInlineText text={c.next_time_habit} />
+                </p>
               </div>
             </div>
           </section>
@@ -1054,7 +1077,9 @@ export default function PhotoCritiqueDetailPage() {
                         </span>
                         <div>
                           <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: H }}>{q.label}</p>
-                          <p style={{ margin: '3px 0 0', fontSize: 15, color: SUB }}>{raw.answer || ''}</p>
+                          <p style={{ margin: '3px 0 0', fontSize: 15, color: SUB }}>
+                            <CritiqueInlineText text={raw.answer || ''} />
+                          </p>
                         </div>
                         <span className="ar-pc-qs" style={{ fontSize: 13, whiteSpace: 'nowrap', paddingTop: 3 }}>
                           <a href={fqStepHref(steps)} style={{ color: MUT, textDecoration: 'none' }}>{fqStepLabel(steps)}</a>
@@ -1087,7 +1112,8 @@ export default function PhotoCritiqueDetailPage() {
                           <span style={{ color: H }}>{v.label}</span>
                         </span>
                         <p style={{ margin: 0, color: TXT }}>
-                          {raw.answer || ''}{' '}
+                          <CritiqueInlineText text={raw.answer || ''} />
+                          {' '}
                           {steps[0] ? (
                             <a href={`#step${steps[0]}`} style={{ color: BRAND, textDecoration: 'none' }}>Step {steps[0]}</a>
                           ) : null}

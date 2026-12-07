@@ -14,6 +14,8 @@ import { ZoomOnlyButton } from '../../../../components/photo-critique/PhotoZoom'
 import CircleCanvas from '../../../../components/photo-critique/CircleCanvas';
 import { feedbackPoints } from '../../../../lib/photo-critique/member-feedback';
 import { circGlyph, normalizeAnnotations, removeShape } from '../../../../lib/photo-critique/circle-edit';
+import { splitSentences } from '../../../../lib/photo-critique/critique-text';
+import CritiqueInlineText from '../../../../components/photo-critique/CritiqueInlineText';
 
 const FONT = 'Arial, Helvetica, sans-serif';
 const CARD = {
@@ -208,8 +210,10 @@ function buildFindingGroups(c) {
 
 function FindingRow({ row, mark, onMark, onCorrection }) {
   const [open, setOpen] = useState(false);
-  const long = String(row.text || '').length > 110;
-  const shown = open || !long ? row.text : `${String(row.text).slice(0, 100).trim()}…`;
+  const full = String(row.text || '');
+  const sentences = splitSentences(full);
+  const long = full.length > 110 || sentences.length > 1;
+  const shown = open || !long ? full : (sentences[0] || full);
   const btn = (on, ok) => ({
     width: 30, height: 30, borderRadius: 6, cursor: 'pointer', fontWeight: 700, fontFamily: FONT,
     border: `1px solid ${on ? (ok ? '#22c55e' : '#f87171') : 'var(--ar-border)'}`,
@@ -224,7 +228,10 @@ function FindingRow({ row, mark, onMark, onCorrection }) {
         <button type="button" onClick={() => setOpen((v) => !v)} style={{ background: 'transparent', border: 0, padding: 0, textAlign: 'left', cursor: long ? 'pointer' : 'default', color: 'var(--ar-text)', fontFamily: FONT, fontSize: 14 }}>
           <span style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
             {row.statusKind ? <StatusIc kind={row.statusKind} /> : null}
-            <span>{shown}{long && !open ? <span style={{ color: 'var(--ar-text-muted)', fontSize: 12 }}> show more</span> : null}</span>
+            <span>
+              <CritiqueInlineText text={shown} />
+              {long && !open ? <span style={{ color: 'var(--ar-text-muted)', fontSize: 12 }}> show more</span> : null}
+            </span>
           </span>
         </button>
       </div>

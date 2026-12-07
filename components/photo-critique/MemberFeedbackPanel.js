@@ -7,6 +7,7 @@ import {
   reloginIfStale,
   clearStoredSession
 } from '../../lib/photo-critique/client-session';
+import CritiqueInlineText from './CritiqueInlineText';
 
 const FONT = 'Arial, Helvetica, sans-serif';
 const BRAND = '#E57200';
@@ -61,7 +62,7 @@ function PointCard({ point, mark, locked, selected, onSelect, onMark, onComment 
         <div>
           <b>{point.label}:</b>
           {' '}
-          {point.text}
+          <CritiqueInlineText text={point.text} />
         </div>
       </div>
       <div className="ar-mf-fb">
