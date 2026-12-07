@@ -57,6 +57,12 @@ module.exports = async (req, res) => {
 
     const { data: proposals } = await sb.from('critique_rule_proposals').select('*').order('created_at', { ascending: false }).limit(50);
     const { data: history } = await sb.from('critique_criteria_versions').select('id, version_label, is_live, created_at, approved_by, notes').order('created_at', { ascending: false });
+    const versionById = Object.fromEntries((history || []).map((v) => [v.id, v]));
+    const proposalsWithLive = (proposals || []).map((p) => {
+      if (p.status !== 'approved' || !p.criteria_version_id) return p;
+      const ver = versionById[p.criteria_version_id];
+      return { ...p, criteria_version_is_live: !!ver?.is_live };
+    });
     const { data: examples } = await sb
       .from('critique_reviews')
       .select('id, critique_id, verdict, gap_tags, reviewed_at, critiques(genre, intention)')
@@ -73,7 +79,7 @@ module.exports = async (req, res) => {
         live_version: criteria.version_label
       },
       gap_counts: gapCounts,
-      proposals: proposals || [],
+      proposals: proposalsWithLive,
       history: history || [],
       worked_examples: examples || []
     });

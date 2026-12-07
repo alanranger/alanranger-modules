@@ -57,6 +57,12 @@ export default function AdminCritiqueRulesPage() {
   const enoughReviews = (k.reviewed || 0) >= MIN_REVIEWS;
   const rateLabel = (pct) => (enoughReviews && pct != null ? `${pct}%` : 'Needs 5 reviews');
 
+  function proposalStatusLabel(p) {
+    if (p.status !== 'approved') return p.status;
+    if (p.criteria_version_id == null) return 'approved';
+    return p.criteria_version_is_live ? 'approved · live' : 'approved · not live (failed test)';
+  }
+
   return (
     <div className="ar-admin-container">
       <AdminTabs />
@@ -97,7 +103,11 @@ export default function AdminCritiqueRulesPage() {
           const outlineBtn = { background: 'transparent', color: 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '7px 14px', fontWeight: 600, cursor: 'pointer' };
           return (
             <div key={p.id} style={{ borderTop: '1px solid var(--ar-border)', marginTop: 12, paddingTop: 12 }}>
-              <strong>{p.section}</strong> · {p.status}
+              <strong>{p.section}</strong>
+              {' · '}
+              <span style={p.status === 'approved' && p.criteria_version_id && !p.criteria_version_is_live ? { fontWeight: 700, color: 'var(--ar-text-muted)' } : undefined}>
+                {proposalStatusLabel(p)}
+              </span>
               <pre style={{ whiteSpace: 'pre-wrap', background: '#0b0f14', padding: 10, borderRadius: 8 }}>{p.proposed_text}</pre>
               {sources.length
                 ? <p style={{ color: 'var(--ar-text-muted)' }}>From reviews: {sources.join(', ')}</p>

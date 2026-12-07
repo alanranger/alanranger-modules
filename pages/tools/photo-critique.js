@@ -238,13 +238,13 @@ export default function PhotoCritiqueUploadPage() {
     1: !!(file || resumeName),
     2: uploaded,
     3: !!(reedit || genreDone),
-    4: !!(reedit || intentionDone || (awaitingIntention && !!selectedChoice && !ownIntention.trim())),
+    4: !!(reedit || intentionDone || (awaitingIntention && intentionPicked)),
     5: false
   };
   const currentStep = (() => {
-    if (awaitingIntention && !selectedChoice) return 4;
+    if (awaitingIntention && !intentionPicked) return 4;
     if (editingStep) return editingStep;
-    if (awaitingIntention && selectedChoice) return 5;
+    if (awaitingIntention && intentionPicked) return 5;
     if (busy && uploaded) return 5;
     if (!stepDone[1]) return 1;
     if (!stepDone[2]) return 2;
@@ -1180,10 +1180,11 @@ export default function PhotoCritiqueUploadPage() {
                         ) : (
                           <>
                             <p className={styles.stepHelp}>
-                              An intention tells the critique what you wanted the viewer to notice or feel — that keeps feedback
-                              focused on your goal, not a generic checklist. Write it here now if you already know it. Prefer to
-                              skip? Leave this blank — after you start Step 5 the tool will suggest 3 alternatives, and you can
-                              still write your own then if none of them fit.
+                              An intention tells the critique what you wanted the viewer to notice or feel. That keeps the feedback
+                              focused on your goal, not a generic checklist. Write it here if you already know it.
+                            </p>
+                            <p className={styles.stepHelp} style={{ fontWeight: 700 }}>
+                              Not sure? Press &ldquo;Skip this step&rdquo;. When you start Step 5, the tool will suggest 3 intentions to choose from, or you can write your own then.
                             </p>
                             <textarea
                               className={styles.textarea}
