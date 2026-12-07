@@ -842,11 +842,11 @@ export default function PhotoCritiqueUploadPage() {
 
   return (
     <>
-      <Head><title>Photo Critique | Alan Ranger Academy</title></Head>
+      <Head><title>Photo Critique Online | Alan Ranger Academy</title></Head>
       <div className={styles.page}>
         <div className={styles.wrap}>
           <BrandRow size="upload" spaced>
-            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> Photo Critique</h1>
+            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> Photo Critique Online</h1>
           </BrandRow>
           {loggedIn ? (
             <div className={styles.counts} aria-live="polite">
@@ -854,7 +854,7 @@ export default function PhotoCritiqueUploadPage() {
               <span>This month: <strong>{countLabels.month}</strong></span>
               <span>Remaining credits: <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
               {upgradeHref ? <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a> : null}
-              {canBuyPacks ? <a className={styles.upgradeLink} href="/tools/photo-critique?buy=1">Buy more critiques</a> : null}
+              {canBuyPacks ? <a className={styles.buyBtn} href="/tools/photo-critique?buy=1">Buy more critiques</a> : null}
             </div>
           ) : null}
           {upgradeNote ? <p className={styles.hint} style={{ marginTop: -6, marginBottom: 14 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}

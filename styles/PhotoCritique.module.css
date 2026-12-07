@@ -51,6 +51,7 @@
 .counts {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px 20px;
   margin: 0 0 18px;
   font-size: 15px;
@@ -314,6 +315,26 @@
   font-weight: 600;
   text-decoration: underline;
   margin-left: 4px;
+}
+
+.buyBtn {
+  display: inline-flex;
+  align-items: center;
+  background: var(--ar-orange);
+  color: #0b0f14;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  min-height: 32px;
+  line-height: 1;
+}
+
+.buyBtn:hover {
+  text-decoration: none;
+  filter: brightness(1.08);
 }
 
 .progressWrap {

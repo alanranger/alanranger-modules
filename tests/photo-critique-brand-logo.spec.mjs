@@ -54,7 +54,7 @@ test('upload page logo is top right at 150px on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await withSession(page);
   await page.goto('/tools/photo-critique?handoff=1', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: 'Photo Critique' }).waitFor();
+  await page.getByRole('heading', { name: 'Photo Critique Online' }).waitFor();
   const box = await assertLogo(page, brand.WIDTH_UPLOAD);
   const wrap = await page.locator('h1').evaluate((h1) => {
     const row = h1.parentElement;
@@ -73,9 +73,9 @@ test('upload page logo is 110px and centred on phone', async ({ browser }) => {
   }, sessionToken());
   const page = await context.newPage();
   await page.goto('/tools/photo-critique?handoff=1', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: 'Photo Critique' }).waitFor();
+  await page.getByRole('heading', { name: 'Photo Critique Online' }).waitFor();
   const box = await assertLogo(page, brand.WIDTH_PHONE);
-  const title = await page.getByRole('heading', { name: 'Photo Critique' }).boundingBox();
+  const title = await page.getByRole('heading', { name: 'Photo Critique Online' }).boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(title.y + 2);
   const mid = box.x + box.width / 2;
   expect(Math.abs(mid - 390 / 2)).toBeLessThan(40);
