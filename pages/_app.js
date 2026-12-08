@@ -12,6 +12,7 @@ import {
   hasAdminHandoffAttempted,
   isSessionFresh,
   markAdminHandoffAttempted,
+  maybeRenewAdminSession,
 } from '../lib/photo-critique/client-session';
 
 function AdminAuthGate({ children }) {
@@ -44,6 +45,7 @@ function AdminAuthGate({ children }) {
     clearAdminHandoffAttempted();
     setEmail(payload?.email || null);
     setPhase('ready');
+    maybeRenewAdminSession().catch(() => {});
 
     const onForbidden = () => {
       const again = getAdminSession();

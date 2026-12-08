@@ -8,7 +8,10 @@ import {
   sessionNeedsRefresh,
   sessionMsLeft,
   REFRESH_BEFORE_MS,
-  resolveMemberToolSession
+  ADMIN_RENEW_BEFORE_MS,
+  adminSessionNeedsRenew,
+  resolveMemberToolSession,
+  isAllowedHandoffReturn
 } from '../lib/photo-critique/client-session.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,7 +21,7 @@ if (!process.env.CRITIQUE_SESSION_SECRET) {
 }
 
 const require = createRequire(import.meta.url);
-const { mintSession } = require('../lib/photo-critique/member-auth.js');
+const { mintSession, readSession, ADMIN_SESSION_TTL_SEC, SESSION_TTL_SEC } = require('../lib/photo-critique/member-auth.js');
 
 test('sessionNeedsRefresh is true when missing or under 10 minutes', () => {
   assert.equal(sessionNeedsRefresh(null), true);
@@ -95,6 +98,26 @@ test('resolveMemberToolSession keeps admin token in review iframe without handof
     }),
     { action: 'stay' }
   );
+});
+
+test('admin tokens last 30 days by default; members stay 2 hours', () => {
+  const admin = mintSession({ memberId: 'a', email: 'a@test', isAdmin: true });
+  const member = mintSession({ memberId: 'm', email: 'm@test' });
+  assert.ok(sessionMsLeft(admin) > (ADMIN_SESSION_TTL_SEC - 60) * 1000);
+  assert.ok(sessionMsLeft(member) < (SESSION_TTL_SEC + 60) * 1000);
+  assert.ok(sessionMsLeft(member) > (SESSION_TTL_SEC - 60) * 1000);
+  assert.equal(readSession(admin).av, 1);
+  assert.equal(readSession(member).isAdmin, false);
+  assert.equal(adminSessionNeedsRenew(member), false);
+  const almost = mintSession({ memberId: 'a', email: 'a@test', isAdmin: true }, 60);
+  assert.equal(adminSessionNeedsRenew(almost), true);
+  assert.ok(ADMIN_RENEW_BEFORE_MS > 6 * 24 * 60 * 60 * 1000);
+});
+
+test('handoff return allow-list is academy admin or member critique on the app origin', () => {
+  assert.equal(isAllowedHandoffReturn('https://alanranger-modules.vercel.app/academy/admin/critiques/abc?batch=x'), true);
+  assert.equal(isAllowedHandoffReturn('https://alanranger-modules.vercel.app/tools/photo-critique/abc'), true);
+  assert.equal(isAllowedHandoffReturn('https://www.alanranger.com/academy/dashboard'), false);
 });
 
 test('resolveMemberToolSession keeps same-tab refresh when bound member matches', () => {

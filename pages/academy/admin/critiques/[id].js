@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AdminTabs from '../../../../components/admin/AdminTabs';
-import { adminFetch, asArray, getAdminSession } from '../../../../lib/photo-critique/client-session';
+import {
+  adminFetch, asArray, getAdminSession,
+  readAdminReviewDraft, writeAdminReviewDraft, clearAdminReviewDraft
+} from '../../../../lib/photo-critique/client-session';
 import { GAP_TAGS, GAP_TAG_TIPS, ADMIN_TIPS, gbp, ukDateTime, feedbackMeta } from '../../../../lib/photo-critique/critique-ui';
 import { formatCritiqueWhen } from '../../../../lib/photo-critique/critique-time';
 import {
@@ -841,11 +844,12 @@ export default function AdminCritiqueDetailPage() {
     if (res.status === 403) return setError('Not an admin');
     if (!res.ok) return setError(data.error || 'Failed');
     setDetail(data);
-    setVerdict(data.review?.verdict || null);
-    setMissed(data.review?.missed_notes || '');
-    setGaps(asArray(data.review?.gap_tags));
-    setAnnotations(normalizeAnnotations(data.review?.annotations));
-    setFindingMarks(asArray(data.review?.finding_marks));
+    const draft = readAdminReviewDraft(id);
+    setVerdict(draft?.verdict !== undefined ? draft.verdict : (data.review?.verdict || null));
+    setMissed(draft?.missed != null ? draft.missed : (data.review?.missed_notes || ''));
+    setGaps(draft?.gaps ? asArray(draft.gaps) : asArray(data.review?.gap_tags));
+    setAnnotations(draft?.annotations ? normalizeAnnotations(draft.annotations) : normalizeAnnotations(data.review?.annotations));
+    setFindingMarks(draft?.findingMarks ? asArray(draft.findingMarks) : asArray(data.review?.finding_marks));
     setSaveStatus({ kind: 'idle' });
     setHydrateDone(true);
     setTimeout(() => { skipAutosave.current = false; }, 50);
@@ -935,6 +939,7 @@ export default function AdminCritiqueDetailPage() {
     }
     const at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     setSaveStatus({ kind: 'saved', at });
+    clearAdminReviewDraft(snap.id);
     return { ok: true, data };
   }
 
@@ -949,9 +954,12 @@ export default function AdminCritiqueDetailPage() {
 
   useEffect(() => {
     if (!hydrateDone) return undefined;
+    if (!skipAutosave.current) {
+      writeAdminReviewDraft(id, { verdict, missed, gaps, annotations, findingMarks });
+    }
     scheduleAutosave();
     return () => clearTimeout(saveTimer.current);
-  }, [verdict, missed, gaps, annotations, findingMarks, hydrateDone]);
+  }, [verdict, missed, gaps, annotations, findingMarks, hydrateDone, id]);
 
   useEffect(() => {
     function onMsg(ev) {

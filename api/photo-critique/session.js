@@ -8,7 +8,9 @@ const {
   mintSession,
   setCors,
   corsAllowed,
-  SESSION_TTL_SEC
+  SESSION_TTL_SEC,
+  ADMIN_SESSION_TTL_SEC,
+  currentAdminSessionVer
 } = require('../../lib/photo-critique/member-auth');
 
 module.exports = async (req, res) => {
@@ -28,14 +30,17 @@ module.exports = async (req, res) => {
   }
 
   try {
+    const ttl = auth.isAdmin ? ADMIN_SESSION_TTL_SEC : SESSION_TTL_SEC;
+    const av = auth.isAdmin ? await currentAdminSessionVer() : undefined;
     const token = mintSession({
       memberId: auth.memberId,
       email: auth.email,
-      isAdmin: auth.isAdmin
-    });
+      isAdmin: auth.isAdmin,
+      av
+    }, ttl);
     return res.status(200).json({
       token,
-      expires_in: SESSION_TTL_SEC,
+      expires_in: ttl,
       member_id: auth.memberId,
       is_admin: auth.isAdmin
     });

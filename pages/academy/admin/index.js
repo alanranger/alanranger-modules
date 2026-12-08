@@ -7,6 +7,7 @@ import {
   adminFetch,
   asArray,
   beginAdminHandoff,
+  clearAdminSession,
   getAdminSession,
 } from '../../../lib/photo-critique/client-session';
 
@@ -228,6 +229,21 @@ export default function AdminDashboard() {
               style={{ minWidth: '160px' }}
             >
               Open photo critique ↗
+            </button>
+            <button
+              type="button"
+              data-testid="admin-sign-out-everywhere"
+              className="ar-admin-btn-secondary"
+              style={{ minWidth: '160px' }}
+              onClick={async () => {
+                try {
+                  await adminFetch('/api/admin/session-revoke', { method: 'POST' });
+                } catch (_e) { /* still sign out locally */ }
+                clearAdminSession();
+                beginAdminHandoff();
+              }}
+            >
+              Sign out admin everywhere
             </button>
             <button
               onClick={() => setShowDebugPanel(!showDebugPanel)}
