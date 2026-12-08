@@ -91,9 +91,34 @@ body {
   }
 }
 
+.ar-admin-kpi-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-end;
+}
+
 @media (max-width: 520px) {
   .ar-admin-kpi-grid--critiques-six {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ar-admin-kpi-grid--critiques-six .ar-admin-kpi-tile {
+    overflow: visible;
+    padding: 8px 6px 8px;
+  }
+  .ar-admin-kpi-grid--critiques-six .ar-admin-kpi-value {
+    font-size: 18px;
+  }
+  .ar-admin-kpi-grid--critiques-six .ar-admin-kpi-label {
+    font-size: 10px;
+  }
+  .ar-admin-kpi-split {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .ar-admin-kpi-split > div:last-child {
+    text-align: left;
   }
 }
 

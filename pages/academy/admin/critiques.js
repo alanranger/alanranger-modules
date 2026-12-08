@@ -147,14 +147,14 @@ function SplitMetricTile({ label, reviews, costGbp }) {
   return (
     <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}>
       <div className="ar-admin-kpi-label">{label}</div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-end' }}>
+      <div className="ar-admin-kpi-split">
         <div>
           <div style={metricSubStyle}>REVIEWS</div>
-          <div className="ar-admin-kpi-value" style={{ fontSize: 24 }}>{reviews}</div>
+          <div className="ar-admin-kpi-value">{reviews}</div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={metricSubStyle}>COST</div>
-          <div className="ar-admin-kpi-value" style={{ fontSize: 24 }}>£{cost.toFixed(2)}</div>
+          <div className="ar-admin-kpi-value">£{cost.toFixed(2)}</div>
         </div>
       </div>
       <div className="ar-admin-kpi-period">{avgCostLine(reviews, cost)}</div>
