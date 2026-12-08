@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/check-anthropic-wrapper.mjs",
     "build": "next build",
+    "test:anthropic-wrapper": "node --test tests/anthropic-wrapper-guard.test.mjs tests/anthropic-logged.test.mjs",
     "start": "next start",
     "test": "echo \"Error: no test specified\" && exit 1",
     "test:qa": "node test-qa-api.js",

@@ -1,5 +1,5 @@
-const Anthropic = require('@anthropic-ai/sdk');
 const { getSupabase } = require('../../lib/photo-critique/supabase');
+const { withSpendContext, createMessage } = require('../../lib/photo-critique/anthropic-logged');
 const {
   requireVerifiedAdmin,
   setCors,
@@ -128,12 +128,16 @@ module.exports = async (req, res) => {
                 });
                 imagesSent += 1;
               }
-              const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-              const msg = await client.messages.create({
+              const msg = await withSpendContext({
+                sb,
+                critique_id: r.critique_id,
+                is_test: true,
+                call_kind: 'admin_rule_draft'
+              }, () => createMessage({
                 model: 'claude-sonnet-4-20250514',
                 max_tokens: 600,
                 messages: [{ role: 'user', content }]
-              });
+              }, { call_kind: 'admin_rule_draft', is_test: true, critique_id: r.critique_id, sb }));
               const text = (msg.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
               if (text) proposed_text = text;
               const inTok = msg.usage?.input_tokens || 0;
