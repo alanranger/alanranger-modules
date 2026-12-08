@@ -94,11 +94,12 @@ async function assertNoOverflow(page) {
 }
 
 async function clickMarkerHighlightsCard(page) {
-  const marker = page.locator('div[data-testid^="mf-marker-"]').first();
+  const panel = page.getByTestId('mf-panel');
+  const marker = panel.locator('div[data-testid^="mf-marker-"]').first();
   await marker.scrollIntoViewIfNeeded();
   const n = await marker.getAttribute('data-n');
   await marker.click();
-  await expect(page.locator(`[data-mf-card="${n}"]`)).toHaveClass(/sel-pt/);
+  await expect(panel.locator(`[data-mf-card="${n}"]`)).toHaveClass(/sel-pt/);
 }
 
 test.afterAll(async () => { await wipe(); });
