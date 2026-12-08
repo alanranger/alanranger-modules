@@ -13,31 +13,50 @@ function rowKey(r) {
   return `${r.file.name}-${r.file.size}-${r.file.lastModified}`;
 }
 
+function fileSig(file) {
+  return `${file.name}:${file.size}`;
+}
+
 /** Test-batch upload form: batch name + per-photo intention / genre / already-edited. */
 export function BatchUploadForm({ busy, progress, onQueue }) {
   const [batchName, setBatchName] = useState('');
   const [rows, setRows] = useState([]);
+  const [dupNote, setDupNote] = useState('');
   const fileInput = useRef(null);
 
-  function syncFileInput(next) {
-    const el = fileInput.current;
-    if (!el) return;
-    const dt = new DataTransfer();
-    next.forEach((r) => dt.items.add(r.file));
-    el.files = dt.files;
+  function resetPicker() {
+    if (fileInput.current) fileInput.current.value = '';
   }
   function onFiles(fileList) {
-    setRows([...fileList].map((file) => ({ file, intention: '', genre: '', edited: false })));
+    const incoming = [...fileList];
+    const seen = new Set(rows.map((r) => fileSig(r.file)));
+    let skipped = 0;
+    const added = [];
+    for (const file of incoming) {
+      const sig = fileSig(file);
+      if (seen.has(sig)) {
+        skipped += 1;
+        continue;
+      }
+      seen.add(sig);
+      added.push({ file, intention: '', genre: '', edited: false });
+    }
+    setRows((prev) => [...prev, ...added]);
+    setDupNote(skipped ? `${skipped} already in the list` : '');
+    resetPicker();
   }
   function patch(i, key, value) {
+    setDupNote('');
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)));
   }
   function removeRow(i) {
-    setRows((prev) => {
-      const next = prev.filter((_, idx) => idx !== i);
-      syncFileInput(next);
-      return next;
-    });
+    setDupNote('');
+    setRows((prev) => prev.filter((_, idx) => idx !== i));
+  }
+  function clearAll() {
+    setDupNote('');
+    setRows([]);
+    resetPicker();
   }
 
   return (
@@ -45,8 +64,22 @@ export function BatchUploadForm({ busy, progress, onQueue }) {
       <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>Upload test batch (half-price batch mode)</h3>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
         <input value={batchName} onChange={(e) => setBatchName(e.target.value)} placeholder="Batch name e.g. Round 1" style={{ ...inputStyle, width: 220 }} />
-        <input ref={fileInput} type="file" accept=".jpg,.jpeg,image/jpeg" multiple disabled={busy} onChange={(e) => onFiles(e.target.files)} />
+        <button type="button" className="ar-admin-btn" style={SMALL_BTN} disabled={busy} onClick={() => fileInput.current?.click()}>Choose files</button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".jpg,.jpeg,image/jpeg"
+          multiple
+          disabled={busy}
+          data-testid="batch-files"
+          onChange={(e) => onFiles(e.target.files)}
+          style={{ display: 'none' }}
+        />
+        <button type="button" className="ar-admin-btn" style={SMALL_BTN} disabled={busy || !rows.length} onClick={clearAll}>Clear all</button>
       </div>
+      {dupNote ? (
+        <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '0 0 8px' }}>{dupNote}</p>
+      ) : null}
       {rows.length ? (
         <table className="ar-admin-table" style={{ width: '100%', marginBottom: 8 }}>
           <thead>
