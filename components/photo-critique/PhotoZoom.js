@@ -39,6 +39,8 @@ const css = `
 .ar-pz-card .ar-pz-mk .ar-pz-tip{pointer-events:auto;width:min(300px,78vw)}
 .ar-pz-card .ar-pz-mk:hover:not(.open) .ar-pz-tip{display:none}
 .ar-pz-card .ar-pz-mk.open .ar-pz-tip,.ar-pz-card .ar-pz-mk.open:hover .ar-pz-tip{display:block}
+.ar-pz-card.ar-pz-has-open .ar-pz-mk:not(.open),.ar-pz-fig.ar-pz-card.ar-pz-has-open .ar-pz-mk:not(.open){z-index:8}
+.ar-pz-tip-close{margin-left:auto;flex:0 0 28px;width:28px;height:28px;border:1px solid #374151;background:transparent;color:#e5e7eb;border-radius:6px;font:700 16px ${FONT};cursor:pointer;line-height:1}
 .ar-pz-done{position:absolute;right:-8px;top:-8px;width:14px;height:14px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center;color:#0b0f14;font-weight:700}
 .ar-pz-mk.ok .ar-pz-done{display:flex;background:#22c55e}.ar-pz-mk.no .ar-pz-done{display:flex;background:#f87171}
 .ar-pz-dot{position:absolute;width:6px;height:6px;border-radius:50%;background:#f9fafb;border:1px solid #0b0f14;transform:translate(-50%,-50%);z-index:1;pointer-events:none;box-sizing:border-box}
@@ -381,6 +383,17 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, markCard, findingMarks, 
           <span className="src-row">
             <span className={`ar-pz-num ${m.kind === 'main' ? 'main' : 'warn'}`}>{m.glyph}</span>
             <span className="src">{m.src}</span>
+            {markCard ? (
+              <button
+                type="button"
+                className="ar-pz-tip-close"
+                aria-label="Close"
+                data-testid={`admin-card-close-${m.id}`}
+                onClick={(e) => { e.stopPropagation(); setOpenId(null); }}
+              >
+                ×
+              </button>
+            ) : null}
           </span>
           {m.text}
           {reviewMode ? (
@@ -397,8 +410,12 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, markCard, findingMarks, 
               agreeId={`admin-card-agree-${m.id}`}
               notRightId={`admin-card-not-right-${m.id}`}
               commentId={`admin-card-comment-${m.id}`}
-              onMark={(next) => emitCard(next, cardMarkOf(hit).comment)}
+              onMark={(next) => {
+                emitCard(next, cardMarkOf(hit).comment);
+                if (next === 'agree') setOpenId(null);
+              }}
               onComment={(text) => emitCard(hit?.mark === 'wrong' ? 'not_right' : hit?.mark, text)}
+              onDone={() => setOpenId(null)}
             />
           ) : null}
         </span>
@@ -839,7 +856,7 @@ export function PhotoWithMarkers({
         <p style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
           {circleEdit
             ? (markCard
-              ? 'Click a marker to agree or disagree. Draw circles on empty photo. Use Zoom for a closer look.'
+              ? 'Click a marker to agree or disagree. × or Esc closes the card so you can tap the next one.'
               : 'Use Zoom if you want a closer look.')
             : hasMarkers
               ? (reviewMode || markCard

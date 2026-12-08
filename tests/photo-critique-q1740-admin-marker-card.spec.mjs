@@ -122,6 +122,7 @@ test('marker card agree / not right / comment syncs with rows', async ({ page })
   const tip1 = m1.getByTestId('mf-marker-tip');
   await expect(tip1).toBeVisible();
   await expect(tip1.getByTestId('admin-card-agree-1')).toBeVisible();
+  await expect(tip1.getByTestId('admin-card-close-1')).toBeVisible();
   await expect(tip1.getByText(/STEP 4/i)).toBeVisible();
   const tipBox = await tip1.boundingBox();
   expect(tipBox.x).toBeGreaterThanOrEqual(-2);
@@ -129,6 +130,7 @@ test('marker card agree / not right / comment syncs with rows', async ({ page })
   expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(1442);
   expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(902);
   await tip1.getByTestId('admin-card-agree-1').click();
+  await expect(tip1).toBeHidden();
   await expect(page.locator('[data-finding-key="diagnosis:0"] button[aria-label="Agree"]')).toHaveCSS('background-color', /rgb\(6, 78, 59\)/);
   await shotPhoto(page, 'desktop-marker-1-agree.png');
 

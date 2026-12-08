@@ -27,6 +27,7 @@ export default function PointMarkActions({
   locked = false,
   onMark,
   onComment,
+  onDone,
   agreeId,
   notRightId,
   commentId
@@ -39,9 +40,10 @@ export default function PointMarkActions({
     if (comment || isNo(kind) || value.openComment) setShowCmt(true);
   }, [comment, kind, value.openComment]);
 
-  function saveComment(el) {
+  function saveComment(el, done) {
     if (locked) return;
     onComment?.(el?.value ?? comment);
+    if (done) onDone?.();
   }
 
   return (
@@ -89,6 +91,7 @@ export default function PointMarkActions({
               e.stopPropagation();
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
+                saveComment(e.currentTarget, true);
                 e.currentTarget.blur();
               }
             }}
