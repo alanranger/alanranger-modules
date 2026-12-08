@@ -89,7 +89,7 @@ test('?review=1 without session does not hand off or clear admin storage', async
     sessionStorage.setItem('ar_admin_session', tok);
   }, token);
   await page.goto(`/tools/photo-critique/${id}?review=1`);
-  await page.waitForTimeout(1200);
+  await expect(page.getByText('q0840 review bind', { exact: true })).toBeVisible({ timeout: 30000 });
   expect(urls, 'launcher handoff').toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('ar_admin_session_ls'))).toBe(token);
   await page.screenshot({ path: path.join(SHOTS, 'review-no-handoff.png'), fullPage: true });
@@ -109,7 +109,7 @@ test('admin panel iframe shows critique and keeps admin LS', async ({ page }) =>
   await page.goto(`/academy/admin/critiques/${idA}?session=${encodeURIComponent(token)}`);
   await expect(page.getByText('WHAT THE MEMBER SAW')).toBeVisible({ timeout: 30000 });
   const panel = page.frameLocator('iframe[title="Member critique view"]');
-  await expect(panel.getByText('At a glance')).toBeVisible({ timeout: 30000 });
+  await expect(panel.getByText('q0840 first quiet light', { exact: true })).toBeVisible({ timeout: 30000 });
   expect(await page.evaluate(() => localStorage.getItem('ar_admin_session_ls'))).toBeTruthy();
   const iframeSrc = await page.locator('iframe[title="Member critique view"]').getAttribute('src');
   expect(iframeSrc).toContain('review=1');
@@ -120,20 +120,13 @@ test('admin panel iframe shows critique and keeps admin LS', async ({ page }) =>
   expect(href).toContain('session=');
   expect(href).toContain(idA);
 
-  const nextHref = await page.getByRole('link', { name: /Next/ }).getAttribute('href');
-  if (nextHref && !nextHref.endsWith('#')) {
-    await page.getByRole('link', { name: /Next/ }).click();
-    await expect(page.frameLocator('iframe[title="Member critique view"]').getByText('At a glance')).toBeVisible({ timeout: 30000 });
-    expect(await page.evaluate(() => localStorage.getItem('ar_admin_session_ls'))).toBeTruthy();
-    await page.screenshot({ path: path.join(SHOTS, 'admin-panel-next.png'), fullPage: true });
-    const prevHref = await page.getByRole('link', { name: /Previous/ }).getAttribute('href');
-    if (prevHref && !prevHref.endsWith('#')) {
-      await page.getByRole('link', { name: /Previous/ }).click();
-      await expect(page.frameLocator('iframe[title="Member critique view"]').getByText('At a glance')).toBeVisible({ timeout: 30000 });
-    }
-  } else {
-    await page.goto(`/academy/admin/critiques/${idB}?session=${encodeURIComponent(token)}`);
-    await expect(page.frameLocator('iframe[title="Member critique view"]').getByText('At a glance')).toBeVisible({ timeout: 30000 });
-    await page.screenshot({ path: path.join(SHOTS, 'admin-panel-next.png'), fullPage: true });
-  }
+  // Stay on throwaway rows only — live Next would open a real member's critique.
+  await page.goto(`/academy/admin/critiques/${idB}?session=${encodeURIComponent(token)}`);
+  await expect(page.frameLocator('iframe[title="Member critique view"]').getByText('q0840 second still water', { exact: true })).toBeVisible({ timeout: 30000 });
+  expect(await page.evaluate(() => localStorage.getItem('ar_admin_session_ls'))).toBeTruthy();
+  await page.screenshot({ path: path.join(SHOTS, 'admin-panel-next.png'), fullPage: true });
+
+  await page.goto(`/academy/admin/critiques/${idA}?session=${encodeURIComponent(token)}`);
+  await expect(page.frameLocator('iframe[title="Member critique view"]').getByText('q0840 first quiet light', { exact: true })).toBeVisible({ timeout: 30000 });
+  expect(await page.evaluate(() => localStorage.getItem('ar_admin_session_ls'))).toBeTruthy();
 });
