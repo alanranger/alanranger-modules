@@ -866,6 +866,9 @@ export default function PhotoCritiqueDetailPage() {
             .ar-pc-crops > *:not(summary),.ar-pc-meas > *:not(summary){display:block !important}
             .ar-pc-crops summary,.ar-pc-meas summary{display:list-item}
             .ar-pc-note-editor{display:none !important}
+            .ar-pc-points{order:2}
+            .ar-pc-actions{order:3}
+            .ar-pc-share-foot{order:4}
           }
         `}</style>
       </Head>
@@ -1014,6 +1017,19 @@ export default function PhotoCritiqueDetailPage() {
               })}
             </div>
           </div>
+
+          {row.status === 'complete' ? (
+            <div className="ar-pc-points">
+              <MemberFeedbackPanel
+                id={displayId}
+                critique={c}
+                photo={photo}
+                zoomSrc={zoomPhoto}
+                natW={natW}
+                readOnlyShare={shareMode}
+              />
+            </div>
+          ) : null}
 
           <p style={{ ...labelStyle, marginBottom: -14 }}>Your review, step by step</p>
 
@@ -1235,17 +1251,7 @@ export default function PhotoCritiqueDetailPage() {
             </div>
           </div>
 
-          {row.status === 'complete' ? (
-            <MemberFeedbackPanel
-              id={displayId}
-              critique={c}
-              photo={photo}
-              zoomSrc={zoomPhoto}
-              natW={natW}
-              readOnlyShare={shareMode}
-            />
-          ) : null}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <div className="ar-pc-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
             {shareMode ? (
               <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
             ) : (
@@ -1264,7 +1270,7 @@ export default function PhotoCritiqueDetailPage() {
             )}
           </div>
           {shareMode ? (
-            <p style={{ margin: 0, fontSize: 13, color: MUT, lineHeight: 1.5 }}>
+            <p className="ar-pc-share-foot" style={{ margin: 0, fontSize: 13, color: MUT, lineHeight: 1.5 }}>
               Critique by Alan Ranger&apos;s AI Photo Critique (beta) — part of the{' '}
               <a href={ACADEMY_HOME_URL} style={{ color: BRAND, textDecoration: 'none' }}>Alan Ranger Photography Academy</a>
             </p>
