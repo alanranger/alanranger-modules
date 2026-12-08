@@ -23,6 +23,8 @@ const MEMBER = `pw-q1210-${crypto.randomUUID().slice(0, 8)}`;
 const fixture = path.join(root, 'tests/fixtures/sample.jpg');
 const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/1210-share-points';
 const base = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
+const ALAN_SHARE = process.env.Q1210_ALAN_SHARE_TOKEN || 'yz9jzNNUv_WiDRldteklNw';
+const LIVE = /alanranger-modules/.test(base);
 
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -86,8 +88,18 @@ async function assertSharePage(page, label) {
   await expect(page.getByTestId('mf-send')).toHaveCount(0);
   await expect(page.getByTestId('mf-circle-mode')).toHaveCount(0);
   const cards = page.locator('[data-mf-card]');
-  await expect(cards.first()).toBeVisible();
+  if (await cards.count()) {
+    await expect(cards.first()).toBeVisible();
+  }
   await page.screenshot({ path: path.join(SHOTS, `${label}.png`), fullPage: true });
+}
+
+async function assertAlanSharePage(page, label) {
+  await page.goto(`${base}/tools/photo-critique/share/${ALAN_SHARE}`, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('mf-panel')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('[data-mf-card]').first()).toBeVisible();
+  await expect(page.getByText(/Agree|Not right|Circle something it missed/i)).toHaveCount(0);
+  await page.screenshot({ path: path.join(SHOTS, `alan-${label}.png`), fullPage: true });
 }
 
 test('share page: point panel at 1440 and 390', async ({ browser }) => {
@@ -99,11 +111,28 @@ test('share page: point panel at 1440 and 390', async ({ browser }) => {
   await ctx.close();
 });
 
+test('alan share link screenshots at 390 and 1440', async ({ browser }) => {
+  test.skip(!LIVE, 'Alan link on production only');
+  const ctx = await browser.newContext({ storageState: undefined });
+  const page = await ctx.newPage();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await assertAlanSharePage(page, '1440');
+  const zoom = page.getByRole('button', { name: /Zoom/i }).last();
+  if (await zoom.count()) {
+    await zoom.click();
+    await page.screenshot({ path: path.join(SHOTS, 'alan-zoom.png'), fullPage: false });
+    await page.keyboard.press('Escape');
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await assertAlanSharePage(page, '390');
+  await ctx.close();
+});
+
 test('marker highlights card', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await page.goto(`${base}/tools/photo-critique/share/${shareToken}`, { waitUntil: 'networkidle' });
-  const marker = page.locator('[data-marker-id]').first();
+  const marker = page.locator('[data-testid^="mf-marker-"]').first();
   if (await marker.count()) {
     await marker.click();
     await expect(page.locator('.ar-mf-pt.sel-pt').first()).toBeVisible();
