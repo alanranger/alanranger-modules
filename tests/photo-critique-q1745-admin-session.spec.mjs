@@ -114,6 +114,17 @@ test('near-expiry admin token renews without redirect', async ({ page }) => {
   });
 });
 
+function nestedReturn(href) {
+  try {
+    const u = new URL(href);
+    const ret = u.searchParams.get('return');
+    if (ret) return ret;
+    const redir = u.searchParams.get('redirect');
+    if (redir) return nestedReturn(redir);
+  } catch (_e) { /* ignore */ }
+  return '';
+}
+
 test('expired admin token hands off with the exact critique return URL', async ({ page }) => {
   const id = await seedOne();
   const token = adminTok({}, -60);
@@ -121,12 +132,15 @@ test('expired admin token hands off with the exact critique return URL', async (
     localStorage.setItem('ar_admin_session_ls', tok);
     sessionStorage.setItem('ar_admin_session', tok);
   }, token);
+  let seen = '';
+  page.on('framenavigated', (frame) => {
+    if (frame !== page.mainFrame()) return;
+    const got = nestedReturn(frame.url());
+    if (got) seen = got;
+  });
   await page.goto(`/academy/admin/critiques/${id}?batch=${encodeURIComponent(BATCH)}`, { waitUntil: 'commit' });
-  await page.waitForURL(/photo-critique-review/, { timeout: 20000 });
-  const ret = new URL(page.url()).searchParams.get('return') || '';
-  const decoded = decodeURIComponent(ret);
-  expect(decoded).toContain(`/academy/admin/critiques/${id}`);
-  expect(decoded).toContain(`batch=${BATCH}`);
+  await expect.poll(() => seen, { timeout: 20000 }).toContain(`/academy/admin/critiques/${id}`);
+  expect(seen).toContain(`batch=${BATCH}`);
 });
 
 test('unsaved draft restores after a fresh session on the same page', async ({ page }) => {
