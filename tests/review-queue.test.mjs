@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const {
   filterReviewQueue,
+  nextUnreviewedInListOrder,
   nextUnreviewedAfter,
   prevUnreviewed,
   queueQuery
@@ -35,6 +36,18 @@ test('Next wraps to the start only when nothing is left after current', () => {
 test('Previous is the item before current', () => {
   assert.equal(prevUnreviewed([A, B], 'b').id, 'a');
   assert.equal(prevUnreviewed([A, B], 'a'), null);
+});
+
+test('nextUnreviewedInListOrder uses master list order after save', () => {
+  const master = [
+    { id: 'a', reviewed: true, status: 'complete', batch_label: 'Recovered' },
+    { id: 'b', reviewed: true, status: 'complete', batch_label: 'Recovered' },
+    { id: 'c', reviewed: false, status: 'complete', batch_label: 'Recovered' },
+    { id: 'd', reviewed: false, status: 'complete', batch_label: 'Recovered' }
+  ];
+  assert.equal(nextUnreviewedInListOrder(master, 'b', { batch: 'Recovered' }).id, 'c');
+  assert.equal(nextUnreviewedInListOrder(master, 'd', { batch: 'Recovered' }).id, 'c');
+  assert.equal(nextUnreviewedInListOrder(master, 'c', { batch: 'Recovered' }).id, 'd');
 });
 
 test('queueQuery keeps batch and tab', () => {

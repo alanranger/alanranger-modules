@@ -13,7 +13,12 @@ import {
 } from '../../../../lib/photo-critique/result-framework';
 import { PhotoWithMarkers, MarkerBadge } from '../../../../components/photo-critique/PhotoZoom';
 import { buildMarkers, markerKeyForRow } from '../../../../lib/photo-critique/markers';
-import { filterReviewQueue, nextUnreviewedAfter, prevUnreviewed, queueQuery } from '../../../../lib/photo-critique/review-queue';
+import {
+  filterReviewQueue,
+  nextUnreviewedAfter,
+  prevUnreviewed,
+  queueQuery
+} from '../../../../lib/photo-critique/review-queue';
 import { feedbackPoints } from '../../../../lib/photo-critique/member-feedback';
 import { circGlyph, normalizeAnnotations, removeShape } from '../../../../lib/photo-critique/circle-edit';
 import { splitSentences } from '../../../../lib/photo-critique/critique-text';
@@ -932,13 +937,11 @@ export default function AdminCritiqueDetailPage() {
     if (next) {
       const q = queueQuery(router.query);
       const nxt = nextUnreviewedAfter(toReview, id);
-      await refresh();
       if (nxt && nxt.id !== id) {
         return router.push({ pathname: `/academy/admin/critiques/${nxt.id}`, query: q });
       }
       return router.push({ pathname: '/academy/admin/critiques', query: { ...q, note: 'all_reviewed' } });
     }
-    await refresh();
     return load();
   }
 

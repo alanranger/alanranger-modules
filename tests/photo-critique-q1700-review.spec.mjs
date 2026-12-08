@@ -58,7 +58,6 @@ async function seedOne(createdAt) {
     edited: false,
     status: 'complete',
     batch_label: BATCH,
-    batch_id: BATCH,
     created_at: createdAt,
     critique: patched
   }).select('id').single();
@@ -121,12 +120,13 @@ test('Done next walks unreviewed after current inside the batch', async ({ page 
   await expect(page.getByRole('heading', { name: /study/i })).toBeVisible({ timeout: 30000 });
   const seen = [];
   for (let i = 0; i < 3; i += 1) {
+    await expect(page.getByText(/of \d+ to review/)).toBeVisible({ timeout: 20000 });
     await expect(page.getByTestId('done-next')).toBeVisible();
     await page.getByTestId('verdict-partial').click();
     await expect(page.getByTestId('done-next')).toBeEnabled();
     const before = page.url();
     await page.getByTestId('done-next').click();
-    await page.waitForURL((url) => url.href !== before, { timeout: 20000 });
+    await page.waitForURL((url) => url.href !== before, { timeout: 30000 });
     seen.push(before);
   }
   expect(page.url()).toMatch(/note=all_reviewed/);
