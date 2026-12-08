@@ -149,6 +149,8 @@ test('skip missing image, chunked submit, compare and JSON export', async ({ pag
     localStorage.setItem('ar_critique_session_ls', tok);
   }, token);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/academy/admin/critique-rules');
+  await expect(page.getByRole('heading', { name: /Learning & rules/i })).toBeVisible({ timeout: 45000 });
 
   let deployed = false;
   for (let i = 0; i < 18 && !deployed; i += 1) {
