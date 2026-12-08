@@ -305,7 +305,7 @@ function buildColumns(failedTab, onRequeue) {
   ];
 }
 
-function ModelAnswersPanel({ items, onSwitchOff, busyId }) {
+function ModelAnswersPanel({ items, onSwitchOff, busyId, loading }) {
   const [open, setOpen] = useState(false);
   const models = useMemo(
     () => items.filter((i) => i.is_worked_example).sort((a, b) => String(b.reviewed_at || '').localeCompare(String(a.reviewed_at || ''))),
@@ -329,7 +329,7 @@ function ModelAnswersPanel({ items, onSwitchOff, busyId }) {
           color: 'var(--ar-text)', padding: '12px 14px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 700
         }}
       >
-        Model answers in use: {n}{open ? ' ▾' : ' ▸'}
+        Model answers in use: {loading ? '…' : n}{open ? ' ▾' : ' ▸'}
       </button>
       {open ? (
         <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -658,12 +658,12 @@ export default function AdminCritiquesPage() {
         App-tracked spend this month, £ incl 20% VAT. Testing run outside the app isn&rsquo;t included — see Credits page for your Anthropic bill.
       </p>
 
-      <ModelAnswersPanel items={items} onSwitchOff={switchOffModelAnswer} busyId={modelBusyId} />
+      <ModelAnswersPanel items={items} onSwitchOff={switchOffModelAnswer} busyId={modelBusyId} loading={loading} />
 
       <div className="ar-admin-card">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
           {TABS.map(([k, label]) => (
-            <button key={k} onClick={() => setTab(k)} style={{ background: tab === k ? 'var(--ar-orange)' : 'transparent', color: tab === k ? '#111' : 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '5px 10px', fontWeight: tab === k ? 700 : 500, fontFamily: 'Arial, Helvetica, sans-serif' }}>{k === 'failed' ? failedTabLabel : label}</button>
+            <button key={k} onClick={() => setTab(k)} style={{ background: tab === k ? 'var(--ar-orange)' : 'transparent', color: tab === k ? '#111' : 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '5px 10px', fontWeight: tab === k ? 700 : 500, fontFamily: 'Arial, Helvetica, sans-serif' }}>{k === 'failed' ? (loading ? 'Failed runs' : failedTabLabel) : label}</button>
           ))}
           <span style={{ flex: 1 }} />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search member, title or intention" style={{ ...selectStyle, width: 260 }} />
