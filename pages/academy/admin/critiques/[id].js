@@ -77,10 +77,11 @@ function hrefWithQuery(path, q) {
   return qs ? `${path}?${qs}` : path;
 }
 
-function TopBar({ id, toReview, session, query }) {
-  const idx = toReview.findIndex((i) => i.id === id);
-  const prev = prevUnreviewed(toReview, id);
-  const next = nextUnreviewedAfter(toReview, id);
+function TopBar({ id, toReview, session, query, skipIds }) {
+  const live = toReview.filter((i) => i.id === id || !skipIds?.has?.(i.id));
+  const idx = live.findIndex((i) => i.id === id);
+  const prev = prevUnreviewed(live, id);
+  const next = nextUnreviewedAfter(live, id, skipIds);
   const q = queueQuery(query);
   const memberUrl = session
     ? `/tools/photo-critique/${id}?session=${encodeURIComponent(session)}`
@@ -795,6 +796,7 @@ export default function AdminCritiqueDetailPage() {
   const [highlightId, setHighlightId] = useState(null);
   const batchFilter = router.query.batch ? String(router.query.batch) : '';
   const { toReview, refresh } = useReviewList(batchFilter);
+  const reviewedThisSession = useRef(new Set());
   const [session, setSession] = useState(null);
   const iframeRef = useRef(null);
   const saveRef = useRef({});
@@ -936,7 +938,8 @@ export default function AdminCritiqueDetailPage() {
     if (!result.ok) return setError(result.error || 'Save failed');
     if (next) {
       const q = queueQuery(router.query);
-      const nxt = nextUnreviewedAfter(toReview, id);
+      reviewedThisSession.current.add(id);
+      const nxt = nextUnreviewedAfter(toReview, id, reviewedThisSession.current);
       if (nxt && nxt.id !== id) {
         return router.push({ pathname: `/academy/admin/critiques/${nxt.id}`, query: q });
       }
@@ -984,7 +987,7 @@ export default function AdminCritiqueDetailPage() {
       style={{ fontFamily: FONT, fontSize: 15, maxWidth: 'none', margin: 0, padding: '22px 24px', boxSizing: 'border-box' }}
     >
       <AdminTabs />
-      <TopBar id={id} toReview={toReview} session={session} query={router.query} />
+      <TopBar id={id} toReview={toReview} session={session} query={router.query} skipIds={reviewedThisSession.current} />
       <h1 className="ar-admin-title" style={{ marginBottom: 2, fontSize: 24, fontWeight: 700, fontFamily: FONT }}>{c.title || 'Critique'}</h1>
       <p style={{ fontSize: 13, color: 'var(--ar-text-muted)', margin: '2px 0 14px', fontFamily: FONT }}>
         {ukDateTime(critique.created_at)}

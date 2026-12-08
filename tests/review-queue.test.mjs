@@ -33,6 +33,11 @@ test('Next wraps to the start only when nothing is left after current', () => {
   assert.equal(nextUnreviewedAfter([A], 'a'), null);
 });
 
+test('Next skips ids already reviewed this session so wrap does not replay them', () => {
+  assert.equal(nextUnreviewedAfter([A, B, D], 'd', new Set(['a', 'b'])), null);
+  assert.equal(nextUnreviewedAfter([A, B, D], 'b', new Set(['a'])).id, 'd');
+});
+
 test('Previous is the item before current', () => {
   assert.equal(prevUnreviewed([A, B], 'b').id, 'a');
   assert.equal(prevUnreviewed([A, B], 'a'), null);
