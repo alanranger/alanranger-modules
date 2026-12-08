@@ -6,8 +6,9 @@ const {
   corsAllowed,
   readBody
 } = require('../../lib/photo-critique/member-auth');
-const { buildCritiqueListItems } = require('../../lib/photo-critique/critique-admin');
+const { buildCritiqueListItems, fetchThumbMap } = require('../../lib/photo-critique/critique-admin');
 const { monthWhoTiles } = require('../../lib/photo-critique/month-who-tiles');
+const { parseAdminListQuery } = require('../../lib/photo-critique/admin-list-query');
 const {
   enqueueBatch, prepareBatchChunk, submitBatch, requeueStuckBatch,
   pollAllQueued, pollBatchProvider, rerunMisses
@@ -47,17 +48,26 @@ async function attachFailedLogs(sb, rows) {
   });
 }
 
-async function handleGet(sb, res) {
-  const { data: rows, error } = await sb
+async function handleThumbsGet(sb, ids, res) {
+  const map = await fetchThumbMap(sb, ids);
+  return res.status(200).json({ thumbs: Object.fromEntries(map) });
+}
+
+async function handleGet(sb, req, res) {
+  const { view, ids } = parseAdminListQuery(req);
+  if (view === 'thumbs') return handleThumbsGet(sb, ids, res);
+  const skipThumbs = view === 'queue';
+  const rowsP = sb
     .from('critiques')
     .select(LIST_SELECT)
     .order('created_at', { ascending: false })
     .limit(400);
+  const tilesP = skipThumbs ? Promise.resolve(null) : monthWhoTiles(sb).catch(() => null);
+  const [{ data: rows, error }, month_who] = await Promise.all([rowsP, tilesP]);
   if (error) return res.status(500).json({ error: error.message });
   const listable = (rows || []).filter(isListable);
   const withLogs = await attachFailedLogs(sb, listable);
-  const items = await buildCritiqueListItems(sb, withLogs);
-  const month_who = await monthWhoTiles(sb).catch(() => null);
+  const items = await buildCritiqueListItems(sb, withLogs, { thumbIds: null });
   return res.status(200).json({ items, month_who });
 }
 
@@ -163,7 +173,7 @@ module.exports = async (req, res) => {
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
 
   try {
-    if (req.method === 'GET') return await handleGet(sb, res);
+    if (req.method === 'GET') return await handleGet(sb, req, res);
     if (req.method === 'POST') return await handlePost(sb, auth, readBody(req), res);
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (e) {

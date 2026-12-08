@@ -20,6 +20,8 @@ import {
   batchSummary,
   ADMIN_TIPS
 } from '../../../lib/photo-critique/critique-ui';
+import LoadStatus from '../../../components/admin/LoadStatus';
+import { PAGE_SIZE } from '../../../lib/photo-critique/admin-list-query';
 
 const TABS = [
   ['to_review', 'To review'],
@@ -116,11 +118,11 @@ function computeTiles(items) {
   };
 }
 
-function Tile({ label, value, sub }) {
+function Tile({ label, value, sub, loading }) {
   return (
     <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}>
       <div className="ar-admin-kpi-label">{label}</div>
-      <div className="ar-admin-kpi-value">{value}</div>
+      <div className="ar-admin-kpi-value">{loading ? '…' : value}</div>
       <div className="ar-admin-kpi-period">{sub}</div>
     </div>
   );
@@ -142,7 +144,7 @@ function avgCostLine(reviews, costGbp) {
   return `incl VAT · avg £${(c / n).toFixed(2)}`;
 }
 
-function SplitMetricTile({ label, reviews, costGbp }) {
+function SplitMetricTile({ label, reviews, costGbp, loading }) {
   const cost = Number(costGbp) || 0;
   return (
     <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}>
@@ -150,14 +152,14 @@ function SplitMetricTile({ label, reviews, costGbp }) {
       <div className="ar-admin-kpi-split">
         <div>
           <div style={metricSubStyle}>REVIEWS</div>
-          <div className="ar-admin-kpi-value">{reviews}</div>
+          <div className="ar-admin-kpi-value">{loading ? '…' : reviews}</div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={metricSubStyle}>COST</div>
-          <div className="ar-admin-kpi-value">£{cost.toFixed(2)}</div>
+          <div className="ar-admin-kpi-value">{loading ? '…' : `£${cost.toFixed(2)}`}</div>
         </div>
       </div>
-      <div className="ar-admin-kpi-period">{avgCostLine(reviews, cost)}</div>
+      <div className="ar-admin-kpi-period">{loading ? 'incl VAT · avg —' : avgCostLine(reviews, cost)}</div>
     </div>
   );
 }
@@ -387,14 +389,26 @@ export default function AdminCritiquesPage() {
   const batchProgressAt = useRef(0);
   const [monthWho, setMonthWho] = useState(null);
   const [modelBusyId, setModelBusyId] = useState('');
+  const [listState, setListState] = useState('loading');
+  const [listError, setListError] = useState('');
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const loading = listState !== 'ready';
 
   async function loadList() {
-    const res = await adminFetch('/api/admin/critiques');
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 403) throw new Error('Not an admin');
-    if (!res.ok) throw new Error(data.error || 'Failed');
-    setItems(asArray(data.items));
-    if (data.month_who) setMonthWho(data.month_who);
+    setListState('loading');
+    setListError('');
+    try {
+      const res = await adminFetch('/api/admin/critiques');
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
+      if (!res.ok) throw new Error(data.error || 'Failed');
+      setItems(asArray(data.items));
+      if (data.month_who) setMonthWho(data.month_who);
+      setListState('ready');
+    } catch (e) {
+      setListError(e.message || 'Failed');
+      setListState('error');
+    }
   }
 
   useEffect(() => {
@@ -404,7 +418,8 @@ export default function AdminCritiquesPage() {
     }
   }, [router.isReady]);
 
-  useEffect(() => { loadList().catch((e) => setError(e.message)); }, []);
+  useEffect(() => { loadList(); }, []);
+  useEffect(() => { setShown(PAGE_SIZE); }, [tab, search, who, route, feedback, batch]);
 
   useEffect(() => {
     if (!batchBusy) return undefined;
@@ -461,6 +476,20 @@ export default function AdminCritiquesPage() {
     () => applyFilters(items, { tab, search, who, route, feedback, batch }),
     [items, tab, search, who, route, feedback, batch]
   );
+  const visible = useMemo(() => filtered.slice(0, shown), [filtered, shown]);
+  const needThumbs = visible.filter((i) => !i.thumb_url).map((i) => i.id).join(',');
+  useEffect(() => {
+    if (listState !== 'ready' || !needThumbs) return undefined;
+    let cancelled = false;
+    adminFetch(`/api/admin/critiques?view=thumbs&ids=${needThumbs}`)
+      .then((r) => r.json().catch(() => ({})))
+      .then((d) => {
+        if (cancelled || !d.thumbs) return;
+        setItems((prev) => prev.map((i) => (d.thumbs[i.id] ? { ...i, thumb_url: d.thumbs[i.id] } : i)));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [listState, needThumbs]);
   const summary = useMemo(() => (batch !== 'any' ? batchSummary(items, batch) : null), [items, batch]);
   async function prepareAndSubmitBatch(batchId, totalHint) {
     let remaining = typeof totalHint === 'number' ? totalHint : 1;
@@ -617,12 +646,12 @@ export default function AdminCritiquesPage() {
       ) : null}
 
       <div className="ar-admin-kpi-grid ar-admin-kpi-grid--critiques-six">
-        <Tile label="To review" value={tiles.toReview} sub="Not yet reviewed by you" />
-        <Tile label="Members' feedback" value={`${tiles.answered} / ${tiles.total}`} sub={`answered · ${tiles.notReally} "Not really"`} />
-        <Tile label="Your verdicts" value={tiles.verdicts} sub={`${tiles.match} match / ${tiles.partial} partly / ${tiles.miss} miss`} />
-        <SplitMetricTile label="Tests / Admin" reviews={audienceTiles.testReviews} costGbp={audienceTiles.testCost} />
-        <SplitMetricTile label="Clients" reviews={audienceTiles.clientReviews} costGbp={audienceTiles.clientCost} />
-        <SplitMetricTile label="Total" reviews={audienceTiles.totalReviews} costGbp={audienceTiles.totalCost} />
+        <Tile loading={loading} label="To review" value={tiles.toReview} sub="Not yet reviewed by you" />
+        <Tile loading={loading} label="Members' feedback" value={`${tiles.answered} / ${tiles.total}`} sub={loading ? '…' : `answered · ${tiles.notReally} "Not really"`} />
+        <Tile loading={loading} label="Your verdicts" value={tiles.verdicts} sub={loading ? '…' : `${tiles.match} match / ${tiles.partial} partly / ${tiles.miss} miss`} />
+        <SplitMetricTile loading={loading} label="Tests / Admin" reviews={audienceTiles.testReviews} costGbp={audienceTiles.testCost} />
+        <SplitMetricTile loading={loading} label="Clients" reviews={audienceTiles.clientReviews} costGbp={audienceTiles.clientCost} />
+        <SplitMetricTile loading={loading} label="Total" reviews={audienceTiles.totalReviews} costGbp={audienceTiles.totalCost} />
       </div>
       <p style={{ margin: '-20px 0 24px', fontSize: 12, color: 'var(--ar-text-muted)', lineHeight: 1.45 }}>
         App-tracked spend this month, £ incl 20% VAT. Testing run outside the app isn&rsquo;t included — see Credits page for your Anthropic bill.
@@ -664,22 +693,43 @@ export default function AdminCritiquesPage() {
 
         {summary ? <BatchSummaryCard summary={summary} onRerun={rerunMisses} onPoll={pollBatches} busy={batchBusy} /> : null}
 
-        <SortableTable
-          columns={columns}
-          rows={filtered}
-          rowKey={(it) => it.id}
-          defaultSort={tab === 'to_review' ? 'member_feedback' : 'created_at'}
-          defaultDir={tab === 'to_review' ? 'asc' : 'desc'}
-          className="ar-admin-table"
-          wrapperStyle={{ overflowX: 'auto' }}
-          onRowClick={(it) => {
-            const q = {};
-            if (tab) q.tab = tab;
-            if (batch && batch !== 'any') q.batch = batch;
-            router.push({ pathname: `/academy/admin/critiques/${it.id}`, query: q });
-          }}
-          emptyMessage="No critiques match these filters."
-        />
+        {listState === 'ready' ? (
+          <>
+            <SortableTable
+              columns={columns}
+              rows={visible}
+              rowKey={(it) => it.id}
+              defaultSort={tab === 'to_review' ? 'member_feedback' : 'created_at'}
+              defaultDir={tab === 'to_review' ? 'asc' : 'desc'}
+              className="ar-admin-table"
+              wrapperStyle={{ overflowX: 'auto' }}
+              onRowClick={(it) => {
+                const q = {};
+                if (tab) q.tab = tab;
+                if (batch && batch !== 'any') q.batch = batch;
+                router.push({ pathname: `/academy/admin/critiques/${it.id}`, query: q });
+              }}
+              emptyMessage="No critiques match these filters."
+            />
+            {filtered.length > shown ? (
+              <button
+                type="button"
+                data-testid="critiques-load-more"
+                className="ar-admin-btn"
+                onClick={() => setShown((n) => n + PAGE_SIZE)}
+                style={{ marginTop: 12, padding: '6px 12px', fontSize: 13 }}
+              >
+                Load more
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <LoadStatus
+            noun="critiques"
+            error={listState === 'error' ? (listError || 'Failed') : ''}
+            onRetry={loadList}
+          />
+        )}
 
         {tab === 'failed' ? (
           <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ar-text-muted)', fontFamily: 'Arial, Helvetica, sans-serif' }}>

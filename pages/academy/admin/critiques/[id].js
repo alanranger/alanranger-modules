@@ -24,6 +24,7 @@ import { circGlyph, normalizeAnnotations, removeShape } from '../../../../lib/ph
 import { splitSentences } from '../../../../lib/photo-critique/critique-text';
 import CritiqueInlineText from '../../../../components/photo-critique/CritiqueInlineText';
 import ShareLinkControl from '../../../../components/photo-critique/ShareLinkControl';
+import LoadStatus from '../../../../components/admin/LoadStatus';
 
 const FONT = 'Arial, Helvetica, sans-serif';
 const CARD = {
@@ -58,7 +59,7 @@ function useReviewList(batch) {
   const [items, setItems] = useState([]);
   const refresh = async () => {
     try {
-      const r = await adminFetch('/api/admin/critiques');
+      const r = await adminFetch('/api/admin/critiques?view=queue');
       const d = await r.json().catch(() => ({}));
       const next = asArray(d.items);
       setItems(next);
@@ -819,6 +820,7 @@ export default function AdminCritiqueDetailPage() {
     if (!id) return;
     skipAutosave.current = true;
     setHydrateDone(false);
+    setError('');
     const res = await adminFetch(`/api/admin/critiques/${id}`);
     const data = await res.json().catch(() => ({}));
     if (res.status === 403) return setError('Not an admin');
@@ -841,7 +843,7 @@ export default function AdminCritiqueDetailPage() {
     const genre = detail?.critique?.genre;
     if (!genre || !id) return undefined;
     let cancelled = false;
-    adminFetch('/api/admin/critiques')
+    adminFetch('/api/admin/critiques?view=queue')
       .then((res) => res.json().catch(() => ({})))
       .then((data) => {
         if (cancelled) return;
@@ -970,10 +972,20 @@ export default function AdminCritiqueDetailPage() {
     : `/tools/photo-critique/${id}?review=1`;
 
   if (error) {
-    return <div className="ar-admin-container"><AdminTabs /><p style={{ color: '#f87171' }}>{error}</p></div>;
+    return (
+      <div className="ar-admin-container">
+        <AdminTabs />
+        <LoadStatus noun="critique" error={error} onRetry={() => load().catch((e) => setError(e.message))} />
+      </div>
+    );
   }
   if (!detail) {
-    return <div className="ar-admin-container"><AdminTabs /><p>Loading…</p></div>;
+    return (
+      <div className="ar-admin-container">
+        <AdminTabs />
+        <LoadStatus noun="critique" />
+      </div>
+    );
   }
 
   const memberLabel = detail.member?.name || detail.member?.email || critique.member_id;

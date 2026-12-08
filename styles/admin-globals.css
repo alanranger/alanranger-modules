@@ -346,6 +346,26 @@ body {
   color: var(--ar-text-muted);
 }
 
+.ar-admin-load-spin {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+  border: 2px solid var(--ar-border);
+  border-top-color: var(--ar-text-muted);
+  border-radius: 50%;
+  animation: ar-admin-spin 0.8s linear infinite;
+}
+
+@keyframes ar-admin-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-admin-load-spin { animation: none; border-top-color: var(--ar-text-muted); }
+}
+
 /* Empty state */
 .ar-admin-empty {
   text-align: center;

@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import AdminTabs from '../../../components/admin/AdminTabs';
 import SortableTable from '../../../components/admin/SortableTable';
 import { adminFetch } from '../../../lib/photo-critique/client-session';
+import LoadStatus from '../../../components/admin/LoadStatus';
 
 function critiqueDateLabel(iso) {
   if (!iso) return 'Never';
@@ -55,6 +56,12 @@ export default function AdminCreditsPage() {
   }, [router.isReady]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, []);
+
+  const loading = !data && !error;
+  function retryLoad() {
+    setError('');
+    load().catch((e) => setError(e.message));
+  }
 
   const accounts = useMemo(() => {
     const list = data?.accounts || [];
@@ -225,9 +232,9 @@ export default function AdminCreditsPage() {
     <div className="ar-admin-container">
       <AdminTabs />
       <h1 className="ar-admin-title">Credits</h1>
-      {error ? <p style={{ color: '#f87171' }}>{error}</p> : null}
+      {error && data ? <p style={{ color: '#f87171' }}>{error}</p> : null}
 
-      {f ? (
+      {(f || loading) ? (
         <div className="ar-admin-card" style={{ marginBottom: 16 }}>
           <h2 className="ar-admin-card-title">API funding</h2>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
@@ -246,21 +253,21 @@ export default function AdminCreditsPage() {
             <div className="ar-admin-kpi-tile">
               <div className="ar-admin-kpi-label">Paid</div>
               <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
-                {gbp(d.paid_gbp_incl_vat)}
+                {loading ? '…' : gbp(d.paid_gbp_incl_vat)}
               </div>
               <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
-                ${d.paid_usd?.toFixed(2)} incl. VAT
+                {loading ? '…' : `$${d.paid_usd?.toFixed(2)} incl. VAT`}
               </div>
             </div>
             <div className="ar-admin-kpi-tile">
               <div className="ar-admin-kpi-label">App-tracked spend</div>
               <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
-                {gbp(d.spend_gbp_incl_vat)}
+                {loading ? '…' : gbp(d.spend_gbp_incl_vat)}
               </div>
               <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
-                ${d.spend_usd?.toFixed(2)} excl. VAT
+                {loading ? '…' : `$${d.spend_usd?.toFixed(2)} excl. VAT`}
               </div>
-              <div className="ar-admin-kpi-period">Members {gbp(d.members_gbp_incl_vat)} · Tests {gbp(d.tests_gbp_incl_vat)}</div>
+              <div className="ar-admin-kpi-period">{loading ? '…' : `Members ${gbp(d.members_gbp_incl_vat)} · Tests ${gbp(d.tests_gbp_incl_vat)}`}</div>
             </div>
             <div className="ar-admin-kpi-tile">
               <div className="ar-admin-kpi-label">Balance</div>
@@ -282,7 +289,7 @@ export default function AdminCreditsPage() {
             <button type="submit" disabled={busy} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '6px 10px', fontWeight: 700 }}>Add top-up</button>
           </form>
           <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-            {(f.topups || []).map((t) => (
+            {(f?.topups || []).map((t) => (
               <li key={t.id} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 6, fontSize: 13 }}>
                 <span>{t.paid_on}</span>
                 <span style={{ color: 'var(--ar-muted)' }}>{t.receipt_no}</span>
@@ -295,29 +302,29 @@ export default function AdminCreditsPage() {
       ) : null}
 
       <div className="ar-admin-kpi-grid">
-        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Month</div><div className="ar-admin-kpi-value">{s.month_key || '—'}</div></div>
-        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Granted</div><div className="ar-admin-kpi-value">{s.granted ?? '—'}</div></div>
-        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Used</div><div className="ar-admin-kpi-value">{s.used ?? '—'}</div></div>
+        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Month</div><div className="ar-admin-kpi-value">{loading ? '…' : (s.month_key || '—')}</div></div>
+        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Granted</div><div className="ar-admin-kpi-value">{loading ? '…' : (s.granted ?? '—')}</div></div>
+        <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Used</div><div className="ar-admin-kpi-value">{loading ? '…' : (s.used ?? '—')}</div></div>
         <div className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">API cost</div>
-          <div className="ar-admin-kpi-value">{gbp(s.api_cost_pounds)}</div>
+          <div className="ar-admin-kpi-value">{loading ? '…' : gbp(s.api_cost_pounds)}</div>
           <div className="ar-admin-kpi-period">This month, completed critiques</div>
           <div className="ar-admin-kpi-period">of which tests {gbp(s.api_cost_tests_pounds)}</div>
         </div>
         <div className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">Avg cost per critique</div>
-          <div className="ar-admin-kpi-value">{gbp(s.avg_cost_pounds)}</div>
+          <div className="ar-admin-kpi-value">{loading ? '…' : gbp(s.avg_cost_pounds)}</div>
           <div className="ar-admin-kpi-period">Route A {gbp(s.avg_route_a_pounds)} · Route B {gbp(s.avg_route_b_pounds)}</div>
         </div>
         <div className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">Unfinished runs</div>
-          <div className="ar-admin-kpi-value">{gbp(s.unfinished_cost_pounds)}</div>
-          <div className="ar-admin-kpi-period">{s.unfinished_count ?? 0} runs, no credit used</div>
+          <div className="ar-admin-kpi-value">{loading ? '…' : gbp(s.unfinished_cost_pounds)}</div>
+          <div className="ar-admin-kpi-period">{loading ? '…' : `${s.unfinished_count ?? 0} runs, no credit used`}</div>
         </div>
         <div className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">Monthly budget</div>
           {s.budget_pounds == null ? (
-            <div className="ar-admin-kpi-value" style={{ fontSize: 18 }}>Set a budget</div>
+            <div className="ar-admin-kpi-value" style={{ fontSize: 18 }}>{loading ? '…' : 'Set a budget'}</div>
           ) : (
             <>
               <div className="ar-admin-kpi-value" style={{ color: budgetColor }}>
@@ -362,6 +369,9 @@ export default function AdminCreditsPage() {
             <option value="test">Test accounts</option>
           </select>
         </div>
+        {loading || (error && !data) ? (
+          <LoadStatus noun="credits" error={error && !data ? error : ''} onRetry={retryLoad} />
+        ) : (
         <SortableTable
           columns={[
             { key: 'member', label: 'Member', sortValue: (a) => a.name || a.email || a.memberstack_id || '', render: (a) => (<div><div>{a.name || a.email || '—'}</div><div style={{ color: 'var(--ar-muted)', fontSize: 12 }}>{a.email && a.name ? a.email : (a.memberstack_id || a.id)}</div></div>) },
@@ -392,6 +402,7 @@ export default function AdminCreditsPage() {
           wrapperStyle={{ overflowX: 'auto' }}
           emptyMessage="No members with the tool available."
         />
+        )}
       </div>
 
       {detail ? (
