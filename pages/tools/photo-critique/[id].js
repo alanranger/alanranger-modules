@@ -48,8 +48,9 @@ import siteUrls from '../../../lib/site-urls';
 import { BrandRow } from '../../../components/BrandLogo';
 import { formatCritiqueWhen } from '../../../lib/photo-critique/critique-time';
 import pcStyles from '../../../styles/PhotoCritique.module.css';
+import ShareLinkControl, { useAdminViewer } from '../../../components/photo-critique/ShareLinkControl';
 
-const { BOOK_COURSE_URL, DASHBOARD_URL } = siteUrls;
+const { BOOK_COURSE_URL, DASHBOARD_URL, ACADEMY_HOME_URL } = siteUrls;
 const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
 const H = '#f9fafb';
 const TXT = '#e5e7eb';
@@ -570,16 +571,43 @@ function SinceLastVersion({ cmp, lastWhen }) {
   );
 }
 
+function isSharePath(pathname) {
+  return String(pathname || '').includes('/photo-critique/share/');
+}
+
 export default function PhotoCritiqueDetailPage() {
   const router = useRouter();
-  const { id } = router.query;
+  const shareMode = isSharePath(router.pathname);
+  const shareToken = shareMode ? String(router.query.token || '') : '';
+  const { id: routeId } = router.query;
+  const id = shareMode ? null : routeId;
+  const adminViewer = useAdminViewer();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [shareUnavailable, setShareUnavailable] = useState(false);
   const [needLogin, setNeedLogin] = useState(false);
   const [showCrops, setShowCrops] = useState(true);
   const showCropsRef = useRef(true);
   const [lightbox, setLightbox] = useState(null);
   showCropsRef.current = showCrops;
+
+  async function loadShare() {
+    if (!shareToken) return;
+    try {
+      const res = await fetch(`/api/photo-critique/share/${encodeURIComponent(shareToken)}`);
+      const json = await res.json();
+      if (!res.ok) {
+        if (json.code === 'revoked_or_unknown' || res.status === 404) {
+          setShareUnavailable(true);
+          return;
+        }
+        throw new Error(json.error || 'Failed to load');
+      }
+      setData(json);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
 
   async function load() {
     if (!id) return;
@@ -607,7 +635,13 @@ export default function PhotoCritiqueDetailPage() {
   }
 
   useEffect(() => {
-    if (!router.isReady || !id) return;
+    if (!router.isReady) return;
+    if (shareMode) {
+      if (!shareToken) return;
+      loadShare();
+      return;
+    }
+    if (!id) return;
     if (!bindMemberToolSession()) {
       if (isAdminReviewContext()) {
         setNeedLogin(true);
@@ -622,16 +656,17 @@ export default function PhotoCritiqueDetailPage() {
       router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
     }
     load();
-  }, [router.isReady, id]);
+  }, [router.isReady, id, shareMode, shareToken]);
 
   useEffect(() => {
+    if (shareMode) return undefined;
     function onVis() {
       if (document.visibilityState !== 'visible') return;
       reloginIfStale();
     }
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, []);
+  }, [shareMode]);
 
   // PDF/print: force crops + measurement <details> open, then restore.
   useEffect(() => {
@@ -656,12 +691,15 @@ export default function PhotoCritiqueDetailPage() {
 
   const [reviewMarks, setReviewMarks] = useState([]);
   const reviewMode = useMemo(() => {
+    if (shareMode) return false;
     if (typeof window === 'undefined' || !router.isReady) return false;
     if (String(router.query.review || '') !== '1') return false;
     const tok = getStoredSession('critique')
       || (String(router.query.review || '') === '1' ? getStoredSession('admin') : null);
     return !!decodeSessionPayload(tok)?.admin;
-  }, [router.isReady, router.query.review]);
+  }, [router.isReady, router.query.review, shareMode]);
+
+  const displayId = shareMode ? (data?.critique?.id || '') : id;
 
   useEffect(() => {
     if (!reviewMode) return undefined;
@@ -679,7 +717,7 @@ export default function PhotoCritiqueDetailPage() {
     try {
       window.parent?.postMessage({
         type: 'ar-critique-finding-mark',
-        critiqueId: id,
+        critiqueId: displayId,
         ...payload
       }, '*');
     } catch (_e) { /* ignore */ }
@@ -700,7 +738,18 @@ export default function PhotoCritiqueDetailPage() {
   const critiqueBody = rowEarly.critique || {};
   const { byKey: markerByKey } = useMemo(() => buildMarkers(critiqueBody), [critiqueBody]);
 
-  if (needLogin) {
+  if (shareUnavailable) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40, fontFamily: FONT, maxWidth: 480, margin: '0 auto' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Shared critique unavailable</h1>
+        <p style={{ color: '#9ca3af', fontSize: 16, lineHeight: 1.6 }}>
+          This shared critique is no longer available.
+        </p>
+      </div>
+    );
+  }
+
+  if (!shareMode && needLogin) {
     return (
       <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40, fontFamily: FONT }}>
         <p>Your Academy login has ended. Log in again to pick up where you left off.</p>
@@ -783,6 +832,7 @@ export default function PhotoCritiqueDetailPage() {
     <>
       <Head>
         <title>{c.title || 'Critique'} | Alan Ranger Academy</title>
+        {shareMode ? <meta name="robots" content="noindex,nofollow" /> : null}
         <style>{`
           html,body{margin:0;background:#0b0f14;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
           a{color:${BRAND};text-decoration:none}a:hover{text-decoration:underline}
@@ -815,12 +865,14 @@ export default function PhotoCritiqueDetailPage() {
       </Head>
       <div className="ar-pc-root" style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, fontWeight: 400, padding: '28px 16px 60px', boxSizing: 'border-box' }}>
         <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 16, lineHeight: 1.6, color: TXT }}>
-          <BrandRow size="results">
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-              <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
-              <a className={pcStyles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
-            </div>
-          </BrandRow>
+          {shareMode ? null : (
+            <BrandRow size="results">
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+                <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+                <a className={pcStyles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
+              </div>
+            </BrandRow>
+          )}
 
           {(data.original || data.parent) && c.comparison ? (
             <>
@@ -1177,26 +1229,39 @@ export default function PhotoCritiqueDetailPage() {
             </div>
           </div>
 
-          {row.status === 'complete' ? (
+          {!shareMode && row.status === 'complete' ? (
             <MemberFeedbackPanel
-              id={id}
+              id={displayId}
               critique={c}
               photo={photo}
               zoomSrc={zoomPhoto}
               natW={natW}
             />
           ) : null}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            <a
-              href={`/tools/photo-critique?parent=${id}`}
-              onClick={(e) => { if (reloginIfStale()) e.preventDefault(); }}
-              style={{ background: BRAND, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 15, fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
-            >
-              Upload my re-edit
-            </a>
-            <a href={BOOK_COURSE_URL} style={outlineBtn}>Book a 1-2-1 on this photo</a>
-            <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+            {shareMode ? (
+              <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
+            ) : (
+              <>
+                <a
+                  href={`/tools/photo-critique?parent=${displayId}`}
+                  onClick={(e) => { if (reloginIfStale()) e.preventDefault(); }}
+                  style={{ background: BRAND, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 15, fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                >
+                  Upload my re-edit
+                </a>
+                <a href={BOOK_COURSE_URL} style={outlineBtn}>Book a 1-2-1 on this photo</a>
+                {adminViewer ? <ShareLinkControl critiqueId={displayId} buttonStyle={outlineBtn} /> : null}
+                <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
+              </>
+            )}
           </div>
+          {shareMode ? (
+            <p style={{ margin: 0, fontSize: 13, color: MUT, lineHeight: 1.5 }}>
+              Critique by Alan Ranger&apos;s AI Photo Critique (beta) — part of the{' '}
+              <a href={ACADEMY_HOME_URL} style={{ color: BRAND, textDecoration: 'none' }}>Alan Ranger Photography Academy</a>
+            </p>
+          ) : null}
         </div>
       </div>
       {lightbox ? (

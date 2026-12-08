@@ -17,6 +17,7 @@ import { feedbackPoints } from '../../../../lib/photo-critique/member-feedback';
 import { circGlyph, normalizeAnnotations, removeShape } from '../../../../lib/photo-critique/circle-edit';
 import { splitSentences } from '../../../../lib/photo-critique/critique-text';
 import CritiqueInlineText from '../../../../components/photo-critique/CritiqueInlineText';
+import ShareLinkControl from '../../../../components/photo-critique/ShareLinkControl';
 
 const FONT = 'Arial, Helvetica, sans-serif';
 const CARD = {
@@ -75,6 +76,7 @@ function TopBar({ id, toReview, session }) {
         <Link href={prev ? `/academy/admin/critiques/${prev.id}` : '#'} title={ADMIN_TIPS.previous} style={{ ...OUTLINE, opacity: prev ? 1 : 0.4, pointerEvents: prev ? 'auto' : 'none' }}>‹ Previous</Link>
         <Link href={next ? `/academy/admin/critiques/${next.id}` : '#'} title={ADMIN_TIPS.next} style={{ ...OUTLINE, opacity: next ? 1 : 0.4, pointerEvents: next ? 'auto' : 'none' }}>Next ›</Link>
         <a href={memberUrl} target="_blank" rel="noopener noreferrer" title={ADMIN_TIPS.openMember} style={OUTLINE}>Open member view in new tab ↗</a>
+        <ShareLinkControl critiqueId={id} useAdminFetch />
       </div>
     </div>
   );

@@ -36,6 +36,9 @@ function idFromReq(req) {
 
 module.exports = async (req, res) => {
   const id = idFromReq(req);
+  if (id === 'share') {
+    return res.status(400).json({ error: 'Use /api/photo-critique/share/{token}' });
+  }
   if (id && RESERVED[id]) {
     // Safety net only — static sibling files should win in routing.
     return RESERVED[id](req, res);
