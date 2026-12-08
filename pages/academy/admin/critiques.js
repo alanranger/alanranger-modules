@@ -224,7 +224,12 @@ function reviewCell(it, onRequeue) {
         <Tag meta={sMeta} />
         {it.stuck ? <Tag meta={{ label: 'Stuck', color: '#fca5a5', border: '#7f1d1d' }} /> : null}
         {it.stuck && it.batch_id && onRequeue ? (
-          <button type="button" className="ar-admin-btn" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => onRequeue(it)}>
+          <button
+            type="button"
+            className="ar-admin-btn"
+            style={{ padding: '4px 8px', fontSize: 12 }}
+            onClick={(e) => { e.stopPropagation(); onRequeue(it); }}
+          >
             Re-queue batch
           </button>
         ) : null}
@@ -256,7 +261,7 @@ function buildColumns(failedTab, onRequeue) {
     { key: 'cost_pence', label: 'Cost', sortValue: (it) => Number(it.cost_pence) || 0, render: (it) => gbp(it.cost_pence) },
     { key: 'member_feedback', label: 'Member feedback', sortValue: (it) => (Number(it.point_feedback_rank ?? 2) * 1e15) - (Date.parse(it.created_at) || 0), render: feedbackCell },
     { key: 'verdict', label: 'Status / review', sortValue: (it) => verdictMeta(it.verdict, it.reviewed).label, render: (it) => reviewCell(it, onRequeue) },
-    { key: 'review', label: '', sortValue: () => 0, render: (it) => (<Link href={`/academy/admin/critiques/${it.id}`} className="ar-admin-btn" style={{ padding: '6px 12px', fontSize: 13 }}>Review</Link>) }
+    { key: 'review', label: '', sortValue: () => 0, render: (it) => (<Link href={`/academy/admin/critiques/${it.id}`} onClick={(e) => e.stopPropagation()} className="ar-admin-btn" style={{ padding: '6px 12px', fontSize: 13 }}>Review</Link>) }
   ];
 }
 
@@ -358,6 +363,17 @@ export default function AdminCritiquesPage() {
   }, [router.isReady]);
 
   useEffect(() => { loadList().catch((e) => setError(e.message)); }, []);
+
+  useEffect(() => {
+    if (!batchBusy) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = 'A batch prepare/submit is still running. Leave anyway?';
+      return e.returnValue;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [batchBusy]);
 
   const tiles = useMemo(() => computeTiles(items), [items]);
   const batches = useMemo(() => distinctBatches(items), [items]);

@@ -83,6 +83,14 @@ export function SortableTh({
   );
 }
 
+const ROW_CLICK_IGNORE = 'a,button,input,select,textarea,label';
+
+function shouldIgnoreRowClick(event) {
+  const el = event.target;
+  if (!(el instanceof Element)) return false;
+  return !!el.closest(ROW_CLICK_IGNORE);
+}
+
 export default function SortableTable({
   columns,
   rows,
@@ -136,7 +144,10 @@ export default function SortableTable({
         ) : data.map((row, i) => (
           <tr
             key={resolveKey(row, i)}
-            onClick={onRowClick ? () => onRowClick(row) : undefined}
+            onClick={onRowClick ? (e) => {
+              if (shouldIgnoreRowClick(e)) return;
+              onRowClick(row);
+            } : undefined}
             style={{
               cursor: onRowClick ? 'pointer' : undefined,
               ...(getRowStyle ? getRowStyle(row) : null),
