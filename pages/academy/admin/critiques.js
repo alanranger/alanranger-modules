@@ -216,12 +216,25 @@ function feedbackCell(it) {
   );
 }
 
-function reviewCell(it) {
+function reviewCell(it, onRequeue) {
   const sMeta = it.status && it.status !== 'complete' ? statusMeta(it.status) : null;
-  return sMeta ? <Tag meta={sMeta} /> : <Tag meta={verdictMeta(it.verdict, it.reviewed, it.in_progress)} />;
+  if (sMeta) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
+        <Tag meta={sMeta} />
+        {it.stuck ? <Tag meta={{ label: 'Stuck', color: '#fca5a5', border: '#7f1d1d' }} /> : null}
+        {it.stuck && it.batch_id && onRequeue ? (
+          <button type="button" className="ar-admin-btn" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => onRequeue(it)}>
+            Re-queue batch
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+  return <Tag meta={verdictMeta(it.verdict, it.reviewed, it.in_progress)} />;
 }
 
-function buildColumns(failedTab) {
+function buildColumns(failedTab, onRequeue) {
   if (failedTab) {
     return [
       { key: 'created_at', label: 'Date / time', sortValue: (it) => it.created_at, render: (it) => (<span>{ukDate(it.created_at)}<br /><span style={{ fontSize: 12, color: 'var(--ar-text-muted)' }}>{ukTime(it.created_at)}</span></span>) },
@@ -242,7 +255,7 @@ function buildColumns(failedTab) {
     { key: 'genre', label: 'Genre', sortValue: (it) => it.genre || '', render: (it) => it.genre || '—' },
     { key: 'cost_pence', label: 'Cost', sortValue: (it) => Number(it.cost_pence) || 0, render: (it) => gbp(it.cost_pence) },
     { key: 'member_feedback', label: 'Member feedback', sortValue: (it) => (Number(it.point_feedback_rank ?? 2) * 1e15) - (Date.parse(it.created_at) || 0), render: feedbackCell },
-    { key: 'verdict', label: 'Status / review', sortValue: (it) => verdictMeta(it.verdict, it.reviewed).label, render: reviewCell },
+    { key: 'verdict', label: 'Status / review', sortValue: (it) => verdictMeta(it.verdict, it.reviewed).label, render: (it) => reviewCell(it, onRequeue) },
     { key: 'review', label: '', sortValue: () => 0, render: (it) => (<Link href={`/academy/admin/critiques/${it.id}`} className="ar-admin-btn" style={{ padding: '6px 12px', fontSize: 13 }}>Review</Link>) }
   ];
 }
@@ -353,7 +366,50 @@ export default function AdminCritiquesPage() {
     [items, tab, search, who, route, feedback, batch]
   );
   const summary = useMemo(() => (batch !== 'any' ? batchSummary(items, batch) : null), [items, batch]);
-  const columns = useMemo(() => buildColumns(tab === 'failed'), [tab]);
+  async function prepareAndSubmitBatch(batchId, totalHint) {
+    let remaining = typeof totalHint === 'number' ? totalHint : 1;
+    while (remaining > 0) {
+      const done = (totalHint || 0) - remaining;
+      setBatchProgress(totalHint
+        ? `Preparing photos ${done + 1}–${Math.min(totalHint, done + 5)} of ${totalHint}…`
+        : 'Preparing photos…');
+      const prep = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'prepare_batch', batch_id: batchId, limit: 5 }) });
+      const prepData = await prep.json().catch(() => ({}));
+      if (!prep.ok) throw new Error(prepData.error || 'Prepare failed');
+      remaining = prepData.remaining ?? 0;
+      if (!totalHint && prepData.uploading != null) totalHint = prepData.uploading;
+    }
+    setBatchProgress('Submitting batch to Anthropic…');
+    const enq = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'submit_batch', batch_id: batchId }) });
+    const enqData = await enq.json().catch(() => ({}));
+    if (!enq.ok) throw new Error(enqData.error || 'Submit failed');
+    return enqData;
+  }
+
+  async function requeueStuckItem(it) {
+    if (!it.batch_id) return;
+    setBatchBusy(true);
+    setError('');
+    try {
+      const label = it.batch_label || `Re-queue ${ukDateTime(it.created_at)}`;
+      const reset = await adminFetch('/api/admin/critiques', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'requeue_stuck_batch', batch_id: it.batch_id, batch_label: label })
+      });
+      const resetData = await reset.json().catch(() => ({}));
+      if (!reset.ok) throw new Error(resetData.error || 'Re-queue reset failed');
+      const enqData = await prepareAndSubmitBatch(it.batch_id, resetData.uploading);
+      setBatchProgress(`Re-queued ${enqData.queued || 0} photo(s) (batch ${enqData.provider_id || '—'}).`);
+      if (label) setBatch(label);
+      await loadList();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
+  const columns = useMemo(() => buildColumns(tab === 'failed', requeueStuckItem), [tab]);
   const failedTabLabel = `Failed runs (${tiles.failedCount} · ${tiles.failedCost})`;
 
   async function uploadFiles(items_, rows) {
@@ -371,17 +427,18 @@ export default function AdminCritiquesPage() {
     setBatchBusy(true);
     setError('');
     try {
-      const photos = rows.map((r) => ({ intention: r.intention, genre: r.genre, edited: r.edited }));
-      const res = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'test_batch', batch_label: batchName, photos }) });
+      const label = batchName || `Test batch ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
+      const photos = rows.map((r) => ({
+        intention: r.intention, genre: r.genre, edited: r.edited, upload_filename: r.file.name
+      }));
+      const res = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'test_batch', batch_label: label, photos }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Batch create failed');
+      const n = asArray(data.items).length;
       await uploadFiles(asArray(data.items), rows);
-      setBatchProgress('Queuing batch with Anthropic (half price)…');
-      const enq = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'enqueue_batch', batch_id: data.batch_id }) });
-      const enqData = await enq.json().catch(() => ({}));
-      if (!enq.ok) throw new Error(enqData.error || 'Enqueue failed');
+      const enqData = await prepareAndSubmitBatch(data.batch_id, n);
       setBatchProgress(`Queued ${enqData.queued || 0} photo(s) (batch ${enqData.provider_id || '—'}). Results arrive within the hour.`);
-      if (batchName) setBatch(batchName);
+      if (label) setBatch(label);
       await loadList();
     } catch (e) {
       setError(e.message);

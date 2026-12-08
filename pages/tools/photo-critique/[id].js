@@ -119,6 +119,41 @@ function VerdictInline({ v, showLabel }) {
   );
 }
 
+function incompleteCritiqueHeadline(status) {
+  if (status === 'failed' || status === 'error') return 'Failed';
+  if (status === 'queued') return 'Not finished — queued in batch';
+  if (status === 'uploading') return 'Not finished — still preparing';
+  return 'Not finished';
+}
+
+function IncompleteCritiqueView({ row, photo, shareMode }) {
+  const headline = incompleteCritiqueHeadline(row.status);
+  const detail = row.status === 'queued'
+    ? 'Your photo is in the half-price batch queue. Results usually arrive within the hour — refresh this page later.'
+    : (row.status === 'failed' || row.status === 'error')
+      ? 'This run did not complete. You can try again from the Photo Critique tool.'
+      : 'This critique is not ready yet. Refresh in a few minutes or check your critiques list.';
+  return (
+    <div style={{ width: 'min(1120px, 94vw)', margin: '0 auto', fontSize: 16, lineHeight: 1.6, color: TXT }}>
+      {!shareMode ? (
+        <BrandRow href={ACADEMY_HOME_URL} />
+      ) : null}
+      <h1 style={{ ...h1Style, marginTop: 24 }}>{headline}</h1>
+      <p style={{ color: SUB, maxWidth: 560 }}>{detail}</p>
+      {row.upload_filename ? (
+        <p style={{ fontSize: 14, color: MUT }}>File: {row.upload_filename}</p>
+      ) : null}
+      {(photo?.url || photo?.signedUrl) ? (
+        <img
+          src={photo.url || photo.signedUrl}
+          alt=""
+          style={{ marginTop: 20, maxWidth: '100%', maxHeight: 420, borderRadius: 12, border: `1px solid ${LINE}` }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function stepNumStyle(stage) {
   const st = STAGE_COLOURS[stage];
   return {
@@ -797,6 +832,17 @@ export default function PhotoCritiqueDetailPage() {
               onDone={() => router.replace(`/tools/photo-critique/${id}`).then(() => load())}
             />
           </div>
+        </div>
+      </>
+    );
+  }
+
+  if (row.status !== 'complete') {
+    return (
+      <>
+        <Head><title>{incompleteCritiqueHeadline(row.status)} | Alan Ranger Academy</title></Head>
+        <div style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, padding: '40px 24px', boxSizing: 'border-box' }}>
+          <IncompleteCritiqueView row={row} photo={photo} shareMode={shareMode} />
         </div>
       </>
     );

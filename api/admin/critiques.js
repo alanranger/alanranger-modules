@@ -7,7 +7,10 @@ const {
   readBody
 } = require('../../lib/photo-critique/member-auth');
 const { buildCritiqueListItems } = require('../../lib/photo-critique/critique-admin');
-const { enqueueBatch, pollAllQueued, pollBatchProvider, rerunMisses } = require('../../lib/photo-critique/batch');
+const {
+  enqueueBatch, prepareBatchChunk, submitBatch, requeueStuckBatch,
+  pollAllQueued, pollBatchProvider, rerunMisses
+} = require('../../lib/photo-critique/batch');
 const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique');
 const { claimCritiqueRun, conflictBody } = require('../../lib/photo-critique/claim-run');
 const { randomUUID } = require('crypto');
@@ -59,7 +62,9 @@ async function handleGet(sb, res) {
 function photosFromBody(body) {
   if (Array.isArray(body.photos) && body.photos.length) return body.photos;
   const count = Math.max(1, Math.min(30, Number(body.count) || 1));
-  return Array.from({ length: count }, () => ({ intention: body.intention || null, genre: body.genre || null, edited: !!body.edited }));
+  return Array.from({ length: count }, () => ({
+    intention: body.intention || null, genre: body.genre || null, edited: !!body.edited, upload_filename: null
+  }));
 }
 
 /** Create the critique rows + signed upload plans for an admin test batch (one row per photo). */
@@ -70,6 +75,7 @@ async function createTestBatch(sb, auth, body, res) {
   for (const photo of photosFromBody(body)) {
     const intention = String(photo.intention || '').trim() || null;
     const genre = String(photo.genre || '').trim() || null;
+    const upload_filename = String(photo.upload_filename || photo.filename || '').trim() || null;
     const { data: critique, error } = await sb.from('critiques').insert({
       member_id: auth.memberId,
       source: 'test_batch',
@@ -79,6 +85,7 @@ async function createTestBatch(sb, auth, body, res) {
       intention,
       genre,
       edited: !!photo.edited,
+      upload_filename,
       status: 'uploading'
     }).select('id').single();
     if (error) return res.status(500).json({ error: error.message });
@@ -107,9 +114,21 @@ async function rerunFailed(sb, critiqueId, res) {
 
 async function handlePost(sb, auth, body, res) {
   if (body.action === 'test_batch') return createTestBatch(sb, auth, body, res);
-  if (body.action === 'enqueue_batch') {
+  if (body.action === 'prepare_batch') {
     if (!body.batch_id) return res.status(400).json({ error: 'batch_id required' });
-    const r = await enqueueBatch(sb, body.batch_id);
+    const r = await prepareBatchChunk(sb, body.batch_id, body.limit || 5);
+    return res.status(200).json(r);
+  }
+  if (body.action === 'submit_batch' || body.action === 'enqueue_batch') {
+    if (!body.batch_id) return res.status(400).json({ error: 'batch_id required' });
+    const r = body.action === 'enqueue_batch'
+      ? await enqueueBatch(sb, body.batch_id)
+      : await submitBatch(sb, body.batch_id);
+    return res.status(r.error ? 502 : 200).json(r);
+  }
+  if (body.action === 'requeue_stuck_batch') {
+    if (!body.batch_id) return res.status(400).json({ error: 'batch_id required' });
+    const r = await requeueStuckBatch(sb, body.batch_id, body.batch_label);
     return res.status(r.error ? 502 : 200).json(r);
   }
   if (body.action === 'poll_batches') {
