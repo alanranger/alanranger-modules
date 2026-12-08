@@ -1235,13 +1235,14 @@ export default function PhotoCritiqueDetailPage() {
             </div>
           </div>
 
-          {!shareMode && row.status === 'complete' ? (
+          {row.status === 'complete' ? (
             <MemberFeedbackPanel
               id={displayId}
               critique={c}
               photo={photo}
               zoomSrc={zoomPhoto}
               natW={natW}
+              readOnlyShare={shareMode}
             />
           ) : null}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>

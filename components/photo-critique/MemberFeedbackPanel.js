@@ -53,7 +53,7 @@ function badgeStyle(kind) {
   return { background: WARN, color: '#111' };
 }
 
-function PointCard({ point, mark, locked, selected, onSelect, onMark, onComment }) {
+function PointCard({ point, mark, locked, selected, onSelect, onMark, onComment, readOnlyShare }) {
   const openComment = mark?.openComment || mark?.mark === 'not_right' || !!mark?.comment;
   return (
     <div className={`ar-mf-pt${selected ? ' sel-pt' : ''}`} data-testid={`mf-point-${point.key}`} data-mf-card={point.id} onClick={() => onSelect(point.id)}>
@@ -65,17 +65,21 @@ function PointCard({ point, mark, locked, selected, onSelect, onMark, onComment 
           <CritiqueInlineText text={point.text} />
         </div>
       </div>
-      <div className="ar-mf-fb">
-        <button type="button" className={`ar-mf-btn${mark?.mark === 'agree' ? ' yes' : ''}`} disabled={locked} data-testid={`mf-agree-${point.key}`} onClick={() => onMark(point.key, 'agree')}>✓ Agree</button>
-        <button type="button" className={`ar-mf-btn${mark?.mark === 'not_right' ? ' no' : ''}`} disabled={locked} data-testid={`mf-not-right-${point.key}`} onClick={() => onMark(point.key, 'not_right')}>✗ Not right</button>
-        <button type="button" className="ar-mf-btn" disabled={locked} data-testid={`mf-comment-${point.key}`} onClick={() => onMark(point.key, mark?.mark || null, { toggleComment: true })}>+ Comment</button>
-      </div>
-      {mark?.mark === 'not_right' || openComment ? (
+      {readOnlyShare ? null : (
         <>
-          <div className="ar-mf-lbl">{mark?.mark === 'not_right' ? "What's actually going on? (optional)" : 'Comment (optional)'}</div>
-          <textarea className="ar-mf-cmt" disabled={locked} value={mark?.comment || ''} onChange={(e) => onComment(point.key, e.target.value)} />
+          <div className="ar-mf-fb">
+            <button type="button" className={`ar-mf-btn${mark?.mark === 'agree' ? ' yes' : ''}`} disabled={locked} data-testid={`mf-agree-${point.key}`} onClick={() => onMark(point.key, 'agree')}>✓ Agree</button>
+            <button type="button" className={`ar-mf-btn${mark?.mark === 'not_right' ? ' no' : ''}`} disabled={locked} data-testid={`mf-not-right-${point.key}`} onClick={() => onMark(point.key, 'not_right')}>✗ Not right</button>
+            <button type="button" className="ar-mf-btn" disabled={locked} data-testid={`mf-comment-${point.key}`} onClick={() => onMark(point.key, mark?.mark || null, { toggleComment: true })}>+ Comment</button>
+          </div>
+          {mark?.mark === 'not_right' || openComment ? (
+            <>
+              <div className="ar-mf-lbl">{mark?.mark === 'not_right' ? "What's actually going on? (optional)" : 'Comment (optional)'}</div>
+              <textarea className="ar-mf-cmt" disabled={locked} value={mark?.comment || ''} onChange={(e) => onComment(point.key, e.target.value)} />
+            </>
+          ) : null}
         </>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -133,7 +137,7 @@ async function saveFeedback(id, body) {
   return json;
 }
 
-export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW }) {
+export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW, readOnlyShare = false }) {
   const points = useMemo(() => feedbackPoints(critique), [critique]);
   const [marks, setMarks] = useState({});
   const [circles, setCircles] = useState([]);
@@ -150,6 +154,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
   draft.current = { marks, circles, usefulness, note };
 
   useEffect(() => {
+    if (readOnlyShare) return undefined;
     let cancelled = false;
     (async () => {
       const headers = await authHeaders();
@@ -170,7 +175,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
       setSent(true);
     })().catch(() => {});
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, readOnlyShare]);
 
   function onMark(key, mark, opts = {}) {
     touched.current = true;
@@ -196,12 +201,12 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
   }
 
   function activatePoint(m) {
-    const id = m.id;
+    const pid = m.id;
     const key = (m.keys && m.keys[0]) || '';
-    setFocus({ kind: 'point', id });
-    if (key) onMark(key, null, { openComment: true });
+    setFocus({ kind: 'point', id: pid });
+    if (!readOnlyShare && key) onMark(key, null, { openComment: true });
     requestAnimationFrame(() => {
-      const el = document.querySelector(`[data-mf-card="${id}"]`);
+      const el = document.querySelector(`[data-mf-card="${pid}"]`);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }
@@ -255,26 +260,28 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
     }
   }
 
+  const howto = readOnlyShare
+    ? 'Click a number on the photo to read each point. Use Zoom for a closer look.'
+    : 'Click a number on the photo to agree, disagree or comment. Circle anything it missed, then Send.';
+
   return (
     <div className="ar-mf" data-testid="mf-panel">
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      {sent ? (
+      {!readOnlyShare && sent ? (
         <div className="ar-mf-thanks" data-testid="mf-thanks" style={{ marginBottom: 14 }}>
           ✓ Thanks, your feedback has gone to Alan. You can still edit it until he&apos;s reviewed it.
         </div>
       ) : null}
-      {locked ? (
+      {!readOnlyShare && locked ? (
         <div className="ar-mf-thanks" data-testid="mf-locked" style={{ marginBottom: 14 }}>
           Alan has reviewed this. Your feedback is now read-only.
         </div>
       ) : null}
       <div className="ar-mf-wrap">
         <div className="ar-mf-frame">
-          {locked ? null : (
-            <p className="ar-mf-how" data-testid="mf-howto">
-              Click a number on the photo to agree, disagree or comment. Circle anything it missed, then Send.
-            </p>
-          )}
+          {readOnlyShare || !locked ? (
+            <p className="ar-mf-how" data-testid="mf-howto">{howto}</p>
+          ) : null}
           <PhotoWithMarkers
             src={photo}
             zoomSrc={zoomSrc}
@@ -283,7 +290,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
             title="Your photo"
             highlightId={focus.kind === 'point' ? focus.id : null}
             onMarkerActivate={activatePoint}
-            circleEdit={{
+            circleEdit={readOnlyShare ? undefined : {
               shapes: circles,
               setShapes: setCirclesTouched,
               selected: focus.kind === 'circ' ? focus.id : null,
@@ -292,30 +299,38 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
               allowDraw: drawOn && !locked
             }}
           />
-          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-            <button type="button" className={`ar-mf-tb${drawOn ? ' on' : ''}`} disabled={locked} data-testid="mf-circle-mode" onClick={() => setDrawOn((v) => !v)}>◯ Circle something it missed</button>
-            <button type="button" className="ar-mf-tb" disabled={locked || !circles.length} data-testid="mf-undo" onClick={undoCircle}>Undo</button>
-          </div>
-          <p className="ar-mf-lbl">Tap or drag on the photo to circle something. Then type a few words about it.</p>
-          <div data-testid="mf-circ-stack">
-            {circles.map((c) => (
-              <CircleCard
-                key={c.n}
-                circle={c}
-                locked={locked}
-                selected={focus.kind === 'circ' && focus.id === c.n}
-                onSelect={selectCircle}
-                onLabel={(n, label) => setCirclesTouched((list) => list.map((x) => (x.n === n ? { ...x, label } : x)))}
-                onRemove={removeCircle}
-              />
-            ))}
-          </div>
+          {readOnlyShare ? null : (
+            <>
+              <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                <button type="button" className={`ar-mf-tb${drawOn ? ' on' : ''}`} disabled={locked} data-testid="mf-circle-mode" onClick={() => setDrawOn((v) => !v)}>◯ Circle something it missed</button>
+                <button type="button" className="ar-mf-tb" disabled={locked || !circles.length} data-testid="mf-undo" onClick={undoCircle}>Undo</button>
+              </div>
+              <p className="ar-mf-lbl">Tap or drag on the photo to circle something. Then type a few words about it.</p>
+              <div data-testid="mf-circ-stack">
+                {circles.map((c) => (
+                  <CircleCard
+                    key={c.n}
+                    circle={c}
+                    locked={locked}
+                    selected={focus.kind === 'circ' && focus.id === c.n}
+                    onSelect={selectCircle}
+                    onLabel={(n, label) => setCirclesTouched((list) => list.map((x) => (x.n === n ? { ...x, label } : x)))}
+                    onRemove={removeCircle}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
         <div className="ar-mf-frame">
-          <div style={{ fontWeight: 700, marginBottom: 4 }}>Was this critique right?</div>
-          <p style={{ margin: '0 0 12px', color: MUT, fontSize: 13, lineHeight: 1.5 }}>
-            Optional. Your feedback goes to Alan and helps improve the tool. It doesn&apos;t change your critique.
-          </p>
+          <div style={{ fontWeight: 700, marginBottom: readOnlyShare ? 12 : 4 }}>
+            {readOnlyShare ? 'The points to look at' : 'Was this critique right?'}
+          </div>
+          {readOnlyShare ? null : (
+            <p style={{ margin: '0 0 12px', color: MUT, fontSize: 13, lineHeight: 1.5 }}>
+              Optional. Your feedback goes to Alan and helps improve the tool. It doesn&apos;t change your critique.
+            </p>
+          )}
           {points.map((p) => (
             <PointCard
               key={p.key}
@@ -323,38 +338,41 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
               mark={marks[p.key]}
               locked={locked}
               selected={focus.kind === 'point' && focus.id === p.id}
-              onSelect={(id) => setFocus({ kind: 'point', id })}
+              onSelect={(pid) => setFocus({ kind: 'point', id: pid })}
               onMark={onMark}
               onComment={onComment}
+              readOnlyShare={readOnlyShare}
             />
           ))}
-          <div style={{ marginTop: 16 }}>
-            <div style={{ fontWeight: 700 }}>Overall, how useful was this critique?</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
-              {[
-                ['very', 'Very useful'],
-                ['quite', 'Quite useful'],
-                ['not_very', 'Not very useful']
-              ].map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  disabled={locked}
-                  data-testid={`mf-useful-${v}`}
-                  className={`ar-mf-btn${usefulness === v ? ' yes' : ''}`}
-                  onClick={() => { touched.current = true; setUsefulness(v); draft.current = { ...draft.current, usefulness: v }; }}
-                >
-                  {label}
-                </button>
-              ))}
+          {readOnlyShare ? null : (
+            <div style={{ marginTop: 16 }}>
+              <div style={{ fontWeight: 700 }}>Overall, how useful was this critique?</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
+                {[
+                  ['very', 'Very useful'],
+                  ['quite', 'Quite useful'],
+                  ['not_very', 'Not very useful']
+                ].map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    disabled={locked}
+                    data-testid={`mf-useful-${v}`}
+                    className={`ar-mf-btn${usefulness === v ? ' yes' : ''}`}
+                    onClick={() => { touched.current = true; setUsefulness(v); draft.current = { ...draft.current, usefulness: v }; }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="ar-mf-lbl">Anything else? (optional)</div>
+              <textarea className="ar-mf-cmt" disabled={locked} data-testid="mf-note" value={note} onChange={(e) => setNote(e.target.value)} />
+              {err ? <p style={{ color: WARN, fontSize: 13 }}>{err}</p> : null}
+              <button type="button" className="ar-mf-send" disabled={busy || locked} data-testid="mf-send" data-useful={usefulness} onClick={send}>
+                {busy ? 'Sending…' : 'Send feedback to Alan'}
+              </button>
             </div>
-            <div className="ar-mf-lbl">Anything else? (optional)</div>
-            <textarea className="ar-mf-cmt" disabled={locked} data-testid="mf-note" value={note} onChange={(e) => setNote(e.target.value)} />
-            {err ? <p style={{ color: WARN, fontSize: 13 }}>{err}</p> : null}
-            <button type="button" className="ar-mf-send" disabled={busy || locked} data-testid="mf-send" data-useful={usefulness} onClick={send}>
-              {busy ? 'Sending…' : 'Send feedback to Alan'}
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </div>
