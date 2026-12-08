@@ -21,7 +21,8 @@ import {
   ADMIN_TIPS
 } from '../../../lib/photo-critique/critique-ui';
 import LoadStatus from '../../../components/admin/LoadStatus';
-import { PAGE_SIZE } from '../../../lib/photo-critique/admin-list-query';
+
+const PAGE_SIZE = 25;
 
 const TABS = [
   ['to_review', 'To review'],
