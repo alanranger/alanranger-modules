@@ -14,7 +14,7 @@ import {
   intentionTag,
   feedbackMeta,
   verdictMeta,
-  monthKeyOf,
+  londonMonthKeyOf,
   statusMeta,
   distinctBatches,
   batchSummary,
@@ -83,7 +83,7 @@ function applyFilters(items, f) {
 }
 
 function computeTiles(items) {
-  const monthKey = monthKeyOf(new Date().toISOString());
+  const monthKey = londonMonthKeyOf(new Date().toISOString());
   const live = items.filter((i) => !isFailedItem(i));
   // Members' feedback is a real-member engagement stat, so tests are excluded.
   const real = live.filter((i) => !i.is_test);
@@ -91,8 +91,9 @@ function computeTiles(items) {
   const answered = real.filter((i) => i.member_feedback);
   const notReally = real.filter((i) => i.member_feedback === 'not_really');
   const reviewed = live.filter((i) => i.reviewed);
-  const month = live.filter((i) => monthKeyOf(i.created_at) === monthKey);
-  const monthPence = month.reduce((s, i) => s + (Number(i.cost_pence) || 0), 0);
+  const month = live.filter((i) => londonMonthKeyOf(i.created_at) === monthKey);
+  const monthTest = month.filter((i) => i.is_test);
+  const monthClient = month.filter((i) => !i.is_test);
   const tests = live.filter((i) => i.is_test);
   const failed = items.filter(isFailedItem);
   const failedPence = failed.reduce((s, i) => s + (Number(i.cost_pence) || 0), 0);
@@ -105,9 +106,9 @@ function computeTiles(items) {
     match: reviewed.filter((i) => i.verdict === 'match').length,
     partial: reviewed.filter((i) => i.verdict === 'partial').length,
     miss: reviewed.filter((i) => i.verdict === 'miss').length,
-    monthCount: month.length,
-    monthCost: gbp(monthPence),
-    monthAvg: gbp(month.length ? monthPence / month.length : 0),
+    monthTestReviews: monthTest.length,
+    monthClientReviews: monthClient.length,
+    monthTotalReviews: month.length,
     tests: tests.length,
     real: live.length - tests.length,
     failedCount: failed.length,
@@ -121,6 +122,42 @@ function Tile({ label, value, sub }) {
       <div className="ar-admin-kpi-label">{label}</div>
       <div className="ar-admin-kpi-value">{value}</div>
       <div className="ar-admin-kpi-period">{sub}</div>
+    </div>
+  );
+}
+
+const metricSubStyle = {
+  fontSize: 10,
+  color: 'var(--ar-text-muted)',
+  fontWeight: 700,
+  letterSpacing: '0.04em',
+  textTransform: 'uppercase',
+  marginBottom: 2
+};
+
+function avgCostLine(reviews, costGbp) {
+  const n = Number(reviews) || 0;
+  const c = Number(costGbp) || 0;
+  if (n <= 0) return 'incl VAT · avg —';
+  return `incl VAT · avg £${(c / n).toFixed(2)}`;
+}
+
+function SplitMetricTile({ label, reviews, costGbp }) {
+  const cost = Number(costGbp) || 0;
+  return (
+    <div className="ar-admin-kpi-tile" style={{ cursor: 'default' }}>
+      <div className="ar-admin-kpi-label">{label}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-end' }}>
+        <div>
+          <div style={metricSubStyle}>REVIEWS</div>
+          <div className="ar-admin-kpi-value" style={{ fontSize: 24 }}>{reviews}</div>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <div style={metricSubStyle}>COST</div>
+          <div className="ar-admin-kpi-value" style={{ fontSize: 24 }}>£{cost.toFixed(2)}</div>
+        </div>
+      </div>
+      <div className="ar-admin-kpi-period">{avgCostLine(reviews, cost)}</div>
     </div>
   );
 }
@@ -348,7 +385,7 @@ export default function AdminCritiquesPage() {
   const [batchPct, setBatchPct] = useState(null);
   const [batchStalled, setBatchStalled] = useState(false);
   const batchProgressAt = useRef(0);
-  const [monthSpendTile, setMonthSpendTile] = useState(null);
+  const [monthWho, setMonthWho] = useState(null);
   const [modelBusyId, setModelBusyId] = useState('');
 
   async function loadList() {
@@ -357,6 +394,7 @@ export default function AdminCritiquesPage() {
     if (res.status === 403) throw new Error('Not an admin');
     if (!res.ok) throw new Error(data.error || 'Failed');
     setItems(asArray(data.items));
+    if (data.month_who) setMonthWho(data.month_who);
   }
 
   useEffect(() => {
@@ -367,20 +405,6 @@ export default function AdminCritiquesPage() {
   }, [router.isReady]);
 
   useEffect(() => { loadList().catch((e) => setError(e.message)); }, []);
-
-  useEffect(() => {
-    adminFetch('/api/photo-critique/admin-credits')
-      .then((res) => res.json())
-      .then((json) => {
-        const d = json?.funding?.display;
-        if (!d) return;
-        setMonthSpendTile({
-          gbp: d.month_spend_gbp_incl_vat,
-          usd: d.month_spend_usd
-        });
-      })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!batchBusy) return undefined;
@@ -412,6 +436,26 @@ export default function AdminCritiquesPage() {
   }
 
   const tiles = useMemo(() => computeTiles(items), [items]);
+  const audienceTiles = useMemo(() => {
+    if (monthWho?.tests && monthWho?.clients && monthWho?.total) {
+      return {
+        testReviews: monthWho.tests.reviews,
+        clientReviews: monthWho.clients.reviews,
+        totalReviews: monthWho.total.reviews,
+        testCost: monthWho.tests.cost_gbp_incl_vat,
+        clientCost: monthWho.clients.cost_gbp_incl_vat,
+        totalCost: monthWho.total.cost_gbp_incl_vat
+      };
+    }
+    return {
+      testReviews: tiles.monthTestReviews,
+      clientReviews: tiles.monthClientReviews,
+      totalReviews: tiles.monthTotalReviews,
+      testCost: 0,
+      clientCost: 0,
+      totalCost: 0
+    };
+  }, [tiles, monthWho]);
   const batches = useMemo(() => distinctBatches(items), [items]);
   const filtered = useMemo(
     () => applyFilters(items, { tab, search, who, route, feedback, batch }),
@@ -569,19 +613,17 @@ export default function AdminCritiquesPage() {
       <h1 className="ar-admin-title">Critique review</h1>
       {error ? <p style={{ color: '#f87171' }}>{error}</p> : null}
 
-      <div className="ar-admin-kpi-grid">
+      <div className="ar-admin-kpi-grid ar-admin-kpi-grid--critiques-six">
         <Tile label="To review" value={tiles.toReview} sub="Not yet reviewed by you" />
         <Tile label="Members' feedback" value={`${tiles.answered} / ${tiles.total}`} sub={`answered · ${tiles.notReally} "Not really"`} />
         <Tile label="Your verdicts" value={tiles.verdicts} sub={`${tiles.match} match / ${tiles.partial} partly / ${tiles.miss} miss`} />
-        <Tile
-          label="App-tracked spend (excludes testing outside the app)"
-          value={monthSpendTile != null ? `£${Number(monthSpendTile.gbp || 0).toFixed(2)}` : tiles.monthCost}
-          sub={monthSpendTile
-            ? `$${Number(monthSpendTile.usd || 0).toFixed(2)} this month · ${tiles.monthCount} critiques · avg ${tiles.monthAvg} (app cost_pence)`
-            : `${tiles.monthCount} critiques · avg ${tiles.monthAvg}`}
-        />
-        <Tile label="Test vs real" value={`${tiles.tests} / ${tiles.real}`} sub="tests (admin + test accounts) / real members" />
+        <SplitMetricTile label="Tests / Admin" reviews={audienceTiles.testReviews} costGbp={audienceTiles.testCost} />
+        <SplitMetricTile label="Clients" reviews={audienceTiles.clientReviews} costGbp={audienceTiles.clientCost} />
+        <SplitMetricTile label="Total" reviews={audienceTiles.totalReviews} costGbp={audienceTiles.totalCost} />
       </div>
+      <p style={{ margin: '-20px 0 24px', fontSize: 12, color: 'var(--ar-text-muted)', lineHeight: 1.45 }}>
+        App-tracked spend this month, £ incl 20% VAT. Testing run outside the app isn&rsquo;t included — see Credits page for your Anthropic bill.
+      </p>
 
       <ModelAnswersPanel items={items} onSwitchOff={switchOffModelAnswer} busyId={modelBusyId} />
 

@@ -7,6 +7,7 @@ const {
   readBody
 } = require('../../lib/photo-critique/member-auth');
 const { buildCritiqueListItems } = require('../../lib/photo-critique/critique-admin');
+const { monthWhoTiles } = require('../../lib/photo-critique/month-who-tiles');
 const {
   enqueueBatch, prepareBatchChunk, submitBatch, requeueStuckBatch,
   pollAllQueued, pollBatchProvider, rerunMisses
@@ -56,7 +57,8 @@ async function handleGet(sb, res) {
   const listable = (rows || []).filter(isListable);
   const withLogs = await attachFailedLogs(sb, listable);
   const items = await buildCritiqueListItems(sb, withLogs);
-  return res.status(200).json({ items });
+  const month_who = await monthWhoTiles(sb).catch(() => null);
+  return res.status(200).json({ items, month_who });
 }
 
 function photosFromBody(body) {
