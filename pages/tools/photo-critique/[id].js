@@ -740,12 +740,18 @@ export default function PhotoCritiqueDetailPage() {
 
   if (shareUnavailable) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40, fontFamily: FONT, maxWidth: 480, margin: '0 auto' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Shared critique unavailable</h1>
-        <p style={{ color: '#9ca3af', fontSize: 16, lineHeight: 1.6 }}>
-          This shared critique is no longer available.
-        </p>
-      </div>
+      <>
+        <Head>
+          <title>Shared critique unavailable | Alan Ranger Academy</title>
+          <meta name="robots" content="noindex,nofollow" />
+        </Head>
+        <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40, fontFamily: FONT, maxWidth: 480, margin: '0 auto' }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700 }}>Shared critique unavailable</h1>
+          <p style={{ color: '#9ca3af', fontSize: 16, lineHeight: 1.6 }}>
+            This shared critique is no longer available.
+          </p>
+        </div>
+      </>
     );
   }
 
@@ -904,7 +910,7 @@ export default function PhotoCritiqueDetailPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, maxWidth: '100%' }}>
               <p style={{ ...labelStyle, marginTop: 0 }}>Your critique · {dateLabel}</p>
               <h1 style={{ ...h1Style, marginTop: 6 }}>{c.title || 'Your critique'}</h1>
-              {row.upload_filename ? (
+              {!shareMode && row.upload_filename ? (
                 <p
                   title={row.upload_filename}
                   style={{

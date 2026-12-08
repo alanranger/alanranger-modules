@@ -24,8 +24,10 @@ const RESERVED = {
   'pick-intention': require('./pick-intention'),
   'create-session': require('./create-session'),
   'cleanup-failed': require('./cleanup-failed'),
-  'admin-credits': require('./admin-credits')
+  'admin-credits': require('./admin-credits'),
+  share: require('./share/[token]')
 };
+const shareAdmin = require('./[id]/share');
 
 function idFromReq(req) {
   if (req.query?.id) return req.query.id;
@@ -34,15 +36,17 @@ function idFromReq(req) {
   return i >= 0 ? parts[i + 1] : null;
 }
 
+function isAdminSharePath(req) {
+  return /\/photo-critique\/[^/]+\/share\/?$/.test(String(req.url || '').split('?')[0]);
+}
+
 module.exports = async (req, res) => {
   const id = idFromReq(req);
-  if (id === 'share') {
-    return res.status(400).json({ error: 'Use /api/photo-critique/share/{token}' });
-  }
   if (id && RESERVED[id]) {
     // Safety net only — static sibling files should win in routing.
     return RESERVED[id](req, res);
   }
+  if (isAdminSharePath(req)) return shareAdmin(req, res);
 
   try { res.setHeader('x-ar-route', 'api/photo-critique/[id].js'); } catch (_e) { /* ignore */ }
   setCors(req, res);
