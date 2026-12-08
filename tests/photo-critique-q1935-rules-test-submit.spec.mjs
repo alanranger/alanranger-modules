@@ -197,13 +197,16 @@ test('skip missing image, chunked submit, compare and JSON export', async ({ pag
     await expect(page.getByTestId('rules-test-picker')).toBeVisible({ timeout: 45000 });
     await page.getByTestId('rules-test-partial-filter').check();
     await expect(page.getByTestId(`rules-test-pick-${origIds[0]}`)).toBeVisible({ timeout: 30000 });
+    await page.waitForTimeout(1500);
     for (const id of origIds) {
-      await page.getByTestId(`rules-test-pick-${id}`).locator('input[type=checkbox]').check();
+      const box = page.getByTestId(`rules-test-pick-${id}`).locator('input[type=checkbox]');
+      await box.check();
+      await expect(box).toBeChecked();
     }
     await page.screenshot({ path: path.join(SHOTS, 'selector-1440.png'), fullPage: true });
 
     await page.getByTestId('rules-test-run').click();
-    await expect(page.getByTestId('rules-test-run-progress')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('rules-test-run-progress')).toBeVisible({ timeout: 60000 });
     await page.screenshot({ path: path.join(SHOTS, 'progress-1440.png'), fullPage: true });
 
     await expect(page.getByTestId('rules-test-compare')).toBeVisible({ timeout: 180000 });

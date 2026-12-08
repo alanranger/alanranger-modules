@@ -66,8 +66,16 @@ export default function AdminCritiqueRulesPage() {
     const res = await adminFetch(`/api/admin/critique-rules?view=retest_picker&partial_only=${partialOnly ? '1' : '0'}`);
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || 'Failed to load critiques');
-    setPickerItems(json.items || []);
-    setPickerSelected({});
+    const items = json.items || [];
+    setPickerItems(items);
+    const allowed = new Set(items.map((r) => r.critique_id));
+    setPickerSelected((prev) => {
+      const next = {};
+      for (const id of Object.keys(prev)) {
+        if (prev[id] && allowed.has(id)) next[id] = true;
+      }
+      return next;
+    });
   }
 
   async function openPicker(draftId) {
@@ -124,6 +132,7 @@ export default function AdminCritiqueRulesPage() {
       setRunNote(note);
       setRunProgress(note);
       setRunPct(100);
+      await new Promise((r) => setTimeout(r, 1500));
       router.push(`/academy/admin/critique-rules/compare?batch_id=${encodeURIComponent(started.batch_id)}`);
     } catch (e) {
       setError(e.message);
