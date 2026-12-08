@@ -24,7 +24,12 @@ const {
   isTestMember,
   setTestMemberId
 } = require('../../lib/photo-critique/critique-admin');
-const { fundingSummary, fetchMonthSpendGbp, fetchTopups } = require('../../lib/photo-critique/api-funding');
+const {
+  fundingSummary,
+  fetchMonthSpendGbp,
+  fetchTopups,
+  USD_GBP_CONFIG_KEY
+} = require('../../lib/photo-critique/api-funding');
 
 const HIDDEN_MEMBER_IDS = new Set(['live-scenario-admin']);
 
@@ -328,6 +333,22 @@ module.exports = async (req, res) => {
       if (error) return res.status(400).json({ error: error.message });
       const funding = await fundingSummary(sb);
       return res.status(200).json({ ok: true, funding });
+    }
+    if (body.action === 'set_usd_gbp_rate') {
+      const rate = Number(body.usd_gbp_rate);
+      if (!Number.isFinite(rate) || rate <= 0 || rate > 2) {
+        return res.status(400).json({ error: 'usd_gbp_rate must be between 0 and 2' });
+      }
+      const row = {
+        key: USD_GBP_CONFIG_KEY,
+        value_text: String(rate),
+        description: 'USD to GBP rate for admin API funding tiles',
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await sb.from('academy_config').upsert(row, { onConflict: 'key' });
+      if (error) return res.status(500).json({ error: error.message });
+      const funding = await fundingSummary(sb);
+      return res.status(200).json({ ok: true, usd_gbp_rate: rate, funding });
     }
     if (body.action === 'set_monthly_budget') {
       const pounds = Number(body.budget_pounds);

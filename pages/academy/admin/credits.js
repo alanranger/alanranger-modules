@@ -26,6 +26,7 @@ export default function AdminCreditsPage() {
     credit_usd: '',
     vat_usd: ''
   });
+  const [rateInput, setRateInput] = useState('0.79');
 
   function gbp(n) {
     if (n == null || !Number.isFinite(Number(n))) return '—';
@@ -40,6 +41,9 @@ export default function AdminCreditsPage() {
     setData(json);
     if (json?.summary?.budget_pounds != null) {
       setBudgetInput(String(json.summary.budget_pounds));
+    }
+    if (json?.funding?.usd_gbp_rate != null) {
+      setRateInput(String(json.funding.usd_gbp_rate));
     }
   }
 
@@ -80,6 +84,25 @@ export default function AdminCreditsPage() {
           reason: form.reason,
           note: form.note
         })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 403) throw new Error('Not an admin');
+      if (!res.ok) throw new Error(json.error || 'Failed');
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveUsdRate() {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await adminFetch('/api/photo-critique/admin-credits', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'set_usd_gbp_rate', usd_gbp_rate: Number(rateInput) })
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 403) throw new Error('Not an admin');
@@ -186,9 +209,7 @@ export default function AdminCreditsPage() {
 
   const s = data?.summary || {};
   const f = data?.funding || null;
-  const paid = f?.paid || {};
-  const spend = f?.spend || {};
-  const leftUsd = f?.estimated_left_usd;
+  const d = f?.display || {};
   const detail = (data?.accounts || []).find((a) => a.id === selected) || null;
   const leftPct = s.budget_pence != null && s.budget_pence > 0
     ? Math.max(0, 100 - (Number(s.budget_used_pct) || 0))
@@ -208,36 +229,50 @@ export default function AdminCreditsPage() {
 
       {f ? (
         <div className="ar-admin-card" style={{ marginBottom: 16 }}>
-          <h2 className="ar-admin-card-title">API funding (USD)</h2>
-          <div className="ar-admin-kpi-grid" style={{ marginBottom: 12 }}>
+          <h2 className="ar-admin-card-title">API funding</h2>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+            <label style={{ fontSize: 12, color: 'var(--ar-muted)' }}>$1 = £</label>
+            <input
+              value={rateInput}
+              onChange={(e) => setRateInput(e.target.value)}
+              style={{ width: 64, padding: 6, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }}
+            />
+            <button type="button" disabled={busy} onClick={saveUsdRate} style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '6px 10px', fontWeight: 700 }}>
+              Save rate
+            </button>
+            <span style={{ fontSize: 12, color: 'var(--ar-muted)' }}>Main figures in £ incl. 20% VAT · muted $ beneath</span>
+          </div>
+          <div className="ar-admin-kpi-grid" style={{ marginBottom: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
             <div className="ar-admin-kpi-tile">
-              <div className="ar-admin-kpi-label">Paid in</div>
+              <div className="ar-admin-kpi-label">Paid</div>
               <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
-                ${paid.credit_usd?.toFixed(2)} + VAT ${paid.vat_usd?.toFixed(2)} = ${paid.total_usd?.toFixed(2)}
+                {gbp(d.paid_gbp_incl_vat)}
+              </div>
+              <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
+                ${d.paid_usd?.toFixed(2)} incl. VAT
               </div>
             </div>
             <div className="ar-admin-kpi-tile">
-              <div className="ar-admin-kpi-label">Spent since first top-up</div>
+              <div className="ar-admin-kpi-label">App-tracked spend</div>
               <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
-                ${spend.spent_usd?.toFixed(2)}
+                {gbp(d.spend_gbp_incl_vat)}
               </div>
-              <div className="ar-admin-kpi-period">Members ${spend.members_usd?.toFixed(2)} · Tests ${spend.tests_usd?.toFixed(2)}</div>
+              <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
+                ${d.spend_usd?.toFixed(2)} excl. VAT
+              </div>
+              <div className="ar-admin-kpi-period">Members {gbp(d.members_gbp_incl_vat)} · Tests {gbp(d.tests_gbp_incl_vat)}</div>
             </div>
             <div className="ar-admin-kpi-tile">
-              <div className="ar-admin-kpi-label">Estimated left</div>
-              <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
-                ${Number.isFinite(leftUsd) ? leftUsd.toFixed(2) : '—'}
+              <div className="ar-admin-kpi-label">Balance</div>
+              <div className="ar-admin-kpi-value" style={{ fontSize: 16, fontWeight: 700 }}>
+                <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ar-orange)', textDecoration: 'none' }}>
+                  Check balance in Anthropic Console ↗
+                </a>
               </div>
-              <div className="ar-admin-kpi-period">Credit excl. VAT minus logged spend</div>
             </div>
           </div>
-          {Number.isFinite(leftUsd) && leftUsd < 20 ? (
-            <p style={{ color: '#f2c419', fontWeight: 700, margin: '0 0 10px' }}>
-              Estimated API credit is below $20 — consider a top-up soon.
-            </p>
-          ) : null}
           <p style={{ fontSize: 12, color: 'var(--ar-muted)', margin: '0 0 12px', lineHeight: 1.4 }}>
-            Spend before the 7 Dec test clean-ups was not recorded, so the real balance may be lower — check the Anthropic Console.
+            App-tracked spend excludes testing and development run outside the app, so it will be lower than your Anthropic bill.
           </p>
           <form onSubmit={addTopup} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
             <input type="date" required value={topupForm.paid_on} onChange={(e) => setTopupForm({ ...topupForm, paid_on: e.target.value })} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }} />

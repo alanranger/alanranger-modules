@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AdminTabs from '../../../components/admin/AdminTabs';
@@ -345,6 +345,10 @@ export default function AdminCritiquesPage() {
   const [batch, setBatch] = useState('any');
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState('');
+  const [batchPct, setBatchPct] = useState(null);
+  const [batchStalled, setBatchStalled] = useState(false);
+  const batchProgressAt = useRef(0);
+  const [monthSpendTile, setMonthSpendTile] = useState(null);
   const [modelBusyId, setModelBusyId] = useState('');
 
   async function loadList() {
@@ -365,6 +369,20 @@ export default function AdminCritiquesPage() {
   useEffect(() => { loadList().catch((e) => setError(e.message)); }, []);
 
   useEffect(() => {
+    adminFetch('/api/photo-critique/admin-credits')
+      .then((res) => res.json())
+      .then((json) => {
+        const d = json?.funding?.display;
+        if (!d) return;
+        setMonthSpendTile({
+          gbp: d.month_spend_gbp_incl_vat,
+          usd: d.month_spend_usd
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!batchBusy) return undefined;
     const warn = (e) => {
       e.preventDefault();
@@ -375,6 +393,24 @@ export default function AdminCritiquesPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [batchBusy]);
 
+  useEffect(() => {
+    if (!batchBusy) {
+      setBatchStalled(false);
+      return undefined;
+    }
+    const tick = setInterval(() => {
+      if (Date.now() - batchProgressAt.current > 90000) setBatchStalled(true);
+    }, 5000);
+    return () => clearInterval(tick);
+  }, [batchBusy]);
+
+  function touchBatchProgress(label, pct) {
+    batchProgressAt.current = Date.now();
+    setBatchStalled(false);
+    setBatchProgress(label);
+    setBatchPct(pct != null ? pct : null);
+  }
+
   const tiles = useMemo(() => computeTiles(items), [items]);
   const batches = useMemo(() => distinctBatches(items), [items]);
   const filtered = useMemo(
@@ -384,18 +420,22 @@ export default function AdminCritiquesPage() {
   const summary = useMemo(() => (batch !== 'any' ? batchSummary(items, batch) : null), [items, batch]);
   async function prepareAndSubmitBatch(batchId, totalHint) {
     let remaining = typeof totalHint === 'number' ? totalHint : 1;
+    let total = typeof totalHint === 'number' ? totalHint : null;
     while (remaining > 0) {
-      const done = (totalHint || 0) - remaining;
-      setBatchProgress(totalHint
-        ? `Preparing photos ${done + 1}–${Math.min(totalHint, done + 5)} of ${totalHint}…`
-        : 'Preparing photos…');
-      const prep = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'prepare_batch', batch_id: batchId, limit: 5 }) });
+      const done = total != null ? total - remaining : 0;
+      const current = total != null ? Math.min(total, done + 1) : null;
+      const pct = total != null ? Math.round((done / total) * 100) : null;
+      touchBatchProgress(
+        current != null ? `Preparing photo ${current} of ${total}…` : 'Preparing photos…',
+        pct
+      );
+      const prep = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'prepare_batch', batch_id: batchId, limit: 1 }) });
       const prepData = await prep.json().catch(() => ({}));
       if (!prep.ok) throw new Error(prepData.error || 'Prepare failed');
       remaining = prepData.remaining ?? 0;
-      if (!totalHint && prepData.uploading != null) totalHint = prepData.uploading;
+      if (total == null && prepData.uploading != null) total = prepData.uploading;
     }
-    setBatchProgress('Submitting batch to Anthropic…');
+    touchBatchProgress('Submitting batch to Anthropic…', total != null ? 100 : null);
     const enq = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'submit_batch', batch_id: batchId }) });
     const enqData = await enq.json().catch(() => ({}));
     if (!enq.ok) throw new Error(enqData.error || 'Submit failed');
@@ -415,7 +455,7 @@ export default function AdminCritiquesPage() {
       const resetData = await reset.json().catch(() => ({}));
       if (!reset.ok) throw new Error(resetData.error || 'Re-queue reset failed');
       const enqData = await prepareAndSubmitBatch(it.batch_id, resetData.uploading);
-      setBatchProgress(`Re-queued ${enqData.queued || 0} photo(s) (batch ${enqData.provider_id || '—'}).`);
+      touchBatchProgress(`Re-queued ${enqData.queued || 0} photo(s) (batch ${enqData.provider_id || '—'}).`, 100);
       if (label) setBatch(label);
       await loadList();
     } catch (e) {
@@ -430,7 +470,7 @@ export default function AdminCritiquesPage() {
 
   async function uploadFiles(items_, rows) {
     for (let i = 0; i < items_.length; i += 1) {
-      setBatchProgress(`Uploading photo ${i + 1} of ${items_.length}…`);
+      touchBatchProgress(`Uploading photo ${i + 1} of ${items_.length}…`, Math.round((i / items_.length) * 100));
       const prepared = await prepareJpeg(rows[i].file);
       const byKind = Object.fromEntries(asArray(items_[i].uploads).map((u) => [u.kind, u]));
       await putSigned(byKind.working.signedUrl, prepared.working, byKind.working.token);
@@ -511,7 +551,7 @@ export default function AdminCritiquesPage() {
       const res = await adminFetch('/api/admin/critiques', { method: 'POST', body: JSON.stringify({ action: 'rerun_misses', batch_id: batchId }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Re-run failed');
-      setBatchProgress(`Re-run queued: ${data.label} (${data.reran || 0} photo(s)).`);
+      touchBatchProgress(`Re-run queued: ${data.label} (${data.reran || 0} photo(s)).`, 100);
       if (data.label) setBatch(data.label);
       await loadList();
     } catch (e) {
@@ -533,7 +573,13 @@ export default function AdminCritiquesPage() {
         <Tile label="To review" value={tiles.toReview} sub="Not yet reviewed by you" />
         <Tile label="Members' feedback" value={`${tiles.answered} / ${tiles.total}`} sub={`answered · ${tiles.notReally} "Not really"`} />
         <Tile label="Your verdicts" value={tiles.verdicts} sub={`${tiles.match} match / ${tiles.partial} partly / ${tiles.miss} miss`} />
-        <Tile label="This month" value={tiles.monthCost} sub={`${tiles.monthCount} critiques · avg ${tiles.monthAvg}`} />
+        <Tile
+          label="App-tracked spend (excludes testing outside the app)"
+          value={monthSpendTile != null ? `£${Number(monthSpendTile.gbp || 0).toFixed(2)}` : tiles.monthCost}
+          sub={monthSpendTile
+            ? `$${Number(monthSpendTile.usd || 0).toFixed(2)} this month · ${tiles.monthCount} critiques · avg ${tiles.monthAvg} (app cost_pence)`
+            : `${tiles.monthCount} critiques · avg ${tiles.monthAvg}`}
+        />
         <Tile label="Test vs real" value={`${tiles.tests} / ${tiles.real}`} sub="tests (admin + test accounts) / real members" />
       </div>
 
@@ -591,7 +637,7 @@ export default function AdminCritiquesPage() {
           </p>
         ) : null}
 
-        <BatchUploadForm busy={batchBusy} progress={batchProgress} onQueue={uploadAndQueue} />
+        <BatchUploadForm busy={batchBusy} progress={batchProgress} progressPct={batchPct} stalled={batchStalled} onQueue={uploadAndQueue} />
       </div>
     </div>
   );

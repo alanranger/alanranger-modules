@@ -18,7 +18,7 @@ function fileSig(file) {
 }
 
 /** Test-batch upload form: batch name + per-photo intention / genre / already-edited. */
-export function BatchUploadForm({ busy, progress, onQueue }) {
+export function BatchUploadForm({ busy, progress, progressPct, stalled, onQueue }) {
   const [batchName, setBatchName] = useState('');
   const [rows, setRows] = useState([]);
   const [dupNote, setDupNote] = useState('');
@@ -109,7 +109,23 @@ export function BatchUploadForm({ busy, progress, onQueue }) {
       <button onClick={() => rows.length && onQueue(batchName.trim(), rows)} disabled={busy || !rows.length} className="ar-admin-btn">
         {busy ? 'Working…' : `Upload & queue ${rows.length || ''} photo(s)`}
       </button>
-      {progress ? <p style={{ fontSize: 13 }}>{progress}</p> : null}
+      {progress ? (
+        <div style={{ marginTop: 8 }}>
+          <p style={{ fontSize: 13, margin: '0 0 6px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span>{progress}</span>
+            {busy ? (
+              <span style={{ fontSize: 11, fontWeight: 700, color: stalled ? '#f59e0b' : '#4ade80' }}>
+                {stalled ? 'Stalled — still waiting on server' : 'Working…'}
+              </span>
+            ) : null}
+          </p>
+          {progressPct != null ? (
+            <div style={{ height: 6, borderRadius: 999, background: '#1f2937', overflow: 'hidden', maxWidth: 360 }}>
+              <div style={{ width: `${Math.min(100, Math.max(0, progressPct))}%`, height: '100%', background: stalled ? '#f59e0b' : 'var(--ar-orange)', transition: 'width 0.3s ease' }} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '6px 0 0' }}>
         Test batches run via Anthropic Message Batches (~50% price) and are tagged TEST. Results arrive within the hour; each photo shows &ldquo;Queued in batch…&rdquo; until done.
       </p>
