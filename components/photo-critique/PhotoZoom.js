@@ -6,6 +6,7 @@ import { buildMarkers } from '../../lib/photo-critique/markers';
 import { ADMIN_TIPS } from '../../lib/photo-critique/critique-ui';
 import { ellipseFromDrag, fracPoint } from '../../lib/photo-critique/member-feedback';
 import CircleCanvas from './CircleCanvas';
+import PointMarkActions from './PointMarkActions';
 
 const OR = '#E57200';
 const WARN = '#facc15';
@@ -35,6 +36,9 @@ const css = `
 .ar-pz-mk.r .ar-pz-tip::after{left:auto;right:14px;transform:none}.ar-pz-mk.l .ar-pz-tip::after{left:14px;transform:none}
 .ar-pz-hide .ar-pz-mk,.ar-pz-hide .ar-pz-dot,.ar-pz-hide .ar-pz-leader{display:none}
 .ar-pz-hide-tips .ar-pz-mk .ar-pz-tip{display:none!important}
+.ar-pz-card .ar-pz-mk .ar-pz-tip{pointer-events:auto;width:min(300px,78vw)}
+.ar-pz-card .ar-pz-mk:hover:not(.open) .ar-pz-tip{display:none}
+.ar-pz-card .ar-pz-mk.open .ar-pz-tip,.ar-pz-card .ar-pz-mk.open:hover .ar-pz-tip{display:block}
 .ar-pz-done{position:absolute;right:-8px;top:-8px;width:14px;height:14px;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center;color:#0b0f14;font-weight:700}
 .ar-pz-mk.ok .ar-pz-done{display:flex;background:#22c55e}.ar-pz-mk.no .ar-pz-done{display:flex;background:#f87171}
 .ar-pz-dot{position:absolute;width:6px;height:6px;border-radius:50%;background:#f9fafb;border:1px solid #0b0f14;transform:translate(-50%,-50%);z-index:1;pointer-events:none;box-sizing:border-box}
@@ -71,8 +75,8 @@ const css = `
 .ar-pz-review .ar-pz-num{width:28px;height:28px;flex:0 0 28px;font-size:14px}
 .ar-pz-num.warn{background:${WARN}}.ar-pz-num.main{background:${MAIN}}
 @media (max-width:520px){
-.ar-pz-review .ar-pz-mk.open .ar-pz-tip{position:fixed;left:5vw!important;right:5vw!important;width:90vw!important;max-width:90vw!important;bottom:12px!important;top:auto!important;transform:none!important;z-index:100}
-.ar-pz-review .ar-pz-mk.open .ar-pz-tip::after{display:none}
+.ar-pz-review .ar-pz-mk.open .ar-pz-tip,.ar-pz-card .ar-pz-mk.open .ar-pz-tip{position:fixed;left:5vw!important;right:5vw!important;width:90vw!important;max-width:90vw!important;bottom:12px!important;top:auto!important;transform:none!important;z-index:100}
+.ar-pz-review .ar-pz-mk.open .ar-pz-tip::after,.ar-pz-card .ar-pz-mk.open .ar-pz-tip::after{display:none}
 }
 `;
 
@@ -285,12 +289,21 @@ function clampTipToViewport(tip) {
   tip.style.marginTop = `${dy}px`;
 }
 
-function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingMark, highlightId, onActivate }) {
+function cardMarkOf(hit) {
+  if (!hit) return {};
+  return {
+    mark: hit.mark === 'wrong' ? 'not_right' : hit.mark,
+    comment: hit.comment || hit.note || hit.correction || ''
+  };
+}
+
+function MarkerNode({ m, openId, setOpenId, reviewMode, markCard, findingMarks, onFindingMark, highlightId, onActivate }) {
   const open = openId === m.id;
   const tipRef = useRef(null);
   const st = markStatus(findingMarks, m);
-  const dim = !!(reviewMode && openId && !open);
-  const active = !!(reviewMode && open) || highlightId === m.id;
+  const sticky = !!(reviewMode || markCard);
+  const dim = !!(sticky && openId && !open);
+  const active = !!(sticky && open) || highlightId === m.id;
   const dx = m.dx || 0;
   const dy = m.dy || 0;
   useLayoutEffect(() => {
@@ -300,7 +313,25 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
     const onWin = () => clampTipToViewport(tip);
     window.addEventListener('resize', onWin);
     return () => window.removeEventListener('resize', onWin);
-  }, [open, reviewMode]);
+  }, [open, reviewMode, markCard]);
+  const hit = (findingMarks || []).find((f) => f.kind === m.markKind && f.index === m.markIndex);
+  function emitCard(nextMark, comment) {
+    const mapped = nextMark === 'not_right' ? 'wrong' : nextMark;
+    const finalMark = mapped != null ? mapped : (hit?.mark || null);
+    const cmt = comment != null ? comment : (hit?.comment || hit?.note || hit?.correction || '');
+    if (!finalMark && !String(cmt).trim()) {
+      onFindingMark?.({ kind: m.markKind, index: m.markIndex, mark: null, comment: '', note: '', text: m.text });
+      return;
+    }
+    onFindingMark?.({
+      kind: m.markKind,
+      index: m.markIndex,
+      mark: finalMark,
+      comment: cmt,
+      note: cmt,
+      text: m.text
+    });
+  }
   return (
     <>
       <LeaderBits m={m} />
@@ -326,19 +357,21 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
         role="button"
         tabIndex={0}
         onMouseLeave={() => {
-          if (!reviewMode) setOpenId(null);
+          if (!sticky) setOpenId(null);
         }}
         onClick={(e) => {
           e.stopPropagation();
-          setOpenId(open ? null : m.id);
-          if (onActivate) onActivate(m);
+          const next = open ? null : m.id;
+          setOpenId(next);
+          if (next && onActivate) onActivate(m);
         }}
         onKeyDown={(e) => {
           if (isTypingTarget(e.target)) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            setOpenId(open ? null : m.id);
-            if (onActivate) onActivate(m);
+            const next = open ? null : m.id;
+            setOpenId(next);
+            if (next && onActivate) onActivate(m);
           }
         }}
       >
@@ -358,6 +391,16 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
               onDone={() => setOpenId(null)}
             />
           ) : null}
+          {markCard ? (
+            <PointMarkActions
+              mark={cardMarkOf(hit)}
+              agreeId={`admin-card-agree-${m.id}`}
+              notRightId={`admin-card-not-right-${m.id}`}
+              commentId={`admin-card-comment-${m.id}`}
+              onMark={(next) => emitCard(next, cardMarkOf(hit).comment)}
+              onComment={(text) => emitCard(hit?.mark === 'wrong' ? 'not_right' : hit?.mark, text)}
+            />
+          ) : null}
         </span>
       </div>
     </>
@@ -373,7 +416,7 @@ function zoomHint() {
 
 function LightboxLayer({
   src, natW, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open,
-  reviewMode, findingMarks, onFindingMark, highlightId, onActivate
+  reviewMode, markCard, findingMarks, onFindingMark, highlightId, onActivate
 }) {
   const viewRef = useRef(null);
   const innerRef = useRef(null);
@@ -581,7 +624,7 @@ function LightboxLayer({
           state.current.press = null;
         }}
       >
-        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}${reviewMode ? ' ar-pz-review' : ''}${reviewMode && focusId ? ' ar-pz-has-open' : ''}`} ref={innerRef}>
+        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}${reviewMode ? ' ar-pz-review' : ''}${markCard ? ' ar-pz-card' : ''}${(reviewMode || markCard) && focusId ? ' ar-pz-has-open' : ''}`} ref={innerRef}>
           <img ref={imgRef} src={src} alt="" draggable={false} onLoad={doFit} />
           {markers.map((m) => (
             <MarkerNode
@@ -590,6 +633,7 @@ function LightboxLayer({
               openId={focusId}
               setOpenId={setFocusId}
               reviewMode={reviewMode}
+              markCard={markCard}
               findingMarks={findingMarks}
               onFindingMark={onFindingMark}
               highlightId={highlightId}
@@ -603,7 +647,7 @@ function LightboxLayer({
 }
 
 function PhotoFig({
-  src, natWProp, setNatW, extra, markers, openId, setOpenId, reviewMode,
+  src, natWProp, setNatW, extra, markers, openId, setOpenId, reviewMode, markCard,
   findingMarks, onFindingMark, highlightId, onActivate, circleEdit,
   drawCircleMode, onCircleDrawn, memberCircles, onZoom
 }) {
@@ -623,6 +667,7 @@ function PhotoFig({
           openId={openId}
           setOpenId={setOpenId}
           reviewMode={reviewMode}
+          markCard={markCard}
           findingMarks={findingMarks}
           onFindingMark={onFindingMark}
           highlightId={highlightId}
@@ -678,12 +723,21 @@ export function PhotoWithMarkers({
   onCircleDrawn = null,
   highlightId = null,
   onMarkerActivate = null,
-  circleEdit = null
+  circleEdit = null,
+  markCard = false,
+  openMarkerId = null,
+  openNonce = 0,
+  onMarkerOpenChange = null
 }) {
   const { markers, byKey } = useMemo(() => buildMarkers(critique), [critique]);
   const hasMarkers = markers.length > 0;
   const [markersOn, setMarkersOn] = useState(true);
-  const [openId, setOpenId] = useState(null);
+  const [openId, setOpenIdRaw] = useState(null);
+  const cardSticky = reviewMode || markCard;
+  const setOpenId = useCallback((id) => {
+    setOpenIdRaw(id);
+    if (markCard) onMarkerOpenChange?.(id);
+  }, [markCard, onMarkerOpenChange]);
   const [lbOpen, setLbOpen] = useState(false);
   const [lbFocus, setLbFocus] = useState(null);
   const [natW, setNatW] = useState(natWProp || 0);
@@ -731,8 +785,15 @@ export function PhotoWithMarkers({
   }, [openId]);
 
   useEffect(() => {
+    if (markCard) return undefined;
     if (circleEdit && circleEdit.allowDraw) setOpenId(null);
-  }, [circleEdit && circleEdit.allowDraw]);
+    return undefined;
+  }, [circleEdit && circleEdit.allowDraw, markCard]);
+
+  useEffect(() => {
+    if (openMarkerId != null) setOpenIdRaw(openMarkerId);
+    if (openMarkerId === null) setOpenIdRaw(null);
+  }, [openMarkerId, openNonce]);
 
   if (!src) {
     return <div style={{ width: '100%', aspectRatio: '3 / 2', background: '#1f2937', borderRadius: 12 }} />;
@@ -741,7 +802,7 @@ export function PhotoWithMarkers({
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <div className={`${reviewMode ? 'ar-pz-review' : ''}${reviewMode && openId ? ' ar-pz-has-open' : ''}`.trim() || undefined} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className={`${reviewMode ? 'ar-pz-review' : ''}${markCard ? ' ar-pz-card' : ''}${(reviewMode || markCard) && openId ? ' ar-pz-has-open' : ''}`.trim() || undefined} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0, fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: '#9ca3af', fontFamily: FONT, fontWeight: 700 }}>
             {title}{hasMarkers ? ` · ${markers.length} point${markers.length === 1 ? '' : 's'} to look at` : ''}
@@ -759,11 +820,12 @@ export function PhotoWithMarkers({
           src={src}
           natWProp={natWProp}
           setNatW={setNatW}
-          extra={`${markersOn ? '' : ' ar-pz-hide'}${reviewMode && openId ? ' ar-pz-has-open' : ''}${circleEdit && circleEdit.allowDraw ? ' ar-pz-hide-tips' : ''}`}
+          extra={`${markersOn ? '' : ' ar-pz-hide'}${markCard ? ' ar-pz-card' : ''}${cardSticky && openId ? ' ar-pz-has-open' : ''}${circleEdit && circleEdit.allowDraw && !markCard ? ' ar-pz-hide-tips' : ''}`}
           markers={markers}
           openId={openId}
           setOpenId={setOpenId}
           reviewMode={reviewMode}
+          markCard={markCard}
           findingMarks={findingMarks}
           onFindingMark={onFindingMark}
           highlightId={highlightId}
@@ -776,10 +838,12 @@ export function PhotoWithMarkers({
         />
         <p style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
           {circleEdit
-            ? 'Use Zoom if you want a closer look.'
+            ? (markCard
+              ? 'Click a marker to agree or disagree. Draw circles on empty photo. Use Zoom for a closer look.'
+              : 'Use Zoom if you want a closer look.')
             : hasMarkers
-              ? (reviewMode
-                ? 'Click a number to open its card, then Agree or Disagree. Click the photo to zoom in.'
+              ? (reviewMode || markCard
+                ? 'Click a number to open its card, then Agree or Not right. Click the photo to zoom in.'
                 : 'Hover or tap a number to read the point. Click the photo to zoom in.')
               : 'Click the photo to zoom in.'}
         </p>
@@ -796,6 +860,7 @@ export function PhotoWithMarkers({
         setFocusId={setLbFocus}
         onClose={() => { setLbOpen(false); setLbFocus(null); }}
         reviewMode={reviewMode}
+        markCard={markCard}
         findingMarks={findingMarks}
         onFindingMark={onFindingMark}
         highlightId={highlightId}

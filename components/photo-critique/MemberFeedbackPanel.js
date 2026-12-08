@@ -8,6 +8,7 @@ import {
   clearStoredSession
 } from '../../lib/photo-critique/client-session';
 import CritiqueInlineText from './CritiqueInlineText';
+import PointMarkActions from './PointMarkActions';
 
 const FONT = 'Arial, Helvetica, sans-serif';
 const BRAND = '#E57200';
@@ -66,19 +67,15 @@ function PointCard({ point, mark, locked, selected, onSelect, onMark, onComment,
         </div>
       </div>
       {readOnlyShare ? null : (
-        <>
-          <div className="ar-mf-fb">
-            <button type="button" className={`ar-mf-btn${mark?.mark === 'agree' ? ' yes' : ''}`} disabled={locked} data-testid={`mf-agree-${point.key}`} onClick={() => onMark(point.key, 'agree')}>✓ Agree</button>
-            <button type="button" className={`ar-mf-btn${mark?.mark === 'not_right' ? ' no' : ''}`} disabled={locked} data-testid={`mf-not-right-${point.key}`} onClick={() => onMark(point.key, 'not_right')}>✗ Not right</button>
-            <button type="button" className="ar-mf-btn" disabled={locked} data-testid={`mf-comment-${point.key}`} onClick={() => onMark(point.key, mark?.mark || null, { toggleComment: true })}>+ Comment</button>
-          </div>
-          {mark?.mark === 'not_right' || openComment ? (
-            <>
-              <div className="ar-mf-lbl">{mark?.mark === 'not_right' ? "What's actually going on? (optional)" : 'Comment (optional)'}</div>
-              <textarea className="ar-mf-cmt" disabled={locked} value={mark?.comment || ''} onChange={(e) => onComment(point.key, e.target.value)} />
-            </>
-          ) : null}
-        </>
+        <PointMarkActions
+          mark={{ ...mark, openComment }}
+          locked={locked}
+          agreeId={`mf-agree-${point.key}`}
+          notRightId={`mf-not-right-${point.key}`}
+          commentId={`mf-comment-${point.key}`}
+          onMark={(next, opts) => onMark(point.key, next, opts)}
+          onComment={(text) => onComment(point.key, text)}
+        />
       )}
     </div>
   );

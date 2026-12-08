@@ -120,16 +120,26 @@ function StatusIc({ kind }) {
   );
 }
 
-function PhotoCard({ photo, annotations, setAnnotations, memberCircles = [], critique, highlightId, onMarkerActivate }) {
+function PhotoCard({
+  photo, annotations, setAnnotations, memberCircles = [], critique,
+  highlightId, openMarkerId, openNonce, findingMarks, onFindingMark, onMarkerActivate, onMarkerOpenChange
+}) {
   const [selected, setSelected] = useState(null);
+  const photoRef = useRef(null);
   return (
-    <div style={CARD}>
+    <div style={CARD} ref={photoRef} data-testid="admin-photo-markers">
       <PhotoWithMarkers
         src={photo}
         critique={critique}
         title="Circle what it missed"
+        markCard
+        findingMarks={findingMarks}
+        onFindingMark={onFindingMark}
         highlightId={highlightId}
+        openMarkerId={openMarkerId}
+        openNonce={openNonce}
         onMarkerActivate={onMarkerActivate}
+        onMarkerOpenChange={onMarkerOpenChange}
         circleEdit={{
           shapes: annotations,
           setShapes: setAnnotations,
@@ -273,7 +283,10 @@ function FindingRow({ row, mark, onMark, onCorrection, markerId, markerKind, sel
         ) : <span />}
         <button type="button" onClick={() => { setOpen((v) => !v); if (markerId) onSelect?.(markerId); }} style={{ background: 'transparent', border: 0, padding: 0, textAlign: 'left', cursor: long || markerId ? 'pointer' : 'default', color: 'var(--ar-text)', fontFamily: FONT, fontSize: 14 }}>
           <span style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
-            {row.statusKind ? <StatusIc kind={row.statusKind} /> : null}
+            {row.statusKind && !markerId ? <StatusIc kind={row.statusKind} /> : null}
+            {(mark?.comment || mark?.note || mark?.correction) ? (
+              <span title="Has comment" style={{ fontSize: 12, marginLeft: 4 }} aria-label="Has comment">💬</span>
+            ) : null}
             <span>
               <CritiqueInlineText text={shown} />
               {long && !open ? <span style={{ color: 'var(--ar-text-muted)', fontSize: 12 }}> show more</span> : null}
@@ -283,14 +296,14 @@ function FindingRow({ row, mark, onMark, onCorrection, markerId, markerKind, sel
       </div>
       {mark?.mark === 'wrong' ? (
         <input
-          value={mark.note || mark.correction || ''}
+          value={mark.comment || mark.note || mark.correction || ''}
           onChange={(e) => onCorrection(e.target.value)}
           placeholder="What's actually true?"
           style={{ width: '100%', marginTop: 8, background: '#0b0f14', border: '1px solid var(--ar-border)', borderRadius: 8, color: '#fff', padding: '8px 10px', boxSizing: 'border-box', fontFamily: FONT }}
         />
       ) : null}
-      {(mark?.note || mark?.correction) ? (
-        <p style={{ margin: '6px 0 0 68px', fontSize: 12, color: '#9ca3af', fontFamily: FONT }}>{mark.note || mark.correction}</p>
+      {(mark?.comment || mark?.note || mark?.correction) && mark?.mark === 'agree' ? (
+        <p style={{ margin: '6px 0 0 68px', fontSize: 12, color: '#9ca3af', fontFamily: FONT }}>{mark.comment || mark.note || mark.correction}</p>
       ) : null}
     </div>
   );
@@ -315,15 +328,15 @@ function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis, b
       const rest = prev.filter((m) => !(m.kind === row.kind && m.index === row.index));
       if (!mark) return rest;
       const existing = markFor(row);
-      const note = existing?.note || existing?.correction || '';
-      const next = { kind: row.kind, index: row.index, text: row.text, mark, note, correction: note };
+      const note = existing?.comment || existing?.note || existing?.correction || '';
+      const next = { kind: row.kind, index: row.index, text: row.text, mark, note, correction: note, comment: note };
       if (row.kind === 'diagnosis' && mark === 'wrong') onWrongDiagnosis?.();
       return [...rest, next];
     });
   }
 
   function setCorrection(row, note) {
-    setMarks((prev) => prev.map((m) => (m.kind === row.kind && m.index === row.index ? { ...m, note, correction: note } : m)));
+    setMarks((prev) => prev.map((m) => (m.kind === row.kind && m.index === row.index ? { ...m, note, correction: note, comment: note } : m)));
   }
 
   function flagMark(i) {
@@ -795,6 +808,8 @@ export default function AdminCritiqueDetailPage() {
   const [hydrateDone, setHydrateDone] = useState(false);
   const [otherGenreModels, setOtherGenreModels] = useState(0);
   const [highlightId, setHighlightId] = useState(null);
+  const [openMarkerId, setOpenMarkerId] = useState(null);
+  const [openNonce, setOpenNonce] = useState(0);
   const batchFilter = router.query.batch ? String(router.query.batch) : '';
   const { toReview, refresh } = useReviewList(batchFilter);
   const reviewedThisSession = useRef(new Set());
@@ -837,7 +852,35 @@ export default function AdminCritiqueDetailPage() {
   }
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [id]);
-  useEffect(() => { setHighlightId(null); }, [id]);
+  useEffect(() => {
+    setHighlightId(null);
+    setOpenMarkerId(null);
+    setOpenNonce(0);
+  }, [id]);
+
+  function focusPhotoMarker(markerId) {
+    setHighlightId(markerId);
+    setOpenMarkerId(markerId);
+    setOpenNonce((n) => n + 1);
+  }
+
+  function applyFindingMark(payload) {
+    setFindingMarks((prev) => {
+      const rest = prev.filter((m) => !(m.kind === payload.kind && m.index === payload.index));
+      const cmt = payload.comment ?? payload.note ?? '';
+      if (!payload.mark && !String(cmt).trim()) return rest;
+      const existing = prev.find((m) => m.kind === payload.kind && m.index === payload.index);
+      return [...rest, {
+        kind: payload.kind,
+        index: payload.index,
+        text: payload.text || existing?.text || '',
+        mark: payload.mark || null,
+        note: cmt,
+        correction: cmt,
+        comment: cmt
+      }];
+    });
+  }
 
   useEffect(() => {
     const genre = detail?.critique?.genre;
@@ -1071,10 +1114,14 @@ export default function AdminCritiqueDetailPage() {
             memberCircles={detail.member_point_feedback?.circles || []}
             critique={c}
             highlightId={highlightId}
-            onMarkerActivate={(m) => {
-              setHighlightId(m.id);
-              const el = document.querySelector(`[data-marker-id="${m.id}"]`);
-              if (el) el.scrollIntoView({ block: 'nearest' });
+            openMarkerId={openMarkerId}
+            openNonce={openNonce}
+            findingMarks={findingMarks}
+            onFindingMark={applyFindingMark}
+            onMarkerActivate={(m) => setHighlightId(m.id)}
+            onMarkerOpenChange={(mid) => {
+              setOpenMarkerId(mid);
+              setHighlightId(mid);
             }}
           />
 
@@ -1085,7 +1132,10 @@ export default function AdminCritiqueDetailPage() {
             flags={flags}
             byKey={markerIndex.byKey}
             highlightId={highlightId}
-            onSelectMarker={setHighlightId}
+            onSelectMarker={(markerId) => {
+              focusPhotoMarker(markerId);
+              document.querySelector('[data-testid="admin-photo-markers"]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }}
             onWrongDiagnosis={() => setGaps((g) => (g.includes('Diagnosis wrong') ? g : [...g, 'Diagnosis wrong']))}
           />
 
