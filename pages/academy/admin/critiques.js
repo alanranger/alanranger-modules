@@ -16,7 +16,9 @@ import {
   verdictMeta,
   londonMonthKeyOf,
   statusMeta,
-  distinctBatches,
+  batchFilterValues,
+  batchFilterLabel,
+  RULES_TESTS_FILTER,
   batchSummary,
   ADMIN_TIPS
 } from '../../../lib/photo-critique/critique-ui';
@@ -46,6 +48,7 @@ function Tag({ meta, children }) {
 }
 
 function matchesTab(it, tab) {
+  if (it.is_rules_test && tab !== 'all') return false;
   if (tab === 'failed') return isFailedItem(it);
   if (isFailedItem(it)) return false;
   if (tab === 'to_review') return !it.reviewed;
@@ -80,14 +83,16 @@ function applyFilters(items, f) {
   return items.filter((it) => matchesTab(it, f.tab)
     && matchesWho(it, f.who)
     && (f.route === 'any' || it.route === f.route)
-    && (f.batch === 'any' || it.batch_label === f.batch)
+    && (f.batch === 'any'
+      || (f.batch === RULES_TESTS_FILTER && it.is_rules_test)
+      || it.batch_label === f.batch)
     && matchesFeedback(it, f.feedback)
     && matchesSearch(it, needle));
 }
 
 function computeTiles(items) {
   const monthKey = londonMonthKeyOf(new Date().toISOString());
-  const live = items.filter((i) => !isFailedItem(i));
+  const live = items.filter((i) => !isFailedItem(i) && !i.is_rules_test);
   // Members' feedback is a real-member engagement stat, so tests are excluded.
   const real = live.filter((i) => !i.is_test);
   const toReview = live.filter((i) => !i.reviewed);
@@ -472,7 +477,7 @@ export default function AdminCritiquesPage() {
       totalCost: 0
     };
   }, [tiles, monthWho]);
-  const batches = useMemo(() => distinctBatches(items), [items]);
+  const batches = useMemo(() => batchFilterValues(items), [items]);
   const filtered = useMemo(
     () => applyFilters(items, { tab, search, who, route, feedback, batch }),
     [items, tab, search, who, route, feedback, batch]
@@ -491,7 +496,10 @@ export default function AdminCritiquesPage() {
       .catch(() => {});
     return () => { cancelled = true; };
   }, [listState, needThumbs]);
-  const summary = useMemo(() => (batch !== 'any' ? batchSummary(items, batch) : null), [items, batch]);
+  const summary = useMemo(() => {
+    if (batch === 'any' || batch === RULES_TESTS_FILTER) return null;
+    return batchSummary(items, batch);
+  }, [items, batch]);
   async function prepareAndSubmitBatch(batchId, totalHint) {
     let remaining = typeof totalHint === 'number' ? totalHint : 1;
     let total = typeof totalHint === 'number' ? totalHint : null;
@@ -688,7 +696,7 @@ export default function AdminCritiquesPage() {
           </select>
           <select value={batch} onChange={(e) => setBatch(e.target.value)} style={selectStyle}>
             <option value="any">Any batch</option>
-            {batches.map((b) => <option key={b} value={b}>{b}</option>)}
+            {batches.map((b) => <option key={b} value={b}>{batchFilterLabel(b)}</option>)}
           </select>
         </div>
 

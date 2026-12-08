@@ -60,7 +60,7 @@ export default function AdminCritiqueRulesPage() {
   function proposalStatusLabel(p) {
     if (p.status !== 'approved') return p.status;
     if (p.criteria_version_id == null) return 'approved';
-    return p.criteria_version_is_live ? 'approved · live' : 'approved · not live (failed test)';
+    return p.criteria_version_is_live ? 'approved · live' : 'approved · draft (test before live)';
   }
 
   return (
@@ -139,12 +139,68 @@ export default function AdminCritiqueRulesPage() {
       </div>
 
       <div className="ar-admin-card">
+        <h2 className="ar-admin-card-title">Draft criteria (test before live)</h2>
+        <p style={{ color: 'var(--ar-text-muted)', fontSize: 13 }}>
+          Drafts never affect members. Run a rules test batch, compare results, then Make live.
+        </p>
+        <button
+          disabled={busy}
+          onClick={async () => {
+            const label = window.prompt('Draft version label (e.g. v3.6)', 'v3.6-draft');
+            if (!label) return;
+            await post({ action: 'create_draft', version_label: label.trim() });
+          }}
+          style={{ background: 'var(--ar-orange)', border: 0, borderRadius: 8, padding: '8px 12px', fontWeight: 700, marginBottom: 12 }}
+        >
+          New draft from live text
+        </button>
+        {(data.drafts || []).length ? null : <p>No drafts yet — approving a proposal creates a draft.</p>}
+        {(data.drafts || []).map((d) => (
+          <div key={d.id} data-testid="rules-draft-row" style={{ borderTop: '1px solid var(--ar-border)', marginTop: 12, paddingTop: 12 }}>
+            <strong>{d.version_label}</strong>
+            <span style={{ color: 'var(--ar-text-muted)' }}> · draft · {new Date(d.created_at).toLocaleString()}</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              <button
+                disabled={busy}
+                data-testid="rules-draft-test"
+                style={{ background: 'var(--ar-orange)', color: '#111', border: 0, borderRadius: 8, padding: '7px 14px', fontWeight: 700 }}
+                onClick={async () => {
+                  const raw = window.prompt('Critique ids to re-test (comma-separated UUIDs)', '');
+                  if (!raw) return;
+                  const critique_ids = raw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+                  const json = await post({ action: 'test_draft', criteria_version_id: d.id, critique_ids });
+                  if (json?.batch_id) {
+                    router.push(`/academy/admin/critique-rules/compare?batch_id=${encodeURIComponent(json.batch_id)}`);
+                  }
+                }}
+              >
+                Test
+              </button>
+              <button
+                disabled={busy}
+                style={{ background: 'transparent', color: 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '7px 14px', fontWeight: 700 }}
+                onClick={() => {
+                  if (!window.confirm(`Make ${d.version_label} live? Members will use it on the next critique.`)) return;
+                  post({ action: 'make_live', id: d.id });
+                }}
+              >
+                Make live
+              </button>
+              <Link href={`/academy/admin/critiques?batch=any`} style={{ alignSelf: 'center', fontSize: 13 }}>
+                Rules test batches → Critiques
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="ar-admin-card">
         <h2 className="ar-admin-card-title">Criteria history</h2>
         <ul>
           {(data.history || []).map((h) => (
             <li key={h.id} style={{ marginBottom: 8 }}>
-              {h.version_label} {h.is_live ? '(live)' : ''} · {new Date(h.created_at).toLocaleString()}
-              {!h.is_live ? (
+              {h.version_label} {h.is_live ? '(live)' : (h.status === 'draft' ? '(draft)' : '')} · {new Date(h.created_at).toLocaleString()}
+              {!h.is_live && h.status !== 'draft' ? (
                 <button style={{ marginLeft: 8 }} disabled={busy} onClick={() => post({ action: 'rollback', id: h.id })}>Rollback</button>
               ) : null}
             </li>

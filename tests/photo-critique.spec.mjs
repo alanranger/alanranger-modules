@@ -379,7 +379,7 @@ test('admin review writes only critique_reviews', async ({ request }) => {
   expect(afterRow.measurements).toEqual(beforeRow.measurements);
 });
 
-test('approving a rule proposal creates a new live criteria version and keeps the old one', async ({ request }) => {
+test('approving a rule proposal creates a draft criteria version and keeps live unchanged', async ({ request }) => {
   const admin = sessionFor('pw-critique-admin', { isAdmin: true, email: ADMIN_EMAIL });
   const client = sb();
   const { data: liveBefore } = await client.from('critique_criteria_versions').select('*').eq('is_live', true).single();
@@ -409,13 +409,16 @@ test('approving a rule proposal creates a new live criteria version and keeps th
   expect(approve.ok(), await approve.text()).toBeTruthy();
 
   const { data: liveAfter } = await client.from('critique_criteria_versions').select('*').eq('is_live', true).single();
-  expect(liveAfter.id).not.toBe(liveBefore.id);
+  expect(liveAfter.id).toBe(liveBefore.id);
 
-  const { data: old } = await client.from('critique_criteria_versions').select('*').eq('id', liveBefore.id).single();
-  expect(old.is_live).toBe(false);
+  const approved = await approve.json();
+  const draftId = approved.version?.id;
+  expect(draftId).toBeTruthy();
+  const { data: draft } = await client.from('critique_criteria_versions').select('*').eq('id', draftId).single();
+  expect(draft.is_live).toBe(false);
+  expect(draft.status).toBe('draft');
 
-  await client.from('critique_criteria_versions').update({ is_live: false }).eq('is_live', true);
-  await client.from('critique_criteria_versions').update({ is_live: true }).eq('id', liveBefore.id);
+  await client.from('critique_criteria_versions').delete().eq('id', draftId);
 });
 
 test('logged-out upload page hands off, then shows Log in again', async ({ page }) => {

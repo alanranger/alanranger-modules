@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
   const admins = adminEmailSet();
   const testIds = await fetchTestMemberIds(sb);
   const memberMap = await fetchMemberMap(sb, (rows || []).map((r) => r.member_id));
-  const isTest = (r) => r.source === 'test_batch'
+  const isTest = (r) => r.source === 'test_batch' || r.source === 'rules_test'
     || isTestMember(r.member_id, (memberMap.get(r.member_id) || {}).email, admins, testIds);
 
   let monthCount = 0;
@@ -51,7 +51,7 @@ module.exports = async (req, res) => {
     const test = isTest(r);
     if (r.status === 'complete') {
       if (String(r.created_at || '').slice(0, 7) === monthKey) {
-        monthCount += 1;
+        if (r.source !== 'rules_test') monthCount += 1;
         monthPence += Number(r.cost_pence) || 0;
       }
       if (r.created_at >= since30 && r.member_id && !test) usersLast30.add(r.member_id);

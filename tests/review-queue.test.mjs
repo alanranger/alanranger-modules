@@ -22,6 +22,12 @@ test('filter drops reviewed, failed, and other batches', () => {
   assert.deepEqual(q.map((i) => i.id), ['a', 'b']);
 });
 
+test('filter drops rules_test rows from the To review queue', () => {
+  const r = { id: 'r', reviewed: false, status: 'complete', source: 'rules_test', batch_label: 'Rules test pw-draft' };
+  const q = filterReviewQueue([A, r], { batch: 'any' });
+  assert.deepEqual(q.map((i) => i.id), ['a']);
+});
+
 test('Next is the item after current, not the first in the list', () => {
   const q = [A, B, D];
   assert.equal(nextUnreviewedAfter(q, 'a').id, 'b');

@@ -183,7 +183,7 @@ module.exports = async (req, res) => {
 
     // Emails for cost rows so we can split test spend from the (all-inclusive) total.
     const costMemberMap = await fetchMemberMap(sb, (costRows || []).map((r) => r.member_id));
-    const costIsTest = (r) => r.source === 'test_batch'
+    const costIsTest = (r) => r.source === 'test_batch' || r.source === 'rules_test'
       || testOf(r.member_id, (costMemberMap.get(r.member_id) || {}).email);
 
     let completePence = 0;

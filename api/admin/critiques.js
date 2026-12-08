@@ -17,15 +17,16 @@ const { runCritiquePipeline } = require('../../lib/photo-critique/run-critique')
 const { claimCritiqueRun, conflictBody } = require('../../lib/photo-critique/claim-run');
 const { randomUUID } = require('crypto');
 
-const LIST_SELECT = 'id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, batch_id, batch_label, parent_critique_id, replaces_critique_id, critique, consistency_flags, edited, last_error, critique_reviews(verdict, is_worked_example, reviewed_at)';
+const LIST_SELECT = 'id, created_at, status, source, route, genre, intention, intention_source, member_id, member_feedback, member_feedback_note, member_feedback_at, cost_pence, batch_id, batch_label, parent_critique_id, replaces_critique_id, retest_of, critique, consistency_flags, edited, last_error, critique_reviews(verdict, is_worked_example, reviewed_at)';
 
 function isFailedStatus(r) {
   return r.status === 'failed' || r.status === 'error';
 }
 
-/** Complete/reviewed + all test_batch rows, plus failed/error (Failed runs tab only on the client). */
+/** Complete/reviewed + all test_batch / rules_test rows, plus failed/error (Failed runs tab only on the client). */
 function isListable(r) {
   if (isFailedStatus(r)) return true;
+  if (r.source === 'rules_test') return true;
   if (r.source === 'test_batch') return true;
   if (r.status === 'complete') return true;
   return !!(r.critique_reviews && (Array.isArray(r.critique_reviews) ? r.critique_reviews.length : true));

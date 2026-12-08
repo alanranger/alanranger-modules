@@ -8,6 +8,11 @@ const {
 } = require('../../lib/photo-critique/member-auth');
 const { liveCriteria } = require('../../lib/photo-critique/run-critique');
 const {
+  startRulesTest,
+  rulesTestRunStatus,
+  buildRulesTestCompare
+} = require('../../lib/photo-critique/rules-test');
+const {
   circLabelLines,
   wrongFindingLines,
   loadDisplayBuffer,
@@ -28,6 +33,20 @@ module.exports = async (req, res) => {
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
 
   if (req.method === 'GET') {
+    const view = String(req.query?.view || '');
+    const exportBatch = String(req.query?.rules_test_export || '').trim();
+    const statusBatch = String(req.query?.rules_test_status || '').trim();
+    const runId = String(req.query?.batch_id || exportBatch || statusBatch || '').trim();
+    if (view === 'test_export' || view === 'test_run' || exportBatch) {
+      if (!runId) return res.status(400).json({ error: 'batch_id required' });
+      const payload = await buildRulesTestCompare(sb, runId);
+      return res.status(200).json(payload);
+    }
+    if (statusBatch) {
+      const status = await rulesTestRunStatus(sb, statusBatch);
+      return res.status(200).json(status);
+    }
+
     const criteria = await liveCriteria(sb);
     const { data: recent } = await sb
       .from('critique_reviews')
@@ -44,7 +63,8 @@ module.exports = async (req, res) => {
     const { count: waiting } = await sb
       .from('critiques')
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'complete');
+      .eq('status', 'complete')
+      .neq('source', 'rules_test');
     const { count: reviewed } = await sb.from('critique_reviews').select('id', { count: 'exact', head: true });
 
     const gapCounts = {};
@@ -56,7 +76,18 @@ module.exports = async (req, res) => {
     if (wrongFindings) gapCounts['Wrong findings'] = wrongFindings;
 
     const { data: proposals } = await sb.from('critique_rule_proposals').select('*').order('created_at', { ascending: false }).limit(50);
-    const { data: history } = await sb.from('critique_criteria_versions').select('id, version_label, is_live, created_at, approved_by, notes').order('created_at', { ascending: false });
+    let history = [];
+    let drafts = [];
+    const histRes = await sb.from('critique_criteria_versions').select('id, version_label, is_live, status, created_at, approved_by, notes').order('created_at', { ascending: false });
+    if (histRes.error && /status/.test(histRes.error.message)) {
+      const fallback = await sb.from('critique_criteria_versions').select('id, version_label, is_live, created_at, approved_by, notes').order('created_at', { ascending: false });
+      history = fallback.data || [];
+    } else if (histRes.error) {
+      return res.status(500).json({ error: histRes.error.message });
+    } else {
+      history = histRes.data || [];
+      drafts = history.filter((v) => v.status === 'draft' && !v.is_live);
+    }
     const versionById = Object.fromEntries((history || []).map((v) => [v.id, v]));
     const proposalsWithLive = (proposals || []).map((p) => {
       if (p.status !== 'approved' || !p.criteria_version_id) return p;
@@ -81,6 +112,7 @@ module.exports = async (req, res) => {
       gap_counts: gapCounts,
       proposals: proposalsWithLive,
       history: history || [],
+      drafts,
       worked_examples: examples || []
     });
   }
@@ -170,14 +202,14 @@ module.exports = async (req, res) => {
       if (error || !prop) return res.status(404).json({ error: 'Proposal not found' });
       const criteria = await liveCriteria(sb);
       const newText = `${criteria.full_text}\n\n## Approved rule addition (${prop.section})\n${body.proposed_text || prop.proposed_text}\n`;
-      await sb.from('critique_criteria_versions').update({ is_live: false }).eq('is_live', true);
       const label = `v${String(Number(String(criteria.version_label).replace(/[^\d.]/g, '')) + 0.1).slice(0, 6)}`;
       const { data: ver, error: vErr } = await sb.from('critique_criteria_versions').insert({
         version_label: body.version_label || label,
         full_text: newText,
         approved_by: auth.email || 'admin',
-        is_live: true,
-        notes: `Approved proposal ${prop.id}`
+        is_live: false,
+        status: 'draft',
+        notes: `Approved proposal ${prop.id} (draft — test before make live)`
       }).select('*').single();
       if (vErr) return res.status(500).json({ error: vErr.message });
       await sb.from('critique_rule_proposals').update({
@@ -201,12 +233,53 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
+    if (action === 'create_draft') {
+      const base = body.full_text
+        ? { full_text: String(body.full_text) }
+        : await liveCriteria(sb);
+      const label = String(body.version_label || '').trim();
+      if (!label) return res.status(400).json({ error: 'version_label required' });
+      const { data: ver, error: vErr } = await sb.from('critique_criteria_versions').insert({
+        version_label: label,
+        full_text: base.full_text,
+        approved_by: auth.email || 'admin',
+        is_live: false,
+        status: 'draft',
+        notes: body.notes || 'Manual draft'
+      }).select('*').single();
+      if (vErr) return res.status(500).json({ error: vErr.message });
+      return res.status(200).json({ version: ver });
+    }
+
+    if (action === 'make_live') {
+      const { data: ver, error } = await sb.from('critique_criteria_versions').select('*').eq('id', body.id).maybeSingle();
+      if (error || !ver) return res.status(404).json({ error: 'Version not found' });
+      if (ver.is_live) return res.status(400).json({ error: 'Already live' });
+      if (String(ver.status) !== 'draft') return res.status(400).json({ error: 'Only drafts can be made live' });
+      await sb.from('critique_criteria_versions').update({ is_live: false, status: 'retired' }).eq('is_live', true);
+      await sb.from('critique_criteria_versions').update({ is_live: true, status: 'live' }).eq('id', ver.id);
+      return res.status(200).json({ version: { ...ver, is_live: true, status: 'live' } });
+    }
+
+    if (action === 'test_draft') {
+      try {
+        const result = await startRulesTest(sb, auth, {
+          criteria_version_id: body.criteria_version_id || body.id,
+          critique_ids: body.critique_ids || body.critiqueIds
+        });
+        return res.status(200).json(result);
+      } catch (e) {
+        return res.status(400).json({ error: e.message || String(e) });
+      }
+    }
+
     if (action === 'rollback') {
       const { data: ver, error } = await sb.from('critique_criteria_versions').select('*').eq('id', body.id).maybeSingle();
       if (error || !ver) return res.status(404).json({ error: 'Version not found' });
-      await sb.from('critique_criteria_versions').update({ is_live: false }).eq('is_live', true);
-      await sb.from('critique_criteria_versions').update({ is_live: true }).eq('id', ver.id);
-      return res.status(200).json({ version: { ...ver, is_live: true } });
+      if (ver.status === 'draft') return res.status(400).json({ error: 'Use Make live for drafts' });
+      await sb.from('critique_criteria_versions').update({ is_live: false, status: 'retired' }).eq('is_live', true);
+      await sb.from('critique_criteria_versions').update({ is_live: true, status: 'live' }).eq('id', ver.id);
+      return res.status(200).json({ version: { ...ver, is_live: true, status: 'live' } });
     }
 
     return res.status(400).json({ error: 'Unknown action' });

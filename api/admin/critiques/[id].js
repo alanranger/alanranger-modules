@@ -150,7 +150,7 @@ module.exports = async (req, res) => {
     const replaces = await replacedCritiqueFor(sb, critique.replaces_critique_id);
     const replaced_by = await latestReplacementFor(sb, critique.id);
     const testIds = await fetchTestMemberIds(sb);
-    const is_test = critique.source === 'test_batch'
+    const is_test = critique.source === 'test_batch' || critique.source === 'rules_test'
       || isTestMember(critique.member_id, member.email, adminEmailSet(), testIds);
     const retries = retryCount(critique.attempt_log);
     const error_summary = plainError(critique.last_error, critique.attempt_log);
