@@ -75,6 +75,7 @@ test('admin share link: copy, public page, revoke, member hidden, no PII', async
   test.skip(!LIVE, 'Share APIs are the Vercel /api tree');
   const token = adminTok();
   const id = await seedComplete();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.addInitScript((tok) => {
     localStorage.setItem('ar_admin_session_ls', tok);
     sessionStorage.setItem('ar_admin_session', tok);

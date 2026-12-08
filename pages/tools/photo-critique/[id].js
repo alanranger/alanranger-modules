@@ -581,7 +581,7 @@ export default function PhotoCritiqueDetailPage() {
   const shareToken = shareMode ? String(router.query.token || '') : '';
   const { id: routeId } = router.query;
   const id = shareMode ? null : routeId;
-  const adminViewer = useAdminViewer();
+  const adminViewer = useAdminViewer(!shareMode);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [shareUnavailable, setShareUnavailable] = useState(false);

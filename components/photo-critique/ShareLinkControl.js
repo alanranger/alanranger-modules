@@ -89,7 +89,7 @@ export default function ShareLinkControl({ critiqueId, useAdminFetch = false, bu
       if (!res.ok) throw new Error(json.error || 'Could not create link');
       const next = json.url;
       setUrl(next);
-      await copyText(next);
+      try { await copyText(next); } catch (_e) { /* clipboard blocked; URL still shown */ }
       setCopied(true);
     } catch (e) {
       setErr(e.message || String(e));
@@ -132,11 +132,12 @@ export default function ShareLinkControl({ critiqueId, useAdminFetch = false, bu
   );
 }
 
-export function useAdminViewer() {
+export function useAdminViewer(enabled = true) {
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
+    if (!enabled) return;
     const t = getStoredSession('admin') || getStoredSession('critique');
     setAdmin(!!decodeSessionPayload(t)?.admin);
-  }, []);
+  }, [enabled]);
   return admin;
 }
