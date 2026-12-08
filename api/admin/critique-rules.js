@@ -12,6 +12,7 @@ const {
   rulesTestRunStatus,
   buildRulesTestCompare
 } = require('../../lib/photo-critique/rules-test');
+const { fetchThumbMap } = require('../../lib/photo-critique/critique-admin');
 const {
   circLabelLines,
   wrongFindingLines,
@@ -45,6 +46,36 @@ module.exports = async (req, res) => {
     if (statusBatch) {
       const status = await rulesTestRunStatus(sb, statusBatch);
       return res.status(200).json(status);
+    }
+    if (view === 'retest_picker' || view === 'test_candidates') {
+      const partialOnly = String(req.query.partial_only || '') === '1';
+      const { data: reviews, error: revErr } = await sb
+        .from('critique_reviews')
+        .select('critique_id, verdict, reviewed_at, critiques(id, genre, intention, upload_filename, status, source, critique)')
+        .order('reviewed_at', { ascending: false })
+        .limit(120);
+      if (revErr) return res.status(500).json({ error: revErr.message });
+      const rows = (reviews || []).filter((r) => {
+        const c = r.critiques;
+        if (!c || c.status !== 'complete' || c.source === 'rules_test') return false;
+        if (partialOnly && !['partial', 'miss'].includes(r.verdict)) return false;
+        return true;
+      }).slice(0, 60);
+      const ids = rows.map((r) => r.critique_id);
+      const thumbMap = await fetchThumbMap(sb, ids);
+      const items = rows.map((r) => {
+        const c = r.critiques || {};
+        const headline = c.critique && c.critique.step4 && c.critique.step4.headline;
+        return {
+          critique_id: r.critique_id,
+          verdict: r.verdict,
+          reviewed_at: r.reviewed_at,
+          genre: c.genre || null,
+          title: String(headline || c.upload_filename || '—').slice(0, 120),
+          thumb_url: thumbMap.get(r.critique_id) || null
+        };
+      });
+      return res.status(200).json({ items });
     }
 
     const criteria = await liveCriteria(sb);
@@ -265,7 +296,8 @@ module.exports = async (req, res) => {
       try {
         const result = await startRulesTest(sb, auth, {
           criteria_version_id: body.criteria_version_id || body.id,
-          critique_ids: body.critique_ids || body.critiqueIds
+          critique_ids: body.critique_ids || body.critiqueIds,
+          submit: body.submit === true
         });
         return res.status(200).json(result);
       } catch (e) {

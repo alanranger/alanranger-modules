@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AdminTabs from '../../../components/admin/AdminTabs';
 import { adminFetch } from '../../../lib/photo-critique/client-session';
+import { prepareAndSubmitRulesTest } from '../../../lib/photo-critique/rules-test-client';
 
 export default function AdminCritiqueRulesPage() {
   const router = useRouter();
@@ -10,6 +11,17 @@ export default function AdminCritiqueRulesPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [draftNote, setDraftNote] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerDraftId, setPickerDraftId] = useState(null);
+  const [pickerPartialOnly, setPickerPartialOnly] = useState(false);
+  const [pickerItems, setPickerItems] = useState([]);
+  const [pickerSelected, setPickerSelected] = useState({});
+  const [runProgress, setRunProgress] = useState('');
+  const [runPct, setRunPct] = useState(null);
+  const [runNote, setRunNote] = useState('');
+  const [runStalled, setRunStalled] = useState(false);
+  const runBusyRef = useRef(false);
+  const runProgressAt = useRef(Date.now());
 
   async function load() {
     const res = await adminFetch('/api/admin/critique-rules');
@@ -27,6 +39,99 @@ export default function AdminCritiqueRulesPage() {
   }, [router.isReady]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, []);
+
+  useEffect(() => {
+    const guard = (e) => {
+      if (!runBusyRef.current) return;
+      e.preventDefault();
+      e.returnValue = 'A rules test is still running. Leave anyway?';
+      return e.returnValue;
+    };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, []);
+
+  useEffect(() => {
+    if (!busy) {
+      setRunStalled(false);
+      return undefined;
+    }
+    const tick = setInterval(() => {
+      if (Date.now() - runProgressAt.current > 90000) setRunStalled(true);
+    }, 5000);
+    return () => clearInterval(tick);
+  }, [busy]);
+
+  async function loadPicker(partialOnly) {
+    const res = await adminFetch(`/api/admin/critique-rules?view=retest_picker&partial_only=${partialOnly ? '1' : '0'}`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Failed to load critiques');
+    setPickerItems(json.items || []);
+    setPickerSelected({});
+  }
+
+  async function openPicker(draftId) {
+    setPickerDraftId(draftId);
+    setPickerOpen(true);
+    setError('');
+    try {
+      await loadPicker(pickerPartialOnly);
+    } catch (e) {
+      setError(e.message);
+      setPickerOpen(false);
+    }
+  }
+
+  async function runRulesTest(draftId, critique_ids) {
+    if (!critique_ids.length) {
+      setError('Select at least one critique');
+      return;
+    }
+    setBusy(true);
+    runBusyRef.current = true;
+    setRunNote('');
+    setError('');
+    runProgressAt.current = Date.now();
+    setRunStalled(false);
+    setRunProgress('Cloning selected critiques…');
+    setRunPct(0);
+    try {
+      const startRes = await adminFetch('/api/admin/critique-rules', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'test_draft',
+          criteria_version_id: draftId,
+          critique_ids,
+          submit: false
+        })
+      });
+      const started = await startRes.json().catch(() => ({}));
+      if (!startRes.ok) throw new Error(started.error || 'Could not start rules test');
+      if (!started?.batch_id) return;
+      const skipped = started.skipped || [];
+      const n = started.count || started.items?.length || 0;
+      const skipReasons = [...new Set(skipped.map((s) => s.reason).filter(Boolean))].join('; ');
+      const skipBit = skipped.length ? `skipped ${skipped.length}: ${skipReasons}` : 'skipped 0';
+      const enq = n
+        ? await prepareAndSubmitRulesTest(adminFetch, started.batch_id, n, ({ label, pct }) => {
+          runProgressAt.current = Date.now();
+          setRunStalled(false);
+          setRunProgress(label);
+          setRunPct(pct);
+        })
+        : { queued: 0, provider_id: null };
+      const note = `Submitted ${enq.queued || 0} (${skipBit})${enq.provider_id ? ` · ${enq.provider_id}` : ''}`;
+      setRunNote(note);
+      setRunProgress(note);
+      setRunPct(100);
+      router.push(`/academy/admin/critique-rules/compare?batch_id=${encodeURIComponent(started.batch_id)}`);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+      runBusyRef.current = false;
+    }
+  }
 
   async function post(body) {
     setBusy(true);
@@ -68,6 +173,28 @@ export default function AdminCritiqueRulesPage() {
       <AdminTabs />
       <h1 className="ar-admin-title">Learning & rules</h1>
       {error ? <p style={{ color: '#f87171' }}>{error}</p> : null}
+      {runProgress ? (
+        <div className="ar-admin-card" style={{ marginBottom: 12 }} data-testid="rules-test-run-progress">
+          <p style={{ fontWeight: 700, margin: 0, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span>{runProgress}</span>
+            {busy ? (
+              <span style={{ fontSize: 11, fontWeight: 700, color: runStalled ? '#f59e0b' : '#4ade80' }}>
+                {runStalled ? 'Stalled — still waiting on server' : 'Working…'}
+              </span>
+            ) : null}
+          </p>
+          {runPct != null ? (
+            <div style={{ height: 8, background: '#1a2332', borderRadius: 4, overflow: 'hidden', marginTop: 8 }}>
+              <div style={{
+                width: `${runPct}%`,
+                height: '100%',
+                background: runStalled ? '#f59e0b' : 'var(--ar-orange)'
+              }} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {runNote ? <p style={{ color: 'var(--ar-text-muted)', fontSize: 13 }}>{runNote}</p> : null}
 
       <div className="ar-admin-kpi-grid">
         <div className="ar-admin-kpi-tile"><div className="ar-admin-kpi-label">Match rate (last 20)</div><div className="ar-admin-kpi-value">{rateLabel(k.match_rate_last_20)}</div></div>
@@ -164,15 +291,7 @@ export default function AdminCritiqueRulesPage() {
                 disabled={busy}
                 data-testid="rules-draft-test"
                 style={{ background: 'var(--ar-orange)', color: '#111', border: 0, borderRadius: 8, padding: '7px 14px', fontWeight: 700 }}
-                onClick={async () => {
-                  const raw = window.prompt('Critique ids to re-test (comma-separated UUIDs)', '');
-                  if (!raw) return;
-                  const critique_ids = raw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
-                  const json = await post({ action: 'test_draft', criteria_version_id: d.id, critique_ids });
-                  if (json?.batch_id) {
-                    router.push(`/academy/admin/critique-rules/compare?batch_id=${encodeURIComponent(json.batch_id)}`);
-                  }
-                }}
+                onClick={() => openPicker(d.id)}
               >
                 Test
               </button>
@@ -207,6 +326,100 @@ export default function AdminCritiqueRulesPage() {
           ))}
         </ul>
       </div>
+
+      {pickerOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="rules-test-picker"
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 40,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16
+          }}
+        >
+          <div className="ar-admin-card" style={{ maxWidth: 960, width: '100%', maxHeight: '90vh', overflow: 'auto' }}>
+            <h2 className="ar-admin-card-title">Choose critiques to re-test</h2>
+            <p style={{ color: 'var(--ar-text-muted)', fontSize: 13 }}>Up to 30 reviewed critiques. Draft criteria only — members stay on live rules.</p>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: 13 }}>
+              <input
+                type="checkbox"
+                data-testid="rules-test-partial-filter"
+                checked={pickerPartialOnly}
+                onChange={async (e) => {
+                  const on = e.target.checked;
+                  setPickerPartialOnly(on);
+                  try { await loadPicker(on); } catch (err) { setError(err.message); }
+                }}
+              />
+              Partial / Miss only
+            </label>
+            <table className="ar-admin-table" style={{ width: '100%' }}>
+              <thead>
+                <tr>
+                  <th />
+                  <th>Date</th>
+                  <th>Thumb</th>
+                  <th>Title / issue</th>
+                  <th>Genre</th>
+                  <th>Verdict</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(pickerItems || []).map((row) => (
+                  <tr key={row.critique_id} data-testid={`rules-test-pick-${row.critique_id}`}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={!!pickerSelected[row.critique_id]}
+                        onChange={(e) => {
+                          setPickerSelected((prev) => {
+                            const next = { ...prev, [row.critique_id]: e.target.checked };
+                            const n = Object.keys(next).filter((k) => next[k]).length;
+                            if (n > 30) return prev;
+                            return next;
+                          });
+                        }}
+                      />
+                    </td>
+                    <td style={{ fontSize: 12 }}>{row.reviewed_at ? new Date(row.reviewed_at).toLocaleDateString() : '—'}</td>
+                    <td>
+                      {row.thumb_url
+                        ? <img src={row.thumb_url} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 4 }} />
+                        : '—'}
+                    </td>
+                    <td style={{ fontSize: 12 }}>{row.title}</td>
+                    <td style={{ fontSize: 12 }}>{row.genre || '—'}</td>
+                    <td style={{ fontSize: 12 }}>{row.verdict}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button
+                type="button"
+                data-testid="rules-test-run"
+                disabled={busy}
+                style={{ background: 'var(--ar-orange)', color: '#111', border: 0, borderRadius: 8, padding: '7px 14px', fontWeight: 700 }}
+                onClick={() => {
+                  const critique_ids = Object.keys(pickerSelected).filter((k) => pickerSelected[k]);
+                  setPickerOpen(false);
+                  runRulesTest(pickerDraftId, critique_ids);
+                }}
+              >
+                Run rules test ({Object.keys(pickerSelected).filter((k) => pickerSelected[k]).length})
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                style={{ background: 'transparent', color: 'var(--ar-text)', border: '1px solid var(--ar-border)', borderRadius: 8, padding: '7px 14px', fontWeight: 600 }}
+                onClick={() => setPickerOpen(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="ar-admin-card">
         <h2 className="ar-admin-card-title">Worked examples</h2>

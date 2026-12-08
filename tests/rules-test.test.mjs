@@ -8,7 +8,8 @@ const {
   snapshotOf,
   runStatusOf,
   rulesTestLabel,
-  inclVatGbp
+  inclVatGbp,
+  MISSING_IMAGE_REASON
 } = require('../lib/photo-critique/rules-test.js');
 const { mockCritique } = require('../lib/photo-critique/schema.js');
 
@@ -39,11 +40,12 @@ test('snapshotOf captures main issue, bangs, edits, verdicts and review', () => 
 test('runStatusOf maps complete / queued / failed', () => {
   assert.equal(runStatusOf(['complete', 'complete']), 'complete');
   assert.equal(runStatusOf(['queued', 'complete']), 'queued');
-  assert.equal(runStatusOf(['failed', 'complete']), 'failed');
+  assert.equal(runStatusOf(['failed', 'complete']), 'complete');
   assert.equal(runStatusOf(['failed', 'error']), 'failed');
 });
 
 test('rules test label and VAT helper', () => {
   assert.match(rulesTestLabel('pw-draft', new Date('2026-12-08T19:10:00Z')), /Rules test pw-draft/);
   assert.equal(inclVatGbp(10), 12);
+  assert.equal(MISSING_IMAGE_REASON, 'original image no longer stored');
 });

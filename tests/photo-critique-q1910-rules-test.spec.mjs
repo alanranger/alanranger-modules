@@ -188,21 +188,41 @@ test('draft + 2-photo rules test compare and JSON export', async ({ page }) => {
       method: 'POST',
       url: '/api/admin/critique-rules',
       token,
-      body: { action: 'test_draft', criteria_version_id: draftId, critique_ids: origIds }
+      body: { action: 'test_draft', criteria_version_id: draftId, critique_ids: origIds, submit: false }
     });
     const started = start.json;
     expect(start.ok, started.error || JSON.stringify(started).slice(0, 400)).toBeTruthy();
     expect(started.batch_id).toBeTruthy();
     expect(started.count).toBe(2);
+    expect(started.needs_submit).toBe(true);
 
-    let run;
+  for (let remaining = 2; remaining > 0;) {
+    const prep = await apiCall(page, {
+      method: 'POST',
+      url: '/api/admin/critiques',
+      token,
+      body: { action: 'prepare_batch', batch_id: started.batch_id, limit: 1 }
+    });
+    expect(prep.ok).toBeTruthy();
+    remaining = prep.json.remaining ?? 0;
+  }
+  const sub = await apiCall(page, {
+    method: 'POST',
+    url: '/api/admin/critiques',
+    token,
+    body: { action: 'submit_batch', batch_id: started.batch_id }
+  });
+  expect(sub.ok, sub.json?.error || JSON.stringify(sub.json).slice(0, 300)).toBeTruthy();
+  expect(sub.json.provider_id).toBeTruthy();
+
+  let run;
     const deadline = Date.now() + 10 * 60 * 1000;
     while (Date.now() < deadline) {
       await apiCall(page, {
         method: 'POST',
         url: '/api/admin/critiques',
         token,
-        body: { action: 'poll_batches', provider_id: started.provider_id || undefined }
+        body: { action: 'poll_batches', provider_id: sub.json.provider_id || undefined }
       });
       const st = await apiCall(page, {
         url: `/api/admin/critique-rules?view=test_export&batch_id=${encodeURIComponent(started.batch_id)}`,

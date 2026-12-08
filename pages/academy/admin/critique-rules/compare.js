@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import AdminTabs from '../../../../components/admin/AdminTabs';
 import { adminFetch } from '../../../../lib/photo-critique/client-session';
 import { gbp } from '../../../../lib/photo-critique/critique-ui';
+import { prepareAndSubmitRulesTest } from '../../../../lib/photo-critique/rules-test-client';
 
 function BangBlock({ title, points }) {
   const list = points || [];
@@ -70,6 +71,8 @@ export default function RulesTestComparePage() {
   const [payload, setPayload] = useState(null);
   const [error, setError] = useState('');
   const [polling, setPolling] = useState(false);
+  const [resumeBusy, setResumeBusy] = useState(false);
+  const [resumeMsg, setResumeMsg] = useState('');
 
   const load = useCallback(async () => {
     if (!batchId) return;
@@ -100,6 +103,26 @@ export default function RulesTestComparePage() {
   }, [batchId, payload?.run?.state, load]);
 
   const run = payload?.run;
+  const stuckUploading = (payload?.pairs || []).some((p) => p.retest_status === 'uploading');
+
+  async function resumeSubmit() {
+    if (!batchId) return;
+    setResumeBusy(true);
+    setResumeMsg('');
+    setError('');
+    try {
+      const uploading = payload?.queued ?? run?.queued ?? 1;
+      const enq = await prepareAndSubmitRulesTest(adminFetch, batchId, uploading, ({ label }) => {
+        setResumeMsg(label);
+      });
+      setResumeMsg(`Submitted ${enq.queued || 0} (batch ${enq.provider_id || '—'})`);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setResumeBusy(false);
+    }
+  }
 
   async function downloadJson() {
     const res = await adminFetch(`/api/admin/critique-rules?view=test_export&batch_id=${encodeURIComponent(batchId)}`);
@@ -146,8 +169,26 @@ export default function RulesTestComparePage() {
                 }} />
               </div>
               <p style={{ fontSize: 13, color: 'var(--ar-text-muted)' }}>
-                {run.queued ? `${run.queued} queued · ` : ''}{run.failed ? `${run.failed} failed` : 'Batch in progress — page refreshes every 15s'}
+                {run.queued ? `${run.queued} queued · ` : ''}{run.failed ? `${run.failed} failed · ` : ''}
+                {polling ? 'Batch in progress — page refreshes every 15s' : 'Waiting on provider'}
               </p>
+            </div>
+          ) : null}
+          {stuckUploading ? (
+            <div style={{ marginBottom: 12 }}>
+              <button
+                type="button"
+                disabled={resumeBusy}
+                data-testid="rules-test-resume"
+                onClick={resumeSubmit}
+                style={{
+                  background: 'var(--ar-orange)', color: '#111', border: 0, borderRadius: 8,
+                  padding: '7px 14px', fontWeight: 700, marginBottom: 12
+                }}
+              >
+                {resumeBusy ? 'Submitting…' : 'Submit stuck photos'}
+              </button>
+              {resumeMsg ? <p style={{ fontSize: 13, color: 'var(--ar-text-muted)' }}>{resumeMsg}</p> : null}
             </div>
           ) : null}
           <button
