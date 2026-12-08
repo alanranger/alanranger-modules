@@ -71,7 +71,17 @@ async function wipe() {
 
 test.afterAll(async () => { await wipe(); });
 
-test('admin share link: copy, public page, revoke, member hidden, no PII', async ({ page, browser, request }) => {
+async function adminShareJson(page, id, method, token) {
+  return page.evaluate(async ({ id, method, token }) => {
+    const res = await fetch(`/api/photo-critique/${encodeURIComponent(id)}/share`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+    });
+    return { ok: res.ok, status: res.status, json: await res.json() };
+  }, { id, method, token });
+}
+
+test('admin share link: copy, public page, revoke, member hidden, no PII', async ({ page, browser }) => {
   test.skip(!LIVE, 'Share APIs are the Vercel /api tree');
   const token = adminTok();
   const id = await seedComplete();
@@ -87,42 +97,44 @@ test('admin share link: copy, public page, revoke, member hidden, no PII', async
   await expect(page.getByRole('button', { name: 'Stop sharing' })).toBeVisible();
   await page.screenshot({ path: path.join(SHOTS, 'admin-link-copied.png'), fullPage: true });
 
-  const headers = { Authorization: `Bearer ${token}` };
-  const created = await request.post(`/api/photo-critique/${id}/share`, { headers });
-  expect(created.ok()).toBeTruthy();
-  const first = await created.json();
-  const reused = await (await request.post(`/api/photo-critique/${id}/share`, { headers })).json();
-  expect(reused.token).toBe(first.token);
+  const created = await adminShareJson(page, id, 'POST', token);
+  expect(created.ok, JSON.stringify(created.json)).toBeTruthy();
+  const first = created.json;
+  const reused = await adminShareJson(page, id, 'POST', token);
+  expect(reused.json.token).toBe(first.token);
   expect(first.url).toMatch(/\/tools\/photo-critique\/share\//);
 
-  const pub = await request.get(`/api/photo-critique/share/${first.token}`);
-  expect(pub.ok()).toBeTruthy();
-  const body = await pub.json();
-  const blob = JSON.stringify(body);
-  expect(blob).not.toMatch(/member_id/);
-  expect(blob).not.toMatch(/cost_pence/);
-  expect(blob.toLowerCase()).not.toMatch(/@example\.test|info@alanranger/);
-
-  const guest = await browser.newContext();
+  const guest = await browser.newContext({ hasTouch: true });
   const g = await guest.newPage();
   await g.setViewportSize({ width: 1440, height: 900 });
   await g.goto(first.url);
-  await expect(g.getByText('q1150 share quiet light')).toBeVisible({ timeout: 30000 });
+  await expect(g.getByText('q1150 share quiet light', { exact: true })).toBeVisible({ timeout: 30000 });
+  const pub = await g.evaluate(async (shareToken) => {
+    const res = await fetch(`/api/photo-critique/share/${encodeURIComponent(shareToken)}`);
+    return { ok: res.ok, json: await res.json() };
+  }, first.token);
+  expect(pub.ok, JSON.stringify(pub.json)).toBeTruthy();
+  const blob = JSON.stringify(pub.json);
+  expect(blob).not.toMatch(/member_id/);
+  expect(blob).not.toMatch(/cost_pence/);
+  expect(blob.toLowerCase()).not.toMatch(/@example\.test|info@alanranger/);
   await expect(g.getByText('At a glance', { exact: true })).toBeVisible();
-  await expect(g.getByRole('button', { name: /Zoom/i })).toBeVisible();
+  await expect(g.getByRole('button', { name: /Zoom/i }).first()).toBeVisible();
   await expect(g.getByText('Was this critique right')).toHaveCount(0);
   await expect(g.getByText('Circle something')).toHaveCount(0);
   await expect(g.getByText('← New critique')).toHaveCount(0);
-  const marker = g.getByTestId(/mf-marker-/).first();
+  const marker = g.locator('div[data-testid^="mf-marker-"]').first();
   await marker.hover();
-  await expect(g.getByTestId('mf-marker-tip')).toBeVisible();
+  await expect(marker.locator('[data-testid="mf-marker-tip"]')).toBeVisible();
   const wideOverflow = await g.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
   expect(wideOverflow).toBeFalsy();
   await g.screenshot({ path: path.join(SHOTS, 'shared-1440.png'), fullPage: true });
 
   await g.setViewportSize({ width: 390, height: 844 });
-  await marker.tap();
-  await expect(g.getByTestId('mf-marker-tip')).toBeVisible();
+  const phoneMarker = g.locator('div[data-testid^="mf-marker-"]').first();
+  await phoneMarker.scrollIntoViewIfNeeded();
+  await phoneMarker.click();
+  await expect(phoneMarker.locator('[data-testid="mf-marker-tip"]')).toBeVisible();
   const narrowOverflow = await g.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
   expect(narrowOverflow).toBeFalsy();
   await g.screenshot({ path: path.join(SHOTS, 'shared-390.png'), fullPage: true });
@@ -139,16 +151,23 @@ test('admin share link: copy, public page, revoke, member hidden, no PII', async
   await dead.close();
 
   const mem = memberTok();
+  await sb().from('ms_members_cache').upsert({
+    member_id: MEMBER,
+    email: `${MEMBER}@example.test`,
+    plan_summary: { plan_type: 'annual' }
+  }, { onConflict: 'member_id' });
   const memCtx = await browser.newContext();
   const mp = await memCtx.newPage();
-  await mp.addInitScript((tok) => {
-    localStorage.setItem('ar_critique_session_ls', tok);
-    sessionStorage.setItem('ar_critique_session', tok);
+  await mp.addInitScript((a) => {
+    localStorage.setItem('ar_critique_session_ls', a.tok);
+    sessionStorage.setItem('ar_critique_session', a.tok);
+    sessionStorage.setItem('ar_critique_handoff_attempted', '1');
+    sessionStorage.setItem('ar_critique_bound', a.memberId);
     localStorage.removeItem('ar_admin_session_ls');
     sessionStorage.removeItem('ar_admin_session');
-  }, mem);
+  }, { tok: mem, memberId: MEMBER });
   await mp.goto(`/tools/photo-critique/${id}?session=${encodeURIComponent(mem)}`);
-  await expect(mp.getByText('q1150 share quiet light')).toBeVisible({ timeout: 30000 });
+  await expect(mp.getByText('q1150 share quiet light', { exact: true })).toBeVisible({ timeout: 30000 });
   await expect(mp.getByRole('button', { name: 'Share link' })).toHaveCount(0);
   await memCtx.close();
 });
