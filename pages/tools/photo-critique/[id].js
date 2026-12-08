@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import {
   authHeaders,
   bindMemberToolSession,
+  isAdminReviewContext,
   ensureSession,
   clearCritiqueHandoffAttempted,
   critiqueHandoffHref,
@@ -608,6 +609,10 @@ export default function PhotoCritiqueDetailPage() {
   useEffect(() => {
     if (!router.isReady || !id) return;
     if (!bindMemberToolSession()) {
+      if (isAdminReviewContext()) {
+        setNeedLogin(true);
+        return;
+      }
       if (reloginForCritique()) return;
       setNeedLogin(true);
       return;
@@ -653,7 +658,8 @@ export default function PhotoCritiqueDetailPage() {
   const reviewMode = useMemo(() => {
     if (typeof window === 'undefined' || !router.isReady) return false;
     if (String(router.query.review || '') !== '1') return false;
-    const tok = getStoredSession('critique');
+    const tok = getStoredSession('critique')
+      || (String(router.query.review || '') === '1' ? getStoredSession('admin') : null);
     return !!decodeSessionPayload(tok)?.admin;
   }, [router.isReady, router.query.review]);
 

@@ -735,14 +735,19 @@ export default function AdminCritiqueDetailPage() {
   const [hydrateDone, setHydrateDone] = useState(false);
   const [otherGenreModels, setOtherGenreModels] = useState(0);
   const toReview = useReviewList();
-  const session = typeof window !== 'undefined' ? getAdminSession() : null;
+  const [session, setSession] = useState(null);
   const iframeRef = useRef(null);
   const saveRef = useRef({});
   const saveTimer = useRef(null);
   const skipAutosave = useRef(true);
 
   useEffect(() => {
+    setSession(getAdminSession());
+  }, []);
+
+  useEffect(() => {
     if (router.isReady && router.query.session) {
+      setSession(getAdminSession());
       const { session: _drop, ...rest } = router.query;
       router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
     }
@@ -941,6 +946,7 @@ export default function AdminCritiqueDetailPage() {
             <span>WHAT THE MEMBER SAW (live member page)</span>
             <span>scrolls independently</span>
           </div>
+          {session ? (
           <iframe
             ref={iframeRef}
             title="Member critique view"
@@ -948,6 +954,9 @@ export default function AdminCritiqueDetailPage() {
             onLoad={() => pushMarksToIframe(findingMarks)}
             style={{ width: '100%', height: 'max(900px, calc(100vh - 160px))', border: 0, display: 'block', background: '#0b0f14' }}
           />
+          ) : (
+          <p style={{ padding: 24, color: '#cbd5e1' }}>Loading member view…</p>
+          )}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'sticky', top: 12 }}>

@@ -59,6 +59,44 @@ test('resolveMemberToolSession adopts launcher session query', () => {
   );
 });
 
+test('resolveMemberToolSession keeps admin token in review iframe without handoff', () => {
+  const admin = mintSession({ memberId: 'admin-1', email: 'a@test', isAdmin: true }, 3600);
+  const leftover = mintSession({ memberId: 'mem-b', email: 'b@test' }, 3600);
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: 'alanranger-modules.vercel.app',
+      boundMemberId: null,
+      storedToken: leftover,
+      adminReview: true,
+      adminToken: admin
+    }),
+    { action: 'keep', token: admin }
+  );
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: 'alanranger-modules.vercel.app',
+      boundMemberId: null,
+      storedToken: null,
+      adminReview: true,
+      adminToken: admin
+    }),
+    { action: 'keep', token: admin }
+  );
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: 'alanranger-modules.vercel.app',
+      boundMemberId: null,
+      storedToken: null,
+      adminReview: true,
+      adminToken: null
+    }),
+    { action: 'stay' }
+  );
+});
+
 test('resolveMemberToolSession keeps same-tab refresh when bound member matches', () => {
   const tok = mintSession({ memberId: 'mem-b', email: 'b@test' }, 3600);
   assert.deepEqual(

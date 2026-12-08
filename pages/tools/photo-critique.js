@@ -6,6 +6,7 @@ import { assertJpeg, prepareJpeg, putSigned } from '../../lib/photo-critique/pre
 import {
   authHeaders,
   bindMemberToolSession,
+  isAdminReviewContext,
   ensureSession,
   clearCritiqueHandoffAttempted,
   critiqueHandoffHref,
@@ -320,6 +321,10 @@ export default function PhotoCritiqueUploadPage() {
   useEffect(() => {
     if (!router.isReady) return;
     if (!bindMemberToolSession()) {
+      if (isAdminReviewContext()) {
+        setLoggedIn(false);
+        return;
+      }
       if (reloginForCritique(resumeOpts())) return;
       setLoggedIn(false);
       return;
