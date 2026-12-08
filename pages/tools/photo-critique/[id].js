@@ -944,7 +944,7 @@ export default function PhotoCritiqueDetailPage() {
           ) : null}
 
           <div className="ar-pc-hero" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 440px) 1fr', gap: 28, alignItems: 'start' }}>
-            <div className="ar-pc-hero-img" style={{ maxHeight: '70vh' }}>
+            <div className="ar-pc-hero-img" style={{ maxHeight: '70vh', overflow: 'visible' }}>
               <PhotoWithMarkers
                 src={photo}
                 zoomSrc={zoomPhoto}

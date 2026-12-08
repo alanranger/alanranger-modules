@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const {
+  filterReviewQueue,
+  nextUnreviewedAfter,
+  prevUnreviewed,
+  queueQuery
+} = require('../lib/photo-critique/review-queue.js');
+
+const A = { id: 'a', reviewed: false, status: 'complete', batch_label: 'Recovered' };
+const B = { id: 'b', reviewed: false, status: 'complete', batch_label: 'Recovered' };
+const C = { id: 'c', reviewed: true, status: 'complete', batch_label: 'Recovered' };
+const D = { id: 'd', reviewed: false, status: 'complete', batch_label: 'Other' };
+const F = { id: 'f', reviewed: false, status: 'failed', batch_label: 'Recovered' };
+
+test('filter drops reviewed, failed, and other batches', () => {
+  const q = filterReviewQueue([A, B, C, D, F], { batch: 'Recovered' });
+  assert.deepEqual(q.map((i) => i.id), ['a', 'b']);
+});
+
+test('Next is the item after current, not the first in the list', () => {
+  const q = [A, B, D];
+  assert.equal(nextUnreviewedAfter(q, 'a').id, 'b');
+  assert.equal(nextUnreviewedAfter(q, 'b').id, 'd');
+});
+
+test('Next wraps to the start only when nothing is left after current', () => {
+  assert.equal(nextUnreviewedAfter([A, B], 'b').id, 'a');
+  assert.equal(nextUnreviewedAfter([A], 'a'), null);
+});
+
+test('Previous is the item before current', () => {
+  assert.equal(prevUnreviewed([A, B], 'b').id, 'a');
+  assert.equal(prevUnreviewed([A, B], 'a'), null);
+});
+
+test('queueQuery keeps batch and tab', () => {
+  assert.deepEqual(queueQuery({ batch: 'Recovered', tab: 'to_review', session: 'x' }), {
+    batch: 'Recovered',
+    tab: 'to_review'
+  });
+  assert.deepEqual(queueQuery({ batch: 'any' }), {});
+});

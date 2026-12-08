@@ -612,6 +612,9 @@ export default function AdminCritiquesPage() {
       <AdminTabs />
       <h1 className="ar-admin-title">Critique review</h1>
       {error ? <p style={{ color: '#f87171' }}>{error}</p> : null}
+      {router.query.note === 'all_reviewed' ? (
+        <p style={{ color: 'var(--ar-text-muted)', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: 14 }}>All reviewed</p>
+      ) : null}
 
       <div className="ar-admin-kpi-grid ar-admin-kpi-grid--critiques-six">
         <Tile label="To review" value={tiles.toReview} sub="Not yet reviewed by you" />
@@ -669,7 +672,12 @@ export default function AdminCritiquesPage() {
           defaultDir={tab === 'to_review' ? 'asc' : 'desc'}
           className="ar-admin-table"
           wrapperStyle={{ overflowX: 'auto' }}
-          onRowClick={(it) => router.push(`/academy/admin/critiques/${it.id}`)}
+          onRowClick={(it) => {
+            const q = {};
+            if (tab) q.tab = tab;
+            if (batch && batch !== 'any') q.batch = batch;
+            router.push({ pathname: `/academy/admin/critiques/${it.id}`, query: q });
+          }}
           emptyMessage="No critiques match these filters."
         />
 

@@ -11,8 +11,9 @@ import {
   step3Points,
   techniqueLineDisplay
 } from '../../../../lib/photo-critique/result-framework';
-import { ZoomOnlyButton } from '../../../../components/photo-critique/PhotoZoom';
-import CircleCanvas from '../../../../components/photo-critique/CircleCanvas';
+import { PhotoWithMarkers, MarkerBadge } from '../../../../components/photo-critique/PhotoZoom';
+import { buildMarkers, markerKeyForRow } from '../../../../lib/photo-critique/markers';
+import { filterReviewQueue, nextUnreviewedAfter, prevUnreviewed, queueQuery } from '../../../../lib/photo-critique/review-queue';
 import { feedbackPoints } from '../../../../lib/photo-critique/member-feedback';
 import { circGlyph, normalizeAnnotations, removeShape } from '../../../../lib/photo-critique/circle-edit';
 import { splitSentences } from '../../../../lib/photo-critique/critique-text';
@@ -48,33 +49,46 @@ function sourceTag(source) {
   return 'own words';
 }
 
-function useReviewList() {
-  const [toReview, setToReview] = useState([]);
-  useEffect(() => {
-    adminFetch('/api/admin/critiques')
-      .then((r) => r.json())
-      .then((d) => setToReview(asArray(d.items).filter((i) => !i.reviewed && i.status !== 'failed' && i.status !== 'error')))
-      .catch(() => {});
-  }, []);
-  return toReview;
+function useReviewList(batch) {
+  const [items, setItems] = useState([]);
+  const refresh = async () => {
+    try {
+      const r = await adminFetch('/api/admin/critiques');
+      const d = await r.json().catch(() => ({}));
+      const next = asArray(d.items);
+      setItems(next);
+      return next;
+    } catch (_e) {
+      return items;
+    }
+  };
+  useEffect(() => { refresh().catch(() => {}); }, [batch]);
+  const toReview = useMemo(() => filterReviewQueue(items, { batch }), [items, batch]);
+  return { toReview, refresh };
 }
 
-function TopBar({ id, toReview, session }) {
+function hrefWithQuery(path, q) {
+  const qs = new URLSearchParams(q || {}).toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+function TopBar({ id, toReview, session, query }) {
   const idx = toReview.findIndex((i) => i.id === id);
-  const prev = idx > 0 ? toReview[idx - 1] : null;
-  const next = idx >= 0 && idx < toReview.length - 1 ? toReview[idx + 1] : null;
+  const prev = prevUnreviewed(toReview, id);
+  const next = nextUnreviewedAfter(toReview, id);
+  const q = queueQuery(query);
   const memberUrl = session
     ? `/tools/photo-critique/${id}?session=${encodeURIComponent(session)}`
     : `/tools/photo-critique/${id}`;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, fontFamily: FONT }}>
       <div>
-        <Link href="/academy/admin/critiques" style={{ color: '#E57200' }}>← Back to review list</Link>
+        <Link href={hrefWithQuery('/academy/admin/critiques', q)} style={{ color: '#E57200' }}>← Back to review list</Link>
         {idx >= 0 ? <span style={{ fontSize: 12, color: 'var(--ar-text-muted)', marginLeft: 10 }}>{idx + 1} of {toReview.length} to review</span> : null}
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Link href={prev ? `/academy/admin/critiques/${prev.id}` : '#'} title={ADMIN_TIPS.previous} style={{ ...OUTLINE, opacity: prev ? 1 : 0.4, pointerEvents: prev ? 'auto' : 'none' }}>‹ Previous</Link>
-        <Link href={next ? `/academy/admin/critiques/${next.id}` : '#'} title={ADMIN_TIPS.next} style={{ ...OUTLINE, opacity: next ? 1 : 0.4, pointerEvents: next ? 'auto' : 'none' }}>Next ›</Link>
+        <Link href={prev ? hrefWithQuery(`/academy/admin/critiques/${prev.id}`, q) : '#'} title={ADMIN_TIPS.previous} style={{ ...OUTLINE, opacity: prev ? 1 : 0.4, pointerEvents: prev ? 'auto' : 'none' }}>‹ Previous</Link>
+        <Link href={next && next.id !== id ? hrefWithQuery(`/academy/admin/critiques/${next.id}`, q) : '#'} title={ADMIN_TIPS.next} style={{ ...OUTLINE, opacity: next && next.id !== id ? 1 : 0.4, pointerEvents: next && next.id !== id ? 'auto' : 'none' }}>Next ›</Link>
         <a href={memberUrl} target="_blank" rel="noopener noreferrer" title={ADMIN_TIPS.openMember} style={OUTLINE}>Open member view in new tab ↗</a>
         <ShareLinkControl critiqueId={id} useAdminFetch />
       </div>
@@ -99,24 +113,26 @@ function StatusIc({ kind }) {
   );
 }
 
-function PhotoCard({ photo, annotations, setAnnotations, memberCircles = [] }) {
+function PhotoCard({ photo, annotations, setAnnotations, memberCircles = [], critique, highlightId, onMarkerActivate }) {
   const [selected, setSelected] = useState(null);
   return (
     <div style={CARD}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-        <h2 style={{ ...H2, margin: 0 }}>Circle what it missed</h2>
-        {photo ? <ZoomOnlyButton src={photo} /> : null}
-      </div>
-      <CircleCanvas
-        photo={photo}
-        shapes={annotations}
-        setShapes={setAnnotations}
-        overlayShapes={memberCircles}
-        selected={selected}
-        onSelect={setSelected}
-        idKind="number"
-        title={ADMIN_TIPS.circleCanvas}
-        testId="admin-circle-canvas"
+      <PhotoWithMarkers
+        src={photo}
+        critique={critique}
+        title="Circle what it missed"
+        highlightId={highlightId}
+        onMarkerActivate={onMarkerActivate}
+        circleEdit={{
+          shapes: annotations,
+          setShapes: setAnnotations,
+          overlayShapes: memberCircles,
+          selected,
+          onSelect: setSelected,
+          allowDraw: true,
+          idKind: 'number',
+          testId: 'admin-circle-canvas'
+        }}
       />
       <p style={{ fontSize: 12, color: 'var(--ar-text-muted)', margin: '8px 0 10px' }} title={ADMIN_TIPS.circleCanvas}>
         Drag on empty photo to draw. Click a circle to move or resize (handles). Esc deselects · Delete removes.
@@ -211,7 +227,7 @@ function buildFindingGroups(c) {
   return groups;
 }
 
-function FindingRow({ row, mark, onMark, onCorrection }) {
+function FindingRow({ row, mark, onMark, onCorrection, markerId, markerKind, selected, onSelect }) {
   const [open, setOpen] = useState(false);
   const full = String(row.text || '');
   const sentences = splitSentences(full);
@@ -224,11 +240,31 @@ function FindingRow({ row, mark, onMark, onCorrection }) {
     color: on ? (ok ? '#6ee7b7' : '#fca5a5') : 'var(--ar-text-muted)'
   });
   return (
-    <div style={{ borderTop: '1px solid var(--ar-border)', padding: '6px 0' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr', gap: 8, alignItems: 'flex-start' }}>
+    <div
+      data-finding-key={`${row.kind}:${row.index}`}
+      data-marker-id={markerId || ''}
+      style={{
+        borderTop: '1px solid var(--ar-border)',
+        padding: '6px 0',
+        borderRadius: 8,
+        outline: selected ? '2px solid #E57200' : 'none',
+        background: selected ? 'rgba(229,114,0,.08)' : 'transparent'
+      }}
+    >
+      <div style={{ display: 'grid', gridTemplateColumns: 'auto auto auto 1fr', gap: 8, alignItems: 'flex-start' }}>
         <button type="button" aria-label="Agree" title={ADMIN_TIPS.findingAgree} onClick={() => onMark(mark?.mark === 'agree' ? null : 'agree')} style={btn(mark?.mark === 'agree', true)}>✓</button>
         <button type="button" aria-label="Wrong" title={ADMIN_TIPS.findingWrong} onClick={() => onMark(mark?.mark === 'wrong' ? null : 'wrong')} style={btn(mark?.mark === 'wrong', false)}>✗</button>
-        <button type="button" onClick={() => setOpen((v) => !v)} style={{ background: 'transparent', border: 0, padding: 0, textAlign: 'left', cursor: long ? 'pointer' : 'default', color: 'var(--ar-text)', fontFamily: FONT, fontSize: 14 }}>
+        {markerId ? (
+          <button
+            type="button"
+            aria-label={`Marker ${markerId}`}
+            onClick={() => onSelect?.(markerId)}
+            style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer' }}
+          >
+            <MarkerBadge markerId={markerId} kind={markerKind || 'warn'} />
+          </button>
+        ) : <span />}
+        <button type="button" onClick={() => { setOpen((v) => !v); if (markerId) onSelect?.(markerId); }} style={{ background: 'transparent', border: 0, padding: 0, textAlign: 'left', cursor: long || markerId ? 'pointer' : 'default', color: 'var(--ar-text)', fontFamily: FONT, fontSize: 14 }}>
           <span style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
             {row.statusKind ? <StatusIc kind={row.statusKind} /> : null}
             <span>
@@ -253,8 +289,15 @@ function FindingRow({ row, mark, onMark, onCorrection }) {
   );
 }
 
-function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis }) {
+function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis, byKey, highlightId, onSelectMarker }) {
   const [expanded, setExpanded] = useState({});
+  useEffect(() => {
+    if (!highlightId) return;
+    for (const g of groups) {
+      const idx = g.rows.findIndex((row) => byKey?.[markerKeyForRow(row)] === highlightId);
+      if (idx >= PREVIEW) setExpanded((e) => ({ ...e, [g.key]: true }));
+    }
+  }, [highlightId, byKey, groups]);
 
   function markFor(row) {
     return marks.find((m) => m.kind === row.kind && m.index === row.index) || null;
@@ -299,15 +342,23 @@ function FindingsMarksCard({ groups, marks, setMarks, flags, onWrongDiagnosis })
         return (
           <div key={g.key}>
             <div style={{ fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ar-text-muted)', margin: '10px 0 4px', fontWeight: 700 }}>{g.label}</div>
-            {visible.map((row) => (
+            {visible.map((row) => {
+              const mKey = markerKeyForRow(row);
+              const markerId = mKey ? byKey?.[mKey] : null;
+              return (
               <FindingRow
                 key={`${row.kind}-${row.index}`}
                 row={row}
                 mark={markFor(row)}
                 onMark={(m) => setMark(row, m)}
                 onCorrection={(v) => setCorrection(row, v)}
+                markerId={markerId}
+                markerKind={row.statusKind === 'main' ? 'main' : 'warn'}
+                selected={!!markerId && highlightId === markerId}
+                onSelect={onSelectMarker}
               />
-            ))}
+              );
+            })}
             {more > 0 ? (
               <button type="button" onClick={() => setExpanded((e) => ({ ...e, [g.key]: true }))} style={{ background: 'transparent', border: 0, color: 'var(--ar-text-muted)', fontSize: 12, padding: '4px 0', cursor: 'pointer', fontFamily: FONT }}>
                 + {more} more
@@ -736,7 +787,9 @@ export default function AdminCritiqueDetailPage() {
   const [saveStatus, setSaveStatus] = useState({ kind: 'idle' });
   const [hydrateDone, setHydrateDone] = useState(false);
   const [otherGenreModels, setOtherGenreModels] = useState(0);
-  const toReview = useReviewList();
+  const [highlightId, setHighlightId] = useState(null);
+  const batchFilter = router.query.batch ? String(router.query.batch) : '';
+  const { toReview, refresh } = useReviewList(batchFilter);
   const [session, setSession] = useState(null);
   const iframeRef = useRef(null);
   const saveRef = useRef({});
@@ -775,6 +828,7 @@ export default function AdminCritiqueDetailPage() {
   }
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [id]);
+  useEffect(() => { setHighlightId(null); }, [id]);
 
   useEffect(() => {
     const genre = detail?.critique?.genre;
@@ -876,10 +930,15 @@ export default function AdminCritiqueDetailPage() {
     setBusy(false);
     if (!result.ok) return setError(result.error || 'Save failed');
     if (next) {
-      const nxt = toReview.find((i) => i.id !== id);
-      if (nxt) return router.push(`/academy/admin/critiques/${nxt.id}`);
-      return router.push('/academy/admin/critiques');
+      const q = queueQuery(router.query);
+      const nxt = nextUnreviewedAfter(toReview, id);
+      await refresh();
+      if (nxt && nxt.id !== id) {
+        return router.push({ pathname: `/academy/admin/critiques/${nxt.id}`, query: q });
+      }
+      return router.push({ pathname: '/academy/admin/critiques', query: { ...q, note: 'all_reviewed' } });
     }
+    await refresh();
     return load();
   }
 
@@ -898,6 +957,7 @@ export default function AdminCritiqueDetailPage() {
   const fb = useMemo(() => feedbackMeta(critique.member_feedback), [critique.member_feedback]);
   const photo = detail?.images?.display || detail?.images?.working || detail?.images?.thumb || null;
   const findingGroups = useMemo(() => buildFindingGroups(c), [c]);
+  const markerIndex = useMemo(() => buildMarkers(c), [c]);
   const flags = asArray(critique.consistency_flags);
   const memberUrl = session
     ? `/tools/photo-critique/${id}?review=1&session=${encodeURIComponent(session)}`
@@ -921,7 +981,7 @@ export default function AdminCritiqueDetailPage() {
       style={{ fontFamily: FONT, fontSize: 15, maxWidth: 'none', margin: 0, padding: '22px 24px', boxSizing: 'border-box' }}
     >
       <AdminTabs />
-      <TopBar id={id} toReview={toReview} session={session} />
+      <TopBar id={id} toReview={toReview} session={session} query={router.query} />
       <h1 className="ar-admin-title" style={{ marginBottom: 2, fontSize: 24, fontWeight: 700, fontFamily: FONT }}>{c.title || 'Critique'}</h1>
       <p style={{ fontSize: 13, color: 'var(--ar-text-muted)', margin: '2px 0 14px', fontFamily: FONT }}>
         {ukDateTime(critique.created_at)}
@@ -991,6 +1051,13 @@ export default function AdminCritiqueDetailPage() {
             annotations={annotations}
             setAnnotations={setAnnotations}
             memberCircles={detail.member_point_feedback?.circles || []}
+            critique={c}
+            highlightId={highlightId}
+            onMarkerActivate={(m) => {
+              setHighlightId(m.id);
+              const el = document.querySelector(`[data-marker-id="${m.id}"]`);
+              if (el) el.scrollIntoView({ block: 'nearest' });
+            }}
           />
 
           <FindingsMarksCard
@@ -998,6 +1065,9 @@ export default function AdminCritiqueDetailPage() {
             marks={findingMarks}
             setMarks={setFindingMarks}
             flags={flags}
+            byKey={markerIndex.byKey}
+            highlightId={highlightId}
+            onSelectMarker={setHighlightId}
             onWrongDiagnosis={() => setGaps((g) => (g.includes('Diagnosis wrong') ? g : [...g, 'Diagnosis wrong']))}
           />
 

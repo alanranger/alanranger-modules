@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { clampWhere, sanitizeCritiqueWhere, buildMarkers, FAN_PX } = require('../lib/photo-critique/markers.js');
+const { clampWhere, sanitizeCritiqueWhere, buildMarkers, markerKeyForRow, FAN_PX } = require('../lib/photo-critique/markers.js');
 
 test('clampWhere drops invalid and clamps range', () => {
   assert.equal(clampWhere(null), null);
@@ -93,4 +93,11 @@ test('same where fans out with pixel offsets and shared origin', () => {
   assert.ok(Math.abs(d0 - FAN_PX) < 0.01, `fan radius 0: ${d0}`);
   assert.ok(Math.abs(d1 - FAN_PX) < 0.01, `fan radius 1: ${d1}`);
   assert.ok(d0 > 0 && d1 > 0);
+});
+
+test('markerKeyForRow maps findings rows to marker keys', () => {
+  assert.equal(markerKeyForRow({ kind: 'diagnosis', index: 0 }), 'step4:0');
+  assert.equal(markerKeyForRow({ kind: 'step2', index: 3 }), 'step2:3');
+  assert.equal(markerKeyForRow({ kind: 'technique', index: 2 }), 'technique:2');
+  assert.equal(markerKeyForRow({ kind: 'edit', index: 0 }), null);
 });

@@ -296,7 +296,8 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
               selected: focus.kind === 'circ' ? focus.id : null,
               onSelect: selectCircle,
               readOnly: locked,
-              allowDraw: drawOn && !locked
+              allowDraw: drawOn && !locked,
+              passClicks: drawOn && !locked
             }}
           />
           {readOnlyShare ? null : (

@@ -1,7 +1,7 @@
 /**
  * Photo zoom lightbox + markers (port of Photo-Critique-Photo-Markers-and-Zoom-TARGET-v1).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildMarkers } from '../../lib/photo-critique/markers';
 import { ADMIN_TIPS } from '../../lib/photo-critique/critique-ui';
 import { ellipseFromDrag, fracPoint } from '../../lib/photo-critique/member-feedback';
@@ -64,6 +64,9 @@ const css = `
 .ar-pz-circ{position:absolute;border:2px dashed #93c5fd;border-radius:50%;box-sizing:border-box;z-index:3;pointer-events:none}
 .ar-pz-circ span{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#93c5fd;color:#0b0f14;font:700 11px Arial;padding:2px 6px;border-radius:10px;white-space:nowrap}
 .ar-pz-fig.draw{cursor:crosshair}
+.ar-pz-fig.draw .ar-pz-mk{z-index:4}
+.ar-pz-fig.draw canvas{z-index:3}
+.ar-pz-fig.draw-pass .ar-pz-mk{pointer-events:none}
 .ar-pz-num{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#0b0f14;font-family:${FONT}}
 .ar-pz-review .ar-pz-num{width:28px;height:28px;flex:0 0 28px;font-size:14px}
 .ar-pz-num.warn{background:${WARN}}.ar-pz-num.main{background:${MAIN}}
@@ -265,13 +268,39 @@ function MarkerReviewActions({ m, findingMarks, onFindingMark, onDone }) {
   );
 }
 
+function clampTipToViewport(tip) {
+  if (!tip) return;
+  const pad = 8;
+  tip.style.maxWidth = `${Math.max(160, window.innerWidth - pad * 2)}px`;
+  tip.style.marginLeft = '0px';
+  tip.style.marginTop = '0px';
+  const r = tip.getBoundingClientRect();
+  let dx = 0;
+  let dy = 0;
+  if (r.left < pad) dx = pad - r.left;
+  if (r.right > window.innerWidth - pad) dx += (window.innerWidth - pad) - r.right;
+  if (r.top < pad) dy = pad - r.top;
+  if (r.bottom > window.innerHeight - pad) dy += (window.innerHeight - pad) - r.bottom;
+  tip.style.marginLeft = `${dx}px`;
+  tip.style.marginTop = `${dy}px`;
+}
+
 function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingMark, highlightId, onActivate }) {
   const open = openId === m.id;
+  const tipRef = useRef(null);
   const st = markStatus(findingMarks, m);
   const dim = !!(reviewMode && openId && !open);
   const active = !!(reviewMode && open) || highlightId === m.id;
   const dx = m.dx || 0;
   const dy = m.dy || 0;
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const tip = tipRef.current;
+    clampTipToViewport(tip);
+    const onWin = () => clampTipToViewport(tip);
+    window.addEventListener('resize', onWin);
+    return () => window.removeEventListener('resize', onWin);
+  }, [open, reviewMode]);
   return (
     <>
       <LeaderBits m={m} />
@@ -315,7 +344,7 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, findingMarks, onFindingM
       >
         {m.glyph}
         <span className="ar-pz-done">{st.done}</span>
-        <span className="ar-pz-tip" data-testid="mf-marker-tip" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <span ref={tipRef} className="ar-pz-tip" data-testid="mf-marker-tip" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <span className="src-row">
             <span className={`ar-pz-num ${m.kind === 'main' ? 'main' : 'warn'}`}>{m.glyph}</span>
             <span className="src">{m.src}</span>
@@ -604,18 +633,19 @@ function PhotoFig({
   );
   if (circleEdit) {
     return (
-      <div className={`ar-pz-fig${circleEdit.allowDraw ? ' draw' : ''}${extra}`} role="presentation">
+      <div className={`ar-pz-fig${circleEdit.allowDraw ? ' draw' : ''}${circleEdit.passClicks ? ' draw-pass' : ''}${extra}`} role="presentation">
         {nodes}
         <CircleCanvas
           overlay
           shapes={circleEdit.shapes}
           setShapes={circleEdit.setShapes}
+          overlayShapes={circleEdit.overlayShapes || []}
           selected={circleEdit.selected}
           onSelect={circleEdit.onSelect}
-          idKind="letter"
+          idKind={circleEdit.idKind || 'letter'}
           readOnly={!!circleEdit.readOnly}
           allowDraw={!!circleEdit.allowDraw}
-          testId={circleEdit.allowDraw ? 'mf-draw-surface' : 'mf-circle-canvas'}
+          testId={circleEdit.testId || (circleEdit.allowDraw ? 'mf-draw-surface' : 'mf-circle-canvas')}
         />
       </div>
     );
