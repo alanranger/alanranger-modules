@@ -103,7 +103,7 @@ test.afterAll(async () => {
   await wipeRender();
 });
 
-test('2 Step 2 points render on member, share, admin and print', async ({ page }) => {
+test('2 Step 2 points render on member, share, admin and print', async ({ page, browser }) => {
   const client = sb();
   const id = await seedTwoPoint(client);
   const share = await createOrReuseShare(client, id, 'pw-q1950-admin');
@@ -122,23 +122,35 @@ test('2 Step 2 points render on member, share, admin and print', async ({ page }
   await expect(page.getByText('The eye finds the jar first.')).toBeVisible();
   await page.screenshot({ path: path.join(SHOTS, 'admin-review-2pts.png'), fullPage: true });
 
-  await page.addInitScript((tok) => {
-    sessionStorage.setItem('ar_critique_session', tok);
-    localStorage.setItem('ar_critique_session_ls', tok);
-  }, mTok);
-  await page.goto(`/tools/photo-critique/${id}`);
-  await expect(page.getByText('Where the eye goes')).toBeVisible({ timeout: 45000 });
-  await expect(page.getByText('The eye finds the jar first.')).toBeVisible();
-  await expect(page.getByText('A bright strip on the right pulls away.')).toBeVisible();
-  await page.screenshot({ path: path.join(SHOTS, 'member-2pts.png'), fullPage: true });
-  await page.emulateMedia({ media: 'print' });
-  await page.screenshot({ path: path.join(SHOTS, 'print-2pts.png'), fullPage: true });
-  await page.emulateMedia({ media: 'screen' });
+  const memCtx = await browser.newContext();
+  const memPage = await memCtx.newPage();
+  await memPage.addInitScript((a) => {
+    localStorage.setItem('ar_critique_session_ls', a.tok);
+    sessionStorage.setItem('ar_critique_session', a.tok);
+    sessionStorage.setItem('ar_critique_handoff_attempted', '1');
+    sessionStorage.setItem('ar_critique_bound', a.memberId);
+    localStorage.removeItem('ar_admin_session_ls');
+    sessionStorage.removeItem('ar_admin_session');
+  }, { tok: mTok, memberId: MEMBER });
+  await memPage.setViewportSize({ width: 1440, height: 900 });
+  await memPage.goto(`/tools/photo-critique/${id}?session=${encodeURIComponent(mTok)}`);
+  await expect(memPage.getByText('Where the eye goes')).toBeVisible({ timeout: 45000 });
+  await expect(memPage.getByText('The eye finds the jar first.')).toBeVisible();
+  await expect(memPage.getByText('A bright strip on the right pulls away.')).toBeVisible();
+  await memPage.screenshot({ path: path.join(SHOTS, 'member-2pts.png'), fullPage: true });
+  await memPage.emulateMedia({ media: 'print' });
+  await memPage.screenshot({ path: path.join(SHOTS, 'print-2pts.png'), fullPage: true });
+  await memPage.emulateMedia({ media: 'screen' });
+  await memCtx.close();
 
-  await page.goto(`/tools/photo-critique/share/${encodeURIComponent(share.token)}`);
-  await expect(page.getByText('Where the eye goes')).toBeVisible({ timeout: 45000 });
-  await expect(page.getByText('The eye finds the jar first.')).toBeVisible();
-  await page.screenshot({ path: path.join(SHOTS, 'share-2pts.png'), fullPage: true });
+  const guest = await browser.newContext();
+  const g = await guest.newPage();
+  await g.setViewportSize({ width: 1440, height: 900 });
+  await g.goto(share.url);
+  await expect(g.getByText('Where the eye goes')).toBeVisible({ timeout: 45000 });
+  await expect(g.getByText('The eye finds the jar first.')).toBeVisible();
+  await g.screenshot({ path: path.join(SHOTS, 'share-2pts.png'), fullPage: true });
+  await guest.close();
 });
 
 test('v3.6 retest of 8e179725 completes with min-2 Step 2', async ({ page }) => {
