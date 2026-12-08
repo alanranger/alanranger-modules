@@ -38,6 +38,20 @@ function adminTok() {
   return mintSession({ memberId: 'pw-q1910-admin', email: ADMIN_EMAIL, isAdmin: true });
 }
 
+async function apiCall(page, { method = 'GET', url, token, body }) {
+  return page.evaluate(async ({ method, url, token, body }) => {
+    const res = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { json = { raw: text.slice(0, 240) }; }
+    return { ok: res.ok, status: res.status, json };
+  }, { method, url, token, body });
+}
+
 async function saveWorkingSet(client, critiqueId, buf) {
   const kinds = [
     ['working', 'critique-working'],
@@ -130,14 +144,18 @@ test('draft + 2-photo rules test compare and JSON export', async ({ page }) => {
     localStorage.setItem('ar_critique_session_ls', tok);
   }, token);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/academy/admin/critique-rules');
-  await expect(page.getByRole('heading', { name: /Learning & rules/i })).toBeVisible({ timeout: 45000 });
+  let deployed = false;
+  for (let i = 0; i < 12 && !deployed; i += 1) {
+    await page.goto('/academy/admin/critique-rules');
+    await expect(page.getByRole('heading', { name: /Learning & rules/i })).toBeVisible({ timeout: 45000 });
+    deployed = await page.getByText('Draft criteria (test before live)').isVisible().catch(() => false);
+    if (!deployed) await page.waitForTimeout(10000);
+  }
+  expect(deployed, 'live deploy missing Draft criteria UI').toBeTruthy();
 
-  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-  const before = await page.request.get('/api/admin/critique-rules', { headers });
-  const beforeJson = await before.json();
-  expect(before.ok(), JSON.stringify(beforeJson).slice(0, 200)).toBeTruthy();
-  const liveBefore = beforeJson.kpis?.live_version;
+  const before = await apiCall(page, { url: '/api/admin/critique-rules', token });
+  expect(before.ok, JSON.stringify(before.json).slice(0, 200)).toBeTruthy();
+  const liveBefore = before.json.kpis?.live_version;
   expect(liveBefore).toMatch(/v3\.4/);
 
   const { data: liveRow } = await client
@@ -147,53 +165,58 @@ test('draft + 2-photo rules test compare and JSON export', async ({ page }) => {
     .maybeSingle();
   expect(liveRow?.version_label).toMatch(/v3\.4/);
 
-  const create = await page.request.post('/api/admin/critique-rules', {
-    headers,
-    data: {
+  const create = await apiCall(page, {
+    method: 'POST',
+    url: '/api/admin/critique-rules',
+    token,
+    body: {
       action: 'create_draft',
       version_label: 'pw-draft',
       full_text: liveRow.full_text,
       notes: 'Q1910 throwaway copy of v3.4'
     }
   });
-  const created = await create.json();
-  expect(create.ok(), created.error || JSON.stringify(created).slice(0, 300)).toBeTruthy();
+  const created = create.json;
+  expect(create.ok, created.error || JSON.stringify(created).slice(0, 300)).toBeTruthy();
   const draftId = created.version?.id;
   expect(draftId).toBeTruthy();
   expect(created.version.is_live).toBeFalsy();
   expect(created.version.status).toBe('draft');
 
   try {
-    const start = await page.request.post('/api/admin/critique-rules', {
-      headers,
-      data: { action: 'test_draft', criteria_version_id: draftId, critique_ids: origIds }
+    const start = await apiCall(page, {
+      method: 'POST',
+      url: '/api/admin/critique-rules',
+      token,
+      body: { action: 'test_draft', criteria_version_id: draftId, critique_ids: origIds }
     });
-    const started = await start.json();
-    expect(start.ok(), started.error || JSON.stringify(started).slice(0, 400)).toBeTruthy();
+    const started = start.json;
+    expect(start.ok, started.error || JSON.stringify(started).slice(0, 400)).toBeTruthy();
     expect(started.batch_id).toBeTruthy();
     expect(started.count).toBe(2);
 
     let run;
     const deadline = Date.now() + 10 * 60 * 1000;
     while (Date.now() < deadline) {
-      await page.request.post('/api/admin/critiques', {
-        headers,
-        data: { action: 'poll_batches', provider_id: started.provider_id || undefined }
+      await apiCall(page, {
+        method: 'POST',
+        url: '/api/admin/critiques',
+        token,
+        body: { action: 'poll_batches', provider_id: started.provider_id || undefined }
       });
-      const st = await page.request.get(
-        `/api/admin/critique-rules?view=test_export&batch_id=${encodeURIComponent(started.batch_id)}`,
-        { headers }
-      );
-      run = await st.json();
+      const st = await apiCall(page, {
+        url: `/api/admin/critique-rules?view=test_export&batch_id=${encodeURIComponent(started.batch_id)}`,
+        token
+      });
+      run = st.json;
       if (run.run?.state === 'complete' || run.run?.state === 'failed') break;
       await page.waitForTimeout(8000);
     }
     expect(run?.run?.state, JSON.stringify(run?.run || run).slice(0, 400)).toBe('complete');
     expect(run.pairs?.length).toBe(2);
 
-    const after = await page.request.get('/api/admin/critique-rules', { headers });
-    const afterJson = await after.json();
-    expect(afterJson.kpis?.live_version).toBe(liveBefore);
+    const after = await apiCall(page, { url: '/api/admin/critique-rules', token });
+    expect(after.json.kpis?.live_version).toBe(liveBefore);
 
     await page.goto(`/academy/admin/critique-rules/compare?batch_id=${encodeURIComponent(started.batch_id)}`);
     await expect(page.getByTestId('rules-test-compare')).toBeVisible({ timeout: 45000 });
