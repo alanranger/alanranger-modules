@@ -1,21 +1,43 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { gbp } from '../../lib/photo-critique/critique-ui';
 
 const inputStyle = {
   background: '#0b0f14', border: '1px solid var(--ar-border)', color: 'var(--ar-text)',
   borderRadius: 6, padding: '4px 8px', fontSize: 13, width: '100%'
 };
+const SMALL_BTN = {
+  padding: '4px 10px', fontSize: 13, fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 600
+};
+
+function rowKey(r) {
+  return `${r.file.name}-${r.file.size}-${r.file.lastModified}`;
+}
 
 /** Test-batch upload form: batch name + per-photo intention / genre / already-edited. */
 export function BatchUploadForm({ busy, progress, onQueue }) {
   const [batchName, setBatchName] = useState('');
   const [rows, setRows] = useState([]);
+  const fileInput = useRef(null);
 
+  function syncFileInput(next) {
+    const el = fileInput.current;
+    if (!el) return;
+    const dt = new DataTransfer();
+    next.forEach((r) => dt.items.add(r.file));
+    el.files = dt.files;
+  }
   function onFiles(fileList) {
     setRows([...fileList].map((file) => ({ file, intention: '', genre: '', edited: false })));
   }
   function patch(i, key, value) {
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)));
+  }
+  function removeRow(i) {
+    setRows((prev) => {
+      const next = prev.filter((_, idx) => idx !== i);
+      syncFileInput(next);
+      return next;
+    });
   }
 
   return (
@@ -23,7 +45,7 @@ export function BatchUploadForm({ busy, progress, onQueue }) {
       <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>Upload test batch (half-price batch mode)</h3>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
         <input value={batchName} onChange={(e) => setBatchName(e.target.value)} placeholder="Batch name e.g. Round 1" style={{ ...inputStyle, width: 220 }} />
-        <input type="file" accept=".jpg,.jpeg,image/jpeg" multiple disabled={busy} onChange={(e) => onFiles(e.target.files)} />
+        <input ref={fileInput} type="file" accept=".jpg,.jpeg,image/jpeg" multiple disabled={busy} onChange={(e) => onFiles(e.target.files)} />
       </div>
       {rows.length ? (
         <table className="ar-admin-table" style={{ width: '100%', marginBottom: 8 }}>
@@ -33,15 +55,19 @@ export function BatchUploadForm({ busy, progress, onQueue }) {
               <th>Intention (blank → Route B, first suggestion auto-picked)</th>
               <th>Genre (optional)</th>
               <th>Already edited?</th>
+              <th>Remove</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={`${r.file.name}-${i}`}>
+              <tr key={rowKey(r)}>
                 <td style={{ fontSize: 12 }}>{r.file.name}</td>
                 <td><input value={r.intention} onChange={(e) => patch(i, 'intention', e.target.value)} placeholder="(blank = suggested)" style={inputStyle} /></td>
                 <td><input value={r.genre} onChange={(e) => patch(i, 'genre', e.target.value)} placeholder="(auto-detect)" style={{ ...inputStyle, width: 130 }} /></td>
                 <td style={{ textAlign: 'center' }}><input type="checkbox" checked={r.edited} onChange={(e) => patch(i, 'edited', e.target.checked)} /></td>
+                <td style={{ textAlign: 'center', verticalAlign: 'middle' }}>
+                  <button type="button" className="ar-admin-btn" style={SMALL_BTN} disabled={busy} onClick={() => removeRow(i)}>Remove</button>
+                </td>
               </tr>
             ))}
           </tbody>
