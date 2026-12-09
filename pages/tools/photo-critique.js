@@ -24,7 +24,7 @@ import { BrandRow } from '../../components/BrandLogo';
 import StepCard, { stepMode } from '../../components/photo-critique/StepCard';
 import WhatYoullGet from '../../components/photo-critique/WhatYoullGet';
 import { formatCritiqueWhen } from '../../lib/photo-critique/critique-time';
-const { DASHBOARD_URL } = siteUrls;
+const { DASHBOARD_URL, PATHS } = siteUrls;
 
 const GENRES = [
   'Landscape',
@@ -918,7 +918,16 @@ export default function PhotoCritiqueUploadPage() {
               <span className={`${styles.countItem} ${styles.countRemain}`}>Remaining credits <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
               <a className={styles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
               {upgradeHref ? <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a> : null}
-              {canBuyPacks ? <a className={styles.buyBtn} href="/tools/photo-critique?buy=1">Buy more critiques</a> : null}
+              <button
+                type="button"
+                className={styles.buyBtn}
+                onClick={() => router.replace({
+                  pathname: PATHS.CRITIQUE_TOOL,
+                  query: { ...router.query, buy: '1' }
+                }, undefined, { shallow: true })}
+              >
+                Buy a critique pack
+              </button>
             </div>
           ) : null}
           {upgradeNote ? <p className={styles.hint} style={{ marginTop: -6, marginBottom: 14 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}

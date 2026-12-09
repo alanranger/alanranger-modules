@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.2.0 — Photo Critique live; Coming Soon removed for members)
+PASTE INSTRUCTIONS (v2.2.1 — Photo Critique cards via launcher SITE PATHS)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -25,7 +25,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.2.0 / based on v1.3.54) — Photo Critique live for members
+Academy Dashboard UI (v2.2.1 / based on v1.3.54) — Photo Critique live for members
+v2.2.1: Photo Critique cards open launcher CRITIQUE_PAGE (SITE PATHS), not hard-coded Vercel.
 v2.2.0: Reference + Need Help Photo Critique cards link for annual/trial/admin; Coming Soon stays for lapsed.
 v2.1.0: Never send X-Memberstack-Id / ?memberId= for API identity. Bearer only.
         Expired-login amber notice; stop 30s exam poll while logged out.
@@ -5983,8 +5984,9 @@ function computeTrackFillPct(badges, progressPct) {
     }
 
     function critiqueToolUrl() {
-      var path = (AR_SITE && AR_SITE.CRITIQUE_TOOL) ? AR_SITE.CRITIQUE_TOOL : "/tools/photo-critique";
-      return API_BASE + path;
+      var origin = (AR_SITE && AR_SITE.ORIGIN) ? AR_SITE.ORIGIN : "https://www.alanranger.com";
+      var page = (AR_SITE && AR_SITE.CRITIQUE_PAGE) ? AR_SITE.CRITIQUE_PAGE : "/academy/photo-critique-review";
+      return origin + page;
     }
 
     function planCanUseCritique(allowance) {

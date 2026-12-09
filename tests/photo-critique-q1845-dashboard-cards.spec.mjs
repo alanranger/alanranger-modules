@@ -1,7 +1,11 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
+
+const require = createRequire(import.meta.url);
+const { CRITIQUE_PAGE_URL } = require('../lib/site-urls.js');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dashPath = path.join(root, 'Squarespace Snippets', 'academy-dashboard-snippet-v2-sends-bearer-token.html');
@@ -35,7 +39,11 @@ function pageHtml() {
 </div>
 <script>
 var API_BASE = "https://alanranger-modules.vercel.app";
-var AR_SITE = { CRITIQUE_TOOL: "/tools/photo-critique" };
+var AR_SITE = {
+  ORIGIN: "https://www.alanranger.com",
+  CRITIQUE_PAGE: "/academy/photo-critique-review",
+  CRITIQUE_TOOL: "/tools/photo-critique"
+};
 ${fns}
 </script>
 </body></html>`;
@@ -60,7 +68,7 @@ test('annual/trial/admin open the cards; lapsed stays Coming Soon', async ({ pag
   await page.waitForFunction(() => typeof window.__arWirePhotoCritiqueLive === 'function');
   await page.evaluate(() => window.__arWirePhotoCritiqueLive({ plan: 'annual' }));
   const ref = page.locator('#arp-photo-critiques-tile');
-  await expect(ref).toHaveAttribute('href', 'https://alanranger-modules.vercel.app/tools/photo-critique');
+  await expect(ref).toHaveAttribute('href', CRITIQUE_PAGE_URL);
   await expect(ref).toContainText('Open Photo Critique');
   await expect(ref).not.toContainText('Coming Soon');
   await expect(page.locator('#arp-photo-critiques-help-tile')).toContainText('Open Photo Critique');

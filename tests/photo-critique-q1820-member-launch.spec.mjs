@@ -229,7 +229,7 @@ test('trial throwaway: one critique then no credits and no packs', async ({ page
   await openTool(page, TRIAL);
   expect(Number(await remainingLabel(page))).toBe(0);
   await expect(page.getByText(/trial critique is used/i)).toBeVisible();
-  await expect(page.getByRole('link', { name: /Buy more critiques/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Buy a critique pack/i })).toBeVisible();
   await expect(page.locator('[data-ar-pack-panel]')).toHaveCount(0);
   await shotCounts(page, 'trial-no-credits.png');
 });

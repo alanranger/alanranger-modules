@@ -166,14 +166,19 @@ test('pack checkout return URLs go through the Squarespace launcher', () => {
 test('buy-buttons snippet has no hard-coded URLs outside SITE PATHS', () => {
   const html = fs.readFileSync(SNIPPET, 'utf8');
   assert.match(html, /PHOTO_CRITIQUE_ONLINE: '\/photo-critique-online'/);
-  assert.match(html, /TRIAL_PRICE: 'prc_30-day-free-trial-mg18p0u9z'/);
+  assert.match(html, /ACADEMY_LOGIN: '\/academy\/login'/);
+  assert.match(html, /data-ar-pco-buy-version="1.1.0"/);
+  assert.doesNotMatch(html, /start=trial/);
+  assert.doesNotMatch(html, /openTrialSignup/);
+  assert.doesNotMatch(html, /ar_pco_pending_pack_key/);
+  assert.doesNotMatch(html, /TRIAL_PRICE/);
+  assert.doesNotMatch(html, /data-ms-modal/);
   const withoutPaths = html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\/\/ SITE PATHS[\s\S]*?\/\/ END SITE PATHS/, '');
   assert.equal(withoutPaths.includes('https://www.alanranger.com'), false);
   assert.equal(withoutPaths.includes('https://alanranger-modules.vercel.app'), false);
   assert.equal(withoutPaths.includes('/tools/photo-critique'), false);
-  assert.equal(withoutPaths.includes('prc_30-day-free-trial-mg18p0u9z'), false);
 });
 
 test('trial and none create-pack-checkout are allowed in Stripe test mode', { skip: !TEST_STRIPE }, async () => {

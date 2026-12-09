@@ -3,7 +3,7 @@
 Standing map of every file in `Squarespace Snippets/`.  
 **Git push does not go live** — Alan must paste into Squarespace.
 
-Updated: 2026-12-07 (**v2.4.1** tile 5 unlimited/bonus; dashboard D v2.2.0 Photo Critique live).
+Updated: 2026-12-09 (**v1.1.0** PCO buy buttons; strip S **v2.4.2** + dashboard D **v2.2.1** launcher URLs).
 
 ## v2.1.0 note (Q1240)
 
@@ -53,8 +53,8 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | # | Paste file (current) | Notes |
 |---|---|---|
 | Header | **`academy-header-elements-snippet-v2-sends-bearer-token.html`** (**v2.1.0**) | Bearer on member-data / track-login |
-| 1 (Strip S) | **`academy-do-next-strip-snippet-v2-sends-bearer-token.html`** (**v2.4.1**) | Tile 5 unlimited + bonus credits |
-| 2 (Dashboard D) | **`academy-dashboard-snippet-v2-sends-bearer-token.html`** (**v2.2.0**) | Photo Critique cards live for members |
+| 1 (Strip S) | **`academy-do-next-strip-snippet-v2-sends-bearer-token.html`** (**v2.4.2**) | Tile 5 critique URLs via launcher SITE PATHS |
+| 2 (Dashboard D) | **`academy-dashboard-snippet-v2-sends-bearer-token.html`** (**v2.2.1**) | Photo Critique cards via launcher SITE PATHS |
 
 ## All current root snippet files
 
@@ -63,8 +63,8 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-module-open-tracking-squarespace-snippet-v1.html` | Module-open stats + dashboard counters | Section Loader block 1 of 3 | **v1.3.1** live (no Bearer API identity) |
 | `academy-bookmark-buttons-snippet-v2-sends-bearer-token.html` | Bookmark / nav / lesson progress | Section Loader block 2 of 3 | **v2.1.0** paste |
 | `academy-module-footer-cta-snippet-v2-sends-bearer-token.html` | End-of-lesson CTA | Section Loader block 3 of 3 | **v2.1.0** paste |
-| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Do-next / Journey strip | `/academy/dashboard` block 1 | **v2.4.1** paste (unlimited + bonus) |
-| `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.2.0** paste (Photo Critique live) |
+| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Do-next / Journey strip | `/academy/dashboard` block 1 | **v2.4.2** paste (launcher critique URLs) |
+| `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.2.1** paste (launcher critique URLs) |
 | `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Modules Map / Foundation hub | `/academy/online-photography-course` | **v2.1.0** paste |
 | `academy-header-elements-snippet-v2-sends-bearer-token.html` | Academy header chrome | `/academy/dashboard` page Code Block | **v2.1.0** paste |
 | `academy-login-squarespace-snippet-v1.html` | Academy login + `?redirect=` | `/academy/login` | **v5** paste (allows `/photo-critique-review`) |
@@ -73,8 +73,7 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-signup-source-capture-snippet-v1.html` | Signup source capture | Signup pages | v1 |
 | `academy-questions-answers-squarespace-snippet-v1.html` | Q&A UI | Q&A page | **v1.1.0** paste |
 | `photo-critique-launcher-code-block.html` | Photo critique launcher | `/academy/photo-critique-review` | **v1.3.0** paste (member wording) |
-| `photo-critique-online-buy-buttons.html` | Pack Buy buttons + trial signup handoff | `/photo-critique-online` bottom Code Block | **v1.0.0** paste |
-| `photo-critique-online-buy-buttons.html` | Pack buy buttons (binds `[data-pack]`) | `/photo-critique-online` **bottom Code Block** | **v1.0.0** paste (packs for everyone) |
+| `photo-critique-online-buy-buttons.html` | Pack buy buttons (signed-out → `/academy/login`) | `/photo-critique-online` **bottom Code Block** | **v1.1.0** paste (replace existing) |
 | `academy-exams-page-header-squarespace-snippet-v1.html` | Exams top header | Exams page block 1 | live |
 | `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation exams + Bearer | Exams page block 2 | **v2.1.0** paste |
 | `academy-exams-page-cert2-snippet-v2-sends-bearer-token.html` | Cert2 exams + Bearer | Exams page block 3 | **v2.1.0** paste |

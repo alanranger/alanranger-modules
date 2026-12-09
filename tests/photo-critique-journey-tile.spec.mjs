@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
+
+const require = createRequire(import.meta.url);
+const { CRITIQUE_PAGE_URL } = require('../lib/site-urls.js');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const snippetPath = path.join(root, 'Squarespace Snippets', 'academy-do-next-strip-snippet-v2-sends-bearer-token.html');
@@ -195,7 +199,7 @@ test.describe('Journey tile 5 Photo critique', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: MAIN });
     const hrefs = await page.locator('[data-ar-critique-tile] a').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
-    expect(hrefs).toContain('https://alanranger-modules.vercel.app/tools/photo-critique');
+    expect(hrefs).toContain(CRITIQUE_PAGE_URL);
     expect(hrefs.length).toBeGreaterThanOrEqual(2);
     await expect(page.locator('[data-ar-critique-tile] .ar-pc-beta')).toHaveCount(0);
   });

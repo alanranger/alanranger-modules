@@ -1,87 +1,84 @@
 <!--
 Photo Critique Online — pack buy buttons
 PAGE: https://www.alanranger.com/photo-critique-online
-PASTE: Code Block at the very bottom of the page (after the three pack cards).
-Does: wires [data-pack] buttons to Stripe pack checkout; signed-out visitors get trial signup then checkout.
+PASTE: replace the existing bottom Code Block on /photo-critique-online
+Does: signed-in Buy → Stripe pack checkout; signed-out Buy → /academy/login
+Show/hide GPT static #pc-new-here-note and #pc-login-link. Does not create them.
 Does NOT change Memberstack global after-login / after-signup redirects.
-VERSION: 1.0.0
+VERSION: 1.1.0
 -->
-<div id="ar-pco-pack-buy" data-ar-pco-pack-buy="1" hidden aria-hidden="true"></div>
+<div id="ar-pco-pack-buy" data-ar-pco-pack-buy="1" data-ar-pco-buy-version="1.1.0">
+  <style>
+    #ar-pco-pack-buy, #ar-pco-pack-msg {
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 400;
+    }
+    #ar-pco-pack-msg {
+      margin: 12px auto 0;
+      max-width: 720px;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      text-align: center;
+      color: #333;
+    }
+    #ar-pco-pack-msg.is-error { color: #b91c1c; font-weight: 700; }
+  </style>
+  <p id="ar-pco-pack-msg" role="status"></p>
+</div>
 <script>
 (function () {
-  var HOST = document.getElementById('ar-pco-pack-buy');
-  if (!HOST || HOST.getAttribute('data-ar-pco-ready')) return;
-  HOST.setAttribute('data-ar-pco-ready', '1');
+  var ROOT = document.getElementById('ar-pco-pack-buy');
+  if (!ROOT || ROOT.getAttribute('data-ar-pco-ready')) return;
+  ROOT.setAttribute('data-ar-pco-ready', '1');
 
-  // SITE PATHS — keep in step with lib/site-urls.js
+  // SITE PATHS — change here only (keep in step with lib/site-urls.js)
   var AR_SITE = {
     ORIGIN: 'https://www.alanranger.com',
     APP: 'https://alanranger-modules.vercel.app',
     PHOTO_CRITIQUE_ONLINE: '/photo-critique-online',
     CRITIQUE_PAGE: '/academy/photo-critique-review',
     CRITIQUE_TOOL: '/tools/photo-critique',
-    ACADEMY_LOGIN: '/academy/login',
-    TRIAL_PRICE: 'prc_30-day-free-trial-mg18p0u9z'
+    ACADEMY_LOGIN: '/academy/login'
   };
   // END SITE PATHS
+
   var CHECKOUT_API = AR_SITE.APP + '/api/stripe/create-pack-checkout';
-  var PACK_KEY_STORE = 'ar_pco_pending_pack_key';
-  var busyBtn = null;
+  var LOGIN_URL = AR_SITE.ORIGIN + AR_SITE.ACADEMY_LOGIN;
+  var statusEl = document.getElementById('ar-pco-pack-msg');
+  var safetyTimer = null;
 
-  function noteEl() {
-    var id = 'ar-pco-pack-signup-note';
-    var el = document.getElementById(id);
-    if (el) return el;
-    el = document.createElement('p');
-    el.id = id;
-    el.setAttribute('data-ar-pco-signup-note', '1');
-    el.style.cssText = 'margin:16px auto 0;max-width:720px;font-family:Arial,Helvetica,sans-serif;font-size:0.9rem;line-height:1.45;color:#555;text-align:center;';
-    el.textContent = 'New here? You\u2019ll create a free Academy login first (no card), then pay for your pack.';
-    var grid = document.querySelector('[data-pack]');
-    var parent = grid && grid.closest('section') ? grid.closest('section') : document.body;
-    parent.appendChild(el);
-    return el;
+  function setStatus(msg, isError) {
+    if (!statusEl) return;
+    statusEl.textContent = msg || '';
+    statusEl.className = isError ? 'is-error' : '';
   }
 
-  function loginLinkEl() {
-    var id = 'ar-pco-pack-login-link';
-    var el = document.getElementById(id);
-    if (el) return el;
-    el = document.createElement('button');
-    el.id = id;
-    el.type = 'button';
-    el.setAttribute('data-ms-modal', 'login');
-    el.style.cssText = 'display:block;margin:12px auto 0;background:none;border:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:0.95rem;font-weight:700;color:#E57200;cursor:pointer;text-decoration:underline;';
-    el.textContent = 'Already have an account? Log in';
-    noteEl().insertAdjacentElement('afterend', el);
-    return el;
-  }
-
-  function setBusy(btn, on, label) {
+  function setBusy(btn, on) {
     if (!btn) return;
     if (on) {
       btn.setAttribute('data-ar-pco-busy', '1');
       btn.setAttribute('aria-disabled', 'true');
-      if (label) btn.textContent = label;
+      btn.textContent = 'Opening secure checkout\u2026';
     } else {
       btn.removeAttribute('data-ar-pco-busy');
       btn.removeAttribute('aria-disabled');
-      var pack = btn.getAttribute('data-pack');
-      if (pack) btn.textContent = btn.getAttribute('data-ar-pco-label') || btn.textContent;
+      btn.textContent = btn.getAttribute('data-ar-pco-label') || btn.textContent;
     }
   }
 
-  function showMsg(msg, isError) {
-    var id = 'ar-pco-pack-msg';
-    var el = document.getElementById(id);
-    if (!el) {
-      el = document.createElement('p');
-      el.id = id;
-      el.style.cssText = 'margin:12px auto 0;max-width:720px;font-family:Arial,Helvetica,sans-serif;font-size:0.92rem;line-height:1.4;text-align:center;';
-      noteEl().insertAdjacentElement('beforebegin', el);
+  function clearSafety() {
+    if (safetyTimer) {
+      clearTimeout(safetyTimer);
+      safetyTimer = null;
     }
-    el.textContent = msg || '';
-    el.style.color = isError ? '#b91c1c' : '#333';
+  }
+
+  function armSafety(btn) {
+    clearSafety();
+    safetyTimer = setTimeout(function () {
+      setBusy(btn, false);
+      setStatus('Something went wrong — please try again.', false);
+    }, 8000);
   }
 
   function waitForMemberstack(timeoutMs) {
@@ -110,8 +107,9 @@ VERSION: 1.0.0
     if (!ms) throw new Error('Memberstack did not load. Please refresh and try again.');
     var token = await bearerToken(ms);
     if (!token) throw new Error('Please sign in to continue.');
-    setBusy(btn, true, 'Opening secure checkout\u2026');
-    showMsg('', false);
+    setBusy(btn, true);
+    setStatus('');
+    armSafety(btn);
     var res = await fetch(CHECKOUT_API, {
       method: 'POST',
       headers: {
@@ -124,24 +122,19 @@ VERSION: 1.0.0
     var body = await res.json().catch(function () { return {}; });
     if (!res.ok) throw new Error((body && body.error) || 'Checkout could not start.');
     if (!body.url) throw new Error('Checkout URL missing.');
-    try { sessionStorage.removeItem(PACK_KEY_STORE); } catch (e) { /* ignore */ }
     window.location.assign(body.url);
   }
 
-  function openTrialSignup() {
-    var trigger = document.createElement('button');
-    trigger.type = 'button';
-    trigger.hidden = true;
-    trigger.setAttribute('data-ms-modal', 'signup');
-    trigger.setAttribute('data-ms-price:add', AR_SITE.TRIAL_PRICE);
-    document.body.appendChild(trigger);
-    trigger.click();
-    trigger.remove();
+  function setGuestVisible(show) {
+    var note = document.getElementById('pc-new-here-note');
+    var login = document.getElementById('pc-login-link');
+    var display = show ? '' : 'none';
+    if (note) note.style.display = display;
+    if (login) login.style.display = display;
   }
 
   function bindButtons() {
-    var buttons = document.querySelectorAll('a[data-pack], button[data-pack]');
-    buttons.forEach(function (btn) {
+    document.querySelectorAll('a[data-pack], button[data-pack]').forEach(function (btn) {
       if (btn.getAttribute('data-ar-pco-bound')) return;
       btn.setAttribute('data-ar-pco-bound', '1');
       if (!btn.getAttribute('data-ar-pco-label')) {
@@ -152,8 +145,10 @@ VERSION: 1.0.0
         if (btn.getAttribute('data-ar-pco-busy')) return;
         var packKey = btn.getAttribute('data-pack');
         if (!packKey) return;
-        busyBtn = btn;
         (async function () {
+          setBusy(btn, true);
+          setStatus('');
+          armSafety(btn);
           try {
             var ms = await waitForMemberstack(6000);
             var token = ms ? await bearerToken(ms) : null;
@@ -161,81 +156,27 @@ VERSION: 1.0.0
               await startCheckout(packKey, btn);
               return;
             }
-            try { sessionStorage.setItem(PACK_KEY_STORE, packKey); } catch (e) { /* ignore */ }
-            setBusy(btn, true, 'Opening secure checkout\u2026');
-            openTrialSignup();
-            pollForAuthThenCheckout();
+            window.location.assign(LOGIN_URL);
           } catch (err) {
+            clearSafety();
             setBusy(btn, false);
-            showMsg(err.message || 'Something went wrong.', true);
+            setStatus(err.message || 'Something went wrong — please try again.', true);
           }
         })();
       });
     });
   }
 
-  async function maybeContinueAfterAuth() {
-    var packKey;
-    try { packKey = sessionStorage.getItem(PACK_KEY_STORE); } catch (e) { packKey = null; }
-    if (!packKey) return;
-    var ms = await waitForMemberstack(4000);
-    if (!ms) return;
-    var token = await bearerToken(ms);
-    if (!token) return;
-    try {
-      await startCheckout(packKey, busyBtn);
-    } catch (err) {
-      setBusy(busyBtn, false);
-      showMsg(err.message || 'Checkout could not continue.', true);
-    }
-  }
-
-  function pollForAuthThenCheckout() {
-    var start = Date.now();
-    (function tick() {
-      maybeContinueAfterAuth().then(function () {
-        var left;
-        try { left = sessionStorage.getItem(PACK_KEY_STORE); } catch (e) { left = null; }
-        if (!left) return;
-        if (Date.now() - start < 90000) setTimeout(tick, 500);
-      });
-    })();
-  }
-
-  async function refreshSignedOutUi() {
+  async function refreshGuestUi() {
     var ms = await waitForMemberstack(5000);
     var token = ms ? await bearerToken(ms) : null;
-    var note = noteEl();
-    var login = loginLinkEl();
-    if (token) {
-      note.style.display = 'none';
-      login.style.display = 'none';
-    } else {
-      note.style.display = '';
-      login.style.display = '';
-    }
+    setGuestVisible(!token);
   }
 
   bindButtons();
-  refreshSignedOutUi();
-  maybeContinueAfterAuth();
-  waitForMemberstack(15000).then(function (ms) {
-    if (!ms || typeof ms.on !== 'function') return;
-    ms.on('login', function () {
-      refreshSignedOutUi();
-      maybeContinueAfterAuth();
-    });
-    ms.on('signup', function () {
-      refreshSignedOutUi();
-      maybeContinueAfterAuth();
-    });
-  });
-
+  refreshGuestUi();
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') {
-      refreshSignedOutUi();
-      maybeContinueAfterAuth();
-    }
+    if (document.visibilityState === 'visible') refreshGuestUi();
   });
 })();
 </script>

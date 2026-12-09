@@ -54,6 +54,8 @@ function fixtureHtml(memberCookie) {
 font-family:Arial,Helvetica,sans-serif;font-weight:700;border:0;border-radius:8px;text-decoration:none}
 </style></head><body>
 <script>${cookieJs}</script>
+<p id="pc-new-here-note">New here? Start with the free trial card above.</p>
+<a id="pc-login-link" href="#login" data-ms-modal="login">Already have an account? Log in</a>
 <section id="critique-packs">
   <a class="ar-pc-button" data-pack="critique_pack_5" href="#critique-packs">Buy 5</a>
   <a class="ar-pc-button" data-pack="critique_pack_12" href="#critique-packs">Buy 12</a>
@@ -98,20 +100,20 @@ test('signed-in annual Buy 12 creates Stripe test session with pack metadata', a
   expect(decodeURIComponent(session.success_url)).toMatch(/pack=ok/);
 });
 
-test('signed-out Buy 12 stores pack and shows signup + login copy', async ({ page }) => {
+test('signed-out Buy 12 goes to academy login without start=trial', async ({ page }) => {
   await page.goto('https://example.com');
   await page.evaluate(() => sessionStorage.clear());
   await page.setContent(fixtureHtml(null), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText(/create a free Academy login first/i)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Already have an account/i })).toBeVisible();
-  await page.locator('[data-pack="critique_pack_12"]').click();
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('ar_pco_pending_pack_key')))
-    .toBe('critique_pack_12');
-  await expect(page.locator('[data-pack="critique_pack_12"]')).toHaveText(/Opening secure checkout/i);
+  await expect(page.locator('#pc-new-here-note')).toBeVisible();
+  await expect(page.locator('#pc-login-link')).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: path.join(SHOTS, 'snippet-signed-out-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: path.join(SHOTS, 'snippet-signed-out-390.png'), fullPage: true });
+  await page.locator('[data-pack="critique_pack_12"]').click();
+  await page.waitForURL(/\/academy\/login/, { timeout: 15000 });
+  expect(page.url()).not.toMatch(/start=trial/);
+  expect(await page.evaluate(() => sessionStorage.getItem('ar_pco_pending_pack_key'))).toBeNull();
 });
 
 test('signed-in Buy 12 posts create-pack-checkout and does not open signup', async ({ page }) => {
@@ -129,7 +131,8 @@ test('signed-in Buy 12 posts create-pack-checkout and does not open signup', asy
   await page.goto('https://example.com');
   await page.evaluate(() => sessionStorage.clear());
   await page.setContent(fixtureHtml(token), { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#ar-pco-pack-signup-note')).toBeHidden();
+  await expect(page.locator('#pc-new-here-note')).toBeHidden();
+  await expect(page.locator('#pc-login-link')).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: path.join(SHOTS, 'snippet-signed-in-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });

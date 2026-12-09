@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.4.1 — tile 5 unlimited + bonus credits)
+PASTE INSTRUCTIONS (do-next strip v2.4.2 — tile 5 critique URLs via launcher)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -25,7 +25,8 @@ How to test:
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.4.1 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.4.2 / based on v1.3.76
+v2.4.2: Tile 5 Get/Buy URLs from SITE PATHS launcher (CRITIQUE_PAGE), not hard-coded Vercel.
 v2.4.1: Tile 5 unlimited = "Unlimited (admin)"; bonus row; Number(null) no longer "x of 0".
 v2.4.0: Tile 5 ON for annual + trial (not lapsed/none). Headline uses spendable left. Linked.
 v2.3.1: Tile 5 Buy more only when allowance.can_buy_packs is true.
@@ -2496,11 +2497,11 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
 
   var CRITIQUE_TILE_LIVE = true;
 
-  var CRITIQUE_UPLOAD_URL = "https://alanranger-modules.vercel.app/tools/photo-critique";
+  var CRITIQUE_UPLOAD_URL = "";
 
-  var CRITIQUE_LIST_URL = "https://alanranger-modules.vercel.app/tools/photo-critique";
+  var CRITIQUE_LIST_URL = "";
 
-  var CRITIQUE_BUY_URL = CRITIQUE_UPLOAD_URL + "?buy=1";
+  var CRITIQUE_BUY_URL = "";
 
   var viewerIsAdmin = false;
 
@@ -2851,9 +2852,16 @@ v1.3.33 — badge prerequisite-order gating + shared gate test harness
     ACADEMY_DASHBOARD: "/academy/dashboard",
     CRITIQUE_PAGE: "/academy/photo-critique-review",
     CRITIQUE_PAGE_LEGACY_PATHS: ["/photo-critique-review", "/photo-critique-test"],
-    PHOTO_CRITIQUE_ONLINE: "/photo-critique-online"
+    PHOTO_CRITIQUE_ONLINE: "/photo-critique-online",
+    APP: "https://alanranger-modules.vercel.app",
+    CRITIQUE_TOOL: "/tools/photo-critique"
   };
   // END SITE PATHS
+
+  CRITIQUE_UPLOAD_URL = AR_SITE.ORIGIN + AR_SITE.CRITIQUE_PAGE;
+  CRITIQUE_LIST_URL = CRITIQUE_UPLOAD_URL;
+  CRITIQUE_BUY_URL = AR_SITE.ORIGIN + AR_SITE.CRITIQUE_PAGE
+    + "?return=" + encodeURIComponent(AR_SITE.APP + AR_SITE.CRITIQUE_TOOL + "?buy=1");
 
   var SITE = AR_SITE.ORIGIN;
 
