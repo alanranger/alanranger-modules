@@ -80,6 +80,50 @@ test('trial purchased_paused is false when packs are held', async () => {
   }
 });
 
+test('allowanceFromCredits syncs cache and grants trial when cache row is missing', async () => {
+  const client = sb();
+  const memberId = `pw-q1423-allow-${crypto.randomUUID().slice(0, 8)}`;
+  const member = {
+    id: memberId,
+    status: 'ACTIVE',
+    auth: { email: `${memberId}@example.test` },
+    planConnections: [{
+      status: 'trialing',
+      planId: 'pln_academy-trial-30-days--wb7v0hbh',
+      planName: '30-day free trial',
+      trialEnd: new Date(Date.now() + 14 * 86400000).toISOString()
+    }]
+  };
+  try {
+    const a = await allowanceFromCredits(client, memberId, { member, email: member.auth.email });
+    assert.equal(a.plan, 'trial');
+    assert.ok(Number(a.allowance) >= 1);
+    assert.ok(Number(a.left) >= 1);
+    const { data: cache } = await client
+      .from('ms_members_cache')
+      .select('plan_summary')
+      .eq('member_id', memberId)
+      .maybeSingle();
+    assert.equal(classifyPlan(cache.plan_summary).kind, 'trial');
+    const a2 = await allowanceFromCredits(client, memberId, { member, email: member.auth.email });
+    assert.equal(a2.left, a.left);
+    const { data: account } = await client
+      .from('credit_accounts')
+      .select('id')
+      .eq('memberstack_id', memberId)
+      .maybeSingle();
+    const { count } = await client
+      .from('credit_ledger')
+      .select('id', { count: 'exact', head: true })
+      .eq('account_id', account.id)
+      .eq('reason', 'monthly_allowance')
+      .eq('month_key', 'trial');
+    assert.equal(count, 1);
+  } finally {
+    await wipeMember(client, memberId);
+  }
+});
+
 test('syncPlanCacheIfNeeded writes trial from the live Memberstack member', async () => {
   const client = sb();
   const memberId = `pw-q1247-sync-${crypto.randomUUID().slice(0, 8)}`;

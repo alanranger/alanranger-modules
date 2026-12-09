@@ -61,7 +61,11 @@ module.exports = async (req, res) => {
 
   const memberId = auth.memberId;
   const summaryOnly = String(req.query.summary || '') === '1';
-  const allowance = await allowanceOf(sb, memberId, { unlimited: auth.isAdmin, email: auth.email || null });
+  const allowance = await allowanceOf(sb, memberId, {
+    unlimited: auth.isAdmin,
+    email: auth.email || null,
+    member: auth.member || null
+  });
 
   // All-time completed count — includes member-hidden rows (delete must not change counts).
   const { count: critiquedTotal, error: countErr } = await sb

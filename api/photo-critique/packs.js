@@ -1,6 +1,6 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { listPackPlans } = require('../../lib/photo-critique/packs');
-const { resolveMemberPlan, packRulesFor } = require('../../lib/photo-critique/credits');
+const { resolveMemberPlan, packRulesFor, syncPlanCacheForRead } = require('../../lib/photo-critique/credits');
 const {
   requireVerifiedMember,
   setCors,
@@ -24,6 +24,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const packs = await listPackPlans(sb);
+    await syncPlanCacheForRead(sb, auth.memberId, auth.member || null);
     const plan = await resolveMemberPlan(sb, auth.memberId, auth.email || null);
     const packRules = await packRulesFor(sb, plan.kind);
     return res.status(200).json({
