@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1 (Do-next strip S).
   Runtime gate: pathname /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (do-next strip v2.4.2 — tile 5 critique URLs via launcher)
+PASTE INSTRUCTIONS (do-next strip v2.4.3 — tile 5 pack-aware sub-text)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 1
   (Do-next strip S). Runtime gate: pathname /academy/dashboard only.
@@ -25,7 +25,8 @@ How to test:
 
 Server dual-accept on trial-status must be live before this paste.
 =============================================================================
-AR | DASHBOARD "DO THESE NEXT" STRIP — v2.4.2 / based on v1.3.76
+AR | DASHBOARD "DO THESE NEXT" STRIP — v2.4.3 / based on v1.3.76
+v2.4.3: Tile 5 sub-text is trial/annual/pack-aware; annual-plan hint only when 0 credits left.
 v2.4.2: Tile 5 Get/Buy URLs from SITE PATHS launcher (CRITIQUE_PAGE), not hard-coded Vercel.
 v2.4.1: Tile 5 unlimited = "Unlimited (admin)"; bonus row; Number(null) no longer "x of 0".
 v2.4.0: Tile 5 ON for annual + trial (not lapsed/none). Headline uses spendable left. Linked.
@@ -4396,6 +4397,64 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
 
 
+  function countOrZero(v){
+
+    var n = Number(v);
+
+    return Number.isFinite(n) && n > 0 ? n : 0;
+
+  }
+
+
+
+  function critiqueTileSubText(allowance){
+
+    if (!allowance || allowance.unlimited) return "";
+
+    var plan = String(allowance.plan || "");
+
+    var freeRaw = allowance.monthly_left != null ? allowance.monthly_left : allowance.remaining;
+
+    var free = countOrZero(freeRaw);
+
+    var packs = countOrZero(allowance.purchased_left);
+
+    var total = countOrZero(allowance.left != null ? allowance.left : allowance.remaining);
+
+    var ann = Number(allowance.annual_allowance);
+
+    if (total <= 0 && plan !== "annual") {
+
+      if (Number.isFinite(ann) && ann > 0) {
+
+        return "Annual members get " + ann + (ann === 1 ? " critique" : " critiques") + " a month";
+
+      }
+
+      return "Annual members get monthly critiques";
+
+    }
+
+    var bits = [];
+
+    if (plan === "trial" && (free > 0 || packs <= 0)) {
+
+      bits.push(free + " free trial " + (free === 1 ? "critique" : "critiques"));
+
+    } else if (plan === "annual") {
+
+      bits.push(free + " free this month");
+
+    }
+
+    if (packs > 0) bits.push(packs + " from your packs");
+
+    return bits.join(" · ");
+
+  }
+
+
+
   function appendPackRows(box, allowance, remaining){
 
     var monthly = annualAllowanceFigure(allowance);
@@ -4600,6 +4659,10 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       box.appendChild(credits);
 
+      renew.textContent = critiqueTileSubText(allowance);
+
+      if (renew.textContent) box.appendChild(renew);
+
       var first = makePcBtn("Get your first critique \u2192", CRITIQUE_UPLOAD_URL, "is-primary", linked);
 
       if (disabled) first.classList.add("is-disabled");
@@ -4618,12 +4681,9 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       box.appendChild(credits);
 
-      var ann = allowance && allowance.annual_allowance;
-      renew.textContent = Number.isFinite(Number(ann))
-        ? ("Annual members get " + ann + (Number(ann) === 1 ? " critique" : " critiques") + " a month")
-        : "Annual members get monthly critiques";
+      renew.textContent = critiqueTileSubText(allowance);
 
-      box.appendChild(renew);
+      if (renew.textContent) box.appendChild(renew);
 
       var trialBtn = makePcBtn("Get a critique \u2192", CRITIQUE_UPLOAD_URL, "is-primary", linked);
 

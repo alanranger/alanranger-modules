@@ -3,7 +3,7 @@
 Standing map of every file in `Squarespace Snippets/`.  
 **Git push does not go live** — Alan must paste into Squarespace.
 
-Updated: 2026-12-09 (**v1.1.0** PCO buy buttons; strip S **v2.4.2** + dashboard D **v2.2.1** launcher URLs).
+Updated: 2026-12-09 (**v1.1.0** PCO buy buttons; strip S **v2.4.3** + dashboard D **v2.2.2** pack-aware critique labels).
 
 ## v2.1.0 note (Q1240)
 
@@ -53,8 +53,8 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | # | Paste file (current) | Notes |
 |---|---|---|
 | Header | **`academy-header-elements-snippet-v2-sends-bearer-token.html`** (**v2.1.0**) | Bearer on member-data / track-login |
-| 1 (Strip S) | **`academy-do-next-strip-snippet-v2-sends-bearer-token.html`** (**v2.4.2**) | Tile 5 critique URLs via launcher SITE PATHS |
-| 2 (Dashboard D) | **`academy-dashboard-snippet-v2-sends-bearer-token.html`** (**v2.2.1**) | Photo Critique cards via launcher SITE PATHS |
+| 1 (Strip S) | **`academy-do-next-strip-snippet-v2-sends-bearer-token.html`** (**v2.4.3**) | Tile 5 pack-aware sub-text |
+| 2 (Dashboard D) | **`academy-dashboard-snippet-v2-sends-bearer-token.html`** (**v2.2.2**) | Membership Photo Critiques line splits free vs packs |
 
 ## All current root snippet files
 
@@ -63,8 +63,8 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-module-open-tracking-squarespace-snippet-v1.html` | Module-open stats + dashboard counters | Section Loader block 1 of 3 | **v1.3.1** live (no Bearer API identity) |
 | `academy-bookmark-buttons-snippet-v2-sends-bearer-token.html` | Bookmark / nav / lesson progress | Section Loader block 2 of 3 | **v2.1.0** paste |
 | `academy-module-footer-cta-snippet-v2-sends-bearer-token.html` | End-of-lesson CTA | Section Loader block 3 of 3 | **v2.1.0** paste |
-| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Do-next / Journey strip | `/academy/dashboard` block 1 | **v2.4.2** paste (launcher critique URLs) |
-| `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.2.1** paste (launcher critique URLs) |
+| `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Do-next / Journey strip | `/academy/dashboard` block 1 | **v2.4.3** paste (pack-aware tile 5 sub-text) |
+| `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.2.2** paste (pack-aware membership critique line) |
 | `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Modules Map / Foundation hub | `/academy/online-photography-course` | **v2.1.0** paste |
 | `academy-header-elements-snippet-v2-sends-bearer-token.html` | Academy header chrome | `/academy/dashboard` page Code Block | **v2.1.0** paste |
 | `academy-login-squarespace-snippet-v1.html` | Academy login + `?redirect=` | `/academy/login` | **v5** paste (allows `/photo-critique-review`) |

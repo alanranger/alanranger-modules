@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.2.1 — Photo Critique cards via launcher SITE PATHS)
+PASTE INSTRUCTIONS (v2.2.2 — Photo Critique pack-aware membership labels)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -25,7 +25,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.2.1 / based on v1.3.54) — Photo Critique live for members
+Academy Dashboard UI (v2.2.2 / based on v1.3.54) — Photo Critique live for members
+v2.2.2: Membership Status Photo Critiques line splits free vs pack credits (no 6 of 1).
 v2.2.1: Photo Critique cards open launcher CRITIQUE_PAGE (SITE PATHS), not hard-coded Vercel.
 v2.2.0: Reference + Need Help Photo Critique cards link for annual/trial/admin; Coming Soon stays for lapsed.
 v2.1.0: Never send X-Memberstack-Id / ?memberId= for API identity. Bearer only.
@@ -5989,6 +5990,11 @@ function computeTrackFillPct(badges, progressPct) {
       return origin + page;
     }
 
+    function critiqueBuyUrl() {
+      var tool = (AR_SITE && AR_SITE.CRITIQUE_TOOL) ? AR_SITE.CRITIQUE_TOOL : "/tools/photo-critique";
+      return critiqueToolUrl() + "?return=" + encodeURIComponent(API_BASE + tool + "?buy=1");
+    }
+
     function planCanUseCritique(allowance) {
       if (!allowance) return false;
       if (allowance.unlimited) return true;
@@ -6065,18 +6071,50 @@ function computeTrackFillPct(badges, progressPct) {
       return String(remaining);
     }
 
+    function countOrZero(v) {
+      var n = Number(v);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
     function formatMembershipCritiqueLine(allowance) {
-      if (!allowance) return "—";
-      if (allowance.unlimited) return "Unlimited";
-      var remaining = allowance.left != null ? Number(allowance.left) : Number(allowance.remaining);
-      var total = Number(allowance.allowance);
-      if (!Number.isFinite(remaining) || remaining < 0) remaining = 0;
-      if (!Number.isFinite(total) || total < 0) total = 0;
-      if (allowance.plan === "trial") {
-        if (remaining > 0) return remaining + " of " + total + " left in your trial";
-        return "Trial critique used";
+      if (!allowance) return { text: "—" };
+      if (allowance.unlimited) return { text: "Unlimited" };
+      var plan = String(allowance.plan || "");
+      var freeRaw = allowance.monthly_left != null ? allowance.monthly_left : allowance.remaining;
+      var free = countOrZero(freeRaw);
+      var packs = countOrZero(allowance.purchased_left);
+      var total = countOrZero(allowance.left != null ? allowance.left : allowance.remaining);
+      var quota = Number(allowance.allowance);
+      if (!Number.isFinite(quota) || quota < 0) quota = 0;
+      if (total <= 0) {
+        return { text: "0 left — ", linkLabel: "buy a pack", linkHref: critiqueBuyUrl() };
       }
-      return remaining + " of " + total + " left this month";
+      if (packs > 0 && free > 0) {
+        var freeBit = plan === "trial" ? (free + " free (trial)") : (free + " free this month");
+        return { text: total + " left — " + freeBit + " + " + packs + " from your packs" };
+      }
+      if (packs > 0) {
+        var by = allowance.pack_expires_label ? (" (use by " + allowance.pack_expires_label + ")") : "";
+        return { text: total + " left from your packs" + by };
+      }
+      if (plan === "trial") return { text: free + " of " + quota + " left in your trial" };
+      if (free > 0) return { text: free + " of " + quota + " left this month" };
+      return { text: total + " left" };
+    }
+
+    function applyMembershipCritiqueLine(el, allowance) {
+      if (!el) return;
+      el.textContent = "";
+      var copy = formatMembershipCritiqueLine(allowance);
+      el.appendChild(document.createTextNode(copy.text || "—"));
+      if (copy.linkHref && copy.linkLabel) {
+        var a = document.createElement("a");
+        a.href = copy.linkHref;
+        a.textContent = copy.linkLabel;
+        a.style.color = "inherit";
+        a.style.fontWeight = "700";
+        el.appendChild(a);
+      }
     }
 
     function loadPhotoCritiqueCounts(memberId) {
@@ -6106,9 +6144,7 @@ function computeTrackFillPct(badges, progressPct) {
         if (critiquedEl) critiquedEl.textContent = String(Number(data && data.critiqued_total) || 0);
         if (remainingEl) remainingEl.textContent = formatPhotoCritiqueRemaining(allowance);
         if (monthEl) monthEl.textContent = formatPhotoCritiqueMonth(allowance);
-        if (msCreditsEl) {
-          msCreditsEl.textContent = formatMembershipCritiqueLine(allowance);
-        }
+        if (msCreditsEl) applyMembershipCritiqueLine(msCreditsEl, allowance);
         wirePhotoCritiqueLive(allowance);
       }).catch(function(err) {
         console.warn("[Dashboard] Photo critique counts failed:", err && err.message ? err.message : err);

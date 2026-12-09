@@ -21,7 +21,35 @@ const MAIN = {
   }
 };
 const EMPTY = { allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3, can_buy_packs: true }, last: null };
-const TRIAL = { allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1, annual_allowance: 2, can_buy_packs: true }, last: null };
+const TRIAL = { allowance: { plan: 'trial', remaining: 1, left: 1, monthly_left: 1, purchased_left: 0, allowance: 1, annual_allowance: 2, can_buy_packs: true }, last: null };
+const TRIAL_PACKS = {
+  allowance: {
+    plan: 'trial', remaining: 1, left: 6, monthly_left: 1, purchased_left: 5,
+    allowance: 1, annual_allowance: 2, pack_expires_label: '9 Dec 2027', can_buy_packs: true
+  },
+  last: null
+};
+const ANNUAL_PACKS = {
+  allowance: {
+    plan: 'annual', remaining: 2, left: 7, monthly_left: 2, purchased_left: 5,
+    allowance: 2, annual_allowance: 2, can_buy_packs: true
+  },
+  last: null
+};
+const NONE_PACKS = {
+  allowance: {
+    plan: 'none', remaining: 0, left: 5, monthly_left: 0, purchased_left: 5,
+    allowance: 0, pack_expires_label: '9 Dec 2027', can_buy_packs: true
+  },
+  last: null
+};
+const TRIAL_ZERO = {
+  allowance: {
+    plan: 'trial', remaining: 0, left: 0, monthly_left: 0, purchased_left: 0,
+    allowance: 1, annual_allowance: 2, can_buy_packs: true
+  },
+  last: null
+};
 const NONE = {
   allowance: { plan: 'annual', remaining: 0, left: 0, allowance: 3, can_buy_packs: true },
   last: { title: 'Your last critique', thumb_url: '', parent_critique_id: null, parent_issue_status: null }
@@ -210,7 +238,8 @@ test.describe('Journey tile 5 Photo critique', () => {
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('Get your first critique');
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: TRIAL });
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('left');
-    await expect(page.locator('[data-ar-critique-tile]')).toContainText('Annual members get');
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('1 free trial critique');
+    await expect(page.locator('[data-ar-critique-tile]')).not.toContainText('Annual members get');
     await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: NONE });
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('0 of 3 left');
     await expect(page.locator('[data-ar-critique-tile] a')).toHaveCount(2);
@@ -275,5 +304,27 @@ test.describe('Journey tile 5 Photo critique', () => {
     await expect(page.locator('[data-ar-critique-tile]')).toContainText('6 left');
     await expect(page.locator('[data-ar-critique-tile]')).not.toContainText(/of 0/);
     await page.screenshot({ path: path.join(shotDir, 'q1845-annual-bonus.png'), fullPage: true });
+  });
+
+  test('Q1455 pack-aware tile 5 sub-text', async ({ page }) => {
+    const shot = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/1455-critique-labels';
+    fs.mkdirSync(shot, { recursive: true });
+    await page.setViewportSize({ width: 1440, height: 400 });
+    await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: TRIAL_PACKS });
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('1 free trial critique · 5 from your packs');
+    await expect(page.locator('[data-ar-critique-tile]')).not.toContainText('Annual members get');
+    await page.screenshot({ path: path.join(shot, 'tile5-ruby-1440.png') });
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.screenshot({ path: path.join(shot, 'tile5-ruby-390.png') });
+
+    await page.setViewportSize({ width: 1440, height: 400 });
+    await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: ANNUAL_PACKS });
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('2 free this month · 5 from your packs');
+    await page.screenshot({ path: path.join(shot, 'tile5-annual-packs-1440.png') });
+
+    await open(page, { harness: true, live: true, admin: true }, { showFive: true, data: NONE_PACKS });
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('5 from your packs');
+    await open(page, { harness: true, live: true, admin: false }, { showFive: true, data: TRIAL_ZERO });
+    await expect(page.locator('[data-ar-critique-tile]')).toContainText('Annual members get 2 critiques a month');
   });
 });
