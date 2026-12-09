@@ -35,7 +35,11 @@ module.exports = async function handler(req, res) {
       memberId: auth.memberId,
       email: auth.email || null,
       packKey: body.pack_key,
-      member: auth.member || null
+      member: auth.member || null,
+      signupSource: body.signup_source || body.src,
+      utmSource: body.utm_source,
+      utmMedium: body.utm_medium,
+      utmCampaign: body.utm_campaign
     });
     return res.status(200).json({ url: checkout.url, id: checkout.id });
   } catch (err) {

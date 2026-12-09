@@ -211,12 +211,13 @@ test('buy-buttons snippet has no hard-coded URLs outside SITE PATHS', () => {
   const html = fs.readFileSync(SNIPPET, 'utf8');
   assert.match(html, /PHOTO_CRITIQUE_ONLINE: '\/photo-critique-online'/);
   assert.match(html, /ACADEMY_LOGIN: '\/academy\/login'/);
-  assert.match(html, /data-ar-pco-buy-version="1.1.0"/);
+  assert.match(html, /data-ar-pco-buy-version="1.2.0"/);
   assert.doesNotMatch(html, /start=trial/);
   assert.doesNotMatch(html, /openTrialSignup/);
   assert.doesNotMatch(html, /ar_pco_pending_pack_key/);
   assert.doesNotMatch(html, /TRIAL_PRICE/);
-  assert.doesNotMatch(html, /data-ms-modal/);
+  assert.doesNotMatch(html, /data-ms-modal="signup"/);
+  assert.match(html, /arp_signup_source_v1/);
   const withoutPaths = html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\/\/ SITE PATHS[\s\S]*?\/\/ END SITE PATHS/, '');

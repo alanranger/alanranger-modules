@@ -3,11 +3,13 @@ Photo Critique Online — pack buy buttons
 PAGE: https://www.alanranger.com/photo-critique-online
 PASTE: replace the existing bottom Code Block on /photo-critique-online
 Does: signed-in Buy → Stripe pack checkout; signed-out Buy → /academy/login
+Captures first-touch ?src= / utm_* (same keys as academy login snippet) and
+appends them to the Free card, login link, and signed-out Buy redirect.
 Show/hide GPT static #pc-new-here-note and #pc-login-link. Does not create them.
 Does NOT change Memberstack global after-login / after-signup redirects.
-VERSION: 1.1.0
+VERSION: 1.2.0
 -->
-<div id="ar-pco-pack-buy" data-ar-pco-pack-buy="1" data-ar-pco-buy-version="1.1.0">
+<div id="ar-pco-pack-buy" data-ar-pco-pack-buy="1" data-ar-pco-buy-version="1.2.0">
   <style>
     #ar-pco-pack-buy, #ar-pco-pack-msg {
       font-family: Arial, Helvetica, sans-serif;
@@ -44,6 +46,8 @@ VERSION: 1.1.0
 
   var CHECKOUT_API = AR_SITE.APP + '/api/stripe/create-pack-checkout';
   var LOGIN_URL = AR_SITE.ORIGIN + AR_SITE.ACADEMY_LOGIN;
+  var STORAGE_KEY = 'arp_signup_source_v1';
+  var SRC_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
   var statusEl = document.getElementById('ar-pco-pack-msg');
   var safetyTimer = null;
 
@@ -79,6 +83,83 @@ VERSION: 1.1.0
       setBusy(btn, false);
       setStatus('Something went wrong — please try again.', false);
     }, 8000);
+  }
+
+  function readStored() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function captureSignupSource() {
+    try {
+      var qp = new URLSearchParams(window.location.search || '');
+      var src = String(qp.get('src') || '').trim().toLowerCase().slice(0, 64);
+      if (!src || !SRC_RE.test(src)) return;
+      var existing = readStored();
+      if (existing && existing.src) return;
+      var payload = {
+        src: src,
+        utm_source: qp.get('utm_source') || null,
+        utm_medium: qp.get('utm_medium') || null,
+        utm_campaign: qp.get('utm_campaign') || null,
+        landing_path: window.location.pathname || null,
+        at: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      document.cookie = 'arp_signup_src=' + encodeURIComponent(src) + '; path=/; max-age=' + (30 * 24 * 60 * 60) + '; SameSite=Lax';
+    } catch (e) {}
+  }
+
+  function appendAttribution(url) {
+    var stored = readStored();
+    if (!stored || !stored.src) return url;
+    try {
+      var u = new URL(url, AR_SITE.ORIGIN);
+      if (!u.searchParams.get('src')) u.searchParams.set('src', stored.src);
+      if (stored.utm_source && !u.searchParams.get('utm_source')) {
+        u.searchParams.set('utm_source', stored.utm_source);
+      }
+      if (stored.utm_medium && !u.searchParams.get('utm_medium')) {
+        u.searchParams.set('utm_medium', stored.utm_medium);
+      }
+      if (stored.utm_campaign && !u.searchParams.get('utm_campaign')) {
+        u.searchParams.set('utm_campaign', stored.utm_campaign);
+      }
+      return u.toString();
+    } catch (e) {
+      return url;
+    }
+  }
+
+  function applyAttributionToLinks() {
+    var stored = readStored();
+    if (!stored || !stored.src) return;
+    var free = document.querySelector('[data-pc-free-trial]');
+    if (free && free.getAttribute('href')) {
+      free.setAttribute('href', appendAttribution(free.getAttribute('href')));
+    }
+    var login = document.getElementById('pc-login-link');
+    if (login) {
+      var href = login.getAttribute('href') || '';
+      if (!href || href.charAt(0) === '#') href = LOGIN_URL;
+      login.setAttribute('href', appendAttribution(href));
+      login.removeAttribute('data-ms-modal');
+    }
+  }
+
+  function checkoutBody(packKey) {
+    var payload = { pack_key: packKey };
+    var stored = readStored();
+    if (stored && stored.src) {
+      payload.signup_source = stored.src;
+      payload.utm_source = stored.utm_source || null;
+      payload.utm_medium = stored.utm_medium || null;
+      payload.utm_campaign = stored.utm_campaign || null;
+    }
+    return payload;
   }
 
   function waitForMemberstack(timeoutMs) {
@@ -117,7 +198,7 @@ VERSION: 1.1.0
         'Authorization': 'Bearer ' + token
       },
       credentials: 'omit',
-      body: JSON.stringify({ pack_key: packKey })
+      body: JSON.stringify(checkoutBody(packKey))
     });
     var body = await res.json().catch(function () { return {}; });
     if (!res.ok) throw new Error((body && body.error) || 'Checkout could not start.');
@@ -156,7 +237,7 @@ VERSION: 1.1.0
               await startCheckout(packKey, btn);
               return;
             }
-            window.location.assign(LOGIN_URL);
+            window.location.assign(appendAttribution(LOGIN_URL));
           } catch (err) {
             clearSafety();
             setBusy(btn, false);
@@ -173,6 +254,8 @@ VERSION: 1.1.0
     setGuestVisible(!token);
   }
 
+  captureSignupSource();
+  applyAttributionToLinks();
   bindButtons();
   refreshGuestUi();
   document.addEventListener('visibilitychange', function () {

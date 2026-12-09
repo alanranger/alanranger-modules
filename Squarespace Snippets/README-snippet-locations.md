@@ -3,7 +3,7 @@
 Standing map of every file in `Squarespace Snippets/`.  
 **Git push does not go live** — Alan must paste into Squarespace.
 
-Updated: 2026-12-09 (**v1.1.0** PCO buy buttons; strip S **v2.4.3** + dashboard D **v2.2.2** pack-aware critique labels).
+Updated: 2026-12-09 (**v1.2.0** PCO buy buttons carry `src`/utm; strip S **v2.4.3** + dashboard D **v2.2.2** pack-aware critique labels).
 
 ## v2.1.0 note (Q1240)
 
@@ -73,7 +73,7 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-signup-source-capture-snippet-v1.html` | Signup source capture | Signup pages | v1 |
 | `academy-questions-answers-squarespace-snippet-v1.html` | Q&A UI | Q&A page | **v1.1.0** paste |
 | `photo-critique-launcher-code-block.html` | Photo critique launcher | `/academy/photo-critique-review` | **v1.3.0** paste (member wording) |
-| `photo-critique-online-buy-buttons.html` | Pack buy buttons (signed-out → `/academy/login`) | `/photo-critique-online` **bottom Code Block** | **v1.1.0** paste (replace existing) |
+| `photo-critique-online-buy-buttons.html` | Pack buy buttons (signed-out → `/academy/login`; first-touch `src`) | `/photo-critique-online` **bottom Code Block** | **v1.2.0** paste (replace existing) |
 | `academy-exams-page-header-squarespace-snippet-v1.html` | Exams top header | Exams page block 1 | live |
 | `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation exams + Bearer | Exams page block 2 | **v2.1.0** paste |
 | `academy-exams-page-cert2-snippet-v2-sends-bearer-token.html` | Cert2 exams + Bearer | Exams page block 3 | **v2.1.0** paste |
