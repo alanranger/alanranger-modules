@@ -187,7 +187,9 @@ export default function PhotoCritiqueUploadPage() {
       return 'Your trial critique is used — join the annual membership for monthly critiques.';
     }
     if (allowance.plan === 'annual' && (allowance.left || 0) <= 0) return '';
-    if (allowance.plan === 'none' && !allowance.purchased_paused) return 'No critiques available on your current plan.';
+    if (allowance.plan === 'none' && !allowance.purchased_paused) {
+      return 'Buy a critique pack — no membership needed. Pack critiques last 12 months; any free monthly or trial critiques are used first.';
+    }
     return '';
   }, [allowance]);
 

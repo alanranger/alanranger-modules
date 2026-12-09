@@ -30,13 +30,32 @@ function tokenFor(memberId, isAdmin = false) {
   return mintSession({ memberId, email: `${memberId}@example.test`, isAdmin });
 }
 
-async function seedPlan(memberId, planSummary) {
+async function seedPlan(memberId, planSummary, { spendMonthly = false } = {}) {
   const client = sb();
   await client.from('ms_members_cache').upsert({
     member_id: memberId,
     email: `${memberId}@example.test`,
     plan_summary: planSummary
   }, { onConflict: 'member_id' });
+  if (!spendMonthly) return;
+  const { data: account } = await client.from('credit_accounts').upsert({
+    memberstack_id: memberId,
+    email: `${memberId}@example.test`
+  }, { onConflict: 'memberstack_id' }).select('*').single();
+  const { ensureGrantForPlan, resolveMemberPlan } = require('../lib/photo-critique/credits.js');
+  const plan = await resolveMemberPlan(client, memberId);
+  await ensureGrantForPlan(client, account, plan);
+  const monthly = await client.from('credit_ledger').select('id, delta')
+    .eq('account_id', account.id).eq('reason', 'monthly_allowance');
+  const grantTotal = (monthly.data || []).reduce((s, r) => s + r.delta, 0);
+  for (let i = 0; i < grantTotal; i += 1) {
+    await client.rpc('credit_spend_for_critique', {
+      p_account_id: account.id,
+      p_critique_id: `pw-spend-${memberId}-${i}-${crypto.randomUUID().slice(0, 6)}`,
+      p_created_by: 'pack-rules-spec',
+      p_allow_packs: true
+    });
+  }
 }
 
 async function wipeMember(memberId) {
@@ -55,8 +74,8 @@ async function wipeMember(memberId) {
 
 test.beforeAll(async () => {
   fs.mkdirSync(shots, { recursive: true });
-  await seedPlan(ANNUAL, { plan_type: 'annual', is_paid: true, status: 'ACTIVE' });
-  await seedPlan(ADMIN_ANNUAL, { plan_type: 'annual', is_paid: true, status: 'ACTIVE' });
+  await seedPlan(ANNUAL, { plan_type: 'annual', is_paid: true, status: 'ACTIVE' }, { spendMonthly: true });
+  await seedPlan(ADMIN_ANNUAL, { plan_type: 'annual', is_paid: true, status: 'ACTIVE' }, { spendMonthly: true });
   await seedPlan(TRIAL, {
     is_trial: true,
     trial_end: new Date(Date.now() + 30 * 86400000).toISOString()
@@ -69,7 +88,7 @@ test.afterAll(async () => {
   await wipeMember(TRIAL);
 });
 
-test('annual member reaches Stripe checkout at £12 and trial sees no buy panel', async ({ page }) => {
+test('annual member reaches Stripe checkout at £12 and trial can open buy panel via packs=1', async ({ page }) => {
   await page.goto(`/tools/photo-critique?packs=1&session=${encodeURIComponent(tokenFor(ANNUAL))}`);
   await expect(page.getByRole('button', { name: /Buy 5 critiques/i })).toBeVisible({ timeout: 60000 });
   await page.screenshot({ path: path.join(shots, 'annual-buy-panel.png'), fullPage: true });
@@ -83,10 +102,8 @@ test('annual member reaches Stripe checkout at £12 and trial sees no buy panel'
 
   await page.goto(`/tools/photo-critique?packs=1&session=${encodeURIComponent(tokenFor(TRIAL))}`);
   await expect(page.locator('h1')).toContainText(/Photo Critique/i, { timeout: 60000 });
-  await expect(page.getByRole('button', { name: /Buy 5 critiques/i })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /Buy more critiques/i })).toHaveCount(0);
-  await expect(page.locator('[data-ar-pack-panel]')).toHaveCount(0);
-  await page.screenshot({ path: path.join(shots, 'trial-no-buy.png'), fullPage: true });
+  await expect(page.getByRole('button', { name: /Buy 5 critiques/i })).toBeVisible({ timeout: 60000 });
+  await page.screenshot({ path: path.join(shots, 'trial-buy-panel.png'), fullPage: true });
 });
 
 test('unlimited admin on annual plan opens buy panel and reaches Stripe at £12', async ({ page }) => {

@@ -139,7 +139,7 @@ test('dashboard tile 5 harness: annual and trial credit display', async ({ page 
     last: null
   }, 'tile-annual.png');
   await mount({
-    allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1, annual_allowance: 2, can_buy_packs: false },
+    allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1, annual_allowance: 2, can_buy_packs: true },
     last: null
   }, 'tile-trial.png');
 });

@@ -12,6 +12,8 @@ const {
   planCredits,
   allowanceLabel,
   allowanceForPlanKind,
+  remainingBySource,
+  formatPackExpiry,
   ANNUAL_PLAN_KEY,
   TRIAL_PLAN_KEY,
   londonMonthKey
@@ -65,15 +67,17 @@ async function fetchCritiqueActivity(sb, monthKey) {
   return { used, last };
 }
 
-function accountRow({ account, member, allowance, allowanceLbl, used, lastAt, balance, isTest }) {
+function accountRow({ account, member, allowance, allowanceLbl, used, lastAt, balance, isTest, purchasedLeft = 0, packExpiresLabel = null }) {
   const unlimited = !!(account && account.is_unlimited);
-  const plan = member ? member.plan : null;
+  const plan = member?.plan || (account ? 'none' : null);
   return {
     id: account ? account.id : null,
     memberstack_id: (account && account.memberstack_id) || (member && member.member_id) || null,
     email: (account && account.email) || (member && member.email) || null,
     name: member ? member.name : null,
     plan,
+    purchased_left: purchasedLeft,
+    pack_expires_label: packExpiresLabel,
     is_test: !!isTest,
     is_unlimited: unlimited,
     allowance: unlimited ? null : allowance,
@@ -136,13 +140,22 @@ module.exports = async (req, res) => {
         .limit(accountId && accountId === a.id ? 100 : 8);
       const byReason = {};
       for (const L of ledger || []) byReason[L.reason] = (byReason[L.reason] || 0) + L.delta;
-      const member = members.get(a.memberstack_id) || null;
+      const member = members.get(a.memberstack_id) || { plan: 'none' };
       const used = activity.used.get(a.memberstack_id) || 0;
+      let purchasedLeft = 0;
+      let packExpiresLabel = null;
+      if (!a.is_unlimited) {
+        const src = await remainingBySource(sb, a.id);
+        purchasedLeft = src.purchased;
+        packExpiresLabel = formatPackExpiry(src.packExpiresAt);
+      }
+      const planKind = member.plan || 'none';
       const row = accountRow({
         account: { ...a, by_reason: byReason, ledger: ledger || [] },
-        member, allowance: allowOf(member?.plan), allowanceLbl: labelOf(member?.plan),
+        member, allowance: allowOf(planKind), allowanceLbl: labelOf(planKind),
         used, lastAt: activity.last.get(a.memberstack_id), balance,
-        isTest: testOf(a.memberstack_id, a.email || member?.email)
+        isTest: testOf(a.memberstack_id, a.email || member?.email),
+        purchasedLeft, packExpiresLabel
       });
       rows.push(row);
       if (a.memberstack_id) accountByMember.set(a.memberstack_id, row);

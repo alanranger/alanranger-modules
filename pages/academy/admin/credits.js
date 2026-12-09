@@ -375,8 +375,10 @@ export default function AdminCreditsPage() {
         <SortableTable
           columns={[
             { key: 'member', label: 'Member', sortValue: (a) => a.name || a.email || a.memberstack_id || '', render: (a) => (<div><div>{a.name || a.email || '—'}</div><div style={{ color: 'var(--ar-muted)', fontSize: 12 }}>{a.email && a.name ? a.email : (a.memberstack_id || a.id)}</div></div>) },
-            { key: 'plan', label: 'Plan', sortValue: (a) => a.plan || '', render: (a) => a.plan || '—' },
+            { key: 'plan', label: 'Plan', sortValue: (a) => a.plan || 'none', render: (a) => a.plan || 'none' },
             { key: 'allowance', label: 'Allowance', sortValue: (a) => (a.is_unlimited ? Infinity : (a.allowance ?? 0)), render: (a) => (a.is_unlimited ? '∞' : (a.allowance_label ?? (a.allowance != null ? String(a.allowance) : '—'))) },
+            { key: 'purchased_left', label: 'Pack left', sortValue: (a) => a.purchased_left ?? 0, render: (a) => a.is_unlimited ? '—' : (a.purchased_left ?? 0) },
+            { key: 'pack_expires_label', label: 'Pack expires', sortValue: (a) => a.pack_expires_label || '', render: (a) => a.pack_expires_label || '—' },
             { key: 'used_this_month', label: 'Used (month)', sortValue: (a) => a.used_this_month ?? 0, render: (a) => a.used_this_month ?? 0 },
             { key: 'balance', label: 'Balance', sortValue: (a) => (a.is_unlimited ? Infinity : (a.balance ?? 0)), render: (a) => (a.is_unlimited ? '∞' : a.balance ?? '—') },
             { key: 'is_unlimited', label: 'Unlimited', sortValue: (a) => (a.is_unlimited ? 1 : 0), render: (a) => (a.is_unlimited ? 'yes' : 'no') },

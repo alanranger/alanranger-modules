@@ -34,7 +34,8 @@ module.exports = async function handler(req, res) {
     const checkout = await createPackCheckoutSession(sb, {
       memberId: auth.memberId,
       email: auth.email || null,
-      packKey: body.pack_key
+      packKey: body.pack_key,
+      member: auth.member || null
     });
     return res.status(200).json({ url: checkout.url, id: checkout.id });
   } catch (err) {

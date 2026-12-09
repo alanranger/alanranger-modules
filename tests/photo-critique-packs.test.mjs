@@ -23,6 +23,7 @@ const {
   resolveMemberPlan,
   allowanceFromCredits,
   planCredits,
+  packRulesFor,
   ANNUAL_PLAN_KEY
 } = require('../lib/photo-critique/credits.js');
 
@@ -80,9 +81,9 @@ test('annual allowance is read from credit_plans, not hard-coded 3', async () =>
   assert.equal(n, 2);
 });
 
-test('trial and non-member checkout copy is refused', () => {
-  assert.match(annualOnlyError('trial'), /annual members/i);
-  assert.match(annualOnlyError('none'), /active annual membership/i);
+test('checkout copy says packs need no membership', () => {
+  assert.match(annualOnlyError('trial'), /no membership needed/i);
+  assert.match(annualOnlyError('none'), /free monthly or trial critiques are used first/i);
 });
 
 test('webhook grant is idempotent on source_ref and sets +12 month expiry', async () => {
@@ -203,6 +204,7 @@ test('lapsed member (plan none) can still spend unexpired pack credits', async (
     const plan = await resolveMemberPlan(client, account.memberstack_id);
     assert.equal(plan.kind, 'none');
     const a = await allowanceFromCredits(client, account.memberstack_id);
+    assert.equal(a.can_buy_packs, true);
     assert.equal(a.can_use_packs, true);
     assert.equal(a.purchased_paused, false);
     assert.equal(a.purchased_left, 2);
@@ -220,7 +222,10 @@ test('lapsed member (plan none) can still spend unexpired pack credits', async (
   }
 });
 
-test('resolveMemberPlan with no cache row is none (lapsed / locked-out of packs, not of login)', async () => {
+test('resolveMemberPlan with no cache row is none (can still buy and use packs)', async () => {
   const plan = await resolveMemberPlan(sb(), 'pw-q2300-no-such-member');
   assert.equal(plan.kind, 'none');
+  const rules = await packRulesFor(sb(), plan.kind);
+  assert.equal(rules.can_buy_packs, true);
+  assert.equal(rules.can_use_packs, true);
 });

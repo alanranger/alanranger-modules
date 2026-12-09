@@ -73,6 +73,8 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-signup-source-capture-snippet-v1.html` | Signup source capture | Signup pages | v1 |
 | `academy-questions-answers-squarespace-snippet-v1.html` | Q&A UI | Q&A page | **v1.1.0** paste |
 | `photo-critique-launcher-code-block.html` | Photo critique launcher | `/academy/photo-critique-review` | **v1.3.0** paste (member wording) |
+| `photo-critique-online-buy-buttons.html` | Pack Buy buttons + trial signup handoff | `/photo-critique-online` bottom Code Block | **v1.0.0** paste |
+| `photo-critique-online-buy-buttons.html` | Pack buy buttons (binds `[data-pack]`) | `/photo-critique-online` **bottom Code Block** | **v1.0.0** paste (packs for everyone) |
 | `academy-exams-page-header-squarespace-snippet-v1.html` | Exams top header | Exams page block 1 | live |
 | `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation exams + Bearer | Exams page block 2 | **v2.1.0** paste |
 | `academy-exams-page-cert2-snippet-v2-sends-bearer-token.html` | Cert2 exams + Bearer | Exams page block 3 | **v2.1.0** paste |

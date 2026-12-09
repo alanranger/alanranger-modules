@@ -17,7 +17,7 @@ const MAIN = {
   }
 };
 const EMPTY = { allowance: { plan: 'annual', remaining: 3, left: 3, allowance: 3, can_buy_packs: true }, last: null };
-const TRIAL = { allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1, annual_allowance: 2, can_buy_packs: false }, last: null };
+const TRIAL = { allowance: { plan: 'trial', remaining: 1, left: 1, allowance: 1, annual_allowance: 2, can_buy_packs: true }, last: null };
 const NONE = {
   allowance: { plan: 'annual', remaining: 0, left: 0, allowance: 3, can_buy_packs: true },
   last: { title: 'Your last critique', thumb_url: '', parent_critique_id: null, parent_issue_status: null }
@@ -27,7 +27,7 @@ const BONUS = {
   last: null
 };
 const LAPSED = {
-  allowance: { plan: 'none', remaining: 0, left: 0, allowance: 0, can_buy_packs: false },
+  allowance: { plan: 'none', remaining: 0, left: 0, allowance: 0, can_buy_packs: true },
   last: null
 };
 const UNLIMITED = {

@@ -13,13 +13,13 @@ test('allowance 2 names two free monthly critiques', () => {
   assert.equal(monthlyCount(a), 2);
   assert.equal(
     packFirstCopy(a),
-    'Your 2 free monthly critiques are always used first; pack critiques after.'
+    "If you're an Academy member, your free monthly critiques are always used first, then your pack critiques."
   );
   assert.equal(usedMonthCopy(a, 'December'), "You've used your 2 critiques for December.");
 });
 
 test('null or unlimited uses the no-number wording', () => {
-  const none = 'Your free monthly critiques are always used first; pack critiques after.';
+  const none = "If you're an Academy member, your free monthly critiques are always used first, then your pack critiques.";
   assert.equal(packFirstCopy({ allowance: null }), none);
   assert.equal(packFirstCopy({ unlimited: true, allowance: null }), none);
   assert.equal(packFirstCopy({ unlimited: true, allowance: 0 }), none);

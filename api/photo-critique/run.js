@@ -57,7 +57,11 @@ module.exports = async (req, res) => {
 
   if ((critique.source || 'member') === 'member') {
     try {
-      await assertHasCredit(sb, critique.member_id, { unlimited: auth.isAdmin, email: auth.email });
+      await assertHasCredit(sb, critique.member_id, {
+        unlimited: auth.isAdmin,
+        email: auth.email,
+        member: auth.member || null
+      });
     } catch (e) {
       if (e.code === 'NO_CREDITS') {
         return res.status(429).json({ error: e.message, allowance: e.allowance });
@@ -82,7 +86,10 @@ module.exports = async (req, res) => {
     await sb.from('critiques').update({ status: 'critiquing' }).eq('id', critiqueId);
     const keepWorking = critique.source === 'test_batch' || !intention;
     const fresh = { ...critique, ...claim.row, status: 'critiquing', intention, intention_source, genre, edited, route };
-    const result = await runCritiquePipeline(sb, fresh, { keepWorking });
+    const result = await runCritiquePipeline(sb, fresh, {
+      keepWorking,
+      member: auth.member || null
+    });
     return res.status(200).json({
       id: result.id,
       status: result.status,
