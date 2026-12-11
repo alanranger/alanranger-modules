@@ -190,7 +190,7 @@ test('failed handoff twice shows Log in again once with no loop', async ({ page 
   await expect.poll(() => urls.length).toBeGreaterThan(0);
   const ret = returnFromHandoff(urls[0]);
   expect(ret.searchParams.get('handoff')).toBeNull();
-  await page.goto(ret.pathname);
+  await page.goto(`${ret.pathname}`);
   await expect(page.getByRole('link', { name: /Log in again/i })).toBeVisible({ timeout: 20000 });
   const hops = urls.length;
   await page.getByRole('link', { name: /Log in again/i }).click();
