@@ -153,6 +153,12 @@ export default function AdminCritiqueRulesPage() {
       const json = await res.json().catch(() => ({}));
       if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) throw new Error(json.error || 'Failed');
+      if (Array.isArray(json.omitted) && json.omitted.length) {
+        const lines = json.omitted.map((o) => `${o.section} (${o.reason})`).join('; ');
+        setDraftNote(`Left out of this draft: ${lines}`);
+      } else if (Array.isArray(json.included) && json.included.length) {
+        setDraftNote(`Included approved-not-yet-live: ${json.included.map((x) => x.section).join('; ')}`);
+      }
       await load();
       return json;
     } catch (e) {
@@ -172,9 +178,25 @@ export default function AdminCritiqueRulesPage() {
   const rateLabel = (pct) => (enoughReviews && pct != null ? `${pct}%` : 'Needs 5 reviews');
 
   function proposalStatusLabel(p) {
+    if (p.live_label) return p.live_label;
     if (p.status !== 'approved') return p.status;
     if (p.criteria_version_id == null) return 'approved';
     return p.criteria_version_is_live ? 'approved · live' : 'approved · draft (test before live)';
+  }
+
+  async function testApproved(p) {
+    let draftId = p.test_draft_id;
+    if (!draftId) {
+      const json = await post({
+        action: 'create_draft',
+        version_label: `${k.live_version}+pending`,
+        proposal_id: p.id,
+        notes: `Test pending: ${p.section}`
+      });
+      draftId = json && json.version && json.version.id;
+    }
+    if (!draftId) return;
+    await openPicker(draftId);
   }
 
   return (
@@ -241,7 +263,7 @@ export default function AdminCritiqueRulesPage() {
             <div key={p.id} style={{ borderTop: '1px solid var(--ar-border)', marginTop: 12, paddingTop: 12 }}>
               <strong>{p.section}</strong>
               {' · '}
-              <span style={p.status === 'approved' && p.criteria_version_id && !p.criteria_version_is_live ? { fontWeight: 700, color: 'var(--ar-text-muted)' } : undefined}>
+              <span style={p.live_state === 'not_live' || p.live_state === 'superseded' ? { fontWeight: 700, color: 'var(--ar-text-muted)' } : undefined}>
                 {proposalStatusLabel(p)}
               </span>
               <pre style={{ whiteSpace: 'pre-wrap', background: '#0b0f14', padding: 10, borderRadius: 8 }}>{p.proposed_text}</pre>
@@ -257,6 +279,18 @@ export default function AdminCritiqueRulesPage() {
                     if (text != null) post({ action: 'edit', id: p.id, proposed_text: text });
                   }} style={outlineBtn}>Edit wording</button>
                   <button disabled={busy} onClick={() => post({ action: 'reject', id: p.id })} style={outlineBtn}>Reject</button>
+                </div>
+              ) : null}
+              {p.live_state === 'not_live' ? (
+                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <button
+                    disabled={busy}
+                    data-testid="rules-proposal-test"
+                    onClick={() => testApproved(p)}
+                    style={primaryBtn}
+                  >
+                    Test
+                  </button>
                 </div>
               ) : null}
             </div>

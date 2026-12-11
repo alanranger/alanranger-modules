@@ -8,6 +8,12 @@ const {
 } = require('../../lib/photo-critique/member-auth');
 const { liveCriteria } = require('../../lib/photo-critique/run-critique');
 const {
+  classifyProposal,
+  mergeLiveWithApproved,
+  appendProposal,
+  textHasProposal
+} = require('../../lib/photo-critique/rule-proposals');
+const {
   startRulesTest,
   rulesTestRunStatus,
   buildRulesTestCompare
@@ -120,10 +126,21 @@ module.exports = async (req, res) => {
       drafts = history.filter((v) => v.status === 'draft' && !v.is_live);
     }
     const versionById = Object.fromEntries((history || []).map((v) => [v.id, v]));
+    const byId = Object.fromEntries((proposals || []).map((p) => [p.id, p]));
     const proposalsWithLive = (proposals || []).map((p) => {
-      if (p.status !== 'approved' || !p.criteria_version_id) return p;
-      const ver = versionById[p.criteria_version_id];
-      return { ...p, criteria_version_is_live: !!ver?.is_live };
+      const cls = classifyProposal(p, {
+        liveText: criteria.full_text,
+        liveLabel: criteria.version_label,
+        byId
+      });
+      const ver = p.criteria_version_id ? versionById[p.criteria_version_id] : null;
+      return {
+        ...p,
+        ...cls,
+        criteria_version_is_live: !!ver?.is_live,
+        criteria_version_status: ver?.status || null,
+        test_draft_id: ver && ver.status === 'draft' && !ver.is_live ? ver.id : null
+      };
     });
     const { data: examples } = await sb
       .from('critique_reviews')
@@ -232,7 +249,15 @@ module.exports = async (req, res) => {
       const { data: prop, error } = await sb.from('critique_rule_proposals').select('*').eq('id', body.id).maybeSingle();
       if (error || !prop) return res.status(404).json({ error: 'Proposal not found' });
       const criteria = await liveCriteria(sb);
-      const newText = `${criteria.full_text}\n\n## Approved rule addition (${prop.section})\n${body.proposed_text || prop.proposed_text}\n`;
+      const { data: approved } = await sb.from('critique_rule_proposals').select('*').eq('status', 'approved');
+      const merged = mergeLiveWithApproved(criteria.full_text, approved || []);
+      const thisProp = { ...prop, proposed_text: body.proposed_text || prop.proposed_text };
+      const newText = appendProposal(merged.full_text, thisProp);
+      const omitted = merged.omitted;
+      const included = [...merged.included];
+      if (!merged.included.some((x) => x.id === prop.id) && textHasProposal(newText, thisProp.proposed_text)) {
+        included.push({ id: prop.id, section: prop.section });
+      }
       const label = `v${String(Number(String(criteria.version_label).replace(/[^\d.]/g, '')) + 0.1).slice(0, 6)}`;
       const { data: ver, error: vErr } = await sb.from('critique_criteria_versions').insert({
         version_label: body.version_label || label,
@@ -248,9 +273,9 @@ module.exports = async (req, res) => {
         decided_at: new Date().toISOString(),
         decided_by: ver.approved_by,
         criteria_version_id: ver.id,
-        proposed_text: body.proposed_text || prop.proposed_text
+        proposed_text: thisProp.proposed_text
       }).eq('id', prop.id);
-      return res.status(200).json({ version: ver });
+      return res.status(200).json({ version: ver, included, omitted });
     }
 
     if (action === 'reject' || action === 'edit') {
@@ -265,21 +290,38 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'create_draft') {
-      const base = body.full_text
-        ? { full_text: String(body.full_text) }
-        : await liveCriteria(sb);
+      const live = await liveCriteria(sb);
       const label = String(body.version_label || '').trim();
       if (!label) return res.status(400).json({ error: 'version_label required' });
+      let full_text = body.full_text != null ? String(body.full_text) : live.full_text;
+      let included = [];
+      let omitted = [];
+      if (body.full_text == null) {
+        const { data: approved } = await sb.from('critique_rule_proposals').select('*').eq('status', 'approved');
+        const merged = mergeLiveWithApproved(live.full_text, approved || []);
+        full_text = merged.full_text;
+        included = merged.included;
+        omitted = merged.omitted;
+        if (body.proposal_id) {
+          const extra = (approved || []).find((p) => p.id === body.proposal_id);
+          if (extra) full_text = appendProposal(full_text, extra);
+        }
+      }
       const { data: ver, error: vErr } = await sb.from('critique_criteria_versions').insert({
         version_label: label,
-        full_text: base.full_text,
+        full_text,
         approved_by: auth.email || 'admin',
         is_live: false,
         status: 'draft',
-        notes: body.notes || 'Manual draft'
+        notes: body.notes || (included.length
+          ? `Live ${live.version_label} + ${included.map((x) => x.section).join('; ')}`
+          : 'Manual draft from live text')
       }).select('*').single();
       if (vErr) return res.status(500).json({ error: vErr.message });
-      return res.status(200).json({ version: ver });
+      if (body.proposal_id) {
+        await sb.from('critique_rule_proposals').update({ criteria_version_id: ver.id }).eq('id', body.proposal_id);
+      }
+      return res.status(200).json({ version: ver, included, omitted });
     }
 
     if (action === 'make_live') {
