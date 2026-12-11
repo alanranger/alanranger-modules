@@ -610,6 +610,54 @@ function isSharePath(pathname) {
   return String(pathname || '').includes('/photo-critique/share/');
 }
 
+const CROP_ZOOM_STEPS = [100, 200, 400];
+
+function CropLightbox({ crop, onClose }) {
+  const [zoom, setZoom] = useState(200);
+  const [nat, setNat] = useState(0);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const px = nat ? Math.round(nat * (zoom / 100)) : undefined;
+
+  return (
+    <div className="ar-pc-crop-lb" role="dialog" aria-label={crop.label} data-testid="ar-pc-crop-lightbox">
+      <div className="ar-pc-crop-lbbar">
+        <p>{crop.label} · {zoom}%</p>
+        <div className="ar-pc-crop-lbzooms" role="group" aria-label="Zoom">
+          {CROP_ZOOM_STEPS.map((z) => (
+            <button
+              key={z}
+              type="button"
+              className={z === zoom ? 'on' : undefined}
+              aria-pressed={z === zoom}
+              data-testid={`ar-pc-crop-zoom-${z}`}
+              onClick={() => setZoom(z)}
+            >
+              {z}%
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={onClose} style={outlineBtnSm}>Close</button>
+      </div>
+      <div className="ar-pc-crop-lbview">
+        <img
+          src={crop.src}
+          alt={crop.label}
+          onLoad={(e) => setNat(e.currentTarget.naturalWidth)}
+          style={px ? { width: px, height: 'auto' } : undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function PhotoCritiqueDetailPage() {
   const router = useRouter();
   const shareMode = isSharePath(router.pathname);
@@ -723,15 +771,6 @@ export default function PhotoCritiqueDetailPage() {
       window.removeEventListener('afterprint', restore);
     };
   }, []);
-
-  useEffect(() => {
-    if (!lightbox) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') setLightbox(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [lightbox]);
 
   const [reviewMarks, setReviewMarks] = useState([]);
   const reviewMode = useMemo(() => {
@@ -926,9 +965,14 @@ export default function PhotoCritiqueDetailPage() {
             .ar-pc-share-foot{order:4}
             .ar-pc-crop-lb{display:none!important}
           }
-          .ar-pc-crop-lb{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;gap:12px}
-          .ar-pc-crop-lb img{width:min(96vw,calc(96vh - 88px));height:min(96vw,calc(96vh - 88px));max-width:96vw;max-height:calc(96vh - 88px);object-fit:contain;border-radius:8px;display:block}
-          .ar-pc-crop-lb p{color:#cbd5e1;margin:0;font-size:14px}
+          .ar-pc-crop-lb{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.92);display:flex;flex-direction:column;min-height:0}
+          .ar-pc-crop-lbbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;width:100%;box-sizing:border-box}
+          .ar-pc-crop-lbbar p{margin:0;margin-right:auto;color:#cbd5e1;font-size:14px}
+          .ar-pc-crop-lbzooms{display:flex;flex-wrap:wrap;gap:8px}
+          .ar-pc-crop-lbzooms button{background:transparent;border:1px solid #374151;color:#f9fafb;border-radius:10px;font:inherit;font-size:14px;padding:8px 16px;min-height:44px;cursor:pointer}
+          .ar-pc-crop-lbzooms button.on{border-color:#f9fafb;font-weight:700}
+          .ar-pc-crop-lbview{flex:1;min-height:0;overflow:auto;padding:16px;box-sizing:border-box}
+          .ar-pc-crop-lbview img{display:block;margin:0 auto;border-radius:8px;max-width:none;image-rendering:pixelated}
         `}</style>
       </Head>
       <div className="ar-pc-root" style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, fontWeight: 400, padding: '28px 16px 60px', boxSizing: 'border-box' }}>
@@ -1337,19 +1381,7 @@ export default function PhotoCritiqueDetailPage() {
           ) : null}
         </div>
       </div>
-      {lightbox ? (
-        <div
-          className="ar-pc-crop-lb"
-          role="dialog"
-          aria-label={lightbox.label}
-          data-testid="ar-pc-crop-lightbox"
-          onClick={() => setLightbox(null)}
-        >
-          <img src={lightbox.src} alt={lightbox.label} onClick={(e) => e.stopPropagation()} />
-          <p>{lightbox.label}</p>
-          <button type="button" onClick={() => setLightbox(null)} style={outlineBtnSm}>Close</button>
-        </div>
-      ) : null}
+      {lightbox ? <CropLightbox crop={lightbox} onClose={() => setLightbox(null)} /> : null}
     </>
   );
 }
