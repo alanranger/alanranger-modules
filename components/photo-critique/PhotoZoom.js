@@ -75,9 +75,12 @@ const css = `
 .ar-pz-rv.dis .sv{display:inline-block}
 .ar-pz-btn{font-family:${FONT};font-size:14px;border-radius:8px;padding:8px 12px;min-height:40px;border:1px solid #374151;background:transparent;color:#f9fafb;cursor:pointer}
 .ar-pz-btn.on{border-color:${OR};color:${OR}}
-.ar-pz-lb{position:fixed;inset:0;width:100%;max-width:100vw;min-width:0;box-sizing:border-box;overflow:hidden;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:80;font-family:${FONT}}
+.ar-pz-lb{position:fixed;inset:0;width:auto;max-width:none;min-width:0;box-sizing:border-box;overflow:hidden;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:80;font-family:${FONT}}
 .ar-pz-lb.open{display:flex}
-.ar-pz-lbbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:8px;flex-wrap:wrap;min-width:0;width:100%;box-sizing:border-box}
+.ar-pz-lbbar{display:flex;justify-content:flex-end;align-items:center;padding:10px 16px;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.ar-pz-lbhint{margin-right:auto;min-width:0;flex:1 1 140px;color:#fff;font-size:14px;font-weight:400}
+.ar-pz-lbtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0;justify-content:flex-end}
+.ar-pz-lbtools .ar-pz-btn{flex:0 0 auto;white-space:nowrap}
 .ar-pz-lbbody{display:flex;flex:1;min-width:0;min-height:0;width:100%;overflow:hidden;align-items:stretch;box-sizing:border-box}
 .ar-pz-lbview{flex:1;min-width:0;overflow:hidden;position:relative;cursor:grab;touch-action:none}
 .ar-pz-lb.has-aside .ar-pz-lbview{flex:1 1 65%;max-width:65%;min-width:0}
@@ -615,8 +618,8 @@ function LightboxLayer({
     }}
     >
       <div className="ar-pz-lbbar">
-        <span style={{ color: '#fff', fontSize: 14, fontFamily: FONT }}>{hint}</span>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <span className="ar-pz-lbhint">{hint}</span>
+        <div className="ar-pz-lbtools">
           <span style={{ color: '#f9fafb', fontSize: 14, fontFamily: FONT, fontWeight: 400 }} aria-live="polite">
             Zoom {zoomPct}%
           </span>
@@ -629,7 +632,7 @@ function LightboxLayer({
               {markersOn ? 'Markers on' : 'Markers off'}
             </button>
           ) : null}
-          <button type="button" className="ar-pz-btn" onClick={onClose}>Close ✕</button>
+          <button type="button" className="ar-pz-btn" data-testid="mf-zoom-close" onClick={onClose}>Close ✕</button>
         </div>
       </div>
       <div className="ar-pz-lbbody">

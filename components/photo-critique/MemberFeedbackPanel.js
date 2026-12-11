@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PhotoWithMarkers, setZoomFeedbackSlot } from './PhotoZoom';
 import { feedbackPoints } from '../../lib/photo-critique/member-feedback';
 import {
@@ -45,6 +46,10 @@ const css = `
 .ar-mf-pt.sel-circ{box-shadow:0 0 0 2px ${BLUE}}
 .ar-mf-x{margin-left:auto;background:transparent;border:1px solid ${LINE};color:${H};border-radius:8px;padding:4px 10px;font:700 13px Arial;cursor:pointer}
 .ar-mf-x:disabled{opacity:.55;cursor:default}
+.ar-mf-modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:${FONT}}
+.ar-mf-modal-box{background:${PANEL};border:1px solid ${LINE};border-radius:10px;padding:22px 24px;max-width:400px;width:100%;text-align:center;box-sizing:border-box}
+.ar-mf-modal-tick{font:700 28px Arial;color:${OK};margin:0 0 8px}
+.ar-mf-modal-box p{margin:0 0 16px;font:400 16px/1.45 Arial;color:${H}}
 @media(max-width:820px){.ar-mf-wrap{grid-template-columns:1fr}}
 `;
 
@@ -79,6 +84,40 @@ function PointCard({ point, mark, locked, selected, onSelect, onMark, onComment,
       )}
     </div>
   );
+}
+
+function ConfirmDialog({ kind, onClose }) {
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const fail = kind === 'fail';
+  const node = (
+    <div
+      className="ar-mf-modal"
+      data-testid="mf-confirm"
+      data-kind={kind}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="mf-confirm-msg"
+      onClick={onClose}
+    >
+      <div className="ar-mf-modal-box" onClick={(e) => e.stopPropagation()}>
+        {fail ? null : <div className="ar-mf-modal-tick" aria-hidden="true">✓</div>}
+        <p id="mf-confirm-msg" data-testid="mf-confirm-msg">
+          {fail
+            ? 'Sorry – your feedback didn\'t send. Please try again.'
+            : 'Thanks – your feedback has been sent to Alan.'}
+        </p>
+        <button type="button" className="ar-mf-send" data-testid="mf-confirm-ok" onClick={onClose}>OK</button>
+      </div>
+    </div>
+  );
+  if (typeof document === 'undefined') return null;
+  return createPortal(node, document.body);
 }
 
 function CircleCard({ circle, locked, selected, onSelect, onLabel, onRemove }) {
@@ -146,6 +185,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [confirm, setConfirm] = useState(null);
   const draft = useRef({ marks, circles, usefulness, note });
   const touched = useRef(false);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -251,8 +291,10 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
       });
       if (out?.skipped) return;
       setSent(true);
+      setConfirm('ok');
     } catch (e) {
       setErr(e.message || "Couldn't send — try again");
+      setConfirm('fail');
     } finally {
       setBusy(false);
     }
@@ -381,6 +423,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
   return (
     <div className="ar-mf" data-testid="mf-panel">
       <style dangerouslySetInnerHTML={{ __html: css }} />
+      {confirm ? <ConfirmDialog kind={confirm} onClose={() => setConfirm(null)} /> : null}
       {!readOnlyShare && sent ? (
         <div className="ar-mf-thanks" data-testid="mf-thanks" style={{ marginBottom: 14 }}>
           ✓ Thanks, your feedback has gone to Alan. You can still edit it until he&apos;s reviewed it.
