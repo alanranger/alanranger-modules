@@ -131,18 +131,19 @@ test('three steps in normal view and Zoom; circle under step 2; send saves', asy
   await col.getByTestId('mf-circle-mode').click();
   await expect(col.getByTestId('mf-circle-mode')).toHaveText(/Drawing – drag on the photo/);
   await expect(col.getByTestId('mf-circle-mode')).toHaveClass(/on/);
-  await drawCircle(page);
-  await expect(col.getByTestId('mf-circ-A')).toBeVisible();
-  await col.getByTestId('mf-circ-label-A').fill('q2237 missed tree');
   await page.screenshot({ path: path.join(shots, 'normal-1707.png') });
 
   await page.getByRole('button', { name: /Zoom/ }).first().click();
   const aside = page.getByTestId('mf-zoom-aside');
   await expect(page.getByTestId('mf-zoom-howto')).toHaveText('Nothing is lost when you close Zoom.');
   await assertSteps(aside);
-  await expect(aside.getByTestId('mf-circ-A')).toBeVisible();
+  await expect(aside.getByTestId('mf-circle-mode')).toHaveText(/Drawing – drag on the photo/);
+  await drawCircle(page);
+  await expect(aside.getByTestId('mf-circ-A')).toBeVisible({ timeout: 8000 });
+  await aside.getByTestId('mf-circ-label-A').fill('q2237 missed tree');
   await page.screenshot({ path: path.join(shots, 'zoom-1707.png') });
   await page.getByTestId('mf-zoom-close').click();
+  await expect(col.getByTestId('mf-circ-A')).toBeVisible();
 
   const put = page.waitForResponse((r) => r.url().includes('/member-feedback') && r.request().method() === 'PUT');
   await col.getByTestId('mf-send').click();

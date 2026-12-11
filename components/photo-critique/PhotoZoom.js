@@ -963,7 +963,7 @@ export function PhotoWithMarkers({
           {circles
             ? (markCard
               ? 'Click a marker to agree or disagree. × or Esc closes the card so you can tap the next one.'
-              : 'Use Zoom for a closer look. You can give feedback and circle things there too.')
+              : 'Use Zoom for a closer look.')
             : hasMarkers
               ? (reviewMode || markCard
                 ? 'Click a number to open its card, then Agree or Not right. Click the photo to zoom in.'
