@@ -96,15 +96,19 @@ async function assertSteps(root) {
 }
 
 async function drawCircle(page) {
-  const surface = page.getByTestId('mf-draw-surface').first();
+  const surface = page.locator('[data-testid="mf-panel"] [data-testid="mf-draw-surface"]');
+  await surface.scrollIntoViewIfNeeded();
   await expect(surface).toBeVisible();
+  await expect.poll(async () => {
+    const box = await surface.boundingBox();
+    return box && box.width > 20 && box.height > 20;
+  }).toBeTruthy();
   const box = await surface.boundingBox();
-  expect(box).toBeTruthy();
-  const x0 = box.x + box.width * 0.35;
-  const y0 = box.y + box.height * 0.35;
+  const x0 = box.x + box.width * 0.18;
+  const y0 = box.y + box.height * 0.18;
   await page.mouse.move(x0, y0);
   await page.mouse.down();
-  await page.mouse.move(x0 + box.width * 0.12, y0 + box.height * 0.1, { steps: 10 });
+  await page.mouse.move(x0 + box.width * 0.16, y0 + box.height * 0.14, { steps: 10 });
   await page.mouse.up();
 }
 
