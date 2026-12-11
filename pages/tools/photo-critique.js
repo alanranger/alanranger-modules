@@ -9,10 +9,8 @@ import {
   isAdminReviewContext,
   ensureSession,
   clearCritiqueHandoffAttempted,
-  critiqueHandoffHref,
   reloginForCritique,
-  reloginIfStale,
-  buildCritiqueReturnUrl
+  reloginIfStale
 } from '../../lib/photo-critique/client-session';
 import {
   pollCritique,
@@ -23,6 +21,7 @@ import CritiquePacksPanel from '../../components/photo-critique/CritiquePacksPan
 import { BrandRow } from '../../components/BrandLogo';
 import StepCard, { stepMode } from '../../components/photo-critique/StepCard';
 import WhatYoullGet from '../../components/photo-critique/WhatYoullGet';
+import CritiqueLoginEnded from '../../components/photo-critique/CritiqueLoginEnded';
 import { formatCritiqueWhen } from '../../lib/photo-critique/critique-time';
 const { DASHBOARD_URL, PATHS } = siteUrls;
 
@@ -322,7 +321,8 @@ export default function PhotoCritiqueUploadPage() {
 
   useEffect(() => {
     if (!router.isReady) return;
-    if (!bindMemberToolSession()) {
+    const bound = bindMemberToolSession();
+    if (!bound) {
       if (isAdminReviewContext()) {
         setLoggedIn(false);
         return;
@@ -333,11 +333,12 @@ export default function PhotoCritiqueUploadPage() {
     }
     ensureSession()
       .then(async (token) => {
+        const sessionTok = token || bound;
         if (router.query.session) {
           const { session: _drop, ...rest } = router.query;
           router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
         }
-        if (!token) {
+        if (!sessionTok) {
           const headers = await authHeaders();
           if (!headers.Authorization) {
             if (reloginForCritique(resumeOpts())) return;
@@ -953,12 +954,7 @@ export default function PhotoCritiqueUploadPage() {
           ) : null}
 
           {loggedIn === false ? (
-            <div className={styles.card}>
-              <p>Your Academy login has ended. Log in again to pick up where you left off.</p>
-              <a className={styles.btn} href={critiqueHandoffHref(buildCritiqueReturnUrl(resumeOpts()))}>
-                Log in again
-              </a>
-            </div>
+            <CritiqueLoginEnded stuck={String(router.query.handoff || '') === '1'} resumeOpts={resumeOpts()} embedded />
           ) : null}
 
           {loggedIn ? (

@@ -7,12 +7,10 @@ import {
   isAdminReviewContext,
   ensureSession,
   clearCritiqueHandoffAttempted,
-  critiqueHandoffHref,
   getStoredSession,
   decodeSessionPayload,
   reloginForCritique,
   reloginIfStale,
-  buildCritiqueReturnUrl,
   clearStoredSession
 } from '../../../lib/photo-critique/client-session';
 import {
@@ -49,6 +47,7 @@ import { BrandRow } from '../../../components/BrandLogo';
 import { formatCritiqueWhen } from '../../../lib/photo-critique/critique-time';
 import pcStyles from '../../../styles/PhotoCritique.module.css';
 import ShareLinkControl, { useAdminViewer } from '../../../components/photo-critique/ShareLinkControl';
+import CritiqueLoginEnded from '../../../components/photo-critique/CritiqueLoginEnded';
 
 const { BOOK_COURSE_URL, DASHBOARD_URL, ACADEMY_HOME_URL } = siteUrls;
 const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
@@ -702,11 +701,12 @@ export default function PhotoCritiqueDetailPage() {
     }
   }
 
-  async function load() {
+  async function load(passedToken) {
     if (!id) return;
     try {
-      const token = await ensureSession();
+      const token = passedToken || await ensureSession();
       const headers = await authHeaders();
+      if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
       if (!headers.Authorization) {
         if (reloginForCritique()) return;
         setNeedLogin(true);
@@ -735,7 +735,8 @@ export default function PhotoCritiqueDetailPage() {
       return;
     }
     if (!id) return;
-    if (!bindMemberToolSession()) {
+    const bound = bindMemberToolSession();
+    if (!bound) {
       if (isAdminReviewContext()) {
         setNeedLogin(true);
         return;
@@ -748,7 +749,7 @@ export default function PhotoCritiqueDetailPage() {
       const { session: _drop, ...rest } = router.query;
       router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
     }
-    load();
+    load(bound);
   }, [router.isReady, id, shareMode, shareToken]);
 
   useEffect(() => {
@@ -849,14 +850,7 @@ export default function PhotoCritiqueDetailPage() {
   }
 
   if (!shareMode && needLogin) {
-    return (
-      <div style={{ minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40, fontFamily: FONT }}>
-        <p>Your Academy login has ended. Log in again to pick up where you left off.</p>
-        <a href={critiqueHandoffHref(buildCritiqueReturnUrl())} style={{ ...outlineBtn, marginTop: 12 }}>
-          Log in again
-        </a>
-      </div>
-    );
+    return <CritiqueLoginEnded stuck={String(router.query.handoff || '') === '1'} />;
   }
   if (error) {
     return (

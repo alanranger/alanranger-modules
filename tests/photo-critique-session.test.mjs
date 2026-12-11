@@ -138,6 +138,6 @@ test('resolveMemberToolSession keeps same-tab refresh when bound member matches'
       boundMemberId: null,
       storedToken: tok
     }),
-    { action: 'handoff' }
+    { action: 'keep', token: tok }
   );
 });

@@ -189,16 +189,18 @@ test('failed handoff twice shows Log in again once with no loop', async ({ page 
   await page.goto('/tools/photo-critique');
   await expect.poll(() => urls.length).toBeGreaterThan(0);
   const ret = returnFromHandoff(urls[0]);
-  await page.goto(`${ret.pathname}?handoff=1`);
+  expect(ret.searchParams.get('handoff')).toBeNull();
+  await page.goto(ret.pathname);
   await expect(page.getByRole('link', { name: /Log in again/i })).toBeVisible({ timeout: 20000 });
   const hops = urls.length;
   await page.getByRole('link', { name: /Log in again/i }).click();
   await expect.poll(() => urls.length).toBeGreaterThan(hops);
   const ret2 = returnFromHandoff(urls[urls.length - 1]);
+  expect(ret2.searchParams.get('handoff')).toBe('1');
   await page.goto(`${ret2.pathname}?handoff=1`);
-  await expect(page.getByRole('link', { name: /Log in again/i })).toBeVisible();
+  await expect(page.getByTestId('mf-login-ended')).toHaveAttribute('data-stuck', '1');
+  await expect(page.getByRole('link', { name: /Log in again/i })).toHaveCount(0);
   expect(urls.length).toBeLessThan(6);
-  await expect(page.getByText(/Your Academy login has ended/i)).toHaveCount(1);
 });
 
 test('result page feedback after expiry returns to the same critique', async ({ page, request }) => {

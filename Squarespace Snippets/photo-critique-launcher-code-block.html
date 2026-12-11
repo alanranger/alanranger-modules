@@ -1,12 +1,12 @@
 <!--
 Photo Critique launcher — Squarespace Code Block
 INSTALLED AT: https://www.alanranger.com/academy/photo-critique-review (Code Block)
-VERSION: 1.3.0 — member wording; admin button hidden unless is_admin
+VERSION: 1.3.1 — also put session in the URL hash so browsers that strip ?session= still hand off
 Paste into: https://www.alanranger.com/academy/photo-critique-review
 Does NOT change the Academy dashboard snippet.
 Visible heading of the block to replace: "Photo Critique"
 -->
-<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.3.0">
+<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.3.1">
   <style>
     #ar-pc-launch {
       --ar-pc-orange: #E57200;
@@ -193,6 +193,7 @@ Visible heading of the block to replace: "Photo Critique"
 
     function openWithSession(path, sessionToken) {
       var url = APP + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'session=' + encodeURIComponent(sessionToken);
+      url += '#ar_s=' + encodeURIComponent(sessionToken);
       window.location.assign(url);
     }
 
@@ -281,6 +282,7 @@ Visible heading of the block to replace: "Photo Critique"
         setStatus('Opening Photo Critique…', 'ok');
         var dest = new URL(returnTo);
         dest.searchParams.set('session', session.token);
+        dest.hash = 'ar_s=' + encodeURIComponent(session.token);
         window.location.assign(dest.toString());
       } catch (e) {
         setStatus((e && e.message) || 'Hand-off failed', 'error');
