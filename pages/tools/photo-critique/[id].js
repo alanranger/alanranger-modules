@@ -612,7 +612,15 @@ function isSharePath(pathname) {
 
 const CROP_ZOOM_STEPS = [100, 200, 400];
 
-function CropLightbox({ crop, onClose }) {
+function cropZoomNote(nat, origW, origH) {
+  if (!nat) return '';
+  const size = origW && origH
+    ? ` to ${nat} pixels (your original is ${origW} × ${origH})`
+    : ` to ${nat} pixels`;
+  return `This close-up is reduced${size}, so the zoom is not necessarily a reflection of resolution against the original.`;
+}
+
+function CropLightbox({ crop, origW, origH, onClose }) {
   const [zoom, setZoom] = useState(200);
   const [nat, setNat] = useState(0);
 
@@ -625,6 +633,7 @@ function CropLightbox({ crop, onClose }) {
   }, [onClose]);
 
   const px = nat ? Math.round(nat * (zoom / 100)) : undefined;
+  const note = cropZoomNote(nat, origW, origH);
 
   return (
     <div className="ar-pc-crop-lb" role="dialog" aria-label={crop.label} data-testid="ar-pc-crop-lightbox">
@@ -646,6 +655,7 @@ function CropLightbox({ crop, onClose }) {
         </div>
         <button type="button" onClick={onClose} style={outlineBtnSm}>Close</button>
       </div>
+      {note ? <p className="ar-pc-crop-lbnote" data-testid="ar-pc-crop-zoom-note">{note}</p> : null}
       <div className="ar-pc-crop-lbview">
         <img
           src={crop.src}
@@ -971,6 +981,7 @@ export default function PhotoCritiqueDetailPage() {
           .ar-pc-crop-lbzooms{display:flex;flex-wrap:wrap;gap:8px}
           .ar-pc-crop-lbzooms button{background:transparent;border:1px solid #374151;color:#f9fafb;border-radius:10px;font:inherit;font-size:14px;padding:8px 16px;min-height:44px;cursor:pointer}
           .ar-pc-crop-lbzooms button.on{border-color:#f9fafb;font-weight:700}
+          .ar-pc-crop-lbnote{margin:0 16px 8px;color:#9ca3af;font-size:13px;line-height:1.45;max-width:40em}
           .ar-pc-crop-lbview{flex:1;min-height:0;overflow:auto;padding:16px;box-sizing:border-box}
           .ar-pc-crop-lbview img{display:block;margin:0 auto;border-radius:8px;max-width:none;image-rendering:pixelated}
         `}</style>
@@ -1381,7 +1392,14 @@ export default function PhotoCritiqueDetailPage() {
           ) : null}
         </div>
       </div>
-      {lightbox ? <CropLightbox crop={lightbox} onClose={() => setLightbox(null)} /> : null}
+      {lightbox ? (
+        <CropLightbox
+          crop={lightbox}
+          origW={natW}
+          origH={Number(row.source_height) || 0}
+          onClose={() => setLightbox(null)}
+        />
+      ) : null}
     </>
   );
 }
