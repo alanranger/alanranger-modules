@@ -8,6 +8,24 @@ import { ellipseFromDrag, fracPoint } from '../../lib/photo-critique/member-feed
 import CircleCanvas from './CircleCanvas';
 import PointMarkActions from './PointMarkActions';
 
+const zoomFeedbackListeners = new Set();
+let zoomFeedbackSlot = null;
+
+export function setZoomFeedbackSlot(next) {
+  zoomFeedbackSlot = next || null;
+  zoomFeedbackListeners.forEach((fn) => fn(zoomFeedbackSlot));
+}
+
+function useZoomFeedbackSlot() {
+  const [slot, setSlot] = useState(zoomFeedbackSlot);
+  useEffect(() => {
+    zoomFeedbackListeners.add(setSlot);
+    setSlot(zoomFeedbackSlot);
+    return () => { zoomFeedbackListeners.delete(setSlot); };
+  }, []);
+  return slot;
+}
+
 const OR = '#E57200';
 const WARN = '#facc15';
 const MAIN = '#f87171';
@@ -57,13 +75,13 @@ const css = `
 .ar-pz-rv.dis .sv{display:inline-block}
 .ar-pz-btn{font-family:${FONT};font-size:14px;border-radius:8px;padding:8px 12px;min-height:40px;border:1px solid #374151;background:transparent;color:#f9fafb;cursor:pointer}
 .ar-pz-btn.on{border-color:${OR};color:${OR}}
-.ar-pz-lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:80;font-family:${FONT}}
+.ar-pz-lb{position:fixed;inset:0;width:100%;max-width:100vw;min-width:0;box-sizing:border-box;overflow:hidden;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:80;font-family:${FONT}}
 .ar-pz-lb.open{display:flex}
-.ar-pz-lbbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:8px;flex-wrap:wrap}
-.ar-pz-lbbody{display:flex;flex:1;min-height:0;align-items:stretch}
-.ar-pz-lbview{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
-.ar-pz-lb.has-aside .ar-pz-lbview{flex:1 1 65%;min-width:0}
-.ar-pz-lbaside{flex:0 0 35%;min-width:0;overflow:auto;background:#131a22;border-left:1px solid #2a3542;padding:14px 16px}
+.ar-pz-lbbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:8px;flex-wrap:wrap;min-width:0;width:100%;box-sizing:border-box}
+.ar-pz-lbbody{display:flex;flex:1;min-width:0;min-height:0;width:100%;overflow:hidden;align-items:stretch;box-sizing:border-box}
+.ar-pz-lbview{flex:1;min-width:0;overflow:hidden;position:relative;cursor:grab;touch-action:none}
+.ar-pz-lb.has-aside .ar-pz-lbview{flex:1 1 65%;max-width:65%;min-width:0}
+.ar-pz-lbaside{flex:1 1 35%;max-width:35%;min-width:0;box-sizing:border-box;overflow:auto;background:#131a22;border-left:1px solid #2a3542;padding:14px 16px}
 .ar-pz-sheet-toggle{display:none}
 .ar-pz-lb.draw .ar-pz-lbview{cursor:crosshair}
 .ar-pz-lb.draw .ar-pz-lbinner .ar-pz-mk{z-index:4}
@@ -72,8 +90,8 @@ const css = `
 .ar-pz-lbinner .ar-pz-mk{width:22px;height:22px;font-size:12px}
 @media (max-width:768px){
 .ar-pz-lb.has-aside .ar-pz-lbbody{flex-direction:column}
-.ar-pz-lb.has-aside .ar-pz-lbview{flex:1 1 52%;min-height:38vh}
-.ar-pz-lbaside{flex:0 0 auto;max-height:42vh;border-left:0;border-top:1px solid #2a3542}
+.ar-pz-lb.has-aside .ar-pz-lbview{flex:1 1 52%;max-width:none;min-height:38vh}
+.ar-pz-lbaside{flex:0 0 auto;max-width:none;width:100%;max-height:42vh;border-left:0;border-top:1px solid #2a3542}
 .ar-pz-lbaside.collapsed{max-height:48px;overflow:hidden}
 .ar-pz-sheet-toggle{display:block;width:100%;margin:0 0 8px;background:#243041;color:#e6ebf1;border:1px solid #2a3542;border-radius:6px;padding:8px 12px;font:700 13px ${FONT};cursor:pointer}
 }
@@ -815,6 +833,15 @@ export function PhotoWithMarkers({
   zoomAside = null,
   onLightboxChange = null
 }) {
+  const slot = useZoomFeedbackSlot();
+  const asideNode = zoomAside || (!markCard ? slot?.aside : null) || null;
+  const activate = onMarkerActivate || (!markCard ? slot?.onActivate : null) || null;
+  const circles = circleEdit || (!markCard ? slot?.circleEdit : null) || null;
+  const hi = highlightId != null ? highlightId : (!markCard ? slot?.highlightId : null);
+  const onLb = useCallback((open) => {
+    onLightboxChange?.(open);
+    if (!markCard) slot?.onLightboxChange?.(open);
+  }, [markCard, onLightboxChange, slot]);
   const { markers, byKey } = useMemo(() => buildMarkers(critique), [critique]);
   const hasMarkers = markers.length > 0;
   const [markersOn, setMarkersOn] = useState(true);
@@ -836,14 +863,14 @@ export function PhotoWithMarkers({
   const openZoom = useCallback((markerId) => {
     setLbFocus(markerId || null);
     setLbOpen(true);
-    onLightboxChange?.(true);
-  }, [onLightboxChange]);
+    onLb(true);
+  }, [onLb]);
 
   const closeZoom = useCallback(() => {
     setLbOpen(false);
     setLbFocus(null);
-    onLightboxChange?.(false);
-  }, [onLightboxChange]);
+    onLb(false);
+  }, [onLb]);
 
   useEffect(() => {
     window.__arPz = {
@@ -879,9 +906,9 @@ export function PhotoWithMarkers({
 
   useEffect(() => {
     if (markCard) return undefined;
-    if (circleEdit && circleEdit.allowDraw) setOpenId(null);
+    if (circles && circles.allowDraw) setOpenId(null);
     return undefined;
-  }, [circleEdit && circleEdit.allowDraw, markCard]);
+  }, [circles && circles.allowDraw, markCard]);
 
   useEffect(() => {
     if (openMarkerId != null) setOpenIdRaw(openMarkerId);
@@ -913,7 +940,7 @@ export function PhotoWithMarkers({
           src={src}
           natWProp={natWProp}
           setNatW={setNatW}
-          extra={`${markersOn ? '' : ' ar-pz-hide'}${markCard ? ' ar-pz-card' : ''}${cardSticky && openId ? ' ar-pz-has-open' : ''}${circleEdit && circleEdit.allowDraw && !markCard ? ' ar-pz-hide-tips' : ''}`}
+          extra={`${markersOn ? '' : ' ar-pz-hide'}${markCard ? ' ar-pz-card' : ''}${cardSticky && openId ? ' ar-pz-has-open' : ''}${circles && circles.allowDraw && !markCard ? ' ar-pz-hide-tips' : ''}`}
           markers={markers}
           openId={openId}
           setOpenId={setOpenId}
@@ -921,16 +948,16 @@ export function PhotoWithMarkers({
           markCard={markCard}
           findingMarks={findingMarks}
           onFindingMark={onFindingMark}
-          highlightId={highlightId}
-          onActivate={onMarkerActivate}
-          circleEdit={circleEdit && !(zoomAside && lbOpen) ? circleEdit : (circleEdit ? { ...circleEdit, allowDraw: false, passClicks: false } : null)}
+          highlightId={hi}
+          onActivate={activate}
+          circleEdit={circles && !(asideNode && lbOpen) ? circles : (circles ? { ...circles, allowDraw: false, passClicks: false } : null)}
           drawCircleMode={drawCircleMode}
           onCircleDrawn={onCircleDrawn}
           memberCircles={memberCircles}
           onZoom={() => openZoom(null)}
         />
         <p data-testid="mf-zoom-hint" style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
-          {circleEdit
+          {circles
             ? (markCard
               ? 'Click a marker to agree or disagree. × or Esc closes the card so you can tap the next one.'
               : 'Use Zoom for a closer look. You can give feedback and circle things there too.')
@@ -956,10 +983,10 @@ export function PhotoWithMarkers({
         markCard={markCard}
         findingMarks={findingMarks}
         onFindingMark={onFindingMark}
-        highlightId={highlightId}
-        onActivate={onMarkerActivate}
-        aside={lbOpen && zoomAside ? zoomAside : null}
-        circleEdit={zoomAside ? circleEdit : null}
+        highlightId={hi}
+        onActivate={activate}
+        aside={lbOpen && asideNode ? asideNode : null}
+        circleEdit={asideNode ? circles : null}
       />
     </>
   );

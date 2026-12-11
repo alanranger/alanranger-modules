@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PhotoWithMarkers } from './PhotoZoom';
+import { PhotoWithMarkers, setZoomFeedbackSlot } from './PhotoZoom';
 import { feedbackPoints } from '../../lib/photo-critique/member-feedback';
 import {
   authHeaders,
@@ -347,15 +347,36 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
     </>
   );
 
-  const zoomAside = readOnlyShare ? null : (
+  const zoomAside = (
     <>
+      {sent ? <p className="ar-mf-how" data-testid="mf-zoom-sent" style={{ margin: '0 0 8px' }}>Feedback sent ✓</p> : null}
       <p className="ar-mf-how" data-testid="mf-zoom-howto" style={{ margin: '0 0 12px' }}>{zoomHowto}</p>
-      {circleToolbar}
-      <p className="ar-mf-lbl">Tap or drag on the photo to circle something. Then type a few words about it.</p>
-      {circleStack}
+      {readOnlyShare ? null : circleToolbar}
+      {readOnlyShare ? null : <p className="ar-mf-lbl">Tap or drag on the photo to circle something. Then type a few words about it.</p>}
+      {readOnlyShare ? null : circleStack}
       {pointsAndSend}
     </>
   );
+
+  useEffect(() => {
+    setZoomFeedbackSlot({
+      aside: zoomAside,
+      circleEdit: readOnlyShare ? null : {
+        shapes: circles,
+        setShapes: setCirclesTouched,
+        selected: focus.kind === 'circ' ? focus.id : null,
+        onSelect: selectCircle,
+        readOnly: locked,
+        allowDraw: drawOn && !locked,
+        passClicks: drawOn && !locked,
+        idKind: 'letter'
+      },
+      onActivate: activatePoint,
+      highlightId: focus.kind === 'point' ? focus.id : null,
+      onLightboxChange: setZoomOpen
+    });
+  }, [zoomAside, circles, drawOn, locked, readOnlyShare, focus]);
+  useEffect(() => () => setZoomFeedbackSlot(null), []);
 
   return (
     <div className="ar-mf" data-testid="mf-panel">
