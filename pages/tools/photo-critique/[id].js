@@ -724,6 +724,15 @@ export default function PhotoCritiqueDetailPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!lightbox) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setLightbox(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightbox]);
+
   const [reviewMarks, setReviewMarks] = useState([]);
   const reviewMode = useMemo(() => {
     if (shareMode) return false;
@@ -915,7 +924,11 @@ export default function PhotoCritiqueDetailPage() {
             .ar-pc-points{order:2}
             .ar-pc-actions{order:3}
             .ar-pc-share-foot{order:4}
+            .ar-pc-crop-lb{display:none!important}
           }
+          .ar-pc-crop-lb{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;gap:12px}
+          .ar-pc-crop-lb img{width:min(96vw,calc(96vh - 88px));height:min(96vw,calc(96vh - 88px));max-width:96vw;max-height:calc(96vh - 88px);object-fit:contain;border-radius:8px;display:block}
+          .ar-pc-crop-lb p{color:#cbd5e1;margin:0;font-size:14px}
         `}</style>
       </Head>
       <div className="ar-pc-root" style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, fontWeight: 400, padding: '28px 16px 60px', boxSizing: 'border-box' }}>
@@ -1188,6 +1201,7 @@ export default function PhotoCritiqueDetailPage() {
                         <button
                           key={cr.i}
                           type="button"
+                          data-testid={`ar-pc-crop-${cr.i}`}
                           onClick={() => setLightbox(cr)}
                           style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: MUT, textAlign: 'center', width: '100%' }}
                         >
@@ -1325,15 +1339,15 @@ export default function PhotoCritiqueDetailPage() {
       </div>
       {lightbox ? (
         <div
+          className="ar-pc-crop-lb"
           role="dialog"
+          aria-label={lightbox.label}
+          data-testid="ar-pc-crop-lightbox"
           onClick={() => setLightbox(null)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 24 }}
         >
-          <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '90vw', maxHeight: '90vh', textAlign: 'center' }}>
-            <img src={lightbox.src} alt={lightbox.label} style={{ maxWidth: '90vw', maxHeight: '80vh', borderRadius: 8 }} />
-            <p style={{ color: '#cbd5e1', marginTop: 12 }}>{lightbox.label}</p>
-            <button type="button" onClick={() => setLightbox(null)} style={{ ...outlineBtnSm, marginTop: 8 }}>Close</button>
-          </div>
+          <img src={lightbox.src} alt={lightbox.label} onClick={(e) => e.stopPropagation()} />
+          <p>{lightbox.label}</p>
+          <button type="button" onClick={() => setLightbox(null)} style={outlineBtnSm}>Close</button>
         </div>
       ) : null}
     </>
