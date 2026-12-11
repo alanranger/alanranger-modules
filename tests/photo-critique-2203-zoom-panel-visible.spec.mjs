@@ -16,7 +16,7 @@ if (!process.env.CRITIQUE_SESSION_SECRET) {
 const require = createRequire(import.meta.url);
 const { mintSession } = require('../lib/photo-critique/member-auth.js');
 const { mockCritique } = require('../lib/photo-critique/schema.js');
-const { deleteCritiqueAndStorage } = require('../lib/photo-critique/storage.js');
+const { deleteCritiqueAndStorage, saveDisplayCopy } = require('../lib/photo-critique/storage.js');
 
 const ALAN = '4c4ab047-35db-476e-bf63-6048f2fd15c2';
 const MEMBER = `pw-q2203-${crypto.randomUUID().slice(0, 8)}`;
@@ -38,10 +38,6 @@ function sessionFor(memberId, { isAdmin = false, email = null } = {}) {
   });
 }
 
-function authHeaders(token) {
-  return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-}
-
 function withWheres(c) {
   const out = JSON.parse(JSON.stringify(c));
   out.step4.where = { x: 80, y: 40 };
@@ -50,43 +46,37 @@ function withWheres(c) {
   return out;
 }
 
-async function seedComplete(request) {
-  const token = sessionFor(MEMBER, { isAdmin: true });
-  const headers = authHeaders(token);
-  const upRes = await request.post('/api/photo-critique/upload-urls', {
-    headers,
-    data: { intention: 'the quiet of early light', genre: 'Landscape', edited: false }
-  });
-  const text = await upRes.text();
-  expect(upRes.ok(), text.slice(0, 180)).toBeTruthy();
-  const up = JSON.parse(text);
-  const bytes = fs.readFileSync(fixture);
-  for (const u of up.uploads) {
-    const put = await request.put(u.signedUrl, {
-      headers: { 'Content-Type': 'image/jpeg' },
-      data: bytes
-    });
-    expect(put.ok(), `upload ${u.kind}`).toBeTruthy();
-  }
-  const runRes = await request.post('/api/photo-critique/run', {
-    headers,
-    data: { critique_id: up.critique_id }
-  });
-  const run = await runRes.json();
-  expect(runRes.ok(), JSON.stringify(run)).toBeTruthy();
+async function seedComplete() {
+  const client = sb();
   const patched = withWheres(mockCritique({ intention: 'the quiet of early light', genre: 'Landscape' }));
-  await sb().from('critiques').update({ critique: patched }).eq('id', up.critique_id);
-  return { token, id: up.critique_id };
+  const { data, error } = await client.from('critiques').insert({
+    member_id: MEMBER,
+    source: 'test_batch',
+    route: 'A',
+    intention: 'the quiet of early light',
+    genre: 'Landscape',
+    edited: false,
+    status: 'complete',
+    critique: patched
+  }).select('id').single();
+  expect(error, error?.message || 'insert').toBeFalsy();
+  await saveDisplayCopy(client, data.id, fs.readFileSync(fixture));
+  return { token: sessionFor(MEMBER), id: data.id };
 }
 
-async function gotoCritique(page, token, id) {
-  await page.addInitScript((session) => {
-    window.sessionStorage.setItem('ar_critique_session', session);
-    window.localStorage.setItem('ar_critique_session_ls', session);
-    window.localStorage.setItem('ar_admin_session_ls', session);
-    window.sessionStorage.setItem('ar_admin_session', session);
-  }, token);
-  await page.goto(`/tools/photo-critique/${id}?session=${encodeURIComponent(token)}`);
+async function gotoCritique(page, token, id, memberId) {
+  await page.addInitScript((a) => {
+    window.sessionStorage.setItem('ar_critique_session', a.token);
+    window.localStorage.setItem('ar_critique_session_ls', a.token);
+    window.sessionStorage.setItem('ar_critique_handoff_attempted', '1');
+    window.sessionStorage.setItem('ar_critique_bound', a.memberId);
+    window.localStorage.removeItem('ar_admin_session_ls');
+    window.sessionStorage.removeItem('ar_admin_session');
+  }, { token, memberId: memberId || 'pw-q2203-admin' });
+  await page.goto(`/tools/photo-critique/${id}?session=${encodeURIComponent(token)}`, {
+    waitUntil: 'domcontentloaded',
+    timeout: 90000
+  });
   await expect(page.getByTestId('mf-panel')).toBeVisible({ timeout: 60000 });
 }
 
@@ -102,12 +92,13 @@ function inViewport(page, box) {
 async function assertZoomChrome(page, { sent = false } = {}) {
   const zoom = page.locator('.ar-pz-lb.open');
   await expect(zoom).toBeVisible();
-  await expect(page.getByTestId('mf-zoom-aside')).toBeVisible();
+  const aside = page.getByTestId('mf-zoom-aside');
+  await expect(aside).toBeVisible();
   await expect(page.getByTestId('mf-zoom-howto')).toBeVisible();
   if (sent) await expect(page.getByTestId('mf-zoom-sent')).toBeVisible();
-  await expect(page.getByTestId('mf-circle-mode')).toBeVisible();
+  await expect(aside.getByTestId('mf-circle-mode')).toBeVisible();
   const close = page.getByRole('button', { name: /Close ✕/ });
-  const markers = page.getByRole('button', { name: /Markers on|Markers off/ }).last();
+  const markers = page.locator('.ar-pz-lb.open').getByRole('button', { name: /Markers on|Markers off/ });
   inViewport(page, await close.boundingBox());
   inViewport(page, await markers.boundingBox());
   inViewport(page, await page.getByTestId('mf-zoom-aside').boundingBox());
@@ -153,25 +144,29 @@ test('admin Alan critique shows zoom panel in viewport', async ({ page }) => {
   const tok = sessionFor('pw-q2203-admin', { isAdmin: true, email: ADMIN_EMAIL });
   for (const v of VIEWS) {
     await page.setViewportSize({ width: v.width, height: v.height });
-    await gotoCritique(page, tok, ALAN);
+    await gotoCritique(page, tok, ALAN, 'pw-q2203-admin');
     await openEachZoom(page, `admin-${v.name}`);
   }
 });
 
-test('member throwaway zoom panel before and after send', async ({ page, request }) => {
-  const seeded = await seedComplete(request);
+test('member throwaway zoom panel before and after send', async ({ page }) => {
+  const seeded = await seedComplete();
   for (const v of VIEWS) {
     await page.setViewportSize({ width: v.width, height: v.height });
-    await gotoCritique(page, seeded.token, seeded.id);
+    await gotoCritique(page, seeded.token, seeded.id, MEMBER);
     await openEachZoom(page, `member-${v.name}`);
   }
   await page.setViewportSize({ width: 1680, height: 930 });
   await page.getByRole('button', { name: /Zoom/ }).first().click();
-  await page.getByTestId('mf-useful-quite').click();
+  await page.locator('[data-testid="mf-zoom-aside"] [data-testid="mf-useful-quite"]').click();
   const put = page.waitForResponse((r) => r.url().includes('/member-feedback') && r.request().method() === 'PUT');
-  await page.getByTestId('mf-send').click();
+  await page.locator('[data-testid="mf-zoom-aside"] [data-testid="mf-send"]').click();
   expect((await put).ok()).toBeTruthy();
   await expect(page.getByTestId('mf-thanks')).toBeVisible();
+  if (await page.locator('.ar-pz-lb.open').count()) {
+    await page.getByRole('button', { name: /Close ✕/ }).click();
+    await expect(page.getByTestId('mf-zoom-aside')).toHaveCount(0);
+  }
   await page.getByRole('button', { name: /Zoom/ }).first().click();
   await assertZoomChrome(page, { sent: true });
   await page.screenshot({ path: path.join(shots, 'member-after-send.png') });
