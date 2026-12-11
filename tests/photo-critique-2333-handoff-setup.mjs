@@ -62,9 +62,7 @@ export function createQ2333Suite() {
       if (/photo-critique-review/i.test(url.pathname)) {
         const ret = url.searchParams.get('return');
         expect(ret).toBeTruthy();
-        const retUrl = new URL(ret);
-        const base = (process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010').replace(/\/$/, '');
-        const dest = new URL(`${retUrl.pathname}${retUrl.search}`, base);
+        const dest = new URL(ret);
         const tok = mint(7200);
         dest.searchParams.delete('session');
         if (!opts.hashOnly) dest.searchParams.set('session', tok);
