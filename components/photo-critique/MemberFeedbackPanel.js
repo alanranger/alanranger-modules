@@ -173,7 +173,7 @@ async function saveFeedback(id, body) {
   return json;
 }
 
-export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW, readOnlyShare = false }) {
+export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW, origH = 0, readOnlyShare = false }) {
   const points = useMemo(() => feedbackPoints(critique), [critique]);
   const [marks, setMarks] = useState({});
   const [circles, setCircles] = useState([]);
@@ -445,6 +445,8 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
             zoomSrc={zoomSrc}
             critique={critique}
             natW={natW}
+            origW={natW}
+            origH={origH}
             title="Your photo"
             highlightId={focus.kind === 'point' ? focus.id : null}
             onMarkerActivate={activatePoint}

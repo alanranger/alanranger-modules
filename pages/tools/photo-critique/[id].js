@@ -1018,6 +1018,8 @@ export default function PhotoCritiqueDetailPage() {
                 zoomSrc={zoomPhoto}
                 critique={c}
                 natW={natW}
+                origW={natW}
+                origH={Number(row.source_height) || 0}
                 title="Your photo"
                 reviewMode={reviewMode}
                 findingMarks={reviewMarks}
@@ -1140,6 +1142,7 @@ export default function PhotoCritiqueDetailPage() {
                 photo={photo}
                 zoomSrc={zoomPhoto}
                 natW={natW}
+                origH={Number(row.source_height) || 0}
                 readOnlyShare={shareMode}
               />
             </div>

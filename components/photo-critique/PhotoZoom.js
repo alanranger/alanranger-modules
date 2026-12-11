@@ -78,7 +78,8 @@ const css = `
 .ar-pz-lb{position:fixed;inset:0;width:auto;max-width:none;min-width:0;box-sizing:border-box;overflow:hidden;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:80;font-family:${FONT}}
 .ar-pz-lb.open{display:flex}
 .ar-pz-lbbar{display:flex;justify-content:flex-end;align-items:center;padding:10px 16px;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
-.ar-pz-lbhint{margin-right:auto;min-width:0;flex:1 1 140px;color:#fff;font-size:14px;font-weight:400}
+.ar-pz-lbhint{margin-right:auto;min-width:0;flex:1 1 220px;display:flex;flex-direction:column;gap:2px;color:#fff;font-size:14px;font-weight:400}
+.ar-pz-lbnote{color:#9ca3af;font-size:13px;font-weight:400;line-height:1.35;max-width:36em}
 .ar-pz-lbtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0;justify-content:flex-end}
 .ar-pz-lbtools .ar-pz-btn{flex:0 0 auto;white-space:nowrap}
 .ar-pz-lbbody{display:flex;flex:1;min-width:0;min-height:0;width:100%;overflow:hidden;align-items:stretch;box-sizing:border-box}
@@ -473,8 +474,16 @@ function zoomHint() {
     : 'Scroll to zoom · drag to move · click to close';
 }
 
+function viewZoomNote(viewW, origW, origH) {
+  if (!viewW) return '';
+  const size = origW && origH
+    ? ` to ${viewW} pixels (your original is ${origW} × ${origH})`
+    : ` to ${viewW} pixels`;
+  return `This view is reduced${size}, so zoom is not necessarily a reflection of resolution or sharpness against the original.`;
+}
+
 function LightboxLayer({
-  src, natW, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open,
+  src, natW, origW = 0, origH = 0, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open,
   reviewMode, markCard, findingMarks, onFindingMark, highlightId, onActivate,
   aside = null, circleEdit = null
 }) {
@@ -486,6 +495,7 @@ function LightboxLayer({
   const [zoomPct, setZoomPct] = useState(100);
   const [hint, setHint] = useState(zoomHint);
   const [sheetOpen, setSheetOpen] = useState(true);
+  const [viewW, setViewW] = useState(0);
   const drawing = !!(circleEdit && circleEdit.allowDraw);
 
   const apply = useCallback(() => {
@@ -611,6 +621,7 @@ function LightboxLayer({
     x: (viewRef.current?.clientWidth || 0) / 2,
     y: (viewRef.current?.clientHeight || 0) / 2
   });
+  const resNote = viewZoomNote(viewW, origW, origH);
 
   return (
     <div className={`ar-pz-lb open${aside ? ' has-aside' : ''}${drawing ? ' draw' : ''}`} role="dialog" aria-modal="true" aria-label="Zoom viewer" onClick={(e) => {
@@ -618,7 +629,10 @@ function LightboxLayer({
     }}
     >
       <div className="ar-pz-lbbar">
-        <span className="ar-pz-lbhint">{hint}</span>
+        <span className="ar-pz-lbhint">
+          {hint}
+          {resNote ? <span className="ar-pz-lbnote" data-testid="ar-pz-res-note">{resNote}</span> : null}
+        </span>
         <div className="ar-pz-lbtools">
           <span style={{ color: '#f9fafb', fontSize: 14, fontFamily: FONT, fontWeight: 400 }} aria-live="polite">
             Zoom {zoomPct}%
@@ -707,7 +721,16 @@ function LightboxLayer({
         }}
       >
         <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}${reviewMode ? ' ar-pz-review' : ''}${markCard ? ' ar-pz-card' : ''}${(reviewMode || markCard) && focusId ? ' ar-pz-has-open' : ''}${drawing ? ' draw' : ''}${aside ? ' ar-pz-hide-tips' : ''}`} ref={innerRef}>
-          <img ref={imgRef} src={src} alt="" draggable={false} onLoad={doFit} />
+          <img
+            ref={imgRef}
+            src={src}
+            alt=""
+            draggable={false}
+            onLoad={(e) => {
+              setViewW(e.currentTarget.naturalWidth || 0);
+              doFit();
+            }}
+          />
           {markers.map((m) => (
             <MarkerNode
               key={m.id}
@@ -819,6 +842,8 @@ export function PhotoWithMarkers({
   zoomSrc,
   critique,
   natW: natWProp,
+  origW = 0,
+  origH = 0,
   title = 'Your photo',
   reviewMode = false,
   findingMarks = [],
@@ -975,6 +1000,8 @@ export function PhotoWithMarkers({
         open={lbOpen}
         src={bigSrc}
         natW={natW || 1500}
+        origW={origW || natWProp || 0}
+        origH={origH || 0}
         markers={markers}
         markersOn={markersOn}
         setMarkersOn={setMarkersOn}
