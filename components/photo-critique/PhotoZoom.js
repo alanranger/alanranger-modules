@@ -60,10 +60,23 @@ const css = `
 .ar-pz-lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:80;font-family:${FONT}}
 .ar-pz-lb.open{display:flex}
 .ar-pz-lbbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:8px;flex-wrap:wrap}
+.ar-pz-lbbody{display:flex;flex:1;min-height:0;align-items:stretch}
 .ar-pz-lbview{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
+.ar-pz-lb.has-aside .ar-pz-lbview{flex:1 1 65%;min-width:0}
+.ar-pz-lbaside{flex:0 0 35%;min-width:0;overflow:auto;background:#131a22;border-left:1px solid #2a3542;padding:14px 16px}
+.ar-pz-sheet-toggle{display:none}
+.ar-pz-lb.draw .ar-pz-lbview{cursor:crosshair}
+.ar-pz-lb.draw .ar-pz-lbinner .ar-pz-mk{z-index:4}
 .ar-pz-lbinner{position:absolute;left:0;top:0;transform-origin:0 0}
 .ar-pz-lbinner img{display:block}
 .ar-pz-lbinner .ar-pz-mk{width:22px;height:22px;font-size:12px}
+@media (max-width:768px){
+.ar-pz-lb.has-aside .ar-pz-lbbody{flex-direction:column}
+.ar-pz-lb.has-aside .ar-pz-lbview{flex:1 1 52%;min-height:38vh}
+.ar-pz-lbaside{flex:0 0 auto;max-height:42vh;border-left:0;border-top:1px solid #2a3542}
+.ar-pz-lbaside.collapsed{max-height:48px;overflow:hidden}
+.ar-pz-sheet-toggle{display:block;width:100%;margin:0 0 8px;background:#243041;color:#e6ebf1;border:1px solid #2a3542;border-radius:6px;padding:8px 12px;font:700 13px ${FONT};cursor:pointer}
+}
 .ar-pz-go{color:#f9fafb;font-weight:700;text-decoration:underline dotted ${OR};text-underline-offset:4px;text-decoration-thickness:2px;cursor:pointer}
 .ar-pz-go::after{content:" ⤢";color:${OR};font-size:12px}
 .ar-pz-go:hover{color:${OR}}
@@ -299,8 +312,8 @@ function cardMarkOf(hit) {
   };
 }
 
-function MarkerNode({ m, openId, setOpenId, reviewMode, markCard, findingMarks, onFindingMark, highlightId, onActivate }) {
-  const open = openId === m.id;
+function MarkerNode({ m, openId, setOpenId, reviewMode, markCard, findingMarks, onFindingMark, highlightId, onActivate, pickOnly = false }) {
+  const open = !pickOnly && openId === m.id;
   const tipRef = useRef(null);
   const st = markStatus(findingMarks, m);
   const sticky = !!(reviewMode || markCard);
@@ -363,6 +376,10 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, markCard, findingMarks, 
         }}
         onClick={(e) => {
           e.stopPropagation();
+          if (pickOnly) {
+            onActivate?.(m);
+            return;
+          }
           const next = open ? null : m.id;
           setOpenId(next);
           if (next && onActivate) onActivate(m);
@@ -371,6 +388,10 @@ function MarkerNode({ m, openId, setOpenId, reviewMode, markCard, findingMarks, 
           if (isTypingTarget(e.target)) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
+            if (pickOnly) {
+              onActivate?.(m);
+              return;
+            }
             const next = open ? null : m.id;
             setOpenId(next);
             if (next && onActivate) onActivate(m);
@@ -433,7 +454,8 @@ function zoomHint() {
 
 function LightboxLayer({
   src, natW, markers, markersOn, setMarkersOn, hasMarkers, focusId, setFocusId, onClose, open,
-  reviewMode, markCard, findingMarks, onFindingMark, highlightId, onActivate
+  reviewMode, markCard, findingMarks, onFindingMark, highlightId, onActivate,
+  aside = null, circleEdit = null
 }) {
   const viewRef = useRef(null);
   const innerRef = useRef(null);
@@ -442,6 +464,8 @@ function LightboxLayer({
   const pointers = useRef(new Map());
   const [zoomPct, setZoomPct] = useState(100);
   const [hint, setHint] = useState(zoomHint);
+  const [sheetOpen, setSheetOpen] = useState(true);
+  const drawing = !!(circleEdit && circleEdit.allowDraw);
 
   const apply = useCallback(() => {
     const { s, tx, ty } = state.current;
@@ -510,12 +534,26 @@ function LightboxLayer({
   useEffect(() => {
     if (!open) return undefined;
     setHint(zoomHint());
+    setSheetOpen(true);
     const frame = requestAnimationFrame(() => {
-      doFit();
-      if (focusId != null) focusMarker(focusId);
+      requestAnimationFrame(() => {
+        doFit();
+        if (focusId != null) focusMarker(focusId);
+      });
     });
     return () => cancelAnimationFrame(frame);
   }, [open, focusId, doFit, focusMarker]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const view = viewRef.current;
+    if (!view || typeof ResizeObserver !== 'function') return undefined;
+    const ro = new ResizeObserver(() => {
+      if (Math.abs(state.current.s - state.current.fit) < 0.03) doFit();
+    });
+    ro.observe(view);
+    return () => ro.disconnect();
+  }, [open, doFit]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -554,7 +592,7 @@ function LightboxLayer({
   });
 
   return (
-    <div className="ar-pz-lb open" role="dialog" aria-modal="true" aria-label="Zoom viewer" onClick={(e) => {
+    <div className={`ar-pz-lb open${aside ? ' has-aside' : ''}${drawing ? ' draw' : ''}`} role="dialog" aria-modal="true" aria-label="Zoom viewer" onClick={(e) => {
       if (e.target === e.currentTarget) onClose();
     }}
     >
@@ -576,10 +614,15 @@ function LightboxLayer({
           <button type="button" className="ar-pz-btn" onClick={onClose}>Close ✕</button>
         </div>
       </div>
+      <div className="ar-pz-lbbody">
       <div
         className="ar-pz-lbview"
         ref={viewRef}
         onPointerDown={(e) => {
+          if (drawing) {
+            if (e.target.closest('.ar-pz-mk') || e.target.closest('canvas')) return;
+            return;
+          }
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (pointers.current.size === 2) {
             const pts = [...pointers.current.values()];
@@ -631,7 +674,8 @@ function LightboxLayer({
           state.current.pinch = null;
           state.current.drag = null;
           state.current.press = null;
-          e.currentTarget.style.cursor = 'grab';
+          e.currentTarget.style.cursor = drawing ? 'crosshair' : 'grab';
+          if (drawing) return;
           if (press && !press.moved && !e.target.closest('.ar-pz-mk')) onClose();
         }}
         onPointerCancel={(e) => {
@@ -641,7 +685,7 @@ function LightboxLayer({
           state.current.press = null;
         }}
       >
-        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}${reviewMode ? ' ar-pz-review' : ''}${markCard ? ' ar-pz-card' : ''}${(reviewMode || markCard) && focusId ? ' ar-pz-has-open' : ''}`} ref={innerRef}>
+        <div className={`ar-pz-lbinner${markersOn ? '' : ' ar-pz-hide'}${reviewMode ? ' ar-pz-review' : ''}${markCard ? ' ar-pz-card' : ''}${(reviewMode || markCard) && focusId ? ' ar-pz-has-open' : ''}${drawing ? ' draw' : ''}${aside ? ' ar-pz-hide-tips' : ''}`} ref={innerRef}>
           <img ref={imgRef} src={src} alt="" draggable={false} onLoad={doFit} />
           {markers.map((m) => (
             <MarkerNode
@@ -657,7 +701,30 @@ function LightboxLayer({
               onActivate={onActivate}
             />
           ))}
+          {circleEdit ? (
+            <CircleCanvas
+              overlay
+              shapes={circleEdit.shapes}
+              setShapes={circleEdit.setShapes}
+              overlayShapes={circleEdit.overlayShapes || []}
+              selected={circleEdit.selected}
+              onSelect={circleEdit.onSelect}
+              idKind={circleEdit.idKind || 'letter'}
+              readOnly={!drawing || !!circleEdit.readOnly}
+              allowDraw={drawing}
+              testId={drawing ? 'mf-draw-surface' : 'mf-zoom-circle-canvas'}
+            />
+          ) : null}
         </div>
+      </div>
+      {aside ? (
+        <aside className={`ar-pz-lbaside${sheetOpen ? '' : ' collapsed'}`} data-testid="mf-zoom-aside">
+          <button type="button" className="ar-pz-sheet-toggle" data-testid="mf-zoom-sheet" onClick={() => setSheetOpen((v) => !v)}>
+            {sheetOpen ? 'Hide feedback' : 'Show feedback'}
+          </button>
+          {aside}
+        </aside>
+      ) : null}
       </div>
     </div>
   );
@@ -744,7 +811,9 @@ export function PhotoWithMarkers({
   markCard = false,
   openMarkerId = null,
   openNonce = 0,
-  onMarkerOpenChange = null
+  onMarkerOpenChange = null,
+  zoomAside = null,
+  onLightboxChange = null
 }) {
   const { markers, byKey } = useMemo(() => buildMarkers(critique), [critique]);
   const hasMarkers = markers.length > 0;
@@ -767,7 +836,14 @@ export function PhotoWithMarkers({
   const openZoom = useCallback((markerId) => {
     setLbFocus(markerId || null);
     setLbOpen(true);
-  }, []);
+    onLightboxChange?.(true);
+  }, [onLightboxChange]);
+
+  const closeZoom = useCallback(() => {
+    setLbOpen(false);
+    setLbFocus(null);
+    onLightboxChange?.(false);
+  }, [onLightboxChange]);
 
   useEffect(() => {
     window.__arPz = {
@@ -847,17 +923,17 @@ export function PhotoWithMarkers({
           onFindingMark={onFindingMark}
           highlightId={highlightId}
           onActivate={onMarkerActivate}
-          circleEdit={circleEdit}
+          circleEdit={circleEdit && !(zoomAside && lbOpen) ? circleEdit : (circleEdit ? { ...circleEdit, allowDraw: false, passClicks: false } : null)}
           drawCircleMode={drawCircleMode}
           onCircleDrawn={onCircleDrawn}
           memberCircles={memberCircles}
           onZoom={() => openZoom(null)}
         />
-        <p style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
+        <p data-testid="mf-zoom-hint" style={{ margin: 0, fontSize: 13, color: '#9ca3af', fontFamily: FONT }}>
           {circleEdit
             ? (markCard
               ? 'Click a marker to agree or disagree. × or Esc closes the card so you can tap the next one.'
-              : 'Use Zoom if you want a closer look.')
+              : 'Use Zoom for a closer look. You can give feedback and circle things there too.')
             : hasMarkers
               ? (reviewMode || markCard
                 ? 'Click a number to open its card, then Agree or Not right. Click the photo to zoom in.'
@@ -875,13 +951,15 @@ export function PhotoWithMarkers({
         hasMarkers={hasMarkers}
         focusId={lbFocus}
         setFocusId={setLbFocus}
-        onClose={() => { setLbOpen(false); setLbFocus(null); }}
+        onClose={closeZoom}
         reviewMode={reviewMode}
         markCard={markCard}
         findingMarks={findingMarks}
         onFindingMark={onFindingMark}
         highlightId={highlightId}
         onActivate={onMarkerActivate}
+        aside={lbOpen && zoomAside ? zoomAside : null}
+        circleEdit={zoomAside ? circleEdit : null}
       />
     </>
   );

@@ -62,9 +62,8 @@ export default function CircleCanvas({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (overlay) {
-      const box = canvas.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.round(box.width));
-      canvas.height = Math.max(1, Math.round(box.height));
+      canvas.width = Math.max(1, Math.round(canvas.offsetWidth || canvas.getBoundingClientRect().width));
+      canvas.height = Math.max(1, Math.round(canvas.offsetHeight || canvas.getBoundingClientRect().height));
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     } else {
       const img = imgRef.current;
@@ -184,17 +183,37 @@ export default function CircleCanvas({
   const sel = shapes.find((s) => s.n === selected);
 
   return (
-    <canvas
-      ref={canvasRef}
-      title={title}
-      data-testid={testId}
-      data-rx={sel ? String(sel.rx) : ''}
-      data-ry={sel ? String(sel.ry) : ''}
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      style={style}
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        title={title}
+        data-testid={testId}
+        data-rx={sel ? String(sel.rx) : ''}
+        data-ry={sel ? String(sel.ry) : ''}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        style={style}
+      />
+      {overlay
+        ? shapes.map((s) => (
+          <span
+            key={s.n}
+            data-testid={`mf-photo-circ-${s.n}`}
+            style={{
+              position: 'absolute',
+              left: `${s.x * 100}%`,
+              top: `${s.y * 100}%`,
+              width: 8,
+              height: 8,
+              transform: 'translate(-50%,-50%)',
+              pointerEvents: 'none',
+              zIndex: 2
+            }}
+          />
+        ))
+        : null}
+    </>
   );
 }
