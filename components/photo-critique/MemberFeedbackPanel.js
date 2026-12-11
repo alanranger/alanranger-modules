@@ -333,12 +333,12 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
             Optional. Your feedback goes to Alan and helps improve the tool. It doesn&apos;t change your critique.
           </p>
           <div data-testid="mf-step-1">
-            <div style={{ fontWeight: 700 }}>Step 1 – Check its points</div>
+            <div style={{ fontWeight: 700 }}>Part 1 – Check its points</div>
             <p className="ar-mf-how">Click a number on the photo, or use the buttons below, to agree, disagree or comment.</p>
             {pointCards}
           </div>
           <div data-testid="mf-step-2" style={{ marginTop: 16 }}>
-            <div style={{ fontWeight: 700 }}>Step 2 – Did it miss anything?</div>
+            <div style={{ fontWeight: 700 }}>Part 2 – Did it miss anything?</div>
             <p className="ar-mf-how">Click Circle something it missed, then drag on the photo to draw round it, and type a few words about it. Undo removes your last circle.</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" className={`ar-mf-tb${drawOn ? ' on' : ''}`} disabled={locked} data-testid="mf-circle-mode" onClick={() => setDrawOn((v) => !v)}>
@@ -361,7 +361,7 @@ export default function MemberFeedbackPanel({ id, critique, photo, zoomSrc, natW
             </div>
           </div>
           <div data-testid="mf-step-3" style={{ marginTop: 16 }}>
-            <div style={{ fontWeight: 700 }}>Step 3 – Overall</div>
+            <div style={{ fontWeight: 700 }}>Part 3 – Overall</div>
             <div style={{ fontWeight: 700, marginTop: 8 }}>Overall, how useful was this critique?</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
               {[

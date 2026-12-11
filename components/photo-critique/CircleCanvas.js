@@ -170,9 +170,11 @@ export default function CircleCanvas({
     return <div style={{ aspectRatio: '3/2', background: '#1f2937', borderRadius: 8 }} />;
   }
 
+  const drawing = overlay && allowDraw && !readOnly;
   const style = overlay
     ? {
-      position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1,
+      position: 'absolute', inset: 0, width: '100%', height: '100%',
+      zIndex: drawing ? 10 : 1,
       cursor: readOnly ? 'default' : 'crosshair', touchAction: 'none',
       pointerEvents: readOnly ? 'none' : 'auto', background: 'transparent'
     }

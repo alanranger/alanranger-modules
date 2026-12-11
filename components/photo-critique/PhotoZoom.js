@@ -88,7 +88,8 @@ const css = `
 .ar-pz-lbaside{flex:1 1 35%;max-width:35%;min-width:0;box-sizing:border-box;overflow:auto;background:#131a22;border-left:1px solid #2a3542;padding:14px 16px}
 .ar-pz-sheet-toggle{display:none}
 .ar-pz-lb.draw .ar-pz-lbview{cursor:crosshair}
-.ar-pz-lb.draw .ar-pz-lbinner .ar-pz-mk{z-index:4}
+.ar-pz-lb.draw .ar-pz-lbinner canvas{z-index:10}
+.ar-pz-lb.draw .ar-pz-lbinner .ar-pz-mk{pointer-events:none!important}
 .ar-pz-lbinner{position:absolute;left:0;top:0;transform-origin:0 0}
 .ar-pz-lbinner img{display:block}
 .ar-pz-lbinner .ar-pz-mk{width:22px;height:22px;font-size:12px}
@@ -105,9 +106,8 @@ const css = `
 .ar-pz-circ{position:absolute;border:2px dashed #93c5fd;border-radius:50%;box-sizing:border-box;z-index:3;pointer-events:none}
 .ar-pz-circ span{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#93c5fd;color:#0b0f14;font:700 11px Arial;padding:2px 6px;border-radius:10px;white-space:nowrap}
 .ar-pz-fig.draw{cursor:crosshair}
-.ar-pz-fig.draw .ar-pz-mk{z-index:4}
-.ar-pz-fig.draw canvas{z-index:3}
-.ar-pz-fig.draw-pass .ar-pz-mk{pointer-events:none}
+.ar-pz-fig.draw canvas{z-index:10}
+.ar-pz-fig.draw .ar-pz-mk,.ar-pz-fig.draw-pass .ar-pz-mk{pointer-events:none!important}
 .ar-pz-num{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#0b0f14;font-family:${FONT}}
 .ar-pz-review .ar-pz-num{width:28px;height:28px;flex:0 0 28px;font-size:14px}
 .ar-pz-num.warn{background:${WARN}}.ar-pz-num.main{background:${MAIN}}

@@ -79,9 +79,9 @@ async function notOrange(btn) {
 }
 
 async function assertSteps(root) {
-  await expect(root.getByTestId('mf-step-1')).toContainText('Step 1 – Check its points');
-  await expect(root.getByTestId('mf-step-2')).toContainText('Step 2 – Did it miss anything?');
-  await expect(root.getByTestId('mf-step-3')).toContainText('Step 3 – Overall');
+  await expect(root.getByTestId('mf-step-1')).toContainText('Part 1 – Check its points');
+  await expect(root.getByTestId('mf-step-2')).toContainText('Part 2 – Did it miss anything?');
+  await expect(root.getByTestId('mf-step-3')).toContainText('Part 3 – Overall');
   const order = await root.evaluate((el) => (
     [...el.querySelectorAll('[data-testid="mf-step-1"], [data-testid="mf-step-2"], [data-testid="mf-step-3"]')]
       .map((n) => n.getAttribute('data-testid'))
