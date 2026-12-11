@@ -6,6 +6,7 @@ import { assertJpeg, prepareJpeg, putSigned } from '../../lib/photo-critique/pre
 import {
   authHeaders,
   bindMemberToolSession,
+  dropSessionFromRouter,
   isAdminReviewContext,
   ensureSession,
   clearCritiqueHandoffAttempted,
@@ -334,10 +335,7 @@ export default function PhotoCritiqueUploadPage() {
     ensureSession()
       .then(async (token) => {
         const sessionTok = token || bound;
-        if (router.query.session) {
-          const { session: _drop, ...rest } = router.query;
-          router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
-        }
+        dropSessionFromRouter(router);
         if (!sessionTok) {
           const headers = await authHeaders();
           if (!headers.Authorization) {

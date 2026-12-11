@@ -62,21 +62,18 @@ export function createQ2333Suite() {
       if (/photo-critique-review/i.test(url.pathname)) {
         const ret = url.searchParams.get('return');
         expect(ret).toBeTruthy();
-        const dest = new URL(ret);
-        const appOrigin = (process.env.PLAYWRIGHT_BASE_URL || process.env.NEXT_PUBLIC_APP_ORIGIN || 'http://127.0.0.1:3010').replace(/\/$/, '');
-        if (dest.origin !== appOrigin) {
-          dest.protocol = new URL(appOrigin).protocol;
-          dest.host = new URL(appOrigin).host;
-        }
+        const retUrl = new URL(ret);
+        const base = (process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010').replace(/\/$/, '');
+        const dest = new URL(`${retUrl.pathname}${retUrl.search}`, base);
         const tok = mint(7200);
         dest.searchParams.delete('session');
         if (!opts.hashOnly) dest.searchParams.set('session', tok);
         dest.hash = `ar_s=${encodeURIComponent(tok)}`;
-        const loc = dest.toString().replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        const loc = dest.toString();
         await route.fulfill({
           status: 200,
           contentType: 'text/html',
-          body: `<html><head><meta http-equiv="refresh" content="0;url=${loc}"></head><body></body></html>`
+          body: `<html><body><script>window.location.replace(${JSON.stringify(loc)})</script></body></html>`
         });
         return;
       }
@@ -89,6 +86,7 @@ export function createQ2333Suite() {
   }
 
   async function assertNoTokenLeak(page) {
+    await page.waitForFunction(() => !String(location.href).includes('critique_session.') && !String(location.hash).includes('ar_s='), null, { timeout: 10000 });
     const body = await page.locator('body').innerText();
     expect(body).not.toMatch(/critique_session\./);
     expect(page.url()).not.toMatch(/session=/);

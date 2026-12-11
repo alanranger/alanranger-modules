@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import {
   authHeaders,
   bindMemberToolSession,
+  dropSessionFromRouter,
   isAdminReviewContext,
   ensureSession,
   clearCritiqueHandoffAttempted,
@@ -745,10 +746,7 @@ export default function PhotoCritiqueDetailPage() {
       setNeedLogin(true);
       return;
     }
-    if (router.query.session) {
-      const { session: _drop, ...rest } = router.query;
-      router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
-    }
+    dropSessionFromRouter(router);
     load(bound);
   }, [router.isReady, id, shareMode, shareToken]);
 

@@ -3,7 +3,10 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import { createQ2333Suite, shots } from './photo-critique-2333-handoff-setup.mjs';
 
-test.use({ browserName: 'webkit' });
+test.use({
+  browserName: 'webkit',
+  userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15'
+});
 
 const suite = createQ2333Suite();
 let critiqueId;
