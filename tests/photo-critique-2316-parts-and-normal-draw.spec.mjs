@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from '../scripts/load-env.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { cleanupPwMember } from './pw-test-cleanup.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
@@ -163,6 +164,10 @@ async function runViewport(page, { width, height, tag }) {
 }
 
 test.describe.configure({ mode: 'serial' });
+
+test.afterAll(async () => {
+  await cleanupPwMember(sb(), MEMBER);
+});
 
 test('Part labels + normal-view circle draw at 1707 and 390', async ({ page }) => {
   fs.mkdirSync(shots, { recursive: true });

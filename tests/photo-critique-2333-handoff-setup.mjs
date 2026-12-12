@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from '../scripts/load-env.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { keepTestRows } from './pw-test-cleanup.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
@@ -49,6 +50,7 @@ export function createQ2333Suite() {
   }
 
   async function cleanup() {
+    if (keepTestRows()) return;
     const client = sb();
     const { data: rows } = await client.from('critiques').select('id').eq('member_id', member);
     for (const r of rows || []) await deleteCritiqueAndStorage(client, r.id);

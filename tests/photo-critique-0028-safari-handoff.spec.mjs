@@ -13,7 +13,8 @@ import {
   vercelBypassHeaders,
   photoFrame,
   drawFromMarker,
-  feedbackRow
+  feedbackRow,
+  cleanup
 } from './photo-critique-0028-setup.mjs';
 
 const bypass = vercelBypassHeaders();
@@ -30,6 +31,10 @@ test.beforeAll(async () => {
   fs.mkdirSync(shots0028, { recursive: true });
   fs.writeFileSync(idsFile, `member\t${MEMBER}\n`);
   expect(bypass['x-vercel-protection-bypass'], 'VERCEL_AUTOMATION_BYPASS_SECRET missing').toBeTruthy();
+});
+
+test.afterAll(async () => {
+  await cleanup();
 });
 
 async function hopOpensCritique(page, tag) {

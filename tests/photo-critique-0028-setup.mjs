@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from '../scripts/load-env.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { cleanupPwMember } from './pw-test-cleanup.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
@@ -129,6 +130,10 @@ export async function drawFromMarker(page) {
   await page.mouse.down();
   await page.mouse.move(x0 + 90, y0 + 70, { steps: 12 });
   await page.mouse.up();
+}
+
+export async function cleanup() {
+  return cleanupPwMember(sb(), MEMBER);
 }
 
 export async function feedbackRow(critiqueId) {

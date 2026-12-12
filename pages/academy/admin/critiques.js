@@ -90,9 +90,13 @@ function applyFilters(items, f) {
     && matchesSearch(it, needle));
 }
 
+function isPwTestMember(id) {
+  return String(id || '').startsWith('pw-');
+}
+
 function computeTiles(items) {
   const monthKey = londonMonthKeyOf(new Date().toISOString());
-  const live = items.filter((i) => !isFailedItem(i) && !i.is_rules_test);
+  const live = items.filter((i) => !isFailedItem(i) && !i.is_rules_test && !isPwTestMember(i.member_id));
   // Members' feedback is a real-member engagement stat, so tests are excluded.
   const real = live.filter((i) => !i.is_test);
   const toReview = live.filter((i) => !i.reviewed);
