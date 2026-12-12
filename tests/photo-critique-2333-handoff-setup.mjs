@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from '../scripts/load-env.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-import { keepTestRows } from './pw-test-cleanup.mjs';
+import { cleanupPwMember } from './pw-test-cleanup.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
@@ -16,7 +16,7 @@ if (!process.env.CRITIQUE_SESSION_SECRET) {
 const require = createRequire(import.meta.url);
 const { mintSession } = require('../lib/photo-critique/member-auth.js');
 const { mockCritique } = require('../lib/photo-critique/schema.js');
-const { deleteCritiqueAndStorage, saveDisplayCopy } = require('../lib/photo-critique/storage.js');
+const { saveDisplayCopy } = require('../lib/photo-critique/storage.js');
 
 const fixture = path.join(root, 'tests/fixtures/sample.jpg');
 export const shots = path.join(
@@ -50,10 +50,7 @@ export function createQ2333Suite() {
   }
 
   async function cleanup() {
-    if (keepTestRows()) return;
-    const client = sb();
-    const { data: rows } = await client.from('critiques').select('id').eq('member_id', member);
-    for (const r of rows || []) await deleteCritiqueAndStorage(client, r.id);
+    await cleanupPwMember(sb(), member);
   }
 
   async function interceptLauncher(page, hops, opts = {}) {

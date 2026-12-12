@@ -87,7 +87,9 @@ test('deleteCritiqueAndStorage also deletes member feedback', async () => {
       }
     },
     from(table) {
-      return {
+      const api = {
+        select() { return api; },
+        update() { return { eq() { return Promise.resolve({}); } }; },
         delete() {
           return {
             eq(col, val) {
@@ -95,8 +97,11 @@ test('deleteCritiqueAndStorage also deletes member feedback', async () => {
               return Promise.resolve({});
             }
           };
-        }
+        },
+        eq() { return api; },
+        maybeSingle: async () => ({ data: null })
       };
+      return api;
     }
   };
   await deleteCritiqueAndStorage(sb, 'abc');
