@@ -14,3 +14,4 @@ supabase/.temp/
 
 # Separate repo (github.com/alanranger/alanranger-modules) cloned inside this folder; not a submodule
 alanranger-modules/
+tests/.pw-q0005-profile/

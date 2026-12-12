@@ -14,6 +14,7 @@ import {
   markAdminHandoffAttempted,
   maybeRenewAdminSession,
 } from '../lib/photo-critique/client-session';
+import HandoffDebugPanel from '../components/photo-critique/HandoffDebugPanel';
 
 function AdminAuthGate({ children }) {
   const [phase, setPhase] = useState('checking');
@@ -125,13 +126,19 @@ function App({ Component, pageProps }) {
     return (
       <AdminAuthGate>
         <AdminSessionCacheProvider>
+          <HandoffDebugPanel />
           <Component {...pageProps} />
         </AdminSessionCacheProvider>
       </AdminAuthGate>
     );
   }
 
-  return <Component {...pageProps} />;
+  return (
+    <>
+      <HandoffDebugPanel />
+      <Component {...pageProps} />
+    </>
+  );
 }
 
 export default App;

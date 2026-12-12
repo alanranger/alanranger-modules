@@ -1,7 +1,15 @@
 import { critiqueHandoffHref, buildCritiqueReturnUrl, LOGIN_URL } from '../../lib/photo-critique/client-session';
 
 const FONT = 'Arial, Helvetica, sans-serif';
-const box = { minHeight: '100vh', background: '#0b0f14', color: '#f9fafb', padding: 40, fontFamily: FONT, maxWidth: 520 };
+const box = {
+  minHeight: '100vh',
+  background: '#0b0f14',
+  color: '#f9fafb',
+  padding: 40,
+  fontFamily: FONT,
+  maxWidth: 520,
+  overflow: 'hidden'
+};
 const link = {
   background: 'transparent',
   border: '1px solid #374151',
@@ -16,7 +24,9 @@ const link = {
   display: 'inline-flex',
   alignItems: 'center',
   marginTop: 12,
-  marginRight: 10
+  marginRight: 10,
+  overflow: 'hidden',
+  maxWidth: '100%'
 };
 
 /** Login-ended screen. `stuck` = already came back from a hand-off with no session. */

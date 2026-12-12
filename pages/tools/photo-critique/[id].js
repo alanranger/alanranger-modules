@@ -49,6 +49,7 @@ import { formatCritiqueWhen } from '../../../lib/photo-critique/critique-time';
 import pcStyles from '../../../styles/PhotoCritique.module.css';
 import ShareLinkControl, { useAdminViewer } from '../../../components/photo-critique/ShareLinkControl';
 import CritiqueLoginEnded from '../../../components/photo-critique/CritiqueLoginEnded';
+import { handoffDebugStep } from '../../../lib/photo-critique/handoff-debug';
 
 const { BOOK_COURSE_URL, DASHBOARD_URL, ACADEMY_HOME_URL } = siteUrls;
 const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
@@ -709,12 +710,16 @@ export default function PhotoCritiqueDetailPage() {
       const headers = await authHeaders();
       if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
       if (!headers.Authorization) {
+        handoffDebugStep('load', { reason: 'no-authorization' });
+        dropSessionFromRouter(router);
         if (reloginForCritique()) return;
         setNeedLogin(true);
         return;
       }
       const res = await fetch(`/api/photo-critique/${id}`, { headers });
+      handoffDebugStep('load', { status: res.status });
       if (res.status === 401) {
+        dropSessionFromRouter(router);
         if (reloginForCritique()) return;
         setNeedLogin(true);
         return;
@@ -722,6 +727,7 @@ export default function PhotoCritiqueDetailPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to load');
       if (token || headers.Authorization) clearCritiqueHandoffAttempted();
+      dropSessionFromRouter(router);
       setData(json);
     } catch (e) {
       setError(e.message);
@@ -736,8 +742,9 @@ export default function PhotoCritiqueDetailPage() {
       return;
     }
     if (!id) return;
-    const bound = bindMemberToolSession();
+    const bound = bindMemberToolSession(router.query);
     if (!bound) {
+      dropSessionFromRouter(router);
       if (isAdminReviewContext()) {
         setNeedLogin(true);
         return;
@@ -848,7 +855,9 @@ export default function PhotoCritiqueDetailPage() {
   }
 
   if (!shareMode && needLogin) {
-    return <CritiqueLoginEnded stuck={String(router.query.handoff || '') === '1'} />;
+    return (
+      <CritiqueLoginEnded stuck={String(router.query.handoff || '') === '1'} />
+    );
   }
   if (error) {
     return (
@@ -937,6 +946,7 @@ export default function PhotoCritiqueDetailPage() {
         {shareMode ? <meta name="robots" content="noindex,nofollow" /> : null}
         <style>{`
           html,body{margin:0;background:#0b0f14;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
+          next-route-announcer,#__next-route-announcer__,#next-route-announcer{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
           a{color:${BRAND};text-decoration:none}a:hover{text-decoration:underline}
           a.ar-pc-steplink:hover{border-color:#6b7280;text-decoration:none}
           button{font:inherit}

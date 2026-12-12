@@ -11,8 +11,10 @@ import {
   ADMIN_RENEW_BEFORE_MS,
   adminSessionNeedsRenew,
   resolveMemberToolSession,
-  isAllowedHandoffReturn
+  isAllowedHandoffReturn,
+  routerAsWithoutSession
 } from '../lib/photo-critique/client-session.js';
+import { redactHandoffText } from '../lib/photo-critique/handoff-debug.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
@@ -46,6 +48,20 @@ test('resolveMemberToolSession handoffs on Academy referrer with stale storage',
       storedToken: stale
     }),
     { action: 'handoff' }
+  );
+});
+
+test('resolveMemberToolSession keeps member token on Academy referrer after recent adopt', () => {
+  const fresh = mintSession({ memberId: 'mem-b', email: 'b@test' }, 3600);
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: 'www.alanranger.com',
+      boundMemberId: 'mem-b',
+      storedToken: fresh,
+      recentAdopt: true
+    }),
+    { action: 'keep', token: fresh }
   );
 });
 
@@ -118,6 +134,23 @@ test('handoff return allow-list is academy admin or member critique on the app o
   assert.equal(isAllowedHandoffReturn('https://alanranger-modules.vercel.app/academy/admin/critiques/abc?batch=x'), true);
   assert.equal(isAllowedHandoffReturn('https://alanranger-modules.vercel.app/tools/photo-critique/abc'), true);
   assert.equal(isAllowedHandoffReturn('https://www.alanranger.com/academy/dashboard'), false);
+});
+
+test('routerAsWithoutSession drops session and keeps debug', () => {
+  const { query, as } = routerAsWithoutSession({
+    pathname: '/tools/photo-critique/[id]',
+    query: { id: 'abc', session: 'critique_session.x', debug: '1' }
+  });
+  assert.equal(query.session, undefined);
+  assert.equal(query.debug, '1');
+  assert.equal(as, '/tools/photo-critique/abc?debug=1');
+});
+
+test('redactHandoffText never leaves a session token', () => {
+  const raw = 'found critique_session.abc.def in /tools/photo-critique/x?session=critique_session.abc.def';
+  const out = redactHandoffText(raw);
+  assert.equal(out.includes('critique_session.abc'), false);
+  assert.match(out, /critique_session\.\[redacted\]/);
 });
 
 test('resolveMemberToolSession keeps same-tab refresh when bound member matches', () => {

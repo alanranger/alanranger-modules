@@ -322,13 +322,15 @@ export default function PhotoCritiqueUploadPage() {
 
   useEffect(() => {
     if (!router.isReady) return;
-    const bound = bindMemberToolSession();
+    const bound = bindMemberToolSession(router.query);
     if (!bound) {
       if (isAdminReviewContext()) {
+        dropSessionFromRouter(router);
         setLoggedIn(false);
         return;
       }
       if (reloginForCritique(resumeOpts())) return;
+      dropSessionFromRouter(router);
       setLoggedIn(false);
       return;
     }
