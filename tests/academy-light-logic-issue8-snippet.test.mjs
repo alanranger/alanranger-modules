@@ -21,13 +21,17 @@ const dash = fs.readFileSync(
   'utf8'
 );
 
-function lightLogicCubeHrefs(html) {
-  const rowStart = html.indexOf('data-applied-id="light-logic-history-of-photography"');
-  assert.ok(rowStart > 0, 'Light & Logic tile 00 missing');
-  const slice = html.slice(rowStart, rowStart + 3500);
-  const hrefs = [...slice.matchAll(/<a href="(https:\/\/www\.alanranger\.com\/blog-on-photography\/[^"]+)"[^>]*class="ar-module-cube ar-applied-learning-cube[^"]*"[^>]*>(\d{2})<\/a>/g)];
-  return hrefs.map((m) => ({ num: m[2], href: m[1] }));
-}
+const EXPECTED_LL = [
+  ['00', 'https://www.alanranger.com/blog-on-photography/the-history-of-photography'],
+  ['01', 'https://www.alanranger.com/blog-on-photography/photography-teaching-has-it-backwards'],
+  ['02', 'https://www.alanranger.com/blog-on-photography/youtube-photography-cant-replace-teaching'],
+  ['03', 'https://www.alanranger.com/blog-on-photography/simplifying-your-photography-composition'],
+  ['04', 'https://www.alanranger.com/blog-on-photography/the-art-of-slow-photography'],
+  ['05', 'https://www.alanranger.com/blog-on-photography/what-a-good-photograph-looks-like'],
+  ['06', 'https://www.alanranger.com/blog-on-photography/photography-gear-isnt-the-problem'],
+  ['07', 'https://www.alanranger.com/blog-on-photography/return-to-your-photography-locations'],
+  ['08', JUDGEMENT_URL],
+];
 
 test('catalog lists Judgement path (no Community placeholder)', () => {
   const section = catalog.APPLIED_LEARNING_SECTIONS.find((s) => s.label === 'Light & Logic articles');
@@ -39,16 +43,13 @@ test('catalog lists Judgement path (no Community placeholder)', () => {
 });
 
 test('dashboard tiles 00–08 are links; 08 is Judgement', () => {
-  const cubes = lightLogicCubeHrefs(dash);
-  assert.equal(cubes.length, 9);
-  for (let i = 0; i <= 8; i++) {
-    const num = String(i).padStart(2, '0');
-    const cube = cubes.find((c) => c.num === num);
-    assert.ok(cube, `tile ${num} missing link`);
+  for (const [num, href] of EXPECTED_LL) {
+    const re = new RegExp(
+      `<a href="${href.replace(/\//g, '\\/')}" class="ar-module-cube ar-applied-learning-cube[^"]*"[^>]*>${num}<\\/a>`
+    );
+    assert.match(dash, re, `tile ${num} link`);
   }
-  const eight = cubes.find((c) => c.num === '08');
-  assert.equal(eight.href, JUDGEMENT_URL);
-  assert.ok(!dash.includes('data-applied-placeholder="true" data-applied-id="light-logic-community"'));
   assert.ok(dash.includes('data-applied-id="light-logic-judgement"'));
   assert.ok(dash.includes('title="Judgement"'));
+  assert.ok(!dash.includes('data-applied-id="light-logic-community"'));
 });
