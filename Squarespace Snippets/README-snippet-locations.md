@@ -65,7 +65,7 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-module-footer-cta-snippet-v2-sends-bearer-token.html` | End-of-lesson CTA | Section Loader block 3 of 3 | **v2.1.0** paste |
 | `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Do-next / Journey strip | `/academy/dashboard` block 1 | **v2.4.3** paste (pack-aware tile 5 sub-text) |
 | `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.2.2** paste (pack-aware membership critique line) |
-| `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Modules Map / Foundation hub | `/academy/online-photography-course` | **v2.1.0** paste |
+| `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Modules Map / Foundation hub | `/academy/online-photography-course` | **v2.1.1** paste |
 | `academy-header-elements-snippet-v2-sends-bearer-token.html` | Academy header chrome | `/academy/dashboard` page Code Block | **v2.1.0** paste |
 | `academy-login-squarespace-snippet-v1.html` | Academy login + `?redirect=` | `/academy/login` | **v5** paste (allows `/photo-critique-review`) |
 | `academy-login-rewind-prefill-snippet.html` | Rewind / prefill helpers | Login-related block | as pasted |

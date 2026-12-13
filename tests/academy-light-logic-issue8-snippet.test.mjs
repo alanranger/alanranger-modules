@@ -20,6 +20,10 @@ const dash = fs.readFileSync(
   path.join(root, 'Squarespace Snippets', 'academy-dashboard-snippet-v2-sends-bearer-token.html'),
   'utf8'
 );
+const fp = fs.readFileSync(
+  path.join(root, 'Squarespace Snippets', 'academy-foundation-page-snippet-v2-sends-bearer-token.html'),
+  'utf8'
+);
 
 const EXPECTED_LL = [
   ['00', 'https://www.alanranger.com/blog-on-photography/the-history-of-photography'],
@@ -52,4 +56,16 @@ test('dashboard tiles 00–08 are links; 08 is Judgement', () => {
   assert.ok(dash.includes('data-applied-id="light-logic-judgement"'));
   assert.ok(dash.includes('title="Judgement"'));
   assert.ok(!dash.includes('data-applied-id="light-logic-community"'));
+});
+
+test('modules map A49 is Judgement (not Community), same URL', () => {
+  assert.match(
+    fp,
+    /<a href="https:\/\/www\.alanranger\.com\/blog-on-photography\/honest-photography-judgement" class="ar-fp-mod-btn"[^>]*data-applied-id="light-logic-judgement"/
+  );
+  assert.ok(fp.includes('<span class="ar-fp-mod-btn__ttl">Judgement</span>'));
+  assert.ok(fp.includes('<span class="ar-fp-mod-btn__tile">A49</span>'));
+  assert.ok(fp.includes('"/blog-on-photography/honest-photography-judgement"'));
+  assert.ok(!fp.includes('Community — The camera club problem'));
+  assert.ok(!fp.includes('<span class="ar-fp-mod-btn__ttl">Community</span>'));
 });
