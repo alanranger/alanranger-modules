@@ -5,6 +5,7 @@
 import { createRequire } from "module";
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -453,4 +454,39 @@ test("resolveGateActiveDays prefers engagement distinctActiveDaysFirst14d", () =
   assert.equal(gateView.resolveGateActiveDays({ distinctActiveDaysFirst14d: "5" }, 1), 5);
   assert.equal(gateView.resolveGateActiveDays(null, 2), 2);
   assert.equal(gateView.buildAcademyBadgeView({}, { distinctActiveDaysFirst14d: "5" }, null).activeDays, 5);
+});
+
+test("Foundation still needs 3 distinct days; extra days do not skip later badges", () => {
+  assert.equal(isFoundationGateEarned(foundationEarnedStats(), 2, false), false);
+  assert.equal(isFoundationGateEarned(foundationEarnedStats(), 3, false), true);
+  assert.equal(isFoundationGateEarned(foundationEarnedStats(), 63, false), true);
+  const result = evaluateBadges(
+    foundationEarnedStats({
+      cameraOpened: PRACTITIONER_GATE.minCameraModules,
+      compositionOpened: PRACTITIONER_GATE.minCompositionModules,
+      pdfAssignmentsOpened: PRACTITIONER_GATE.minPdfAssignments,
+      examsPassed: PRACTITIONER_GATE.minFoundationExamsPassed - 1,
+      compositionExamsPassed: PRACTITIONER_GATE.minCompositionExamsPassed,
+    }),
+    63,
+    false
+  );
+  assert.equal(result.earned.foundation, true);
+  assert.equal(result.earned.practitioner, false);
+});
+
+test("badge requirements modal numbers match gates and do not lock active days to the trial fortnight", () => {
+  const html = fs.readFileSync(
+    path.join(root, "Squarespace Snippets/academy-dashboard-snippet-v2-sends-bearer-token.html"),
+    "utf8"
+  );
+  const block = html.slice(html.indexOf("function renderBadgeRequirementsTable"));
+  assert.match(block, new RegExp(`foundation: String\\(FOUNDATION_GATE\\.minActiveDays\\)`));
+  assert.match(block, /at any time after you join/);
+  assert.doesNotMatch(block, /in your first fortnight/);
+  assert.match(block, new RegExp(`practitioner: String\\(PRACTITIONER_GATE\\.minCameraModules\\)`));
+  assert.match(block, new RegExp(`certified: String\\(CERTIFIED_GATE\\.minFoundationExamsPassed\\)`));
+  assert.match(block, new RegExp(`graduate: String\\(GRADUATE_GATE\\.minPoints\\)`));
+  assert.match(block, new RegExp(`master: String\\(MASTER_GATE\\.minPoints\\)`));
+  assert.match(block, new RegExp(`graduate: String\\(GRADUATE_TARGETS\\.activeMonths\\)`));
 });
