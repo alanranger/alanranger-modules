@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-14] - Foundation active days are all activity days, not trial-only
+
+**Problem:** Foundation “3 active days” counted distinct login/module/exam days only in the **first 14 days of trial**. Annual members who log in daily still showed 1 of 3 (Alan: 1 day in 6–20 Feb, 61 login days overall).
+
+**Change:** Gate counts distinct activity days from trial/signup start with no 14-day cap. Dashboard `engagement-summary` (`distinctActiveDaysFirst14d` field kept for snippets) uses the same all-time day count. Email copy no longer says “first two weeks”.
+
+**Tests:** `tests/academy-active-days.test.mjs`
+
+---
+
 ## [2026-10-18] - Admin refresh: surface Memberstack rate-limit errors
 
 **Problem:** Admin “Refresh Data” returned HTTP 500 `{ "error": "Unknown error" }` in ~6s. Memberstack rate-limits by *throwing a string* (`"Too many requests, please try again later."`). The catch used `err?.message`, which is undefined for string throws, so the UI hid the real cause. Concurrent retrieve (8-wide) also provoked the limit quickly.

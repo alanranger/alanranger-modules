@@ -1,5 +1,6 @@
 // /api/academy/engagement-summary.js
-// Read-only first-14-day engagement summary for dashboard badge gate + proximity messaging.
+// Engagement summary for dashboard badge gate + proximity messaging.
+// Foundation active days = distinct login/module/exam days since trial start (not a 14-day cap).
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
@@ -13,6 +14,7 @@ const { isFoundationPath } = require("../../lib/foundation-module-paths");
 const {
   countBreadthFromMemberJson,
   countDistinctActiveMonths,
+  countDistinctActiveDays,
 } = require("../../lib/academy-longevity-stats");
 
 const WINDOW_DAYS = 14;
@@ -230,6 +232,7 @@ async function fetchLongevityFields(supabase, memberId) {
   const breadth = countBreadthFromMemberJson(memberJson || {});
   return {
     distinctActiveMonthsAllTime: countDistinctActiveMonths(events),
+    distinctActiveDaysAllTime: countDistinctActiveDays(events),
     appliedLearningOpened: breadth.appliedLearningOpened,
     practicePacksOpened: breadth.practicePacksOpened,
     pdfAssignmentsOpened: breadth.pdfAssignmentsOpened,
@@ -331,11 +334,16 @@ async function buildSummary(supabase, memberId, includeLongevity) {
     fetchLastActivityAt(supabase, memberId),
   ];
   if (includeLongevity) fetches.push(fetchLongevityFields(supabase, memberId));
+  else fetches.push(fetchAllActivityEvents(supabase, memberId));
   const results = await Promise.all(fetches);
   const events = results[0];
   const examStats = results[1];
   const lastActivityAt = results[2];
-  const longevity = includeLongevity ? results[3] : null;
+  const extra = results[3];
+  const longevity = includeLongevity ? extra : null;
+  const gateActiveDays = includeLongevity
+    ? extra.distinctActiveDaysAllTime
+    : countDistinctActiveDays(extra);
 
   const eventStats = summariseEvents(events);
   return {
@@ -347,7 +355,7 @@ async function buildSummary(supabase, memberId, includeLongevity) {
     examsAttempted: examStats.examsAttempted,
     examsPassed: examStats.examsPassed,
     loginsFirst14d: eventStats.loginsFirst14d,
-    distinctActiveDaysFirst14d: eventStats.distinctActiveDaysFirst14d,
+    distinctActiveDaysFirst14d: gateActiveDays,
     lastActivityAt: lastActivityAt || eventStats.lastInWindow,
     ...trialStatus,
     ...(includeLongevity ? longevity : {}),

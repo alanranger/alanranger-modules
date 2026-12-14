@@ -65,7 +65,7 @@ function BadgeBreakdownPanel({ memberId, breakdown, badge, loading, error }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px' }}>
         <GateRow label="Foundation" met={b.foundation.met}>
           Modules opened: {b.foundation.modulesOpened} / {b.foundation.modulesTarget}<br />
-          Active days (first 14): {b.foundation.activeDaysDegraded ? 'degraded' : b.foundation.activeDaysFirst14} / {b.foundation.activeDaysTarget}
+          Active days: {b.foundation.activeDaysDegraded ? 'degraded' : b.foundation.activeDaysFirst14} / {b.foundation.activeDaysTarget}
         </GateRow>
         <GateRow label="Practitioner" met={b.practitioner.met}>
           Camera: {b.practitioner.cameraOpened} / {b.practitioner.cameraTarget}<br />

@@ -8,17 +8,9 @@ const {
   mergeEngagementIntoStats,
   evaluateFullBadge,
 } = require("../../lib/admin-gate-stats");
+const { fetchGateActiveDays } = require("../../lib/academy-first14-active-days");
 
 const ACTIVITY_TYPES = ["login", "member_login", "module_open", "exam_start", "exam_submit"];
-const LOGIN_TYPES = new Set(["login", "member_login"]);
-const WINDOW_DAYS = 14;
-const DAY_MS = 86_400_000;
-
-function parseDate(value) {
-  if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
 
 function isPaidPlan(plan = {}) {
   if (plan.is_paid) return true;
@@ -132,27 +124,6 @@ async function fetchLongevityFields(supabase, memberId) {
   };
 }
 
-async function fetchFirst14ActiveDays(supabase, memberId, trialStartAt) {
-  const start = parseDate(trialStartAt);
-  if (!start) return { activeDays: 0, engagementDegraded: true };
-
-  const windowEnd = new Date(start.getTime() + WINDOW_DAYS * DAY_MS);
-  const { data, error } = await supabase
-    .from("academy_events")
-    .select("event_type, created_at")
-    .eq("member_id", memberId)
-    .in("event_type", ACTIVITY_TYPES)
-    .gte("created_at", start.toISOString())
-    .lt("created_at", windowEnd.toISOString());
-  if (error) throw error;
-
-  const days = new Set();
-  (data || []).forEach((row) => {
-    if (row.created_at) days.add(row.created_at.slice(0, 10));
-  });
-  return { activeDays: days.size, engagementDegraded: false };
-}
-
 module.exports = async (req, res) => {
   try {
     if (req.method !== "GET") {
@@ -185,7 +156,7 @@ module.exports = async (req, res) => {
     const [examsPassed, longevity, activeWindow] = await Promise.all([
       fetchAllExamsPassed(supabase, memberId, email),
       fetchLongevityFields(supabase, memberId),
-      fetchFirst14ActiveDays(supabase, memberId, trialCtx.trialStartAt),
+      fetchGateActiveDays(supabase, memberId, trialCtx.trialStartAt),
     ]);
 
     const baseStats = computeGateStatsFromRaw(trialCtx.raw, examsPassed);
