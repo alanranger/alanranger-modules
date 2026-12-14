@@ -1,6 +1,6 @@
 <!--
 =============================================================================
-PASTE INSTRUCTIONS (exams Certificate 2 v2.1.0 — Bearer only)
+PASTE INSTRUCTIONS (exams Certificate 2 v2.2.0 — v2 banks + shuffled answers)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/photography-exams-certification
   → page Code Block #3 (#ar-modgrid-c2). Not site-wide Code Injection.
@@ -15,9 +15,10 @@ How to test:
 3. Do NOT POST save in production for this check.
 4. If anything breaks, paste cert2 v1 back immediately.
 
+v2.2.0: Composition v2 banks; shuffle answers by option id; View results uses the bank version stored on the attempt (legacy = v1).
 v2.1.0: Bearer-only API identity; expired-login notice on 401.
 =============================================================================
-Certificate 2 — E2 v2.1.0 / based on live v1.0.1
+Certificate 2 — E2 v2.2.0 / based on live v1.0.1
 INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certificate 2)
 
  EXPORT squarespace-exams-cert2-LATEST.html v1.0.1 — paste BELOW Foundation block on /academy/photography-exams-certification -->
@@ -309,6 +310,89 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
   var lastReport = null;
   var moduleCache = new Map();
   var statusCache = {};
+  var MODULES_JSON_ROOT = 'https://alanranger.github.io/alanranger-modules/';
+
+  function c2BankVersionFromDetails(details){
+    if(details && details.bankVersion != null && details.bankVersion !== '') return Number(details.bankVersion);
+    return 1;
+  }
+  function c2BankUrl(moduleId, version){
+    if(Number(version) === 1) return MODULES_JSON_ROOT + 'modules/v1/' + moduleId + '.json';
+    return MODULES_JSON_ROOT + 'modules/' + moduleId + '.json';
+  }
+  function c2Shuffle(arr){
+    var a = arr.slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function c2PrepareQuestions(rawQuestions, doShuffle){
+    return (rawQuestions || []).map(function(q, idx){
+      var options = (q.options || []).map(function(text, i){
+        return { id: String(i), text: text };
+      });
+      return {
+        id: 'q' + (idx + 1),
+        text: q.question,
+        options: doShuffle ? c2Shuffle(options) : options,
+        correctId: String(q.correct),
+        reviewHint: q.reviewHint || ''
+      };
+    });
+  }
+  async function loadRawBank(moduleId, version){
+    var ver = version == null ? 2 : Number(version);
+    var key = moduleId + '@' + ver;
+    if(moduleCache.has(key)) return moduleCache.get(key);
+    var response = await fetch(c2BankUrl(moduleId, ver));
+    if(!response.ok) throw new Error('Failed to load module: ' + response.status);
+    var moduleData = await response.json();
+    moduleCache.set(key, moduleData);
+    return moduleData;
+  }
+  function quizFromBank(moduleData, moduleId, doShuffle){
+    return {
+      moduleId: moduleData.moduleId || moduleData.id || moduleId,
+      moduleTitle: moduleData.title,
+      passMarkPercent: moduleData.passMark || PASS_MARK,
+      bankVersion: moduleData.version || 2,
+      questions: c2PrepareQuestions(moduleData.questions, doShuffle),
+      feedbackMap: moduleData.feedbackMap || {topics:[],questionTopics:{},topicLinks:{}}
+    };
+  }
+  function c2QuestionReviewHtml(raw, details){
+    var quiz = quizFromBank(raw, raw.moduleId || raw.id, false);
+    var missIds = {};
+    (details && details.misses || []).forEach(function(m){ missIds[m.id] = true; });
+    var answers = (details && details.answers) || {};
+    return quiz.questions.map(function(q, idx){
+      var opts = q.options.map(function(opt){
+        var extra = '';
+        if(String(opt.id) === String(q.correctId)) extra += ' (correct)';
+        if(answers[q.id] != null && String(answers[q.id]) === String(opt.id)) extra += ' — your answer';
+        return '<li>' + escapeHtml(opt.text) + extra + '</li>';
+      }).join('');
+      var missed = missIds[q.id] ? ' <em style="color:#e5484d">(missed)</em>' : '';
+      return '<div style="margin:10px 0 0"><strong>Q' + (idx + 1) + '</strong>' + missed +
+        '<div style="margin:4px 0 6px">' + escapeHtml(q.text) + '</div><ul style="margin:0 0 0 18px">' + opts + '</ul></div>';
+    }).join('');
+  }
+  async function questionCountForStatus(moduleId, status){
+    if(status && status.details && typeof status.details.total === 'number') return status.details.total;
+    var version = c2BankVersionFromDetails(status && status.details);
+    try{
+      var raw = await loadRawBank(moduleId, version);
+      return (raw.questions || []).length || 10;
+    }catch(e){ return 10; }
+  }
+  function optionText(opt){
+    return (opt && typeof opt === 'object') ? opt.text : opt;
+  }
+  function optionValue(opt, i){
+    return (opt && typeof opt === 'object') ? String(opt.id) : String(i);
+  }
 
   function $(id){ return document.getElementById(id); }
 
@@ -654,28 +738,8 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
   }
 
   async function loadModuleFromGitHub(moduleId){
-    if(moduleCache.has(moduleId)) return moduleCache.get(moduleId);
-    var url = 'https://alanranger.github.io/alanranger-modules/modules/' + moduleId + '.json';
-    var response = await fetch(url);
-    if(!response.ok) throw new Error('Failed to load module: ' + response.status);
-    var moduleData = await response.json();
-    var legacy = {
-      moduleId: moduleData.moduleId || moduleId,
-      moduleTitle: moduleData.title,
-      passMarkPercent: moduleData.passMark || PASS_MARK,
-      questions: (moduleData.questions || []).map(function(q, idx){
-        return {
-          id: 'q' + (idx + 1),
-          text: q.question,
-          options: q.options,
-          correctIndex: q.correct,
-          reviewHint: q.reviewHint || ''
-        };
-      }),
-      feedbackMap: moduleData.feedbackMap || {topics:[],questionTopics:{},topicLinks:{}}
-    };
-    moduleCache.set(moduleId, legacy);
-    return legacy;
+    var moduleData = await loadRawBank(moduleId, 2);
+    return quizFromBank(moduleData, moduleId, true);
   }
 
   function clearQuizState(){
@@ -718,7 +782,8 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
       qtxt.textContent = q.text;
       field.appendChild(qtxt);
       q.options.forEach(function(opt, i){
-        var id = q.id + '-' + i;
+        var optId = optionValue(opt, i);
+        var id = q.id + '-' + optId;
         var label = document.createElement('label');
         label.className = 'c2-opt';
         label.setAttribute('for', id);
@@ -726,10 +791,10 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
         input.type = 'radio';
         input.name = q.id;
         input.id = id;
-        input.value = String(i);
+        input.value = optId;
         input.required = true;
         var span = document.createElement('span');
-        span.textContent = opt;
+        span.textContent = optionText(opt);
         label.appendChild(input);
         label.appendChild(span);
         field.appendChild(label);
@@ -844,7 +909,13 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
       score_percent: report.percent,
       passed: report.pass,
       attempt: attempt,
-      details: {misses: report.misses || []},
+      details: {
+        misses: report.misses || [],
+        bankVersion: report.bankVersion || 2,
+        answers: report.answers || {},
+        optionOrder: report.optionOrder || {},
+        total: report.total
+      },
       email: memberstackIdentity.email
     };
     var headers = await getApiHeaders();
@@ -876,9 +947,14 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
     var correct = 0;
     var misses = [];
     var compactParts = [];
+    var answers = {};
+    var optionOrder = {};
     currentQuizConfig.questions.forEach(function(q, idx){
-      var chosen = +document.querySelector('#c2-quiz-form input[name="' + q.id + '"]:checked').value;
-      var ok = chosen === q.correctIndex;
+      var chosen = document.querySelector('#c2-quiz-form input[name="' + q.id + '"]:checked').value;
+      var correctId = q.correctId != null ? String(q.correctId) : String(q.correctIndex);
+      var ok = String(chosen) === correctId;
+      answers[q.id] = String(chosen);
+      optionOrder[q.id] = (q.options || []).map(function(opt, i){ return optionValue(opt, i); });
       if(ok) correct++; else misses.push({id:q.id,reviewHint:q.reviewHint});
       compactParts.push('Q' + (idx+1) + ': ' + (ok ? 'Correct' : 'Incorrect'));
     });
@@ -896,6 +972,9 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
       correct: correct,
       total: total,
       misses: misses,
+      answers: answers,
+      optionOrder: optionOrder,
+      bankVersion: currentQuizConfig.bankVersion || 2,
       compact: compactParts.join(', '),
       timestamp: new Date().toISOString()
     };
@@ -1023,14 +1102,7 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
     if(!status) throw new Error('No results found');
     var mod = C2_MODULES.find(function(m){ return m.id === moduleId; });
     var modTitle = mod ? mod.title : moduleId;
-    var totalQuestions = 12;
-    try{
-      var modRes = await fetch('https://alanranger.github.io/alanranger-modules/modules/' + moduleId + '.json');
-      if(modRes.ok){
-        var modJson = await modRes.json();
-        totalQuestions = (modJson.questions || []).length || 12;
-      }
-    }catch(e){}
+    var totalQuestions = await questionCountForStatus(moduleId, status);
     var wrong = (status.details && status.details.misses) ? status.details.misses.length : 0;
     var correctAnswers = totalQuestions - wrong;
     var jsp = (window.jspdf || {}).jsPDF;
@@ -1093,11 +1165,7 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
     doc.text('has successfully passed',148.5,120,{align:'center'});
     doc.setFont('times','bold'); doc.setFontSize(20); doc.setTextColor(0,0,139);
     doc.text(mod.title + ' Assessment',148.5,136,{align:'center'});
-    var totalQuestions = 12;
-    try{
-      var mr = await fetch('https://alanranger.github.io/alanranger-modules/modules/' + moduleId + '.json');
-      if(mr.ok){ var mj = await mr.json(); totalQuestions = (mj.questions||[]).length || 12; }
-    }catch(e){}
+    var totalQuestions = await questionCountForStatus(moduleId, status);
     var correctAnswers = Math.round((status.score_percent/100)*totalQuestions);
     var line = 'with a score of ' + status.score_percent + '% (' + correctAnswers + '/' + totalQuestions + ') on ' + formatDate(new Date(status.created_at)) + '.';
     doc.setFont('times','italic'); doc.setFontSize(13);
@@ -1222,11 +1290,7 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
       var ratio = '—';
       if(r){
         score = r.score_percent + '%';
-        var tq = 12;
-        try{
-          var mr = await fetch('https://alanranger.github.io/alanranger-modules/modules/' + m.id + '.json');
-          if(mr.ok){ var mj = await mr.json(); tq = (mj.questions||[]).length || 12; }
-        }catch(e){}
+        var tq = await questionCountForStatus(m.id, r);
         var ca = Math.round((r.score_percent/100)*tq);
         ratio = ca + '/' + tq;
       }
@@ -1251,10 +1315,19 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
   }
 
   function showResultsModal(moduleId){
-    getLatestStatus(moduleId).then(function(status){
+    getLatestStatus(moduleId).then(async function(status){
       if(!status){ showToast('No results found','error'); return; }
       var mod = C2_MODULES.find(function(m){ return m.id === moduleId; });
       if(!mod) return;
+      var reviewHtml = '';
+      try{
+        var raw = await loadRawBank(moduleId, c2BankVersionFromDetails(status.details));
+        reviewHtml =
+          '<div style="margin:0 0 20px;padding:16px;border:1px solid #2a3140;border-radius:8px;background:#1a2030;color:#e2e8f0;font-size:13px;line-height:1.45">' +
+            '<div style="font-weight:700;color:#e8d9b8;margin-bottom:8px">Questions from this attempt</div>' +
+            c2QuestionReviewHtml(raw, status.details) +
+          '</div>';
+      }catch(e){}
       var modal = document.createElement('div');
       modal.className = 'c2-modal';
       modal.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;';
@@ -1277,6 +1350,7 @@ INSTALLED AT: /academy/photography-exams-certification page Code Block #3 (Certi
                 '<input type="text" id="c2-certificateName" placeholder="Enter your full name" style="width:100%;padding:8px 12px;" value="' + escapeHtml((memberstackIdentity && memberstackIdentity.email) ? memberstackIdentity.email.split('@')[0] : '') + '">' +
               '</div>' : '') +
           '</div>' +
+          reviewHtml +
           '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">' +
             '<button type="button" class="c2-modal-btn-primary c2-modal-results">Download Results PDF</button>' +
             (status.passed ? '<button type="button" class="c2-modal-btn-primary c2-modal-cert">Download Certificate</button>' : '') +

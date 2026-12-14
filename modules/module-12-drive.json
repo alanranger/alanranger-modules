@@ -94,23 +94,66 @@
   ],
   "feedbackMap": {
     "topics": [
-      {"key":"drive-basics","label":"Drive mode basics"},
-      {"key":"burst","label":"Continuous/burst shooting"},
-      {"key":"self-timer","label":"Self-timer / shutter delay"},
-      {"key":"bracketing","label":"Auto Exposure Bracketing (AEB/BKT)"},
-      {"key":"silent","label":"Silent/quiet electronic shutter"},
-      {"key":"buffer","label":"Buffer & card write limits"},
-      {"key":"choosing-mode","label":"Choosing the right mode"}
+      {
+        "key": "drive-basics",
+        "label": "Drive mode basics"
+      },
+      {
+        "key": "burst",
+        "label": "Continuous/burst shooting"
+      },
+      {
+        "key": "self-timer",
+        "label": "Self-timer / shutter delay"
+      },
+      {
+        "key": "bracketing",
+        "label": "Auto Exposure Bracketing (AEB/BKT)"
+      },
+      {
+        "key": "silent",
+        "label": "Silent/quiet electronic shutter"
+      },
+      {
+        "key": "buffer",
+        "label": "Buffer & card write limits"
+      },
+      {
+        "key": "choosing-mode",
+        "label": "Choosing the right mode"
+      }
     ],
     "questionTopics": {
-      "q1":["drive-basics","choosing-mode"],
-      "q2":["burst","choosing-mode"],
-      "q3":["self-timer","choosing-mode"],
-      "q4":["self-timer","choosing-mode"],
-      "q5":["buffer","burst"],
-      "q6":["bracketing"],
-      "q7":["silent"],
-      "q8":["burst","choosing-mode"]
+      "q1": [
+        "drive-basics",
+        "choosing-mode"
+      ],
+      "q2": [
+        "burst",
+        "choosing-mode"
+      ],
+      "q3": [
+        "self-timer",
+        "choosing-mode"
+      ],
+      "q4": [
+        "self-timer",
+        "choosing-mode"
+      ],
+      "q5": [
+        "buffer",
+        "burst"
+      ],
+      "q6": [
+        "bracketing"
+      ],
+      "q7": [
+        "silent"
+      ],
+      "q8": [
+        "burst",
+        "choosing-mode"
+      ]
     },
     "topicLinks": {
       "drive-basics": "https://www.alanranger.com/blog-on-photography/what-are-camera-drive-modes#drive-basics",
@@ -121,5 +164,6 @@
       "buffer": "https://www.alanranger.com/blog-on-photography/what-are-camera-drive-modes#buffer",
       "choosing-mode": "https://www.alanranger.com/blog-on-photography/what-are-camera-drive-modes#which-to-use"
     }
-  }
+  },
+  "version": 1
 }

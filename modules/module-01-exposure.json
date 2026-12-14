@@ -116,5 +116,6 @@
       "correct": 0,
       "reviewHint": "Wide aperture (low f-number) = shallow depth of field = blurred background."
     }
-  ]
+  ],
+  "version": 1
 }

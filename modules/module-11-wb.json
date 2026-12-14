@@ -138,32 +138,102 @@
   ],
   "feedbackMap": {
     "topics": [
-      {"key":"wb-basics","label":"White balance basics"},
-      {"key":"presets","label":"WB presets (Daylight/Cloudy/Shade/Tungsten/Fluoro)"},
-      {"key":"kelvin-scale","label":"Kelvin scale overview"},
-      {"key":"auto-wb","label":"Auto white balance limits"},
-      {"key":"tungsten","label":"Tungsten/incandescent correction"},
-      {"key":"shade-cloudy","label":"Shade/Cloudy for warmth"},
-      {"key":"fluorescent-green","label":"Fluorescent green cast"},
-      {"key":"tint","label":"Temperature vs Tint"},
-      {"key":"custom-wb","label":"Custom WB with grey/white card"},
-      {"key":"raw-vs-jpeg","label":"RAW vs JPEG for WB edits"},
-      {"key":"mixed-light","label":"Handling mixed lighting"},
-      {"key":"creative-warmth","label":"Creative warming/cooling"}
+      {
+        "key": "wb-basics",
+        "label": "White balance basics"
+      },
+      {
+        "key": "presets",
+        "label": "WB presets (Daylight/Cloudy/Shade/Tungsten/Fluoro)"
+      },
+      {
+        "key": "kelvin-scale",
+        "label": "Kelvin scale overview"
+      },
+      {
+        "key": "auto-wb",
+        "label": "Auto white balance limits"
+      },
+      {
+        "key": "tungsten",
+        "label": "Tungsten/incandescent correction"
+      },
+      {
+        "key": "shade-cloudy",
+        "label": "Shade/Cloudy for warmth"
+      },
+      {
+        "key": "fluorescent-green",
+        "label": "Fluorescent green cast"
+      },
+      {
+        "key": "tint",
+        "label": "Temperature vs Tint"
+      },
+      {
+        "key": "custom-wb",
+        "label": "Custom WB with grey/white card"
+      },
+      {
+        "key": "raw-vs-jpeg",
+        "label": "RAW vs JPEG for WB edits"
+      },
+      {
+        "key": "mixed-light",
+        "label": "Handling mixed lighting"
+      },
+      {
+        "key": "creative-warmth",
+        "label": "Creative warming/cooling"
+      }
     ],
     "questionTopics": {
-      "q1":["wb-basics"],
-      "q2":["presets","tungsten"],
-      "q3":["presets","shade-cloudy"],
-      "q4":["kelvin-scale","tungsten"],
-      "q5":["auto-wb","mixed-light"],
-      "q6":["raw-vs-jpeg"],
-      "q7":["tungsten","presets"],
-      "q8":["fluorescent-green","tint"],
-      "q9":["custom-wb"],
-      "q10":["creative-warmth","presets","kelvin-scale"],
-      "q11":["mixed-light","raw-vs-jpeg"],
-      "q12":["kelvin-scale","creative-warmth"]
+      "q1": [
+        "wb-basics"
+      ],
+      "q2": [
+        "presets",
+        "tungsten"
+      ],
+      "q3": [
+        "presets",
+        "shade-cloudy"
+      ],
+      "q4": [
+        "kelvin-scale",
+        "tungsten"
+      ],
+      "q5": [
+        "auto-wb",
+        "mixed-light"
+      ],
+      "q6": [
+        "raw-vs-jpeg"
+      ],
+      "q7": [
+        "tungsten",
+        "presets"
+      ],
+      "q8": [
+        "fluorescent-green",
+        "tint"
+      ],
+      "q9": [
+        "custom-wb"
+      ],
+      "q10": [
+        "creative-warmth",
+        "presets",
+        "kelvin-scale"
+      ],
+      "q11": [
+        "mixed-light",
+        "raw-vs-jpeg"
+      ],
+      "q12": [
+        "kelvin-scale",
+        "creative-warmth"
+      ]
     },
     "topicLinks": {
       "wb-basics": "https://www.alanranger.com/blog-on-photography/what-is-white-balance-in-photography#what-is-white-balance",
@@ -179,5 +249,6 @@
       "mixed-light": "https://www.alanranger.com/blog-on-photography/what-is-white-balance-in-photography#mixed-light",
       "creative-warmth": "https://www.alanranger.com/blog-on-photography/what-is-white-balance-in-photography#creative"
     }
-  }
+  },
+  "version": 1
 }

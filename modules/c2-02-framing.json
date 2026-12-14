@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-02-framing",
+  "version": 2,
   "title": "Framing",
   "passMark": 80,
   "links": {
@@ -7,114 +8,114 @@
   },
   "questions": [
     {
-      "question": "What does \"framing\" really mean in photography, as taught here?",
+      "question": "In this lesson, what does framing mean?",
       "options": [
-        "Shooting your subject through a doorway, arch or gap in the branches",
-        "Controlling everything inside your four edges — what's in, what's out, and how it relates",
-        "Adding a printed border to the final image",
-        "Locking exposure before you recompose"
+        "Shooting the subject through a doorway, window or arch",
+        "Deciding what goes inside the four edges, what to leave out, and how the kept elements relate",
+        "Arranging elements throughout the picture using the rule of thirds",
+        "Choosing the aspect ratio when you crop"
       ],
       "correct": 1,
-      "reviewHint": "Framing is the craft of deciding what sits inside the frame and how it works together — not one trick."
+      "reviewHint": "Framing gives your intention a boundary: what is in, what is out, and how the kept elements relate."
     },
     {
-      "question": "The single most useful framing habit for a beginner is to…",
+      "question": "How does framing differ from composition?",
       "options": [
-        "Always find an archway to shoot through",
-        "Place the subject dead centre every time",
-        "Run your eye round all four edges before shooting, clearing mergers and distractions",
-        "Use the widest lens you own"
+        "They are the same thing with different names",
+        "Framing is done in camera; composition is done when editing",
+        "Framing is about boundaries and viewpoint; composition is about the arrangement of elements, and the two overlap",
+        "Composition is about boundaries; framing is about colour and light"
       ],
       "correct": 2,
-      "reviewHint": "Checking the edges for mergers, bright distractions and half-cut objects is the habit worth making automatic."
+      "reviewHint": "Framing concerns boundaries and viewpoint; composition concerns arrangement. Changing the frame changes the composition."
     },
     {
-      "question": "Before anything else, a strong frame needs…",
+      "question": "What should give your framing its purpose?",
       "options": [
-        "A frame-within-a-frame element",
-        "A clear subject — you can name what the photo is of",
-        "The highest possible megapixel count",
-        "A fast shutter speed"
-      ],
-      "correct": 1,
-      "reviewHint": "Decide what the photograph is of first; everything else serves the subject."
-    },
-    {
-      "question": "\"Balance\" in framing is best understood as…",
-      "options": [
-        "Keeping the camera level on a tripod",
-        "Setting equal aperture and shutter values",
-        "Always centring the subject",
-        "The distribution of visual weight — a matter of feel you can deliberately break"
+        "Filling the frame with the subject",
+        "The rule of thirds grid",
+        "Keeping every edge clean",
+        "What drew your attention: a subject, a relationship, a feeling or a space"
       ],
       "correct": 3,
-      "reviewHint": "Balance is feel, not symmetry — once you can feel it, deliberate imbalance becomes a tool."
+      "reviewHint": "Start from what drew your attention; a clear subject is useful, but mood and ambiguity are valid too."
     },
     {
-      "question": "What is the role of the \"frame-within-a-frame\" (a doorway or arch) in good framing?",
+      "question": "When should you use a frame within a frame, such as a doorway or a gap in foliage?",
       "options": [
-        "The definition of framing itself",
-        "One minor optional technique — useful when it quietly does the real jobs, not the headline",
-        "A required element in every well-framed photo",
-        "The first thing to look for in any scene"
+        "When it adds depth, context, viewpoint or emphasis, after comparing with and without it",
+        "Whenever one is available, because it always strengthens a picture",
+        "Only for architecture and street photography",
+        "Never, because it is a beginner's cliché"
+      ],
+      "correct": 0,
+      "reviewHint": "A frame within a frame is optional; use it when it adds depth, context, viewpoint or emphasis, and compare with and without it."
+    },
+    {
+      "question": "Which is a typical edge problem the lesson warns about?",
+      "options": [
+        "The subject being slightly off-centre",
+        "A background post that seems to grow out of someone's head",
+        "Too much sky above the horizon",
+        "Shooting in portrait orientation"
       ],
       "correct": 1,
-      "reviewHint": "Use it when it genuinely helps; don't let hunting for an arch override a strong subject."
+      "reviewHint": "Check all four edges and the background for awkward overlaps, bright corners and accidental crops."
     },
     {
-      "question": "Your subject should usually be…",
+      "question": "A bright patch of sky in a corner keeps pulling your eye away from the subject. What is the issue?",
       "options": [
-        "The darkest object in the scene",
-        "Always smaller than the frame element",
-        "The strongest thing in the frame, unless you decide otherwise",
-        "Placed outside the frame"
+        "Underexposure",
+        "A missing leading line",
+        "An element competing with the intended subject for attention",
+        "The wrong focal length"
       ],
       "correct": 2,
-      "reviewHint": "Watch that nothing brighter, sharper or louder steals the eye from your subject."
+      "reviewHint": "Bright patches, vivid signs or sharp background detail can compete with what you intended the viewer to notice."
     },
     {
-      "question": "\"Pathways\" in a frame (lines, light, repeated shapes) are used to…",
+      "question": "Can cutting through a figure at the frame edge be a good choice?",
       "options": [
-        "Add a printed border",
-        "Carry the eye toward the subject — leading lines are one kind, not a rule",
-        "Increase dynamic range",
-        "Freeze motion"
-      ],
-      "correct": 1,
-      "reviewHint": "Pathways guide attention; sometimes you want the viewer to wander instead."
-    },
-    {
-      "question": "A supporting element (foreground, background, props) earns its place if it…",
-      "options": [
-        "Is brighter than the subject",
-        "Fills every empty corner",
-        "Is always a natural frame",
-        "Adds context, depth, a pathway or balance — otherwise remove it"
+        "No, it always looks like a mistake",
+        "Only in candid street photography",
+        "Only if you crop it afterwards when editing",
+        "Yes, when it deliberately suggests movement, tension or a world beyond the frame"
       ],
       "correct": 3,
-      "reviewHint": "Keep asking what each element is doing; lose it if the answer is \"nothing\"."
+      "reviewHint": "Deliberate cuts, shapes continuing beyond the frame or a busy edge can suggest movement, tension or an outside world."
     },
     {
-      "question": "Tonal or contrast \"breaks\" in a frame should be…",
+      "question": "What does half-closing your eyes while framing help you see?",
       "options": [
-        "Always removed completely",
-        "Noticed and judged — do they help or pull the eye off the subject?",
-        "Always placed in the centre",
-        "Ignored entirely"
+        "The scene as broad patches of light, shade and colour",
+        "Fine detail and sharpness",
+        "Whether the horizon is level",
+        "The correct exposure"
       ],
-      "correct": 1,
-      "reviewHint": "A strong break is sometimes the whole point; notice it and decide on purpose."
+      "correct": 0,
+      "reviewHint": "Squinting reduces the scene to broad areas of light, shade and colour; then look normally again, because it hides detail and meaning."
     },
     {
-      "question": "Why learn these framing habits at all?",
+      "question": "Does good framing always need balance and clean edges?",
       "options": [
-        "So you can apply them as fixed rules forever",
-        "So every photo has an archway in it",
-        "So you never have to check the edges again",
-        "So they become instinct — and you can break them deliberately, knowing why"
+        "Yes, both are essential",
+        "Balance yes, but clean edges are optional",
+        "No, imbalance, cropping or complexity can express tension, movement or context",
+        "Only for competition entries"
       ],
-      "correct": 3,
-      "reviewHint": "Rules you've absorbed are the ones you get to break well — that's framing as a craft."
+      "correct": 2,
+      "reviewHint": "Imbalance, cropping or complexity can all be right when they express what you intend."
+    },
+    {
+      "question": "A fleeting moment is happening in front of you. What does the lesson advise?",
+      "options": [
+        "Take time to check all four edges first",
+        "Try several considered variations from different positions",
+        "Shoot immediately, and save considered variations for still subjects",
+        "Wait for the moment to repeat"
+      ],
+      "correct": 2,
+      "reviewHint": "With a fleeting moment, shoot immediately; with a still subject, try several considered variations."
     }
   ]
 }

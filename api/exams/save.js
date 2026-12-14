@@ -82,6 +82,9 @@ module.exports = async (req, res) => {
     }
 
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const { currentBankVersion } = require("../../lib/exam-bank");
+    const detailsOut = details && typeof details === "object" ? Object.assign({}, details) : {};
+    if (detailsOut.bankVersion == null) detailsOut.bankVersion = currentBankVersion(module_id);
 
     const { error } = await supabase.from("module_results_ms").insert([{
       memberstack_id: memberId,
@@ -90,7 +93,7 @@ module.exports = async (req, res) => {
       score_percent,
       passed,
       attempt,
-      details: details ?? null
+      details: detailsOut
     }]);
     
     console.log("[save] Inserting result:", { memberstack_id: memberId, email, module_id, score_percent, passed, attempt });

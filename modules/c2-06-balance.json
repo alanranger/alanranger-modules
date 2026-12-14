@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-06-balance",
+  "version": 2,
   "title": "Compositional Balance",
   "passMark": 80,
   "links": {
@@ -7,114 +8,114 @@
   },
   "questions": [
     {
-      "question": "Compositional balance is about…",
+      "question": "What is compositional balance?",
       "options": [
-        "Distributing visual weight across the frame so it feels stable",
-        "Keeping the camera level on a tripod",
-        "Setting equal aperture and shutter values",
-        "Balancing the white balance and tint"
+        "Placing equal-sized objects on each side of the frame",
+        "How attention is distributed across a photograph",
+        "Keeping the horizon level",
+        "Centring the main subject"
       ],
-      "correct": 0,
-      "reviewHint": "Balance is the distribution of visual weight so the image feels stable rather than lopsided."
+      "correct": 1,
+      "reviewHint": "Balance is the distribution of visual weight; stability or tension should support your intent."
     },
     {
-      "question": "'Symmetrical' (formal) balance is achieved when…",
+      "question": "Must a photograph look balanced?",
       "options": [
-        "Elements mirror each other across an axis",
-        "One large element sits alone on one side",
-        "The subject is always off-centre",
-        "The horizon is tilted"
+        "Yes, unbalanced images feel like mistakes",
+        "Only portraits need balance",
+        "No, deliberate dominance or imbalance can express tension or movement",
+        "Yes, unless it is a black and white image"
       ],
-      "correct": 0,
-      "reviewHint": "Symmetrical balance mirrors elements across a central axis for a formal, stable feel."
+      "correct": 2,
+      "reviewHint": "Stability, tension and dominance are all valid choices."
     },
     {
-      "question": "'Asymmetrical' balance creates a more…",
+      "question": "Which list includes the sources of visual weight named in the lesson?",
       "options": [
-        "Dynamic feel using different elements of equal visual weight",
-        "Static and formal feel",
-        "Blurred result",
-        "Underexposed result"
+        "Size, tone, colour, detail, isolation and position, and subject meaning",
+        "Size only",
+        "Shutter speed, aperture and ISO",
+        "Focal length, sensor size and resolution"
       ],
       "correct": 0,
-      "reviewHint": "Asymmetry balances unlike elements of similar visual weight for a dynamic look."
+      "reviewHint": "Weight comes from size, tone and contrast, colour, detail and sharpness, isolation and position, and meaning – always relative to the surroundings."
     },
     {
-      "question": "What is 'visual mass' (visual weight)?",
+      "question": "A small dark figure stands on pale sand beside a much larger light area. What does the lesson say?",
       "options": [
-        "How much an element draws the eye, based on size, tone and colour",
-        "The physical weight of the camera",
-        "The file size of the image",
-        "The focal length in millimetres"
+        "The larger area will always dominate",
+        "The figure carries no weight because it is small",
+        "You must add a second figure to balance it",
+        "The small dark figure can outweigh the larger light area"
       ],
-      "correct": 0,
-      "reviewHint": "Visual mass is how strongly an element attracts attention - larger, darker or brighter elements weigh more."
+      "correct": 3,
+      "reviewHint": "Weight is relative: contrast, isolation and meaning can outweigh size."
     },
     {
-      "question": "A small bright object can balance a large dark one because…",
+      "question": "How do symmetry and balance differ?",
       "options": [
-        "Brightness gives it visual weight comparable to the larger element",
-        "Small objects always dominate",
-        "Dark objects have no weight",
-        "Size is the only factor in balance"
+        "Symmetry is about mirrored or repeated forms; balance is about weight distribution, so a symmetrical scene can still be unbalanced",
+        "They are the same thing",
+        "Symmetry only applies to architecture",
+        "Balance only applies to symmetrical scenes"
       ],
       "correct": 0,
-      "reviewHint": "Bright or saturated elements carry visual weight, so a small bright object can offset a larger one."
+      "reviewHint": "A symmetric scene can be unbalanced and an asymmetric one balanced."
     },
     {
-      "question": "The golden ratio in composition is associated with…",
+      "question": "Which describes translational symmetry?",
       "options": [
-        "A spiral and grid placement that feels naturally balanced",
-        "A fixed shutter speed",
-        "A specific ISO value",
-        "The crop factor of a sensor"
+        "One side mirrors the other across an axis, as in a reflection",
+        "Elements radiate around a central point, like a flower",
+        "A shape repeats across the frame, like windows or fence posts",
+        "Two different subjects of equal size"
       ],
-      "correct": 0,
-      "reviewHint": "The golden ratio (and golden spiral / phi grid) offers placement that feels naturally harmonious."
+      "correct": 2,
+      "reviewHint": "Reflection mirrors, rotational radiates, translational repeats across the frame and creates rhythm."
     },
     {
-      "question": "The 'phi grid' is similar to the rule-of-thirds grid but…",
+      "question": "Your image feels lopsided. What should you try first, according to the lesson?",
       "options": [
-        "Its lines are positioned closer to the centre",
-        "It uses only one line",
-        "It is always diagonal",
-        "It only works in portrait orientation"
+        "Add another object on the empty side",
+        "Change viewpoint, spacing or what you omit",
+        "Clone in a counterweight when editing",
+        "Apply a phi grid crop"
       ],
-      "correct": 0,
-      "reviewHint": "The phi grid resembles thirds but with the dividing lines nearer the centre."
+      "correct": 1,
+      "reviewHint": "Restraint means resisting the urge to add a counterweight; move yourself before adding objects."
     },
     {
-      "question": "When is breaking symmetry a good idea?",
+      "question": "Is the golden ratio or phi grid better than the rule of thirds?",
       "options": [
-        "When a deliberate asymmetry adds interest or focus",
-        "Never - symmetry must always be kept",
-        "Only in black and white",
-        "Only at high ISO"
+        "Yes, it is mathematically proven to be more pleasing",
+        "Yes, for landscapes only",
+        "No, the thirds grid is always better",
+        "No, no overlay guarantees a better image; judge the final picture with the guide switched off"
       ],
-      "correct": 0,
-      "reviewHint": "Breaking symmetry intentionally can add tension, interest or emphasis."
+      "correct": 3,
+      "reviewHint": "The golden ratio (about 1.618:1) is an optional reference, not proof of a better image."
     },
     {
-      "question": "Colour can affect balance because…",
+      "question": "Must empty space in a photograph be filled?",
       "options": [
-        "Saturated or warm colours carry more visual weight than muted ones",
-        "Colour has no effect on balance",
-        "Only size matters",
-        "Only tone matters"
+        "No, space can contribute scale, stillness, isolation or tension",
+        "Yes, empty space is wasted",
+        "Only in vertical images",
+        "Yes, with a secondary subject"
       ],
       "correct": 0,
-      "reviewHint": "Colour contributes to visual weight - vivid colours pull the eye and must be balanced."
+      "reviewHint": "Space can act as a counterweight or increase isolation."
     },
     {
-      "question": "Balancing elements of different sizes usually means…",
+      "question": "In the Lesson 32 exercise, what counts as success?",
       "options": [
-        "Arranging them so their combined visual weight feels even",
-        "Making every element the same size",
-        "Removing all but one element",
-        "Placing everything in one corner"
+        "Achieving perfect symmetry",
+        "Making the most balanced version",
+        "Being able to explain what changed between your settled and tense versions and why you prefer one",
+        "Using the golden spiral correctly"
       ],
-      "correct": 0,
-      "reviewHint": "Harmony comes from arranging unequal elements so their visual weights offset across the frame."
+      "correct": 2,
+      "reviewHint": "The evidence is your explanation, not reaching a particular type of balance."
     }
   ]
 }

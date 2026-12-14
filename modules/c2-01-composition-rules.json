@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-01-composition-rules",
+  "version": 2,
   "title": "Composition Rules",
   "passMark": 80,
   "links": {
@@ -7,125 +8,114 @@
   },
   "questions": [
     {
-      "question": "What does \"composition\" mean in photography?",
+      "question": "According to the lesson, where should composition start?",
       "options": [
-        "The arrangement of visual elements within the frame",
-        "The brightness and contrast of an image",
-        "The sharpness of the focal point",
-        "The choice of camera and lens"
-      ],
-      "correct": 0,
-      "reviewHint": "Composition is how the elements in the scene are arranged within the frame to guide the viewer's eye."
-    },
-    {
-      "question": "The rule of thirds divides the frame using…",
-      "options": [
-        "A single line through the centre",
-        "Two horizontal and two vertical lines (a 3x3 grid)",
-        "A diagonal from corner to corner",
-        "A circle in the middle of the frame"
+        "With placing the subject on a rule-of-thirds intersection",
+        "With what made you stop and look at the scene",
+        "With choosing the right lens for the subject",
+        "With checking the horizon is level"
       ],
       "correct": 1,
-      "reviewHint": "The grid of nine equal parts is formed by two horizontal and two vertical lines; place key subjects on the lines or intersections."
+      "reviewHint": "Start with what made you stop, then choose the techniques that serve that response."
     },
     {
-      "question": "Where does the rule of thirds suggest you place a key subject or focal point?",
+      "question": "What is the best way to describe composition \"rules\" in this lesson?",
       "options": [
-        "Always dead centre",
-        "On the lines or at their intersections (the \"power points\")",
-        "In the darkest part of the frame",
-        "Touching the frame edge"
+        "A checklist every strong photograph should pass",
+        "Guidelines for beginners that advanced photographers ignore",
+        "Standards competition judges use to score images",
+        "Ways to explore a scene, tested against what you want to express"
+      ],
+      "correct": 3,
+      "reviewHint": "The rules are ways to explore a scene, not a checklist. Your judgement decides whether a choice works."
+    },
+    {
+      "question": "How does the rule of thirds divide the frame?",
+      "options": [
+        "Into three equal vertical strips",
+        "Into nine equal rectangles using two horizontal and two vertical lines",
+        "Into a centre circle and four corners",
+        "Into thirds along the diagonal from corner to corner"
       ],
       "correct": 1,
-      "reviewHint": "Placing the subject on a third line or intersection tends to feel more balanced than centring it."
+      "reviewHint": "Two horizontal and two vertical lines make nine equal rectangles; the lines and four intersections suggest positions for key elements."
     },
     {
-      "question": "What is the main purpose of leading lines?",
+      "question": "In a landscape, what does placing the horizon on the lower third do?",
       "options": [
-        "To guide the viewer's eye through the photo, often toward the subject",
-        "To increase the exposure of the scene",
-        "To blur the background",
-        "To correct white balance"
+        "Gives more of the frame to the land",
+        "Creates a perfectly balanced split for reflections",
+        "Makes the foreground look closer",
+        "Gives more of the frame to the sky"
+      ],
+      "correct": 3,
+      "reviewHint": "A lower horizon gives more space to the sky, a higher one gives more to the land, and a central one can suit reflections."
+    },
+    {
+      "question": "How do visual pathways differ from leading lines?",
+      "options": [
+        "Pathways can guide the eye with repeated shapes, light or colour, without a continuous line",
+        "Pathways must point directly at the main subject",
+        "Pathways only appear in architectural photographs",
+        "There is no difference; they are two names for the same thing"
       ],
       "correct": 0,
-      "reviewHint": "Lines such as paths, walls or patterns create depth and direct attention toward the main subject."
+      "reviewHint": "Leading lines are visible lines; visual pathways are broader and can be made by repeated shapes, patches of light or colour shifts."
     },
     {
-      "question": "\"Framing\" as a composition technique means…",
+      "question": "When is negative space most effective?",
       "options": [
-        "Printing the photo with a border",
-        "Cropping to a square aspect ratio",
-        "Controlling everything inside the four edges to lead the eye — not just shooting through a doorway or arch",
-        "Setting the camera to its widest focal length"
+        "When it fills at least two-thirds of the frame",
+        "When it is always plain sky or water",
+        "When its quieter areas add something, such as isolation, scale or stillness",
+        "When it is kept as small as possible to avoid wasted space"
       ],
       "correct": 2,
-      "reviewHint": "Framing is the craft of controlling what's inside the frame; the frame-within-a-frame (a doorway or arch) is one minor option, not the definition."
+      "reviewHint": "Negative space has no required percentage; it works when the quieter areas contribute isolation, scale, stillness or anticipation."
     },
     {
-      "question": "Negative space in a composition refers to…",
+      "question": "Which statement about visual weight is correct?",
       "options": [
-        "The empty or uncluttered area around the subject",
-        "The darkest shadows in the image",
-        "The area that is out of focus",
-        "The part of the frame nearest the camera"
+        "Only the largest object in the frame carries weight",
+        "Size, brightness, colour, contrast, detail and meaning all add weight, so a small face can outweigh a large plain area",
+        "Bright areas carry weight but colour does not",
+        "Visual weight only matters in symmetrical compositions"
       ],
-      "correct": 0,
-      "reviewHint": "Clean, empty space around the subject simplifies the image and draws attention to it."
+      "correct": 1,
+      "reviewHint": "Weight comes from size, brightness, colour, contrast and detail, and also from meaning."
     },
     {
-      "question": "A scene feels unbalanced because one large subject sits on the left with nothing on the right. A common fix is to…",
+      "question": "What does \"framing\" mean in this lesson?",
       "options": [
-        "Counter-weight it with a smaller secondary element or negative space",
-        "Increase the ISO",
-        "Switch to a longer lens",
-        "Move the subject closer to the camera"
+        "Shooting through a doorway, window or arch",
+        "Adding a border when you print the photograph",
+        "Deciding what appears inside the picture and where its four edges fall",
+        "Cropping the image to a square format"
       ],
-      "correct": 0,
-      "reviewHint": "Balance arranges visual weight across the frame - counter a dominant element with a secondary one or with space."
+      "correct": 2,
+      "reviewHint": "Framing is deciding what is inside the picture and where its boundaries fall; a frame within a frame is just one option."
     },
     {
-      "question": "\"Layering\" a composition (foreground, middle ground, background) mainly adds…",
+      "question": "You move closer to a nearby rock while keeping a distant hill in the shot. What changes?",
       "options": [
-        "A sense of depth and three-dimensionality",
-        "More accurate colour",
-        "A faster shutter speed",
-        "Reduced noise in shadows"
+        "Nothing, unless you also change focal length",
+        "The hill looks larger relative to the rock",
+        "Only the depth of field changes",
+        "The rock looks larger relative to the hill"
       ],
-      "correct": 0,
-      "reviewHint": "Including foreground, middle and background layers creates depth and scale in the image."
+      "correct": 3,
+      "reviewHint": "Moving closer changes the apparent size of near elements relative to distant ones."
     },
     {
-      "question": "The page describes the rule of thirds, golden ratio and similar \"rules\" as…",
+      "question": "In the \"one scene, two versions\" practice method, what do you do after making the first photograph and checking its edges?",
       "options": [
-        "Guidelines that can be adapted or broken for effect, not rigid laws",
-        "Strict rules that must never be broken",
-        "Settings found in the camera menu",
-        "Rules that only apply to landscapes"
+        "Edit it before shooting anything else",
+        "Move to a completely different scene",
+        "Change one compositional choice and compare what each version communicates",
+        "Change several settings at once to see a big difference"
       ],
-      "correct": 0,
-      "reviewHint": "These are guidelines - they can be adapted or deliberately broken to achieve a desired effect."
-    },
-    {
-      "question": "To make your subject stand out clearly from its background, you should ensure there is…",
-      "options": [
-        "Enough tonal or colour contrast between the subject and the background",
-        "A faster frame rate",
-        "The subject placed dead centre",
-        "The lens stopped down to f/22"
-      ],
-      "correct": 0,
-      "reviewHint": "A subject separates from its background when there's clear tonal or colour difference between them."
-    },
-    {
-      "question": "When checking the edges of your frame before shooting, you're mainly watching for…",
-      "options": [
-        "Cut-off limbs, awkward tangents or distracting mergers",
-        "Correct shutter speed",
-        "The histogram shape",
-        "Lens fingerprints"
-      ],
-      "correct": 0,
-      "reviewHint": "Check edges for clipped limbs, tangents and mergers that pull the eye or weaken the composition."
+      "correct": 2,
+      "reviewHint": "Change one choice, then compare and describe what each version communicates."
     }
   ]
 }

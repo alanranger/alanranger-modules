@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-04-negative-space",
+  "version": 2,
   "title": "Negative Space",
   "passMark": 80,
   "links": {
@@ -7,114 +8,114 @@
   },
   "questions": [
     {
-      "question": "What is negative space in photography?",
+      "question": "What is negative space?",
       "options": [
-        "The empty or open area around the main subject",
-        "The darkest area of the photo",
-        "The blurred background only",
-        "The part of the image that is overexposed"
+        "The quieter area around or between the elements that draw attention",
+        "Any part of the picture that is completely white",
+        "The out-of-focus background",
+        "The darkest shadows in the frame"
       ],
       "correct": 0,
-      "reviewHint": "Negative space is the open, uncluttered area surrounding the subject."
+      "reviewHint": "Negative space is the quieter area around or between attention-drawing elements: sky, water, shadow or a plain surface."
     },
     {
-      "question": "If negative space is the area around the subject, what is 'positive space'?",
+      "question": "Must negative space be white, empty or out of focus?",
       "options": [
-        "The subject itself - the main area of interest",
-        "The brightest highlight",
-        "The frame's border",
-        "The lens hood shadow"
+        "Yes, it must be completely empty",
+        "It must be either white or black",
+        "No, it can contain colour, texture or subtle detail, such as sand or grass",
+        "It must be blurred with a wide aperture"
       ],
-      "correct": 0,
-      "reviewHint": "Positive space is the subject; negative space is the area around it."
+      "correct": 2,
+      "reviewHint": "Negative space need not be white, empty or blurred; quiet textures can work as negative space."
     },
     {
-      "question": "A key benefit of using negative space is that it…",
+      "question": "How much negative space should a photograph have?",
       "options": [
-        "Emphasises and isolates the subject",
-        "Increases the megapixel count",
-        "Speeds up autofocus",
-        "Raises the dynamic range"
+        "At least two-thirds of the frame",
+        "About half the frame",
+        "No more than one-third",
+        "There is no required percentage; compare framings and keep what supports the feeling"
       ],
-      "correct": 0,
-      "reviewHint": "Open space around the subject draws attention to it and isolates it from clutter."
+      "correct": 3,
+      "reviewHint": "There is no required percentage. Compare spacious and tighter versions."
     },
     {
-      "question": "Negative space is closely associated with which style of photography?",
+      "question": "How do positive and negative space relate?",
       "options": [
-        "Minimalist photography",
-        "Sports photography",
-        "Macro focus stacking",
-        "HDR bracketing"
+        "They work as a relationship; neither works independently",
+        "Positive space always matters more",
+        "Negative space should be removed wherever possible",
+        "They are unrelated design choices"
       ],
       "correct": 0,
-      "reviewHint": "Minimalist images rely heavily on generous negative space."
+      "reviewHint": "Positive space is the forms that draw attention; the two only make sense together."
     },
     {
-      "question": "Negative space can help an image by…",
+      "question": "Can negative space be the subject of a photograph?",
       "options": [
-        "Creating a sense of balance and calm",
-        "Adding noise to the shadows",
-        "Forcing a faster shutter speed",
-        "Changing the focal length"
+        "No, it can only support a subject",
+        "Only in minimalist photography",
+        "Yes, a gap, an expanse or a relationship may be the reason for the picture",
+        "Only if it is sky"
       ],
-      "correct": 0,
-      "reviewHint": "Negative space creates balance, simplicity and often a calm or contemplative mood."
+      "correct": 2,
+      "reviewHint": "The gap between figures can matter more than the figures themselves."
     },
     {
-      "question": "Which is a good source of negative space?",
+      "question": "Does negative space always create a feeling of calm?",
       "options": [
-        "A clear sky, plain wall or smooth water",
-        "A busy, cluttered background",
-        "A bright distracting highlight behind the subject",
-        "Multiple competing subjects"
+        "Yes, space always feels peaceful",
+        "No, it can also suggest isolation, exposure or uncertainty",
+        "Only when it is blue",
+        "Only in landscapes"
       ],
-      "correct": 0,
-      "reviewHint": "Simple, uniform areas like sky, walls or water make effective negative space."
+      "correct": 1,
+      "reviewHint": "Wide framing may feel peaceful, exposed or unsettling; light, subject and context also matter."
     },
     {
-      "question": "Negative space can also be used to…",
+      "question": "Your subject sits to one side of a large empty sky. What does the lesson say about balancing it?",
       "options": [
-        "Evoke emotion, such as solitude or scale",
-        "Sharpen the subject automatically",
-        "Correct white balance",
-        "Reduce file size"
+        "Add another object to the empty side",
+        "Crop the sky until the subject is centred",
+        "Brighten the subject to compensate",
+        "A spacious area already carries visual weight, so you need not add an object to balance it"
       ],
-      "correct": 0,
-      "reviewHint": "Large amounts of empty space can convey isolation, freedom or scale."
+      "correct": 3,
+      "reviewHint": "Space affects balance by itself; adding an object just to balance it is a common mistake."
     },
     {
-      "question": "To make negative space effective, the area around the subject should be…",
+      "question": "Does a softly blurred background automatically make useful negative space?",
       "options": [
-        "Relatively simple and free of distractions",
-        "Filled with competing detail",
-        "The brightest part of the frame",
-        "Always pure black"
+        "No, blur reduces detail but bright shapes can still compete",
+        "Yes, blur always creates negative space",
+        "Yes, if the aperture is f/2.8 or wider",
+        "Only with a telephoto lens"
       ],
       "correct": 0,
-      "reviewHint": "Keep the surrounding space clean so it supports rather than competes with the subject."
+      "reviewHint": "Blur alone does not make an area useful; check for bright shapes that still compete."
     },
     {
-      "question": "Combining negative space with the rule of thirds often means…",
+      "question": "Can cropping improve negative space later?",
       "options": [
-        "Placing the subject off-centre with open space on the opposite side",
-        "Placing the subject dead centre every time",
-        "Filling the whole frame with the subject",
-        "Removing all space around the subject"
+        "Yes, cropping can add space around the subject",
+        "It can change the proportion, but it cannot add anything beyond the original frame and may remove meaningful space",
+        "Cropping has no effect on negative space",
+        "Only with generative fill"
       ],
-      "correct": 0,
-      "reviewHint": "Off-centre placement plus open space on the other side balances the frame."
+      "correct": 1,
+      "reviewHint": "Decide on space when you take the picture; cropping can only work with what you captured."
     },
     {
-      "question": "Light and shadow can contribute to negative space by…",
+      "question": "In the practice exercise, what do you do after choosing a scene?",
       "options": [
-        "Creating clean dark or light areas that surround the subject",
-        "Always making the subject smaller",
-        "Forcing the use of flash",
-        "Increasing ISO noise"
+        "Make one tight version to remove distractions",
+        "Wait for a plainer sky",
+        "Make three versions – spacious, intermediate and tighter – then compare what you gained and lost",
+        "Always choose the most spacious version"
       ],
-      "correct": 0,
-      "reviewHint": "Shadow or bright areas can act as effective negative space around the subject."
+      "correct": 2,
+      "reviewHint": "Make spacious, intermediate and tighter versions; preferring the spacious one is not required."
     }
   ]
 }

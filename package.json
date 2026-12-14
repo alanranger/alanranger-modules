@@ -17,6 +17,8 @@
     "test:whoami-guard": "node --test tests/exams-whoami-guard.test.mjs",
     "test:paid-email": "node --test tests/paid-lifecycle-email.test.mjs",
     "test:modules": "node --test tests/academy-module-integrity.test.mjs",
+    "test:exam-bank": "node --test tests/exam-bank.test.mjs",
+    "test:exam-shuffle": "playwright test --config=playwright.exam.config.mjs",
     "test:email-schedule": "node --test tests/email-schedule-audit.test.mjs",
     "verify:module-paths": "node scripts/verify-academy-module-paths.mjs",
     "audit:module-cubes": "node scripts/audit-module-cube-topic-url.mjs",

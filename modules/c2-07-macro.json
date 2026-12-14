@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-07-macro",
+  "version": 2,
   "title": "Macro Photography",
   "passMark": 80,
   "links": {
@@ -7,136 +8,114 @@
   },
   "questions": [
     {
-      "question": "What is macro photography?",
+      "question": "What does a 1:1 (1.0X) magnification ratio mean?",
       "options": [
-        "Close-up photography that captures small subjects at life-size or greater magnification",
-        "Photography of large landscapes",
-        "Photography using only wide-angle lenses",
-        "Photography of distant wildlife"
+        "The subject fills the whole frame at any distance",
+        "The subject is recorded on the sensor at its real, life size",
+        "The lens is twice as long as a standard lens",
+        "The image is printed at the same size as the sensor"
       ],
-      "correct": 0,
-      "reviewHint": "Macro is extreme close-up work, reproducing small subjects at life-size (1:1) or larger."
+      "correct": 1,
+      "reviewHint": "Magnification compares the subject's size on the sensor with its real size; 1:1 is life size."
     },
     {
-      "question": "A true macro lens offers a reproduction ratio of at least…",
+      "question": "When does a true macro lens reach its 1:1 magnification?",
       "options": [
-        "1:1 (life-size)",
-        "1:10",
-        "2:1 only",
-        "10:1 only"
+        "At any focusing distance",
+        "Only at infinity focus",
+        "Only at its minimum focusing distance",
+        "Only when an extension tube is fitted"
       ],
-      "correct": 0,
-      "reviewHint": "A 1:1 ratio means the subject is projected onto the sensor at its real-life size."
+      "correct": 2,
+      "reviewHint": "1:1 is only reached at the lens's minimum focusing distance (about 13 cm for the 90mm example)."
     },
     {
-      "question": "A defining challenge of macro photography is that…",
+      "question": "What is the trade-off of stopping down to a high f-number such as f/16 for macro?",
       "options": [
-        "Depth of field becomes extremely shallow",
-        "Shutter speeds become irrelevant",
-        "ISO has no effect",
-        "White balance cannot be set"
+        "More depth of field, but you need a slower shutter speed or higher ISO",
+        "Less depth of field and a faster shutter speed",
+        "No trade-off; f/16 is always best",
+        "Brighter images with more background blur"
       ],
       "correct": 0,
-      "reviewHint": "At close focusing distances, depth of field collapses to millimetres."
+      "reviewHint": "Narrow apertures deepen focus but cost light; wide apertures isolate the subject."
     },
     {
-      "question": "To increase depth of field in macro, you typically…",
+      "question": "What is focus stacking?",
       "options": [
-        "Stop down to a smaller aperture (higher f-number)",
-        "Open up to f/1.4",
-        "Raise ISO only",
-        "Use a faster shutter speed only"
+        "Using two lenses at once",
+        "Raising ISO until everything is sharp",
+        "Stacking extension tubes for more magnification",
+        "Taking a series of shots at different focus distances and blending them in software"
+      ],
+      "correct": 3,
+      "reviewHint": "Stacking extends sharpness beyond what one exposure can hold; a tripod and focus rail help."
+    },
+    {
+      "question": "Without changing aperture, how can you get more depth of field in a macro shot?",
+      "options": [
+        "Move closer to the subject",
+        "Increase the camera-to-subject distance",
+        "Use a faster shutter speed",
+        "Switch to continuous autofocus"
+      ],
+      "correct": 1,
+      "reviewHint": "Increasing distance deepens focus; you can then crop if you need the subject larger."
+    },
+    {
+      "question": "What is the most reliable way to place focus precisely on a tiny subject?",
+      "options": [
+        "Rely on wide-area autofocus",
+        "Use the smallest aperture available",
+        "Use manual focus with live view, or gently rock the camera forward and back",
+        "Set focus to infinity and move the subject"
+      ],
+      "correct": 2,
+      "reviewHint": "Small subjects challenge autofocus; manual focus, magnified live view or single-point AF give control."
+    },
+    {
+      "question": "An insect keeps moving in a light breeze. What helps freeze it?",
+      "options": [
+        "Flash, or a faster shutter speed (above about 1/250 handheld)",
+        "A slower shutter speed on a tripod",
+        "Closing the aperture to f/22",
+        "Lowering the ISO"
       ],
       "correct": 0,
-      "reviewHint": "Smaller apertures extend the very shallow macro depth of field."
+      "reviewHint": "Flash or fast shutter speeds freeze movement; around 1/100 is only safe for still subjects on a tripod."
     },
     {
-      "question": "A side effect of using very small apertures in macro is…",
+      "question": "Why choose high-CRI LED lighting for macro?",
       "options": [
-        "Diffraction, which softens fine detail",
-        "Increased dynamic range",
-        "Faster autofocus",
-        "Brighter highlights"
-      ],
-      "correct": 0,
-      "reviewHint": "Stopping down too far introduces diffraction softening - a balance is needed."
-    },
-    {
-      "question": "'Working distance' in macro refers to…",
-      "options": [
-        "The distance between the front of the lens and the subject",
-        "The distance you stand from the tripod",
-        "The focal length of the lens",
-        "The distance to the background"
-      ],
-      "correct": 0,
-      "reviewHint": "Working distance is lens-front to subject; longer working distance helps avoid disturbing live subjects."
-    },
-    {
-      "question": "Focus stacking is used in macro to…",
-      "options": [
-        "Combine multiple images focused at different points for greater sharpness front-to-back",
-        "Increase the ISO automatically",
-        "Create motion blur",
-        "Correct white balance"
-      ],
-      "correct": 0,
-      "reviewHint": "Stacking blends several frames at different focus points to overcome shallow macro depth of field."
-    },
-    {
-      "question": "Why is stable support (e.g. a tripod) especially important in macro?",
-      "options": [
-        "Tiny movements are magnified, so even slight shake ruins sharpness",
-        "It changes the focal length",
-        "It increases dynamic range",
-        "It is only needed in daylight"
-      ],
-      "correct": 0,
-      "reviewHint": "At high magnification the smallest movement is exaggerated, so stability is critical."
-    },
-    {
-      "question": "Lighting is often challenging in macro because…",
-      "options": [
-        "The lens or camera can block or shade the small subject",
-        "Macro subjects are always too bright",
-        "Flash never works in macro",
-        "Light has no effect at close range"
-      ],
-      "correct": 0,
-      "reviewHint": "Being so close, the gear can cast shadows; diffused or dedicated macro lighting helps."
-    },
-    {
-      "question": "Manual focus is often preferred in macro because…",
-      "options": [
-        "It gives precise control over the very thin plane of focus",
-        "Autofocus is faster at 1:1",
+        "It is the only light that works close up",
+        "It removes the need for a tripod",
         "It increases magnification",
-        "It removes diffraction"
+        "It renders colours more accurately"
       ],
-      "correct": 0,
-      "reviewHint": "With a wafer-thin focus plane, manual focus lets you place sharpness exactly."
+      "correct": 3,
+      "reviewHint": "High-CRI light gives accurate colour, which matters when you are recording fine detail."
     },
     {
-      "question": "Which accessory can let a normal lens focus closer for macro-style shots?",
+      "question": "In macro composition, what usually helps the subject read clearly?",
       "options": [
-        "Extension tubes",
-        "A lens hood",
-        "A polarising filter only",
-        "A neutral density filter"
+        "Filling the background with as much detail as possible",
+        "A clean, uncluttered background and one or two clear focal points",
+        "Keeping everything in the frame equally sharp",
+        "Always centring the subject"
       ],
-      "correct": 0,
-      "reviewHint": "Extension tubes move the lens further from the sensor, allowing closer focusing."
+      "correct": 1,
+      "reviewHint": "As in any genre, decide what made you stop and give it room: clean backgrounds and negative space help."
     },
     {
-      "question": "A good aperture starting point for many macro subjects is around…",
+      "question": "What do extension tubes do?",
       "options": [
-        "f/8 to f/16, balancing depth of field against diffraction",
-        "f/1.4 to f/2",
-        "f/22 to f/32 always",
-        "Whatever Auto picks"
+        "Change the lens's magnification and therefore its depth of field",
+        "Add stabilisation to the lens",
+        "Reduce the light reaching the sensor by a fixed 3 stops",
+        "Turn any lens into a zoom"
       ],
       "correct": 0,
-      "reviewHint": "Mid-to-small apertures (≈f/8-f/16) balance depth of field with acceptable sharpness."
+      "reviewHint": "Extension tubes let a lens focus closer, changing magnification and depth of field."
     }
   ]
 }

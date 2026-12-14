@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-11-still-life",
+  "version": 2,
   "title": "Still Life Photography",
   "passMark": 80,
   "links": {
@@ -7,103 +8,114 @@
   },
   "questions": [
     {
-      "question": "Still life photography is the art of photographing…",
+      "question": "What is still life photography?",
       "options": [
-        "Inanimate, arranged objects",
-        "Fast-moving sports",
-        "Distant wildlife",
-        "Large landscapes only"
+        "Photographing people who stay very still",
+        "Photographing inanimate subjects, natural or man-made",
+        "Any photograph taken on a tripod",
+        "A photograph that is not part of a video"
       ],
-      "correct": 0,
-      "reviewHint": "Still life captures arranged inanimate objects, giving you full control of the scene."
+      "correct": 1,
+      "reviewHint": "Still life focuses on inanimate subjects, from flowers to everyday objects."
     },
     {
-      "question": "A big advantage of still life is that the photographer…",
+      "question": "What is the difference between found and created still life?",
       "options": [
-        "Has full control over arrangement, lighting and timing",
-        "Cannot use a tripod",
-        "Must shoot quickly before the subject moves",
-        "Cannot control the light"
+        "Found still life photographs objects as they are; created still life arranges them deliberately",
+        "Found still life is outdoors; created is indoors",
+        "Created still life uses flash; found uses window light",
+        "There is no difference"
       ],
       "correct": 0,
-      "reviewHint": "Because objects don't move, you control composition, light and pace completely."
+      "reviewHint": "Found: as you discover it. Created: arranged and styled by you."
     },
     {
-      "question": "Soft, diffused window light is popular in still life because it…",
+      "question": "Which subjects respond especially well to backlighting?",
       "options": [
-        "Creates gentle gradation and soft shadows",
-        "Adds harsh hotspots",
-        "Increases noise",
-        "Speeds up the shutter"
+        "Matte wooden objects",
+        "Metal tools",
+        "Translucent subjects such as glassware and thin fruit slices",
+        "Dark fabrics"
       ],
-      "correct": 0,
-      "reviewHint": "Diffused natural light gives soft, flattering transitions and gentle shadows."
+      "correct": 2,
+      "reviewHint": "Light passing through translucent subjects makes them glow."
     },
     {
-      "question": "Choosing objects that work well together is part of…",
+      "question": "How do you soften harsh window sunlight on a still life?",
       "options": [
-        "Styling and arranging the scene",
-        "Setting the ISO",
-        "Calibrating the monitor",
-        "Picking the file format"
+        "Move the set into direct sun",
+        "Raise the ISO",
+        "Use a faster shutter speed",
+        "Diffuse it with white fabric or a diffuser"
       ],
-      "correct": 0,
-      "reviewHint": "Selecting complementary props and arranging them is core to still life styling."
+      "correct": 3,
+      "reviewHint": "Diffuse harsh light, fill with reflectors, and block with black cards."
     },
     {
-      "question": "Colour theory helps still life by…",
+      "question": "What problem does mixing window light with tungsten room lighting create?",
       "options": [
-        "Guiding which colours harmonise or contrast in the arrangement",
-        "Setting the shutter speed",
-        "Reducing diffraction",
-        "Choosing the lens mount"
+        "Mixed white balance, with colour casts that cannot be fully corrected",
+        "Camera shake",
+        "Too much depth of field",
+        "Lens flare"
       ],
       "correct": 0,
-      "reviewHint": "Understanding colour relationships helps you build harmonious or deliberately contrasting setups."
+      "reviewHint": "Avoid mixed light sources; set a consistent white balance across the set."
     },
     {
-      "question": "Creating balance and harmony in a still life arrangement means…",
+      "question": "A useful starting structure for arranging a still life is…",
       "options": [
-        "Distributing visual weight so the composition feels settled",
-        "Filling every gap with objects",
-        "Using only one light at maximum power",
-        "Keeping all objects the same size"
+        "As many objects as possible at the same height",
+        "One hero object supported by one to three props, at varied heights",
+        "All objects in a straight line",
+        "A single object always centred"
       ],
-      "correct": 0,
-      "reviewHint": "Balance and harmony come from how the objects' visual weights are arranged."
+      "correct": 1,
+      "reviewHint": "Give the picture a clear hero; supporting props and varied heights add interest."
     },
     {
-      "question": "A reflector in a still life setup is used to…",
+      "question": "What is a \"merger\" in a still life composition?",
       "options": [
-        "Fill shadows by bouncing light back into the scene",
-        "Block all light",
-        "Increase the ISO",
-        "Change the focal length"
+        "Blending two exposures",
+        "A colour harmony",
+        "When two shapes touch or overlap awkwardly so they read as one",
+        "A deliberate reflection"
       ],
-      "correct": 0,
-      "reviewHint": "Reflectors lift shadow detail by bouncing light back onto the arrangement."
+      "correct": 2,
+      "reviewHint": "Check for mergers and tight edges before you shoot."
     },
     {
-      "question": "A tripod benefits still life because it…",
+      "question": "How can you control reflections on shiny subjects?",
       "options": [
-        "Allows precise, repeatable framing and sharp images at slow shutter speeds",
-        "Adds colour to the image",
-        "Removes the need for styling",
-        "Increases dynamic range"
+        "Use the built-in flash",
+        "Shoot at the widest aperture",
+        "Increase saturation",
+        "Diffuse the light, change the angle of subject or light, or use a polariser"
       ],
-      "correct": 0,
-      "reviewHint": "A tripod lets you refine the arrangement precisely and shoot sharp at low ISO."
+      "correct": 3,
+      "reviewHint": "Angles, diffusion and a circular polariser all help manage glare."
     },
     {
-      "question": "Developing a consistent editing approach across still life images helps…",
+      "question": "Why check the image at 100% before finishing the set-up?",
       "options": [
-        "Create a cohesive, recognisable style",
-        "Increase the sensor size",
-        "Speed up autofocus",
-        "Reduce the need for light"
+        "To spot dust, fingerprints and crooked labels",
+        "To check the battery level",
+        "To change the aspect ratio",
+        "To add a vignette"
       ],
       "correct": 0,
-      "reviewHint": "Consistent post-processing gives a cohesive, signature look across a body of work."
+      "reviewHint": "Small blemishes are obvious in the final image; fix them at the set, not later."
+    },
+    {
+      "question": "Which settings suit a typical tripod-based still life?",
+      "options": [
+        "High ISO and 1/2000s",
+        "Base ISO, around f/8–f/11, with a 2-second timer or remote",
+        "f/1.4 and auto ISO",
+        "Burst mode with continuous autofocus"
+      ],
+      "correct": 1,
+      "reviewHint": "A tripod lets you use base ISO and a mid aperture; a timer avoids shake."
     }
   ]
 }

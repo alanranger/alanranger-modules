@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-14-portrait",
+  "version": 2,
   "title": "Portrait Photography",
   "passMark": 80,
   "links": {
@@ -7,125 +8,114 @@
   },
   "questions": [
     {
-      "question": "An 'environmental portrait' is one where…",
+      "question": "What is the purpose of portrait photography?",
       "options": [
-        "The subject is shown in a setting that tells you about them",
-        "Only the face fills the frame",
-        "The background is always pure white",
-        "The subject is a landscape"
+        "To photograph faces as sharply as possible",
+        "To show a person's identity, personality or story",
+        "To record what someone is wearing",
+        "To photograph people from a distance without them knowing"
       ],
-      "correct": 0,
-      "reviewHint": "Environmental portraits include surroundings that say something about the subject."
+      "correct": 1,
+      "reviewHint": "Portraiture highlights who someone is: identity, personality or life story."
     },
     {
-      "question": "A 'headshot' portrait typically frames…",
+      "question": "Which focal lengths are recommended for flattering head-and-shoulders portraits?",
       "options": [
-        "The head and shoulders, focusing on the face",
-        "The whole body in a scene",
-        "A wide landscape",
-        "Just the hands"
+        "About 50–135mm",
+        "About 14–24mm",
+        "About 300–600mm",
+        "Any focal length looks the same"
       ],
       "correct": 0,
-      "reviewHint": "Headshots concentrate on the face, head and shoulders."
+      "reviewHint": "Moderate telephotos avoid the distortion of getting close with a wide angle."
     },
     {
-      "question": "For flattering portraits with a softly blurred background, photographers often use…",
+      "question": "Why use a wide aperture such as f/1.8–f/4 for portraits?",
       "options": [
-        "A wide aperture (low f-number) for shallow depth of field",
-        "A very small aperture like f/22",
-        "The shortest focal length available",
-        "A high ISO only"
+        "To get everything in focus",
+        "To reduce noise",
+        "For shallow depth of field that separates the person from the background",
+        "To make the shutter speed slower"
       ],
-      "correct": 0,
-      "reviewHint": "Wide apertures throw the background out of focus, isolating the subject."
+      "correct": 2,
+      "reviewHint": "A shallow depth of field isolates the subject; make sure the eyes are sharp."
     },
     {
-      "question": "A popular portrait focal length on full frame is around…",
+      "question": "Which shutter speed guideline helps avoid blur from small movements?",
       "options": [
-        "85mm (flattering perspective, comfortable working distance)",
-        "16mm",
-        "300mm",
-        "8mm fisheye"
+        "Slower than 1/30s",
+        "Exactly 1/60s",
+        "Use Bulb mode",
+        "Faster than about 1/125s"
       ],
-      "correct": 0,
-      "reviewHint": "Short telephotos like 85mm flatter faces and give a comfortable working distance."
+      "correct": 3,
+      "reviewHint": "People move slightly; faster than 1/125s freezes subtle movement."
     },
     {
-      "question": "Where should focus be placed in a portrait?",
+      "question": "Where should critical focus usually fall in a portrait?",
       "options": [
-        "On the eyes (the nearest eye if the face is angled)",
+        "On the eyes",
+        "On the nose",
         "On the background",
-        "On the ears",
-        "Anywhere - it doesn't matter"
+        "On the shoulders"
       ],
       "correct": 0,
-      "reviewHint": "Sharp eyes are critical in portraits; focus on the nearest eye when angled."
+      "reviewHint": "Viewers connect through the eyes; check catchlights and sharpness there."
     },
     {
-      "question": "Very wide-angle lenses are usually avoided for close head-and-shoulders portraits because they…",
+      "question": "Which light is generally most flattering to skin?",
       "options": [
-        "Can distort facial features unflatteringly up close",
-        "Are too sharp",
-        "Cannot focus on people",
-        "Always underexpose"
+        "Hard midday sun",
+        "Soft, diffused light from a window, softbox or open shade",
+        "Direct on-camera flash",
+        "Light from directly below"
       ],
-      "correct": 0,
-      "reviewHint": "Wide lenses up close exaggerate features, which is rarely flattering for faces."
+      "correct": 1,
+      "reviewHint": "Soft light flatters; Rembrandt and butterfly lighting add shape and mood."
     },
     {
-      "question": "Soft, diffused light is popular for portraits because it…",
+      "question": "What are catchlights?",
       "options": [
-        "Flatters skin and creates gentle shadows",
-        "Adds harsh contrast",
-        "Increases noise",
-        "Speeds up the shutter"
+        "Lens flare across the face",
+        "Bright reflections on the skin",
+        "Small reflections of the light source in the subject's eyes that bring them to life",
+        "Highlights in the hair"
       ],
-      "correct": 0,
-      "reviewHint": "Soft light gives flattering, gentle transitions on skin."
+      "correct": 2,
+      "reviewHint": "Catchlights add life to the eyes; watch where your light places them."
     },
     {
-      "question": "A 'lifestyle' portrait tends to be…",
+      "question": "According to the lesson, what makes a portrait style really grow?",
       "options": [
-        "Candid and natural, showing the subject in real situations",
-        "Highly posed in a studio only",
-        "Always black and white",
-        "A macro close-up"
+        "Owning the most expensive lens",
+        "Always using the rule of thirds",
+        "Heavy retouching",
+        "Connection: rapport and empathy with the person, balanced with technical control"
       ],
-      "correct": 0,
-      "reviewHint": "Lifestyle portraits feel candid and natural rather than formally posed."
+      "correct": 3,
+      "reviewHint": "Expression comes from rapport; technique supports it."
     },
     {
-      "question": "Composition rules like the rule of thirds apply to portraits by…",
+      "question": "What are the three crucial elements of a portrait named in the lesson?",
       "options": [
-        "Helping place the subject and eyes for a balanced frame",
-        "Being irrelevant to people",
-        "Forcing the subject to the centre",
-        "Only applying to landscapes"
+        "Light, composition and moment",
+        "Lens, sensor and ISO",
+        "Background, props and costume",
+        "Exposure, white balance and sharpness"
       ],
       "correct": 0,
-      "reviewHint": "Thirds, leading lines and framing all help compose a balanced portrait."
+      "reviewHint": "Light, composition and moment work together in a strong portrait."
     },
     {
-      "question": "Catchlights in a portrait subject's eyes are…",
+      "question": "How should portraits usually be retouched?",
       "options": [
-        "Small reflections of the light source that add life",
-        "A focusing error",
-        "A type of noise",
-        "A lens defect"
+        "Smooth the skin completely for a flawless look",
+        "Lightly, preserving natural skin texture",
+        "Not at all, ever",
+        "Always convert to black and white"
       ],
-      "correct": 0,
-      "reviewHint": "Catchlights are reflections in the eyes that make a portrait feel alive."
-    },
-    {
-      "question": "A 'fine art' portrait is generally…",
-      "options": [
-        "A more creative, expressive image driven by the photographer's vision",
-        "A passport photo",
-        "A product shot",
-        "A wide landscape"
-      ],
-      "correct": 0,
-      "reviewHint": "Fine art portraits prioritise creative, expressive intent over documentation."
+      "correct": 1,
+      "reviewHint": "Edit lightly and check the edges for clutter; keep the person looking like themselves."
     }
   ]
 }

@@ -116,28 +116,83 @@
   ],
   "feedbackMap": {
     "topics": [
-      {"key":"bracketing-basics","label":"Bracketing basics"},
-      {"key":"why-bracket","label":"Why bracket"},
-      {"key":"aeb-feature","label":"Auto Exposure Bracketing (AEB)"},
-      {"key":"ev-steps","label":"EV step sizes"},
-      {"key":"mode-choice","label":"Best mode for bracketing"},
-      {"key":"hdr-merge","label":"HDR merge basics"},
-      {"key":"ghosting-motion","label":"Handling motion/ghosting"},
-      {"key":"tripod-handheld","label":"Tripod vs handheld"},
-      {"key":"when-not-needed","label":"When bracketing isn't needed"},
-      {"key":"shutter-changes","label":"How shutters change with EV"}
+      {
+        "key": "bracketing-basics",
+        "label": "Bracketing basics"
+      },
+      {
+        "key": "why-bracket",
+        "label": "Why bracket"
+      },
+      {
+        "key": "aeb-feature",
+        "label": "Auto Exposure Bracketing (AEB)"
+      },
+      {
+        "key": "ev-steps",
+        "label": "EV step sizes"
+      },
+      {
+        "key": "mode-choice",
+        "label": "Best mode for bracketing"
+      },
+      {
+        "key": "hdr-merge",
+        "label": "HDR merge basics"
+      },
+      {
+        "key": "ghosting-motion",
+        "label": "Handling motion/ghosting"
+      },
+      {
+        "key": "tripod-handheld",
+        "label": "Tripod vs handheld"
+      },
+      {
+        "key": "when-not-needed",
+        "label": "When bracketing isn't needed"
+      },
+      {
+        "key": "shutter-changes",
+        "label": "How shutters change with EV"
+      }
     ],
     "questionTopics": {
-      "q1":["bracketing-basics"],
-      "q2":["ev-steps"],
-      "q3":["aeb-feature"],
-      "q4":["why-bracket"],
-      "q5":["shutter-changes","mode-choice"],
-      "q6":["hdr-merge","ev-steps"],
-      "q7":["ghosting-motion","tripod-handheld"],
-      "q8":["mode-choice"],
-      "q9":["when-not-needed","why-bracket"],
-      "q10":["shutter-changes","ev-steps"]
+      "q1": [
+        "bracketing-basics"
+      ],
+      "q2": [
+        "ev-steps"
+      ],
+      "q3": [
+        "aeb-feature"
+      ],
+      "q4": [
+        "why-bracket"
+      ],
+      "q5": [
+        "shutter-changes",
+        "mode-choice"
+      ],
+      "q6": [
+        "hdr-merge",
+        "ev-steps"
+      ],
+      "q7": [
+        "ghosting-motion",
+        "tripod-handheld"
+      ],
+      "q8": [
+        "mode-choice"
+      ],
+      "q9": [
+        "when-not-needed",
+        "why-bracket"
+      ],
+      "q10": [
+        "shutter-changes",
+        "ev-steps"
+      ]
     },
     "topicLinks": {
       "bracketing-basics": "https://www.alanranger.com/blog-on-photography/exposure-bracketing-a-guide-for-photographers#what-is-bracketing",
@@ -151,5 +206,6 @@
       "when-not-needed": "https://www.alanranger.com/blog-on-photography/exposure-bracketing-a-guide-for-photographers#when-not",
       "shutter-changes": "https://www.alanranger.com/blog-on-photography/exposure-bracketing-a-guide-for-photographers#shutter"
     }
-  }
+  },
+  "version": 1
 }

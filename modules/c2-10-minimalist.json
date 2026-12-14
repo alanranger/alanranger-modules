@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-10-minimalist",
+  "version": 2,
   "title": "Minimalist Photography",
   "passMark": 80,
   "links": {
@@ -7,114 +8,114 @@
   },
   "questions": [
     {
-      "question": "Minimalist photography is best described as…",
+      "question": "What is minimalist photography?",
       "options": [
-        "Simplifying the image to a few essential elements",
-        "Filling the frame with as much detail as possible",
-        "Using only telephoto lenses",
-        "Shooting only in black and white"
+        "Photography with the smallest possible camera",
+        "Reducing a picture to its essential elements so nothing distracts from the idea",
+        "Photographing only white subjects",
+        "Taking as few photographs as possible"
       ],
-      "correct": 0,
-      "reviewHint": "Minimalism strips an image back to a few essential elements for simplicity and impact."
+      "correct": 1,
+      "reviewHint": "Simplicity is the cornerstone: decide what is essential and remove what is not."
     },
     {
-      "question": "Negative space in minimalist photography is usually…",
+      "question": "What should you decide first when making a minimalist image?",
       "options": [
-        "Generous - often most of the frame",
-        "Avoided completely",
-        "Always pure black",
-        "Limited to the corners"
+        "Which lens to use",
+        "How much sky to include",
+        "The one essential element, then what can be left out",
+        "Whether to shoot in black and white"
       ],
-      "correct": 0,
-      "reviewHint": "Minimalist images typically use large amounts of negative space around a small subject."
+      "correct": 2,
+      "reviewHint": "Restraint starts with deciding what earns its place in the frame."
     },
     {
-      "question": "In minimalist work, the subject is often…",
+      "question": "What role does negative space play in minimalism?",
       "options": [
-        "Small within the frame, surrounded by space",
-        "Filling the entire frame",
-        "Always centred and large",
-        "Out of focus"
+        "It gives the subject room and can create isolation, scale, balance or mood",
+        "It should be avoided because it looks empty",
+        "It must always be white",
+        "It only matters in landscapes"
       ],
       "correct": 0,
-      "reviewHint": "A small subject within lots of space is a hallmark of minimalist composition."
+      "reviewHint": "Negative space is a design tool, not wasted space."
     },
     {
-      "question": "A minimalist image usually works best with…",
+      "question": "Is a sparse frame automatically a successful minimalist photograph?",
       "options": [
-        "A simple, limited colour palette",
-        "Many competing bright colours",
-        "Heavy texture throughout",
-        "Multiple equal subjects"
+        "Yes, the emptier the better",
+        "Yes, if the subject is small",
+        "Only in black and white",
+        "No, the remaining elements and space still have to express something"
       ],
-      "correct": 0,
-      "reviewHint": "A restrained colour palette keeps the image clean and uncluttered."
+      "correct": 3,
+      "reviewHint": "Simplicity serves an idea; emptiness alone is not the goal."
     },
     {
-      "question": "Why is a single strong focal point important in minimalism?",
+      "question": "Which colour approach suits minimalism?",
       "options": [
-        "With so few elements, the subject must clearly hold attention",
-        "It increases dynamic range",
-        "It speeds up autofocus",
-        "It reduces noise"
+        "Use as many bright colours as possible",
+        "A limited palette or monochrome, with a single bold accent only if it serves the idea",
+        "Always add a vivid accent colour",
+        "Colour does not matter in minimalism"
       ],
-      "correct": 0,
-      "reviewHint": "Because there's little else in the frame, the one subject must be a clear focal point."
+      "correct": 1,
+      "reviewHint": "Restrict the palette so colour supports rather than competes."
     },
     {
-      "question": "Texture in a minimalist image is generally…",
+      "question": "Which subjects often provide structure in minimalist images?",
       "options": [
-        "Kept minimal so it doesn't distract the eye",
-        "Maximised everywhere",
-        "Always added in editing",
-        "Irrelevant to the style"
+        "Clean lines, geometric shapes and repeated patterns",
+        "Crowded street scenes",
+        "Busy markets",
+        "Dense woodland"
       ],
       "correct": 0,
-      "reviewHint": "Minimal texture keeps the image clean and avoids pulling the eye from the subject."
+      "reviewHint": "Geometry, lines and repetition give a simple frame its structure."
     },
     {
-      "question": "Lines and shapes are used in minimalist photography to…",
+      "question": "How can you isolate a subject for a minimalist picture?",
       "options": [
-        "Add structure and interest without clutter",
-        "Fill all empty space",
-        "Replace the subject",
-        "Increase saturation"
+        "Include more of the surroundings",
+        "Use a busier background",
+        "Careful framing, negative space, small subject scale or shallow depth of field",
+        "Add more objects of the same type"
       ],
-      "correct": 0,
-      "reviewHint": "Simple directional lines, shapes or repeating elements add interest while keeping it clean."
+      "correct": 2,
+      "reviewHint": "Framing, space, scale and focus can all separate the subject."
     },
     {
-      "question": "Which subject placement suits minimalism well?",
+      "question": "Why might you use a long exposure in minimalist photography?",
       "options": [
-        "Off-centre with open space balancing the frame",
-        "Filling every corner",
-        "Always dead centre and large",
-        "Hidden behind other objects"
+        "To add more detail to the scene",
+        "To brighten the subject",
+        "To make the colours more saturated",
+        "To smooth water or sky into simple, quiet areas"
       ],
-      "correct": 0,
-      "reviewHint": "Off-centre placement with surrounding space supports the minimalist look."
+      "correct": 3,
+      "reviewHint": "Smoothing water or cloud removes busy texture and simplifies the frame."
     },
     {
-      "question": "A common mood conveyed by minimalist images is…",
+      "question": "Which question best tests whether an element should stay in a minimalist frame?",
       "options": [
-        "Calm, simplicity or stillness",
-        "Chaos and busyness",
-        "Confusion",
-        "Tension from clutter"
+        "What does it contribute, and what would the picture lose without it?",
+        "Is it bright enough?",
+        "Does it fill the frame?",
+        "Is it in the centre?"
       ],
       "correct": 0,
-      "reviewHint": "Simplicity and space tend to evoke calm, stillness or contemplation."
+      "reviewHint": "Name what an element contributes before removing it, then compare versions."
     },
     {
-      "question": "Complementary colours can be used in minimalism to…",
+      "question": "What makes the subject and space work together in a strong minimalist image?",
       "options": [
-        "Create a clean, deliberate contrast that still feels simple",
-        "Add as many colours as possible",
-        "Remove the subject",
-        "Increase noise"
+        "The subject must fill most of the frame",
+        "They tell a story or create a feeling together",
+        "The space must be perfectly even in tone",
+        "The subject must be on a thirds intersection"
       ],
-      "correct": 0,
-      "reviewHint": "A minimal palette can still use complementary colours for clean, intentional contrast."
+      "correct": 1,
+      "reviewHint": "Subject and space form a relationship; together they carry the meaning."
     }
   ]
 }

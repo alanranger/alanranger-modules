@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-14] - Composition exams v2 + shuffle answers on all 30 exams
+
+**Problem:** Composition & Creative banks had the correct answer in option 0 for almost every question, and exams 1–6 no longer matched the Oct 2026 articles. Existing passes had to stay put.
+
+**Change:**
+- Install v2 JSON for `c2-01`…`c2-15` (10 questions, pass 80%). Archive v1 at `modules/v1/`.
+- New attempts record `details.bankVersion` (2 for Composition, 1 for Foundation). Legacy rows without it are treated as v1.
+- Shuffle option order on every attempt for all 30 exams. Radios and marking use stable option IDs, not display index.
+- View results / PDFs load the bank version from the attempt. Existing `module_results_ms` rows are not updated.
+
+**Paste:** exams Foundation **v2.2.0** and Cert2 **v2.2.0** on `/academy/photography-exams-certification`. JSON banks go live via GitHub Pages on push.
+
+**Tests:** `tests/exam-bank.test.mjs`, `tests/exam-shuffle.spec.mjs`
+
+---
+
 ## [2026-12-14] - Foundation active days are all activity days, not trial-only
 
 **Problem:** Foundation “3 active days” counted distinct login/module/exam days only in the **first 14 days of trial**. Annual members who log in daily still showed 1 of 3 (Alan: 1 day in 6–20 Feb, 61 login days overall).

@@ -138,31 +138,92 @@
   ],
   "feedbackMap": {
     "topics": [
-      {"key":"what-is-focal-length","label":"What focal length means"},
-      {"key":"field-of-view","label":"Field of view vs focal length"},
-      {"key":"perspective","label":"Perspective = camera position"},
-      {"key":"shutter-speed-rule","label":"Hand-held shutter speed rule"},
-      {"key":"crop-factor","label":"Crop factor and its impact"},
-      {"key":"wide-angle","label":"Wide-angle choices"},
-      {"key":"portrait-focal-lengths","label":"Portrait-friendly focal lengths"},
-      {"key":"zoom-vs-prime","label":"Zoom vs prime basics"},
-      {"key":"depth-of-field","label":"Depth of field interactions"},
-      {"key":"minimum-focus-distance","label":"Minimum focus distance (MFD)"},
-      {"key":"background-blur","label":"Background blur & subject magnification"}
+      {
+        "key": "what-is-focal-length",
+        "label": "What focal length means"
+      },
+      {
+        "key": "field-of-view",
+        "label": "Field of view vs focal length"
+      },
+      {
+        "key": "perspective",
+        "label": "Perspective = camera position"
+      },
+      {
+        "key": "shutter-speed-rule",
+        "label": "Hand-held shutter speed rule"
+      },
+      {
+        "key": "crop-factor",
+        "label": "Crop factor and its impact"
+      },
+      {
+        "key": "wide-angle",
+        "label": "Wide-angle choices"
+      },
+      {
+        "key": "portrait-focal-lengths",
+        "label": "Portrait-friendly focal lengths"
+      },
+      {
+        "key": "zoom-vs-prime",
+        "label": "Zoom vs prime basics"
+      },
+      {
+        "key": "depth-of-field",
+        "label": "Depth of field interactions"
+      },
+      {
+        "key": "minimum-focus-distance",
+        "label": "Minimum focus distance (MFD)"
+      },
+      {
+        "key": "background-blur",
+        "label": "Background blur & subject magnification"
+      }
     ],
     "questionTopics": {
-      "q1":["what-is-focal-length"],
-      "q2":["field-of-view"],
-      "q3":["perspective","field-of-view"],
-      "q4":["perspective"],
-      "q5":["shutter-speed-rule"],
-      "q6":["shutter-speed-rule","crop-factor"],
-      "q7":["field-of-view","wide-angle"],
-      "q8":["portrait-focal-lengths"],
-      "q9":["zoom-vs-prime"],
-      "q10":["perspective"],
-      "q11":["minimum-focus-distance"],
-      "q12":["background-blur","depth-of-field"]
+      "q1": [
+        "what-is-focal-length"
+      ],
+      "q2": [
+        "field-of-view"
+      ],
+      "q3": [
+        "perspective",
+        "field-of-view"
+      ],
+      "q4": [
+        "perspective"
+      ],
+      "q5": [
+        "shutter-speed-rule"
+      ],
+      "q6": [
+        "shutter-speed-rule",
+        "crop-factor"
+      ],
+      "q7": [
+        "field-of-view",
+        "wide-angle"
+      ],
+      "q8": [
+        "portrait-focal-lengths"
+      ],
+      "q9": [
+        "zoom-vs-prime"
+      ],
+      "q10": [
+        "perspective"
+      ],
+      "q11": [
+        "minimum-focus-distance"
+      ],
+      "q12": [
+        "background-blur",
+        "depth-of-field"
+      ]
     },
     "topicLinks": {
       "what-is-focal-length": "https://www.alanranger.com/blog-on-photography/what-is-focal-length-in-photography#what-is-focal-length",
@@ -177,5 +238,6 @@
       "minimum-focus-distance": "https://www.alanranger.com/blog-on-photography/what-is-focal-length-in-photography#minimum-focus-distance",
       "background-blur": "https://www.alanranger.com/blog-on-photography/what-is-focal-length-in-photography#background-blur"
     }
-  }
+  },
+  "version": 1
 }

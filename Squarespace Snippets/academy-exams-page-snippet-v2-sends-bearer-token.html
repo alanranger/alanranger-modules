@@ -1,6 +1,6 @@
 <!--
 =============================================================================
-PASTE INSTRUCTIONS (exams Foundation v2.1.0 — Bearer only)
+PASTE INSTRUCTIONS (exams Foundation v2.2.0 — shuffled answers by option id)
 =============================================================================
 INSTALLED AT: https://www.alanranger.com/academy/photography-exams-certification
   → page Code Block #2 (#ar-modgrid). Not site-wide Code Injection.
@@ -16,9 +16,10 @@ How to test:
 3. Do NOT submit an exam to test save in production; Claude checks Network after paste.
 4. If anything breaks, paste v1 back immediately.
 
+v2.2.0: Shuffle answer order each attempt; store/mark by option id (Foundation banks unchanged).
 v2.1.0: Bearer-only API identity; calm expired-login notice on 401 (no blind retries).
 =============================================================================
-AR Assessment — exams Foundation E v2.1.0 / based on live v2.66
+AR Assessment — exams Foundation E v2.2.0 / based on live v2.66
 INSTALLED AT: /academy/photography-exams-certification page Code Block #2 (Foundation)
 
  EXPORT: squarespace-exams-page-LATEST.html — Option B v2.66 eyebrow string-var fix -->
@@ -1911,7 +1912,13 @@ async function saveResultsViaMemberstack(report) {
     score_percent: scorePercent,
     passed: passed,
     attempt: attempt,
-    details: { misses: report.misses || [] },
+    details: {
+      misses: report.misses || [],
+      bankVersion: report.bankVersion || 1,
+      answers: report.answers || {},
+      optionOrder: report.optionOrder || {},
+      total: report.total
+    },
     email: emailToUse // Always use Memberstack identity email
   };
   
@@ -2328,55 +2335,72 @@ const quizConfig = {
   }
 };
 
-// Module cache for loaded modules
+// Module cache for loaded modules (raw JSON by moduleId@version)
 const moduleCache = new Map();
+const MODULES_JSON_ROOT = 'https://alanranger.github.io/alanranger-modules/';
+
+function arShuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function arOptionText(opt) {
+  return (opt && typeof opt === 'object') ? opt.text : opt;
+}
+function arOptionValue(opt, i) {
+  return (opt && typeof opt === 'object') ? String(opt.id) : String(i);
+}
+function arPrepareQuestions(rawQuestions, doShuffle) {
+  return (rawQuestions || []).map((q, idx) => {
+    const options = (q.options || []).map((text, i) => ({ id: String(i), text }));
+    return {
+      id: `q${idx + 1}`,
+      text: q.question,
+      options: doShuffle ? arShuffle(options) : options,
+      correctId: String(q.correct),
+      correctIndex: q.correct,
+      reviewHint: q.reviewHint || ""
+    };
+  });
+}
+function arQuizFromBank(moduleData, moduleId, doShuffle) {
+  return {
+    moduleId: moduleData.moduleId || moduleId,
+    moduleTitle: moduleData.title,
+    passMarkPercent: moduleData.passMark,
+    bankVersion: moduleData.version || 1,
+    questions: arPrepareQuestions(moduleData.questions, doShuffle),
+    feedbackMap: moduleData.feedbackMap || {
+      topics: [],
+      questionTopics: {},
+      topicLinks: {}
+    }
+  };
+}
+async function loadRawBank(moduleId, version) {
+  const ver = version == null ? 1 : Number(version);
+  const key = moduleId + '@' + ver;
+  if (moduleCache.has(key)) return moduleCache.get(key);
+  const url = `${MODULES_JSON_ROOT}modules/${moduleId}.json`;
+  debugLog(`🔄 Loading module ${moduleId} from GitHub Pages...`);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to load module: ${response.status} ${response.statusText}`);
+  }
+  const moduleData = await response.json();
+  moduleCache.set(key, moduleData);
+  return moduleData;
+}
 
 // Load module from GitHub Pages
 async function loadModuleFromGitHub(moduleId) {
-  // Check cache first
-  if (moduleCache.has(moduleId)) {
-    return moduleCache.get(moduleId);
-  }
-  
   try {
-                    const url = `https://alanranger.github.io/alanranger-modules/modules/${moduleId}.json`;
-    debugLog(`🔄 Loading module ${moduleId} from GitHub Pages...`);
-    debugLog(`🔄 URL: ${url}`);
-    
-    const response = await fetch(url);
-    debugLog(`🔄 Response status: ${response.status}`);
-    debugLog(`🔄 Response ok: ${response.ok}`);
-    
-    if (!response.ok) {
-      throw new Error(`Failed to load module: ${response.status} ${response.statusText}`);
-    }
-    
-    const moduleData = await response.json();
-    
-    // Convert from modular format to legacy format for compatibility
-    const legacyFormat = {
-      moduleId: moduleData.moduleId,
-      moduleTitle: moduleData.title,
-      passMarkPercent: moduleData.passMark,
-      questions: moduleData.questions.map((q, index) => ({
-        id: `q${index + 1}`,
-        text: q.question,
-        options: q.options,
-        correctIndex: q.correct,
-        reviewHint: q.reviewHint || ""
-      })),
-      feedbackMap: moduleData.feedbackMap || {
-        topics: [],
-        questionTopics: {},
-        topicLinks: {}
-      }
-    };
-    
-    // Cache the converted module
-    moduleCache.set(moduleId, legacyFormat);
+    const moduleData = await loadRawBank(moduleId, 1);
     debugLog(`✅ Module ${moduleId} loaded and cached successfully`);
-    
-    return legacyFormat;
+    return arQuizFromBank(moduleData, moduleId, true);
     
   } catch (error) {
     const errorMsg = error.message || error.toString() || 'Unknown error';
@@ -2484,10 +2508,11 @@ function initQuiz(){
     const qtxt = document.createElement("div"); qtxt.className = "ar-qtxt"; qtxt.textContent = q.text;
     field.appendChild(qtxt);
     q.options.forEach((opt, i) => {
-      const id = `${q.id}-${i}`;
+      const optId = arOptionValue(opt, i);
+      const id = `${q.id}-${optId}`;
       const label = document.createElement("label"); label.className = "ar-opt"; label.setAttribute("for", id);
-      const input = document.createElement("input"); input.type="radio"; input.name=q.id; input.id=id; input.value=i; input.required=true; input.style.cssText="margin-top:4px;";
-      const span = document.createElement("span"); span.textContent = opt;
+      const input = document.createElement("input"); input.type="radio"; input.name=q.id; input.id=id; input.value=optId; input.required=true; input.style.cssText="margin-top:4px;";
+      const span = document.createElement("span"); span.textContent = arOptionText(opt);
       label.appendChild(input); label.appendChild(span); field.appendChild(label);
     });
     frag.appendChild(field);
@@ -2526,15 +2551,14 @@ function setupTestButtons() {
       
       questions.forEach((field, index) => {
         if (index < currentQuizConfig.questions.length) {
-          const correctIndex = currentQuizConfig.questions[index].correctIndex;
-          const radioButtons = field.querySelectorAll('input[type="radio"]');
-          console.log(`Question ${index + 1}: correct index ${correctIndex}, found ${radioButtons.length} radio buttons`);
-          
-          if (radioButtons[correctIndex]) {
-            radioButtons[correctIndex].checked = true;
+          const q = currentQuizConfig.questions[index];
+          const correctId = q.correctId != null ? String(q.correctId) : String(q.correctIndex);
+          const radio = field.querySelector(`input[value="${correctId}"]`);
+          if (radio) {
+            radio.checked = true;
             console.log(`✅ Selected correct answer for question ${index + 1}`);
           } else {
-            console.log(`❌ Could not find radio button at index ${correctIndex} for question ${index + 1}`);
+            console.log(`❌ Could not find radio for option id ${correctId} on question ${index + 1}`);
           }
         }
       });
@@ -2566,19 +2590,16 @@ function setupTestButtons() {
       
       questions.forEach((field, index) => {
         if (index < currentQuizConfig.questions.length) {
-          const correctIndex = currentQuizConfig.questions[index].correctIndex;
-          const radioButtons = field.querySelectorAll('input[type="radio"]');
-          // Select the first wrong answer (index 0 if correct is not 0, otherwise index 1)
-          const wrongIndex = correctIndex === 0 ? 1 : 0;
-          console.log(`Question ${index + 1}: correct index ${correctIndex}, selecting wrong index ${wrongIndex}, found ${radioButtons.length} radio buttons`);
-          
-          if (radioButtons[wrongIndex]) {
-            radioButtons[wrongIndex].checked = true;
-            // Trigger change event to ensure the selection is registered
-            radioButtons[wrongIndex].dispatchEvent(new Event('change', { bubbles: true }));
+          const q = currentQuizConfig.questions[index];
+          const correctId = q.correctId != null ? String(q.correctId) : String(q.correctIndex);
+          const radios = field.querySelectorAll('input[type="radio"]');
+          const wrong = Array.from(radios).find((r) => r.value !== correctId) || radios[0];
+          if (wrong) {
+            wrong.checked = true;
+            wrong.dispatchEvent(new Event('change', { bubbles: true }));
             console.log(`✅ Selected wrong answer for question ${index + 1}`);
           } else {
-            console.log(`❌ Could not find radio button at index ${wrongIndex} for question ${index + 1}`);
+            console.log(`❌ Could not find a wrong option for question ${index + 1}`);
           }
         }
       });
@@ -3932,9 +3953,13 @@ btnSubmit.addEventListener("click", async () => {
   if (unanswered.length) { alert("Please answer all questions before submitting."); return; }
 
   let correct = 0; const misses = []; const compactParts=[];
+  const answers = {}; const optionOrder = {};
   currentQuizConfig.questions.forEach((q, idx) => {
-    const chosen = +document.querySelector(`input[name="${q.id}"]:checked`).value;
-    const isCorrect = chosen === q.correctIndex;
+    const chosen = document.querySelector(`input[name="${q.id}"]:checked`).value;
+    const correctId = q.correctId != null ? String(q.correctId) : String(q.correctIndex);
+    const isCorrect = String(chosen) === correctId;
+    answers[q.id] = String(chosen);
+    optionOrder[q.id] = (q.options || []).map((opt, i) => arOptionValue(opt, i));
     if (isCorrect) correct++; else misses.push({ id:q.id, reviewHint:q.reviewHint });
     compactParts.push(`Q${idx+1}: ${isCorrect ? 'Correct' : 'Incorrect'}`);
   });
@@ -3981,7 +4006,9 @@ btnSubmit.addEventListener("click", async () => {
   lastReport = {
     moduleId: currentQuizConfig.moduleId, moduleTitle: currentQuizConfig.moduleTitle,
     name: learnerName, email: emailForReport,
-    percent: pct, pass, correct, total, misses, compact: compactLine, timestamp: new Date().toISOString()
+    percent: pct, pass, correct, total, misses, answers, optionOrder,
+    bankVersion: currentQuizConfig.bankVersion || 1,
+    compact: compactLine, timestamp: new Date().toISOString()
   };
   
   // Log the report data for debugging

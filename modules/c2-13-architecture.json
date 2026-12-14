@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-13-architecture",
+  "version": 2,
   "title": "Architecture Photography",
   "passMark": 80,
   "links": {
@@ -7,114 +8,114 @@
   },
   "questions": [
     {
-      "question": "'Keystoning' (converging verticals) in architecture photos is caused by…",
+      "question": "What are converging verticals (keystoning)?",
       "options": [
-        "Tilting the camera up or down so parallel lines appear to lean",
-        "Using too high an ISO",
-        "A slow shutter speed",
-        "Incorrect white balance"
+        "Two buildings that overlap in the frame",
+        "Vertical lines that appear to lean inwards when you tilt the camera up at a building",
+        "Lines that lead to a vanishing point on the horizon",
+        "A symmetrical facade"
       ],
-      "correct": 0,
-      "reviewHint": "Tilting the camera makes vertical lines converge - the keystoning effect."
+      "correct": 1,
+      "reviewHint": "Tilting the camera up makes parallel verticals appear to converge, so buildings look as if they lean back."
     },
     {
-      "question": "One way to reduce converging verticals is to…",
+      "question": "How can converging verticals be corrected after the shoot?",
       "options": [
-        "Keep the camera level, or correct perspective in editing",
-        "Raise the ISO",
-        "Use a faster shutter",
-        "Open the aperture fully"
+        "Using the Transform panel in Lightroom (Auto, Vertical or Guided)",
+        "By increasing clarity",
+        "By cropping tighter",
+        "By converting to black and white"
       ],
       "correct": 0,
-      "reviewHint": "Keeping the camera level (or using perspective correction) keeps verticals straight."
+      "reviewHint": "Guided Upright lets you draw lines along vertical edges to straighten them."
     },
     {
-      "question": "A specialised lens designed to control perspective in architecture is a…",
+      "question": "What is the main advantage of a tilt-shift lens for architecture?",
       "options": [
-        "Tilt-shift lens",
-        "Fisheye lens",
-        "Macro lens",
-        "Kit zoom"
+        "It zooms further than other lenses",
+        "It is cheaper than a standard zoom",
+        "It controls perspective in camera, reducing keystoning",
+        "It has autofocus for moving subjects"
       ],
-      "correct": 0,
-      "reviewHint": "Tilt-shift lenses let you correct converging verticals in-camera."
+      "correct": 2,
+      "reviewHint": "Tilt-shift lenses correct perspective in camera; the trade-offs are cost and no zoom."
     },
     {
-      "question": "Leading lines are valuable in architecture because buildings…",
+      "question": "When would you choose a telephoto lens rather than a wide angle for architecture?",
       "options": [
-        "Are full of strong lines that can guide the eye",
-        "Have no usable lines",
-        "Cannot be composed with thirds",
-        "Must always be centred"
+        "For tight interiors",
+        "For whole buildings in narrow streets",
+        "Never",
+        "To isolate facades, patterns and details"
       ],
-      "correct": 0,
-      "reviewHint": "Architecture is rich in lines - use them to lead the eye through the frame."
+      "correct": 3,
+      "reviewHint": "Wide angles (about 16–35mm) suit interiors and exteriors; telephotos pick out details."
     },
     {
-      "question": "Symmetry and patterns are common in architecture photography because…",
+      "question": "What does blue hour give an architectural photograph?",
       "options": [
-        "Buildings often contain repeating, symmetrical structures",
-        "Symmetry is impossible outdoors",
-        "Patterns reduce sharpness",
-        "They only appear at night"
+        "A deep blue sky balanced with the building's lights",
+        "Hard, high-contrast midday shadows",
+        "Warm, golden side light",
+        "Completely black skies"
       ],
       "correct": 0,
-      "reviewHint": "Repeating windows, columns and facades make symmetry and pattern natural subjects."
+      "reviewHint": "Blue hour's cool, even sky balances well with artificial light on and in buildings."
     },
     {
-      "question": "'Blue hour' is popular for architecture because…",
+      "question": "Why use a tripod with a small aperture and low ISO for architecture?",
       "options": [
-        "Ambient sky light balances nicely with building/interior lights",
-        "It is the brightest time of day",
-        "It removes all shadows",
-        "It increases dynamic range of the sensor"
+        "To freeze moving people",
+        "For maximum sharpness and detail, accepting a slower shutter speed",
+        "To blur the building",
+        "To create shallow depth of field"
       ],
-      "correct": 0,
-      "reviewHint": "At blue hour the sky's brightness balances artificial lighting for even exposures."
+      "correct": 1,
+      "reviewHint": "Small apertures and low ISO maximise detail; the tripod handles the slower shutter."
     },
     {
-      "question": "HDR techniques help architecture shots that…",
+      "question": "What does a circular polariser help with on buildings?",
       "options": [
-        "Have a very wide range between bright windows and dark interiors",
-        "Are evenly lit",
-        "Are shot in a studio",
-        "Have no highlights"
+        "Correcting converging verticals",
+        "Lengthening exposures to blur clouds",
+        "Reducing reflections in glass and improving sky contrast",
+        "Increasing depth of field"
       ],
-      "correct": 0,
-      "reviewHint": "HDR blends exposures to hold detail in both bright windows and dark interiors."
+      "correct": 2,
+      "reviewHint": "A polariser cuts reflections and can deepen the sky."
     },
     {
-      "question": "A wide-angle lens is often chosen for architecture to…",
+      "question": "In a pattern of repeated windows, what can a single contrasting element add?",
       "options": [
-        "Fit large structures or interiors into the frame",
-        "Compress distant subjects",
-        "Achieve 1:1 macro",
-        "Blur the background"
+        "Nothing; patterns must never be broken",
+        "Confusion that always weakens the image",
+        "More symmetry",
+        "A point of interest that draws attention by breaking the rhythm"
       ],
-      "correct": 0,
-      "reviewHint": "Wide lenses capture large buildings and tight interiors that won't otherwise fit."
+      "correct": 3,
+      "reviewHint": "Patterns create rhythm; an interruption can become the focal point, if it serves your intent."
     },
     {
-      "question": "A tripod and remote release help architecture work by…",
+      "question": "Why include people in some architectural photographs?",
       "options": [
-        "Enabling sharp images in low light and precise composition",
-        "Increasing the megapixels",
-        "Removing keystoning automatically",
-        "Changing the focal length"
+        "To show scale and how the building is used",
+        "To hide converging verticals",
+        "Because a building alone is not a valid subject",
+        "To fill negative space"
       ],
       "correct": 0,
-      "reviewHint": "They allow sharp low-light shots and careful, repeatable framing."
+      "reviewHint": "People give scale and context, but only include them when they add to what you want to show."
     },
     {
-      "question": "When photographing building details, a useful approach is to…",
+      "question": "How should HDR be handled for architecture?",
       "options": [
-        "Isolate textures, patterns or sections rather than always shooting the whole structure",
-        "Always include the entire building",
-        "Only shoot at midday",
-        "Avoid any lines"
+        "Push the effect strongly for impact",
+        "Blend bracketed exposures carefully so the result still looks natural",
+        "Never use bracketing",
+        "Use HDR only for black and white images"
       ],
-      "correct": 0,
-      "reviewHint": "Detail shots of texture, pattern and form complement full-building images."
+      "correct": 1,
+      "reviewHint": "HDR holds detail in bright windows and dark interiors; over-processing looks unnatural."
     }
   ]
 }

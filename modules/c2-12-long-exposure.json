@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-12-long-exposure",
+  "version": 2,
   "title": "Long Exposure Photography",
   "passMark": 80,
   "links": {
@@ -7,125 +8,114 @@
   },
   "questions": [
     {
-      "question": "Long exposure photography uses…",
+      "question": "What does a long exposure reveal that a fast shutter speed hides?",
       "options": [
-        "A slow shutter speed to capture movement over time",
-        "A very fast shutter speed to freeze motion",
-        "A wide aperture only",
-        "A high frame rate burst"
+        "Finer detail in still subjects",
+        "Motion over time, such as flowing water, moving clouds and light trails",
+        "More depth of field",
+        "Brighter colours"
       ],
-      "correct": 0,
-      "reviewHint": "Long exposures use slow shutter speeds so moving elements blur or smooth out."
+      "correct": 1,
+      "reviewHint": "A long shutter gathers light over time, so movement becomes part of the picture."
     },
     {
-      "question": "Which piece of gear is essential for sharp long exposures?",
+      "question": "What does an ND (neutral density) filter do?",
       "options": [
-        "A sturdy tripod",
-        "A pop-up flash",
-        "A telephoto lens",
-        "A polarising filter"
+        "Reduces the light entering the lens so you can use a slower shutter speed without overexposing",
+        "Removes reflections from water",
+        "Warms the colours",
+        "Increases sharpness"
       ],
       "correct": 0,
-      "reviewHint": "A stable tripod is essential to keep static parts of the scene sharp during a long exposure."
+      "reviewHint": "Think of an ND filter as sunglasses for the lens."
     },
     {
-      "question": "A remote shutter release (or self-timer) is used to…",
+      "question": "Your exposure is 1/60s without a filter. You fit a 6-stop ND. Roughly what is the new exposure?",
       "options": [
-        "Avoid camera shake from pressing the shutter",
-        "Increase the ISO",
-        "Widen the aperture",
-        "Change the white balance"
+        "1/1000s",
+        "About 1/8s",
+        "About 1–2 seconds",
+        "About 30 seconds"
       ],
-      "correct": 0,
-      "reviewHint": "Triggering without touching the camera prevents shake during the long exposure."
+      "correct": 2,
+      "reviewHint": "Each stop doubles the time: 1/60 → 1/30 → 1/15 → 1/8 → 1/4 → 1/2 → 1s."
     },
     {
-      "question": "A neutral density (ND) filter is used in long exposure to…",
+      "question": "Why should you turn off image stabilisation when the camera is on a tripod for a long exposure?",
       "options": [
-        "Reduce the light entering the lens so you can use a long shutter speed in bright conditions",
-        "Add colour to the sky",
-        "Increase sharpness",
-        "Speed up autofocus"
+        "It drains the battery",
+        "It changes the colour balance",
+        "It makes the shutter slower",
+        "It can introduce blur as the system tries to correct movement that is not there"
       ],
-      "correct": 0,
-      "reviewHint": "An ND filter cuts light, allowing long shutter speeds even in daylight."
+      "correct": 3,
+      "reviewHint": "IBIS and lens stabilisation can cause drift on a tripod."
     },
     {
-      "question": "When an exposure needs to be longer than 30 seconds, you typically use…",
+      "question": "Why use a remote release or the 2-second self-timer?",
       "options": [
-        "Bulb mode",
-        "Aperture priority",
-        "The fastest shutter speed",
-        "Auto ISO"
+        "To avoid camera shake from pressing the shutter button",
+        "To make the exposure longer",
+        "To focus more accurately",
+        "To reduce noise"
       ],
       "correct": 0,
-      "reviewHint": "Bulb mode holds the shutter open beyond the usual 30-second limit for very long exposures."
+      "reviewHint": "Touching the camera during a long exposure causes shake."
     },
     {
-      "question": "Long exposures of moving water typically produce…",
+      "question": "When do you need Bulb mode?",
       "options": [
-        "A smooth, silky or misty effect",
-        "Frozen droplets",
-        "More noise in the water",
-        "Sharper ripples"
+        "For exposures shorter than 1/1000s",
+        "For any exposure on a tripod",
+        "For exposures longer than 30 seconds, timed with a remote or app",
+        "Only for night portraits"
       ],
-      "correct": 0,
-      "reviewHint": "Slow shutter speeds smooth flowing water into a silky, misty look."
+      "correct": 2,
+      "reviewHint": "Most cameras cap timed exposures at 30 seconds; Bulb lets you go longer."
     },
     {
-      "question": "Light trails from traffic at night are created by…",
+      "question": "On a DSLR, why cover the viewfinder during a long exposure?",
       "options": [
-        "A long exposure recording the moving lights as streaks",
-        "A fast shutter speed",
-        "A high ISO only",
-        "A wide aperture only"
+        "To keep the sensor cool",
+        "To stop light leaking in through the eyepiece",
+        "To reduce noise",
+        "To stop the mirror moving"
       ],
-      "correct": 0,
-      "reviewHint": "A long exposure records moving car lights as continuous streaks."
+      "correct": 1,
+      "reviewHint": "Light entering the eyepiece can cause flare or streaks in long exposures."
     },
     {
-      "question": "To keep noise low in long exposures, you should generally…",
+      "question": "When is the best time to focus for a long exposure with a dark ND filter?",
       "options": [
-        "Shoot at base (low) ISO",
-        "Use the highest ISO available",
-        "Always use Auto ISO",
-        "Increase ISO with exposure time"
+        "After fitting the filter, using autofocus",
+        "It does not matter",
+        "At infinity, always",
+        "Before fitting the filter: focus on a static edge, then switch to manual focus"
       ],
-      "correct": 0,
-      "reviewHint": "Low/base ISO keeps long exposures clean; the tripod allows the slow shutter."
+      "correct": 3,
+      "reviewHint": "Dark filters stop autofocus working; focus first, lock it in manual, then fit the filter."
     },
     {
-      "question": "A key first step before a long exposure is to…",
+      "question": "Which long exposure range suits smoothing water into a soft, silky look?",
       "options": [
-        "Scout and compose the shot, then lock the camera down",
-        "Raise the ISO to maximum",
-        "Remove the tripod",
-        "Switch to burst mode"
+        "Around 1/2 second to several seconds or longer, depending on the effect",
+        "1/500 to 1/1000 second",
+        "Exactly 1/60 second",
+        "Only exposures over 10 minutes"
       ],
       "correct": 0,
-      "reviewHint": "Compose carefully and stabilise before dialling in the long-exposure settings."
+      "reviewHint": "Even half a second softens water; longer exposures smooth it further. Compare versions."
     },
     {
-      "question": "Why focus and compose BEFORE attaching a strong ND filter?",
+      "question": "How do you check your long exposure has not blown the highlights?",
       "options": [
-        "A dark ND filter can make it hard for the camera to focus or for you to see the scene",
-        "ND filters change the focal length",
-        "ND filters increase ISO",
-        "Filters must always go on first"
+        "Look at the rear screen at arm's length",
+        "Check the histogram and highlight warnings",
+        "Increase ISO and reshoot",
+        "Use a stronger filter every time"
       ],
-      "correct": 0,
-      "reviewHint": "Very dark NDs make focusing/composing hard, so set focus and framing first."
-    },
-    {
-      "question": "Long-exposure noise reduction (dark-frame) is most useful for…",
-      "options": [
-        "Very long exposures where sensor noise builds up",
-        "Fast daylight shots",
-        "Reducing diffraction",
-        "Fixing white balance"
-      ],
-      "correct": 0,
-      "reviewHint": "Long exposures accumulate sensor noise; in-camera long-exposure NR helps clean it."
+      "correct": 1,
+      "reviewHint": "Use the histogram, then adjust time, aperture or filter strength."
     }
   ]
 }

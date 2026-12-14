@@ -138,32 +138,92 @@
   ],
   "feedbackMap": {
     "topics": [
-      {"key":"metering-overview","label":"Metering basics"},
-      {"key":"matrix-mode","label":"Evaluative/Matrix metering"},
-      {"key":"center-weighted","label":"Center-weighted metering"},
-      {"key":"spot-mode","label":"Spot metering"},
-      {"key":"backlit-ec","label":"Backlit subjects & exposure compensation"},
-      {"key":"subject-tones","label":"Bright/dark subject tone bias"},
-      {"key":"mid-gray","label":"18% mid-gray concept"},
-      {"key":"ae-lock","label":"AE-Lock (AEL)"},
-      {"key":"small-subject-bright-bg","label":"Small subject vs bright background"},
-      {"key":"histogram-check","label":"Check with histogram"},
-      {"key":"manual-usage","label":"Using the meter in Manual mode"},
-      {"key":"mode-choice","label":"Choosing a metering mode"}
+      {
+        "key": "metering-overview",
+        "label": "Metering basics"
+      },
+      {
+        "key": "matrix-mode",
+        "label": "Evaluative/Matrix metering"
+      },
+      {
+        "key": "center-weighted",
+        "label": "Center-weighted metering"
+      },
+      {
+        "key": "spot-mode",
+        "label": "Spot metering"
+      },
+      {
+        "key": "backlit-ec",
+        "label": "Backlit subjects & exposure compensation"
+      },
+      {
+        "key": "subject-tones",
+        "label": "Bright/dark subject tone bias"
+      },
+      {
+        "key": "mid-gray",
+        "label": "18% mid-gray concept"
+      },
+      {
+        "key": "ae-lock",
+        "label": "AE-Lock (AEL)"
+      },
+      {
+        "key": "small-subject-bright-bg",
+        "label": "Small subject vs bright background"
+      },
+      {
+        "key": "histogram-check",
+        "label": "Check with histogram"
+      },
+      {
+        "key": "manual-usage",
+        "label": "Using the meter in Manual mode"
+      },
+      {
+        "key": "mode-choice",
+        "label": "Choosing a metering mode"
+      }
     ],
     "questionTopics": {
-      "q1":["metering-overview"],
-      "q2":["matrix-mode"],
-      "q3":["center-weighted"],
-      "q4":["spot-mode"],
-      "q5":["backlit-ec"],
-      "q6":["subject-tones"],
-      "q7":["mid-gray"],
-      "q8":["ae-lock"],
-      "q9":["small-subject-bright-bg"],
-      "q10":["histogram-check"],
-      "q11":["manual-usage"],
-      "q12":["mode-choice"]
+      "q1": [
+        "metering-overview"
+      ],
+      "q2": [
+        "matrix-mode"
+      ],
+      "q3": [
+        "center-weighted"
+      ],
+      "q4": [
+        "spot-mode"
+      ],
+      "q5": [
+        "backlit-ec"
+      ],
+      "q6": [
+        "subject-tones"
+      ],
+      "q7": [
+        "mid-gray"
+      ],
+      "q8": [
+        "ae-lock"
+      ],
+      "q9": [
+        "small-subject-bright-bg"
+      ],
+      "q10": [
+        "histogram-check"
+      ],
+      "q11": [
+        "manual-usage"
+      ],
+      "q12": [
+        "mode-choice"
+      ]
     },
     "topicLinks": {
       "metering-overview": "https://www.alanranger.com/blog-on-photography/what-is-metering-in-photography",
@@ -179,5 +239,6 @@
       "manual-usage": "https://www.alanranger.com/blog-on-photography/what-is-metering-in-photography#manual",
       "mode-choice": "https://www.alanranger.com/blog-on-photography/what-is-metering-in-photography#choose-mode"
     }
-  }
+  },
+  "version": 1
 }

@@ -116,28 +116,83 @@
   ],
   "feedbackMap": {
     "topics": [
-      {"key":"sensor-size-basics","label":"Sensor size: full frame vs crop"},
-      {"key":"crop-factor","label":"Crop factor explained"},
-      {"key":"field-of-view","label":"Field of view & equivalence"},
-      {"key":"depth-of-field","label":"Depth of field differences"},
-      {"key":"low-light-noise","label":"Low-light & noise performance"},
-      {"key":"wide-angle","label":"Getting true wide angle"},
-      {"key":"telephoto-advantage","label":"\"Reach\"/telephoto advantage"},
-      {"key":"lens-compatibility","label":"Lens compatibility & coverage"},
-      {"key":"cost-size","label":"Cost, size & weight"},
-      {"key":"resolution-and-pixel-pitch","label":"Resolution vs pixel size"}
+      {
+        "key": "sensor-size-basics",
+        "label": "Sensor size: full frame vs crop"
+      },
+      {
+        "key": "crop-factor",
+        "label": "Crop factor explained"
+      },
+      {
+        "key": "field-of-view",
+        "label": "Field of view & equivalence"
+      },
+      {
+        "key": "depth-of-field",
+        "label": "Depth of field differences"
+      },
+      {
+        "key": "low-light-noise",
+        "label": "Low-light & noise performance"
+      },
+      {
+        "key": "wide-angle",
+        "label": "Getting true wide angle"
+      },
+      {
+        "key": "telephoto-advantage",
+        "label": "\"Reach\"/telephoto advantage"
+      },
+      {
+        "key": "lens-compatibility",
+        "label": "Lens compatibility & coverage"
+      },
+      {
+        "key": "cost-size",
+        "label": "Cost, size & weight"
+      },
+      {
+        "key": "resolution-and-pixel-pitch",
+        "label": "Resolution vs pixel size"
+      }
     ],
     "questionTopics": {
-      "q1":["sensor-size-basics"],
-      "q2":["crop-factor","field-of-view"],
-      "q3":["depth-of-field"],
-      "q4":["low-light-noise"],
-      "q5":["telephoto-advantage","field-of-view"],
-      "q6":["wide-angle","field-of-view"],
-      "q7":["lens-compatibility"],
-      "q8":["cost-size"],
-      "q9":["field-of-view","crop-factor"],
-      "q10":["resolution-and-pixel-pitch","low-light-noise"]
+      "q1": [
+        "sensor-size-basics"
+      ],
+      "q2": [
+        "crop-factor",
+        "field-of-view"
+      ],
+      "q3": [
+        "depth-of-field"
+      ],
+      "q4": [
+        "low-light-noise"
+      ],
+      "q5": [
+        "telephoto-advantage",
+        "field-of-view"
+      ],
+      "q6": [
+        "wide-angle",
+        "field-of-view"
+      ],
+      "q7": [
+        "lens-compatibility"
+      ],
+      "q8": [
+        "cost-size"
+      ],
+      "q9": [
+        "field-of-view",
+        "crop-factor"
+      ],
+      "q10": [
+        "resolution-and-pixel-pitch",
+        "low-light-noise"
+      ]
     },
     "topicLinks": {
       "sensor-size-basics": "https://www.alanranger.com/blog-on-photography/full-frame-vs-cropped-sensor#sensor-size-basics",
@@ -151,5 +206,6 @@
       "cost-size": "https://www.alanranger.com/blog-on-photography/full-frame-vs-cropped-sensor#cost-size",
       "resolution-and-pixel-pitch": "https://www.alanranger.com/blog-on-photography/full-frame-vs-cropped-sensor#resolution-and-pixel-pitch"
     }
-  }
+  },
+  "version": 1
 }

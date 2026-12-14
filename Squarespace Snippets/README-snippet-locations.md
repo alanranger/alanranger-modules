@@ -3,7 +3,7 @@
 Standing map of every file in `Squarespace Snippets/`.  
 **Git push does not go live** — Alan must paste into Squarespace.
 
-Updated: 2026-12-09 (**v1.2.0** PCO buy buttons carry `src`/utm; strip S **v2.4.3** + dashboard D **v2.2.2** pack-aware critique labels).
+Updated: 2026-12-14 (**exams Foundation + Cert2 v2.2.0** — shuffled answers by option id; Composition v2 banks).
 
 ## v2.1.0 note (Q1240)
 
@@ -30,8 +30,8 @@ Polling pauses while logged out; **visibilitychange** resumes fetches only when 
 | # | Starts with | Paste file (current) | API calls? |
 |---|---|---|---|
 | 1 | `Exams page top header — Layout 1 v2` | `academy-exams-page-header-squarespace-snippet-v1.html` | No (HTML/CSS only) |
-| 2 | `EXPORT: squarespace-exams-page-LATEST.html` / `#ar-modgrid` / AR Assessment | **`academy-exams-page-snippet-v2-sends-bearer-token.html`** (**v2.1.0**) | whoami, status, save, migrate, ghost-login |
-| 3 | `EXPORT squarespace-exams-cert2-LATEST.html` / `#ar-modgrid-c2` | **`academy-exams-page-cert2-snippet-v2-sends-bearer-token.html`** (**v2.1.0**) | whoami, status, save |
+| 2 | `EXPORT: squarespace-exams-page-LATEST.html` / `#ar-modgrid` / AR Assessment | **`academy-exams-page-snippet-v2-sends-bearer-token.html`** (**v2.2.0**) | whoami, status, save, migrate, ghost-login |
+| 3 | `EXPORT squarespace-exams-cert2-LATEST.html` / `#ar-modgrid-c2` | **`academy-exams-page-cert2-snippet-v2-sends-bearer-token.html`** (**v2.2.0**) | whoami, status, save |
 
 Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `archive/academy-exams-page-cert2-squarespace-snippet-v1.html`
 
@@ -75,8 +75,8 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `photo-critique-launcher-code-block.html` | Photo critique launcher | `/academy/photo-critique-review` | **v1.3.0** paste (member wording) |
 | `photo-critique-online-buy-buttons.html` | Pack buy buttons (signed-out → `/academy/login`; first-touch `src`) | `/photo-critique-online` **bottom Code Block** | **v1.2.0** paste (replace existing) |
 | `academy-exams-page-header-squarespace-snippet-v1.html` | Exams top header | Exams page block 1 | live |
-| `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation exams + Bearer | Exams page block 2 | **v2.1.0** paste |
-| `academy-exams-page-cert2-snippet-v2-sends-bearer-token.html` | Cert2 exams + Bearer | Exams page block 3 | **v2.1.0** paste |
+| `academy-exams-page-snippet-v2-sends-bearer-token.html` | Foundation exams + Bearer | Exams page block 2 | **v2.2.0** paste (shuffle by option id) |
+| `academy-exams-page-cert2-snippet-v2-sends-bearer-token.html` | Cert2 exams + Bearer | Exams page block 3 | **v2.2.0** paste (v2 banks + shuffle + versioned View results) |
 
 ## Archive (rollback only)
 

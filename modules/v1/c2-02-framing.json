@@ -1,0 +1,121 @@
+{
+  "moduleId": "c2-02-framing",
+  "title": "Framing",
+  "passMark": 80,
+  "links": {
+    "article": "https://www.alanranger.com/blog-on-photography/what-is-framing-in-photography"
+  },
+  "questions": [
+    {
+      "question": "What does \"framing\" really mean in photography, as taught here?",
+      "options": [
+        "Shooting your subject through a doorway, arch or gap in the branches",
+        "Controlling everything inside your four edges — what's in, what's out, and how it relates",
+        "Adding a printed border to the final image",
+        "Locking exposure before you recompose"
+      ],
+      "correct": 1,
+      "reviewHint": "Framing is the craft of deciding what sits inside the frame and how it works together — not one trick."
+    },
+    {
+      "question": "The single most useful framing habit for a beginner is to…",
+      "options": [
+        "Always find an archway to shoot through",
+        "Place the subject dead centre every time",
+        "Run your eye round all four edges before shooting, clearing mergers and distractions",
+        "Use the widest lens you own"
+      ],
+      "correct": 2,
+      "reviewHint": "Checking the edges for mergers, bright distractions and half-cut objects is the habit worth making automatic."
+    },
+    {
+      "question": "Before anything else, a strong frame needs…",
+      "options": [
+        "A frame-within-a-frame element",
+        "A clear subject — you can name what the photo is of",
+        "The highest possible megapixel count",
+        "A fast shutter speed"
+      ],
+      "correct": 1,
+      "reviewHint": "Decide what the photograph is of first; everything else serves the subject."
+    },
+    {
+      "question": "\"Balance\" in framing is best understood as…",
+      "options": [
+        "Keeping the camera level on a tripod",
+        "Setting equal aperture and shutter values",
+        "Always centring the subject",
+        "The distribution of visual weight — a matter of feel you can deliberately break"
+      ],
+      "correct": 3,
+      "reviewHint": "Balance is feel, not symmetry — once you can feel it, deliberate imbalance becomes a tool."
+    },
+    {
+      "question": "What is the role of the \"frame-within-a-frame\" (a doorway or arch) in good framing?",
+      "options": [
+        "The definition of framing itself",
+        "One minor optional technique — useful when it quietly does the real jobs, not the headline",
+        "A required element in every well-framed photo",
+        "The first thing to look for in any scene"
+      ],
+      "correct": 1,
+      "reviewHint": "Use it when it genuinely helps; don't let hunting for an arch override a strong subject."
+    },
+    {
+      "question": "Your subject should usually be…",
+      "options": [
+        "The darkest object in the scene",
+        "Always smaller than the frame element",
+        "The strongest thing in the frame, unless you decide otherwise",
+        "Placed outside the frame"
+      ],
+      "correct": 2,
+      "reviewHint": "Watch that nothing brighter, sharper or louder steals the eye from your subject."
+    },
+    {
+      "question": "\"Pathways\" in a frame (lines, light, repeated shapes) are used to…",
+      "options": [
+        "Add a printed border",
+        "Carry the eye toward the subject — leading lines are one kind, not a rule",
+        "Increase dynamic range",
+        "Freeze motion"
+      ],
+      "correct": 1,
+      "reviewHint": "Pathways guide attention; sometimes you want the viewer to wander instead."
+    },
+    {
+      "question": "A supporting element (foreground, background, props) earns its place if it…",
+      "options": [
+        "Is brighter than the subject",
+        "Fills every empty corner",
+        "Is always a natural frame",
+        "Adds context, depth, a pathway or balance — otherwise remove it"
+      ],
+      "correct": 3,
+      "reviewHint": "Keep asking what each element is doing; lose it if the answer is \"nothing\"."
+    },
+    {
+      "question": "Tonal or contrast \"breaks\" in a frame should be…",
+      "options": [
+        "Always removed completely",
+        "Noticed and judged — do they help or pull the eye off the subject?",
+        "Always placed in the centre",
+        "Ignored entirely"
+      ],
+      "correct": 1,
+      "reviewHint": "A strong break is sometimes the whole point; notice it and decide on purpose."
+    },
+    {
+      "question": "Why learn these framing habits at all?",
+      "options": [
+        "So you can apply them as fixed rules forever",
+        "So every photo has an archway in it",
+        "So you never have to check the edges again",
+        "So they become instinct — and you can break them deliberately, knowing why"
+      ],
+      "correct": 3,
+      "reviewHint": "Rules you've absorbed are the ones you get to break well — that's framing as a craft."
+    }
+  ],
+  "version": 1
+}

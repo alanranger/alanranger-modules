@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-08-landscape",
+  "version": 2,
   "title": "Landscape Photography",
   "passMark": 80,
   "links": {
@@ -7,125 +8,114 @@
   },
   "questions": [
     {
-      "question": "The 'golden hour' for landscape photography is…",
+      "question": "What does low, warm golden-hour light add to a landscape?",
       "options": [
-        "Shortly after sunrise and before sunset, when light is warm and soft",
-        "Midday when the sun is highest",
-        "The hour after dark",
-        "Any time on an overcast day"
+        "Flat, even tones with no shadows",
+        "Texture and depth from long, directional shadows",
+        "A deep blue sky with no warmth",
+        "Strong graphic shadows directly under objects"
       ],
-      "correct": 0,
-      "reviewHint": "Golden hour around sunrise/sunset gives warm, soft, directional light ideal for landscapes."
+      "correct": 1,
+      "reviewHint": "Low, warm light rakes across the land and reveals texture and depth."
     },
     {
-      "question": "Why is midday light often less ideal for landscapes?",
+      "question": "Which direction of light best brings out relief and texture in the land?",
       "options": [
-        "It is harsh and overhead, creating flat or high-contrast results",
-        "It is too warm",
-        "It is always too dim",
-        "It removes all shadows permanently"
+        "Front light from behind the camera",
+        "Light from directly overhead",
+        "Side light",
+        "No light; overcast only"
       ],
-      "correct": 0,
-      "reviewHint": "Overhead midday sun is harsh and can flatten a scene or create unflattering contrast."
+      "correct": 2,
+      "reviewHint": "Side light reveals relief; backlight suits silhouettes and rim glow."
     },
     {
-      "question": "For front-to-back sharpness in a landscape, photographers typically use…",
+      "question": "Why shoot RAW at base ISO for landscapes?",
       "options": [
-        "A small aperture such as f/8-f/11",
-        "A wide aperture like f/1.8",
-        "The longest lens available",
-        "A very high ISO"
+        "For the most flexibility and quality when editing",
+        "To make the camera's buffer faster",
+        "Because JPEG cannot record skies",
+        "To avoid needing a tripod"
       ],
       "correct": 0,
-      "reviewHint": "Small apertures (f/8-f/11) give the deep depth of field landscapes usually need."
+      "reviewHint": "RAW at base ISO keeps the most tonal information and the least noise."
     },
     {
-      "question": "A tripod is valuable in landscape photography because it…",
+      "question": "What does a polarising filter mainly help with?",
       "options": [
-        "Allows sharp images at slow shutter speeds and careful composition",
-        "Increases the sensor's dynamic range",
-        "Changes the focal length",
-        "Removes the need for filters"
+        "Blurring moving water",
+        "Increasing depth of field",
+        "Making the image brighter",
+        "Controlling reflections and deepening skies"
       ],
-      "correct": 0,
-      "reviewHint": "A tripod enables slow shutter speeds, precise framing and sharp results."
+      "correct": 3,
+      "reviewHint": "ND filters lengthen exposures; a polariser controls reflections and sky."
     },
     {
-      "question": "A graduated neutral density (grad ND) filter is used to…",
+      "question": "When would you choose a telephoto lens for landscapes?",
       "options": [
-        "Balance a bright sky against a darker foreground",
-        "Increase colour saturation only",
-        "Speed up autofocus",
-        "Add sharpening in camera"
+        "Only at night",
+        "To isolate layers or a detail within the wider scene",
+        "Never, landscapes need wide angles",
+        "Only to photograph wildlife in the scene"
       ],
-      "correct": 0,
-      "reviewHint": "A grad ND darkens the bright sky to balance it with the land in one exposure."
+      "correct": 1,
+      "reviewHint": "Wide angles suit vistas; telephotos isolate layers and details."
     },
     {
-      "question": "A standard (non-graduated) ND filter helps landscapes by…",
+      "question": "How can you suggest scale in a big landscape?",
       "options": [
-        "Allowing longer exposures (e.g. to blur water or clouds)",
-        "Increasing the megapixel count",
-        "Brightening shadows automatically",
-        "Correcting lens distortion"
+        "Include a person, tree or object of known size",
+        "Use the widest lens you own",
+        "Raise the horizon to the top edge",
+        "Increase saturation"
       ],
       "correct": 0,
-      "reviewHint": "A plain ND cuts light so you can use long shutter speeds for motion blur in water/cloud."
+      "reviewHint": "A familiar element gives the viewer a sense of how big the scene is."
     },
     {
-      "question": "Including a strong foreground element in a landscape mainly helps to…",
+      "question": "What is the purpose of bracketing a high-contrast scene for HDR?",
       "options": [
-        "Add depth and lead the eye into the scene",
-        "Reduce noise",
-        "Increase shutter speed",
-        "Fix white balance"
+        "To create a panorama",
+        "To blur clouds",
+        "To capture detail across a brightness range one exposure cannot record",
+        "To freeze moving water"
       ],
-      "correct": 0,
-      "reviewHint": "A foreground anchor creates depth and draws the viewer into the frame."
+      "correct": 2,
+      "reviewHint": "Bracketed exposures are blended to hold both highlight and shadow detail."
     },
     {
-      "question": "Which focal length range is commonly associated with classic wide landscapes?",
+      "question": "Which behaviour does the lesson ask of landscape photographers?",
       "options": [
-        "Wide-angle, roughly 16-35mm",
-        "Super-telephoto 400-600mm",
-        "Macro 1:1",
-        "Fisheye only"
+        "Move branches or stones to tidy the scene",
+        "Share exact locations of sensitive sites",
+        "Leave paths to reach the best viewpoint",
+        "Stay on paths, avoid disturbing wildlife and leave the scene as you found it"
       ],
-      "correct": 0,
-      "reviewHint": "Wide-angle lenses capture expansive scenes, though telephotos are also used to isolate."
+      "correct": 3,
+      "reviewHint": "Respect the place: don't move natural elements, disturb wildlife or damage paths."
     },
     {
-      "question": "'Blue hour' refers to…",
+      "question": "What is the best first step before setting up the tripod?",
       "options": [
-        "The period of soft blue light just before sunrise or after sunset",
-        "Midday under clear skies",
-        "Any cloudy afternoon",
-        "The hour around noon"
+        "Walk around the scene and explore viewpoints and framings",
+        "Set the lens to its widest focal length",
+        "Fit the strongest ND filter",
+        "Wait for golden hour"
       ],
       "correct": 0,
-      "reviewHint": "Blue hour is the twilight period giving cool, soft, even light."
+      "reviewHint": "Start with what made you stop, then explore positions and orientations before committing."
     },
     {
-      "question": "To keep the horizon looking professional, you should…",
+      "question": "How should landscape edits be approached?",
       "options": [
-        "Keep it level (straight) unless deliberately tilting for effect",
-        "Always tilt it slightly",
-        "Place it exactly in the centre every time",
-        "Remove it from the frame"
+        "Push saturation and clarity until the image stands out",
+        "Keep edits natural; correct white balance and exposure first and use sharpening or clarity sparingly",
+        "Always convert to black and white",
+        "Apply the same preset to every image"
       ],
-      "correct": 0,
-      "reviewHint": "A level horizon avoids a distracting tilt; placement is usually on a third."
-    },
-    {
-      "question": "A polarising filter is useful in landscapes to…",
-      "options": [
-        "Cut reflections and deepen skies",
-        "Lengthen the focal length",
-        "Increase ISO",
-        "Add grain"
-      ],
-      "correct": 0,
-      "reviewHint": "A polariser reduces glare/reflections and can make skies richer."
+      "correct": 1,
+      "reviewHint": "Over-editing is a common mistake; keep changes you can justify."
     }
   ]
 }

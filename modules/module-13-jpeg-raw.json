@@ -138,32 +138,98 @@
   ],
   "feedbackMap": {
     "topics": [
-      {"key":"what-is-raw","label":"What is RAW?"},
-      {"key":"what-is-jpeg","label":"What is JPEG?"},
-      {"key":"dynamic-range","label":"Dynamic range & recovery"},
-      {"key":"white-balance","label":"White balance flexibility"},
-      {"key":"bit-depth","label":"Bit depth & tones"},
-      {"key":"file-size","label":"File size & storage"},
-      {"key":"burst-buffer","label":"Burst speed & buffer"},
-      {"key":"in-camera-settings","label":"In-camera styles & processing"},
-      {"key":"workflow","label":"Workflow & delivery speed"},
-      {"key":"when-to-use-raw","label":"When to choose RAW"},
-      {"key":"when-to-use-jpeg","label":"When to choose JPEG"},
-      {"key":"raw-plus-jpeg","label":"Using RAW+JPEG"}
+      {
+        "key": "what-is-raw",
+        "label": "What is RAW?"
+      },
+      {
+        "key": "what-is-jpeg",
+        "label": "What is JPEG?"
+      },
+      {
+        "key": "dynamic-range",
+        "label": "Dynamic range & recovery"
+      },
+      {
+        "key": "white-balance",
+        "label": "White balance flexibility"
+      },
+      {
+        "key": "bit-depth",
+        "label": "Bit depth & tones"
+      },
+      {
+        "key": "file-size",
+        "label": "File size & storage"
+      },
+      {
+        "key": "burst-buffer",
+        "label": "Burst speed & buffer"
+      },
+      {
+        "key": "in-camera-settings",
+        "label": "In-camera styles & processing"
+      },
+      {
+        "key": "workflow",
+        "label": "Workflow & delivery speed"
+      },
+      {
+        "key": "when-to-use-raw",
+        "label": "When to choose RAW"
+      },
+      {
+        "key": "when-to-use-jpeg",
+        "label": "When to choose JPEG"
+      },
+      {
+        "key": "raw-plus-jpeg",
+        "label": "Using RAW+JPEG"
+      }
     ],
     "questionTopics": {
-      "q1":["what-is-raw","what-is-jpeg"],
-      "q2":["file-size"],
-      "q3":["white-balance"],
-      "q4":["dynamic-range"],
-      "q5":["workflow","in-camera-settings"],
-      "q6":["in-camera-settings"],
-      "q7":["burst-buffer","file-size"],
-      "q8":["bit-depth"],
-      "q9":["when-to-use-raw","dynamic-range"],
-      "q10":["when-to-use-jpeg","workflow"],
-      "q11":["raw-plus-jpeg"],
-      "q12":["in-camera-settings","workflow"]
+      "q1": [
+        "what-is-raw",
+        "what-is-jpeg"
+      ],
+      "q2": [
+        "file-size"
+      ],
+      "q3": [
+        "white-balance"
+      ],
+      "q4": [
+        "dynamic-range"
+      ],
+      "q5": [
+        "workflow",
+        "in-camera-settings"
+      ],
+      "q6": [
+        "in-camera-settings"
+      ],
+      "q7": [
+        "burst-buffer",
+        "file-size"
+      ],
+      "q8": [
+        "bit-depth"
+      ],
+      "q9": [
+        "when-to-use-raw",
+        "dynamic-range"
+      ],
+      "q10": [
+        "when-to-use-jpeg",
+        "workflow"
+      ],
+      "q11": [
+        "raw-plus-jpeg"
+      ],
+      "q12": [
+        "in-camera-settings",
+        "workflow"
+      ]
     },
     "topicLinks": {
       "what-is-raw": "https://www.alanranger.com/blog-on-photography/jpeg-vs-raw-the-key-differences#what-is-raw",
@@ -179,5 +245,6 @@
       "when-to-use-jpeg": "https://www.alanranger.com/blog-on-photography/jpeg-vs-raw-the-key-differences#when-to-use-jpeg",
       "raw-plus-jpeg": "https://www.alanranger.com/blog-on-photography/jpeg-vs-raw-the-key-differences#raw-plus-jpeg"
     }
-  }
+  },
+  "version": 1
 }

@@ -1,5 +1,6 @@
 {
   "moduleId": "c2-09-product",
+  "version": 2,
   "title": "Product Photography Setup",
   "passMark": 80,
   "links": {
@@ -7,125 +8,114 @@
   },
   "questions": [
     {
-      "question": "Why does good product photography matter for e-commerce?",
+      "question": "What is the simplest way to get soft, flattering light on a product?",
       "options": [
-        "Clear, appealing images influence buying decisions and build trust",
-        "It increases the camera's resolution",
-        "It lowers shipping costs",
-        "It changes the product's price"
+        "A bare flash pointed straight at the product",
+        "One large diffused light source close to the product",
+        "Direct midday sun",
+        "The camera's built-in flash"
       ],
-      "correct": 0,
-      "reviewHint": "Strong product images drive sales, build trust and can reduce returns."
+      "correct": 1,
+      "reviewHint": "A large diffuser close to the subject softens light; reflectors add fill."
     },
     {
-      "question": "A tripod is recommended for product photography because it…",
+      "question": "Where is the key light typically placed in a basic product setup?",
       "options": [
-        "Keeps framing consistent and allows sharp images at slower shutter speeds",
-        "Increases the megapixel count",
-        "Removes the need for lighting",
-        "Changes the white balance"
+        "Directly behind the camera",
+        "Directly above the product",
+        "About 45 degrees from the camera",
+        "Behind the product, pointing at the lens"
       ],
-      "correct": 0,
-      "reviewHint": "A tripod gives consistent, repeatable framing and sharpness across a set."
+      "correct": 2,
+      "reviewHint": "Key at about 45°, fill to soften shadows, and a backlight to outline the product."
     },
     {
-      "question": "A 'sweep' or seamless backdrop is used to…",
+      "question": "Your light is very close to a glossy product and the shadows are harsh with bright glare. What could help?",
       "options": [
-        "Create a clean, distraction-free background",
-        "Add colour noise",
-        "Increase the dynamic range",
-        "Speed up autofocus"
+        "Diffuse the light, adjust its distance or angle, use black flags or a polariser",
+        "Raise the ISO",
+        "Use a faster shutter speed",
+        "Switch to JPEG"
       ],
       "correct": 0,
-      "reviewHint": "A seamless backdrop gives a clean, professional, distraction-free background."
+      "reviewHint": "Too close gives harsh shadows, too far flattens the product; diffusion, angle, flags and polarisers control glare."
     },
     {
-      "question": "A diffuser is used in product lighting to…",
+      "question": "What does a reflector do in a product setup?",
       "options": [
-        "Soften the light and reduce harsh shadows and reflections",
-        "Make the light harsher",
-        "Increase shutter speed",
-        "Add a colour cast"
+        "Blocks light from the background",
+        "Adds a coloured cast",
+        "Increases contrast in the highlights",
+        "Bounces light back into the shadows"
+      ],
+      "correct": 3,
+      "reviewHint": "Reflectors fill shadows; black cards or flags take light away."
+    },
+    {
+      "question": "Why photograph a grey card or colour target in the first frame?",
+      "options": [
+        "To set accurate white balance and keep colour consistent across the set",
+        "To check focus",
+        "To measure the product's size",
+        "To test the shutter speed"
       ],
       "correct": 0,
-      "reviewHint": "Diffusion softens light, reducing hard shadows and hot reflections on products."
+      "reviewHint": "Set manual white balance from the target so every shot in the set matches."
     },
     {
-      "question": "A reflector is used to…",
+      "question": "Why use a tripod (or tethered capture) for product photography?",
       "options": [
-        "Bounce light back into shadow areas to fill them",
-        "Block all light from the subject",
-        "Increase ISO",
-        "Change the focal length"
-      ],
-      "correct": 0,
-      "reviewHint": "Reflectors fill shadows by bouncing light back onto the product."
-    },
-    {
-      "question": "Consistency across a set of product images is important because…",
-      "options": [
-        "It creates a professional, cohesive look across a catalogue",
-        "It increases file size",
-        "It changes the aperture automatically",
-        "It removes the need for editing"
-      ],
-      "correct": 0,
-      "reviewHint": "Matching lighting, background and framing gives a cohesive, professional catalogue."
-    },
-    {
-      "question": "Shooting tethered (camera connected to a computer) helps because…",
-      "options": [
-        "You can check focus and detail on a large screen as you shoot",
-        "It increases the sensor size",
-        "It removes the need for a tripod",
-        "It changes the lens"
-      ],
-      "correct": 0,
-      "reviewHint": "Tethering shows images large in real time so you can check sharpness and lighting."
-    },
-    {
-      "question": "For sharp product shots with good depth of field, a common choice is…",
-      "options": [
-        "A moderate to small aperture so the whole product is in focus",
-        "The widest aperture available",
-        "The highest ISO available",
-        "The slowest possible shutter handheld"
-      ],
-      "correct": 0,
-      "reviewHint": "Smaller apertures keep the whole product sharp; on a tripod, low ISO keeps quality high."
-    },
-    {
-      "question": "Reflections on shiny products are best controlled by…",
-      "options": [
-        "Diffusing the light and adjusting angles",
-        "Increasing ISO",
-        "Using a faster shutter speed only",
-        "Shooting in JPEG"
-      ],
-      "correct": 0,
-      "reviewHint": "Soft, diffused light and careful angles tame reflections on glossy surfaces."
-    },
-    {
-      "question": "Why is shooting in RAW useful for product work?",
-      "options": [
-        "It gives more flexibility to correct colour and exposure accurately",
-        "It makes files smaller",
-        "It speeds up the shoot",
+        "It makes the camera autofocus faster",
+        "It is required for RAW files",
+        "It keeps framing identical between shots and allows low ISO with slower shutter speeds",
         "It removes the need for lighting"
       ],
-      "correct": 0,
-      "reviewHint": "RAW preserves data for accurate colour and exposure correction - important for true product colour."
+      "correct": 2,
+      "reviewHint": "A fixed camera and marked product position give consistent, sharp images."
     },
     {
-      "question": "Before shooting, a key preparation step is to…",
+      "question": "What makes a product set look consistent on a website?",
       "options": [
-        "Clean the product and set up the space and lighting",
-        "Raise the ISO to maximum",
-        "Remove the tripod",
-        "Switch to a telephoto lens"
+        "Changing the background for each product",
+        "Using the same lighting, backdrop, settings and editing for every shot",
+        "Shooting each product at a different time of day",
+        "Editing each image by eye"
+      ],
+      "correct": 1,
+      "reviewHint": "Standardise lighting, backdrop, camera settings and a saved editing preset."
+    },
+    {
+      "question": "What is a seamless sweep background?",
+      "options": [
+        "A background removed in editing",
+        "A patterned fabric for texture",
+        "A mirror under the product",
+        "A continuous curve of paper with no visible join between floor and wall"
+      ],
+      "correct": 3,
+      "reviewHint": "A sweep removes the horizon line behind the product for a clean, consistent look."
+    },
+    {
+      "question": "How should props be used in product shots?",
+      "options": [
+        "Sparingly, only where they help show the product's use or scale",
+        "As many as possible to fill the frame",
+        "Never",
+        "Only coloured props"
       ],
       "correct": 0,
-      "reviewHint": "Preparation - cleaning the product, arranging the space and lighting - underpins good results."
+      "reviewHint": "The product is the subject; props should earn their place."
+    },
+    {
+      "question": "Which export suits product images for a website?",
+      "options": [
+        "Full-size TIFF in Adobe RGB",
+        "PNG for every image",
+        "sRGB JPEG around 2000–3000 px on the long edge, PNG only when transparency is needed",
+        "The original RAW files"
+      ],
+      "correct": 2,
+      "reviewHint": "sRGB JPEGs display correctly online; PNG is for transparent backgrounds."
     }
   ]
 }
