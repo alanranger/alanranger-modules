@@ -88,6 +88,62 @@ test("buildRemainingActionsList: certified uses gate targets not hardcoded 15-on
   assert.doesNotMatch(text, /of 15 done\)$/);
 });
 
+function fakeInsertClient() {
+  const inserts = [];
+  return {
+    inserts,
+    supabase: {
+      from() {
+        return {
+          async insert(row) {
+            inserts.push(row);
+            return { error: null };
+          },
+        };
+      },
+    },
+  };
+}
+
+test("recordBadgeCelebrations stamps delivery_status on sent row only", async () => {
+  const { inserts, supabase } = fakeInsertClient();
+  await paidEmail.recordBadgeCelebrations(supabase, {
+    memberId: "mem_x",
+    email: "a@b.c",
+    allCrossedKeys: ["foundation", "practitioner"],
+    emailedKey: "practitioner",
+    messageId: "<mid@news.alanranger.com>",
+    subject: "You've earned your Practitioner badge",
+    dryRun: false,
+    deliveryStatus: "gmail_verified",
+  });
+  const sent = inserts.find((r) => r.status === "sent");
+  const skipped = inserts.find((r) => r.status === "skipped");
+  assert.equal(inserts.length, 2);
+  assert.equal(sent.delivery_status, "gmail_verified");
+  assert.equal(sent.event_detail, "practitioner");
+  assert.equal(sent.message_id, "<mid@news.alanranger.com>");
+  assert.equal(skipped.delivery_status, null);
+  assert.equal(skipped.error, "suppressed_same_run_higher_badge");
+  assert.equal(skipped.event_detail, "foundation");
+});
+
+test("recordBadgeCelebrations defaults sent delivery_status to smtp_accepted", async () => {
+  const { inserts, supabase } = fakeInsertClient();
+  await paidEmail.recordBadgeCelebrations(supabase, {
+    memberId: "mem_x",
+    email: "a@b.c",
+    allCrossedKeys: ["foundation"],
+    emailedKey: "foundation",
+    messageId: "<mid>",
+    subject: "You've earned your Foundation badge",
+    dryRun: false,
+  });
+  assert.equal(inserts.length, 1);
+  assert.equal(inserts[0].status, "sent");
+  assert.equal(inserts[0].delivery_status, "smtp_accepted");
+});
+
 test("countAppliedLearningOpenedFromJson caps at 40", () => {
   const opened = {};
   for (let i = 0; i < 45; i += 1) opened[`/path/${i}`] = {};

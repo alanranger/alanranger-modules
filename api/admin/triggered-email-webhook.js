@@ -239,6 +239,7 @@ async function processMemberStage(stageKey, memberId, snapshot, sendEmail, dryRu
       messageId: info.messageId,
       subject: rendered.subject,
       dryRun,
+      deliveryStatus: info.deliveryStatus || "smtp_accepted",
     });
   } else {
     await logEmailEvent(supabase, {
@@ -296,6 +297,7 @@ async function handleDummyTest(stageKey, testEmail, sendEmail, profileKey) {
       subject,
       dryRun: false,
       eventDetail: profileKey,
+      deliveryStatus: info.deliveryStatus || "smtp_accepted",
     });
     return {
       success: true,
