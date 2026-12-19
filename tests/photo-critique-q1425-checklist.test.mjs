@@ -76,3 +76,14 @@ test('no score-3 forces the no-main headline', () => {
   assert.equal(out.data.step4.no_main_issue, true);
   assert.equal(out.data.step4.headline, 'No main issue: refinements only');
 });
+
+test('demoteMainAreas clears leftover main_issue after a no-main pick', () => {
+  const { demoteMainAreas } = require('../lib/photo-critique/v26-backstops.js');
+  const ja = demoteMainAreas({
+    purpose_feeling: { status: 'fine' },
+    attention_structure: { status: 'main_issue' },
+    relationships: { status: 'fine' },
+    review_refinement: { status: 'fine' }
+  });
+  assert.equal(ja.attention_structure.status, 'fine');
+});
