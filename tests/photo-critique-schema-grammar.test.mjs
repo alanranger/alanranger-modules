@@ -51,4 +51,6 @@ test('live schemas stay under the JSON size that failed with nested comparison',
   assert.ok(live.comparison < 800);
   assert.ok(live.edits_only < 400);
   assert.equal(schemaJsonBytes(CRITIQUE_B_SCHEMA), live.B);
+  const checklistA1 = schemaJsonBytes(critiqueAStepsSchema(null, { checklist: true }));
+  assert.ok(checklistA1 < failed, `checklist A1 ${checklistA1}b must stay below failed ${failed}b`);
 });
