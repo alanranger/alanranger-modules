@@ -6,7 +6,9 @@ const require = createRequire(import.meta.url);
 const {
   ORDER,
   pickWinner,
-  applyChecklistSelection
+  applyChecklistSelection,
+  calibrationLines,
+  checklistPrompt
 } = require('../lib/photo-critique/main-issue-checklist.js');
 const {
   critiqueAStepsSchema,
@@ -75,6 +77,20 @@ test('no score-3 forces the no-main headline', () => {
   assert.equal(out.enforced, true);
   assert.equal(out.data.step4.no_main_issue, true);
   assert.equal(out.data.step4.headline, 'No main issue: refinements only');
+});
+
+test('leave-one-out drops the photo being scored from Alan calibration', () => {
+  const shirt = 'c867c3d3-69f0-4056-9e97-fa759f9e7f03';
+  const all = calibrationLines(null);
+  const left = calibrationLines(shirt);
+  assert.equal(all.length, 4);
+  assert.equal(left.length, 3);
+  assert.ok(all.some((l) => /White shirt/.test(l)));
+  assert.ok(!left.some((l) => /White shirt/.test(l)));
+  const prompt = checklistPrompt(shirt);
+  assert.match(prompt, /experienced judge/);
+  assert.match(prompt, /Stone stripes/);
+  assert.doesNotMatch(prompt, /White shirt brighter than the face/);
 });
 
 test('demoteMainAreas clears leftover main_issue after a no-main pick', () => {
