@@ -138,7 +138,9 @@ export default function CritiqueDemoAdmin() {
                 <td data-l="Photos used">{row.photos_used} of {row.photos_allowed}</td>
                 <td data-l="Re-edits used">{row.reedits_used} of {row.reedits_allowed}</td>
                 <td data-l="Expires">{row.expires_admin || row.expires_label}</td>
-                <td data-l="Status" className={`${pc.st} ${row.status === 'Active' ? pc.stOk : row.status === 'Revoked' ? pc.stX : pc.stDone}`}>{row.status}</td>
+                <td data-l="Status" className={`${pc.st} ${row.status === 'Active' || row.status === 'Converted' ? pc.stOk : row.status === 'Revoked' ? pc.stX : pc.stDone}`}>
+                  {row.status === 'Converted' ? 'Converted · pack buyer' : row.status}
+                </td>
                 <td data-l="Invite link">
                   <span
                     className={`${pc.demoLink} ${row.link_live ? '' : pc.demoLinkDead}`}
@@ -192,10 +194,20 @@ export default function CritiqueDemoAdmin() {
                           : 'Send invite email'}
                       </button>
                     ) : null}
-                    <button type="button" disabled={busy} onClick={() => post({ action: 'add_photo', invite_id: row.id })}>+1 photo</button>
-                    <button type="button" disabled={busy} onClick={() => post({ action: 'add_days', invite_id: row.id })}>+7 days</button>
-                    <button type="button" disabled={busy || row.status === 'Revoked'} onClick={() => post({ action: 'revoke', invite_id: row.id })}>Revoke</button>
+                    <button type="button" disabled={busy || row.converted} onClick={() => post({ action: 'add_photo', invite_id: row.id })} title={row.converted ? 'Pack buyers use purchased credits' : ''}>+1 photo</button>
+                    <button type="button" disabled={busy || row.converted} onClick={() => post({ action: 'add_days', invite_id: row.id })} title={row.converted ? 'No demo extension after pack purchase' : ''}>+7 days</button>
+                    <button
+                      type="button"
+                      disabled={busy || row.status === 'Revoked'}
+                      title={row.converted ? 'Still blocks sign-in and uploads (pack credits remain on the account until used or expired)' : ''}
+                      onClick={() => post({ action: 'revoke', invite_id: row.id })}
+                    >
+                      Revoke
+                    </button>
                   </div>
+                  {row.converted ? (
+                    <p className={pc.hint}>Converted pack buyer. Revoke still blocks sign-in and uploads; pack credits stay until used or expired.</p>
+                  ) : null}
                 </td>
               </tr>
             ))}

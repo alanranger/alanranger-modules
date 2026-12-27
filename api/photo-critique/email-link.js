@@ -5,7 +5,9 @@ const { mintSession } = require('../../lib/photo-critique/member-auth');
 const {
   inviteByToken,
   completeInviteSignIn,
-  uploadGate
+  uploadGate,
+  isConvertedInvite,
+  CONVERTED_SESSION_TTL_SEC
 } = require('../../lib/photo-critique/demo-invite');
 const {
   parseEmailLink,
@@ -24,7 +26,9 @@ async function sessionForDemo(sb, data) {
     const out = await completeInviteSignIn(sb, invite);
     return out.session;
   }
-  const ttl = Math.max(60, Math.floor((new Date(invite.access_expires_at) - Date.now()) / 1000));
+  const ttl = isConvertedInvite(invite)
+    ? CONVERTED_SESSION_TTL_SEC
+    : Math.max(60, Math.floor((new Date(invite.access_expires_at) - Date.now()) / 1000));
   return mintSession({ memberId: invite.member_id, email: invite.email, isAdmin: false }, ttl);
 }
 

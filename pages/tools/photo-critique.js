@@ -238,7 +238,11 @@ export default function PhotoCritiqueUploadPage() {
 
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
   const canBuyPacks = !!allowance?.can_buy_packs;
-  const demoBlocked = !!(demo && (demo.status === 'Used up' || demo.status === 'Expired' || demo.status === 'Revoked' || demo.photos_left <= 0));
+  const demoPackBuyer = !!(demo && demo.converted);
+  const showDemoCounters = hideDemoSales && !demoPackBuyer;
+  const showPackBuyerCounters = hideDemoSales && demoPackBuyer;
+  const demoBlocked = !!(demo && !demoPackBuyer && (demo.status === 'Used up' || demo.status === 'Expired' || demo.status === 'Revoked' || demo.photos_left <= 0));
+  const demoBlockedNoCredits = !!(demoPackBuyer && allowance && !allowance.unlimited && (allowance.left ?? 0) <= 0);
   const canOfferPacks = !!(
     loggedIn
     && allowance
@@ -934,18 +938,42 @@ export default function PhotoCritiqueUploadPage() {
 
   return (
     <>
-      <Head><title>Photo Critique Online | Alan Ranger Academy</title></Head>
+      <Head><title>{hideDemoSales ? 'Photo Critique from Alan Ranger' : 'Photo Critique Online | Alan Ranger Academy'}</title></Head>
       <div className={styles.page}>
         <div className={styles.wrap}>
           <BrandRow size="upload" spaced>
-            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> {hideDemoSales ? 'Your critique demo' : 'Photo Critique Online'}</h1>
+            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> {hideDemoSales ? 'Photo Critique from Alan Ranger' : 'Photo Critique Online'}</h1>
           </BrandRow>
+          {showDemoCounters && demo ? (
+            <p className={styles.hint} style={{ marginTop: 0, marginBottom: 14 }}>
+              Your private demo · {demo.photos_allowed} photos · until {demo.expires_label}
+            </p>
+          ) : null}
           {loggedIn ? (
             <div className={styles.counts} aria-live="polite">
-              {hideDemoSales ? (
+              {showDemoCounters ? (
                 <>
                   <span className={styles.countItem}><strong>{demo ? `${demo.photos_left} of ${demo.photos_allowed}` : '—'}</strong>photos left</span>
                   <span className={styles.countItem}><strong>{!demo || demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>left · until {demo?.expires_label || '—'}</span>
+                  {canOfferPacks ? (
+                    <button
+                      type="button"
+                      className={styles.buyBtn}
+                      onClick={() => router.replace({
+                        pathname: PATHS.CRITIQUE_TOOL,
+                        query: { ...router.query, buy: '1' }
+                      }, undefined, { shallow: true })}
+                    >
+                      Buy a critique pack
+                    </button>
+                  ) : null}
+                </>
+              ) : showPackBuyerCounters ? (
+                <>
+                  <span className={`${styles.countItem} ${styles.countRemain}`}>Critiques left <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
+                  {allowance?.pack_expires_label ? (
+                    <span className={styles.countItem}>Pack credits expire <strong>{allowance.pack_expires_label}</strong></span>
+                  ) : null}
                   {canOfferPacks ? (
                     <button
                       type="button"
@@ -1011,7 +1039,7 @@ export default function PhotoCritiqueUploadPage() {
             />
           ) : null}
 
-          {loggedIn && demoBlocked ? (
+          {loggedIn && (demoBlocked || demoBlockedNoCredits) ? (
             <div className={styles.card}>
               <h2 className={styles.title} style={{ fontSize: 28 }}>
                 {demo.status === 'Revoked'
@@ -1038,7 +1066,7 @@ export default function PhotoCritiqueUploadPage() {
             </div>
           ) : null}
 
-          {loggedIn && !demoBlocked ? (
+          {loggedIn && !demoBlocked && !demoBlockedNoCredits ? (
             <div className={styles.workGrid}>
               <div className={styles.mainCol}>
                 <div className={styles.card}>

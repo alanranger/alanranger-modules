@@ -146,6 +146,25 @@ function DemoAwareNav({ demo }) {
   );
 }
 
+function DemoPageHeading({ demo }) {
+  if (!demo) return null;
+  return (
+    <>
+      <BrandRow size="results" spaced>
+        <h1 className={pcStyles.title}>
+          <span className={pcStyles.titleIcon} aria-hidden="true">👁</span>
+          Photo Critique from Alan Ranger
+        </h1>
+      </BrandRow>
+      {demo.converted ? null : (
+        <p className={pcStyles.hint} style={{ marginTop: 0, marginBottom: 14 }}>
+          Your private demo · {demo.photos_allowed} photos · until {demo.expires_label}
+        </p>
+      )}
+    </>
+  );
+}
+
 function IncompleteCritiqueView({ row, photo, shareMode, demo }) {
   const headline = incompleteCritiqueHeadline(row.status);
   const detail = row.status === 'queued'
@@ -156,7 +175,12 @@ function IncompleteCritiqueView({ row, photo, shareMode, demo }) {
   return (
     <div style={{ width: 'min(1120px, 94vw)', margin: '0 auto', fontSize: 16, lineHeight: 1.6, color: TXT }}>
       {!shareMode ? (
-        isDemoInvitee(demo) ? <DemoAwareNav demo={demo} /> : <BrandRow />
+        isDemoInvitee(demo) ? (
+          <>
+            <DemoPageHeading demo={demo} />
+            <DemoAwareNav demo={demo} />
+          </>
+        ) : <BrandRow />
       ) : null}
       <h1 style={{ ...h1Style, marginTop: 24 }}>{headline}</h1>
       <p style={{ color: SUB, maxWidth: 560 }}>{detail}</p>
@@ -454,6 +478,7 @@ function AwaitingIntention({ row, images, onDone, demo }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <DemoPageHeading demo={demo} />
       <DemoAwareNav demo={demo} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
         {thumb ? (
@@ -927,7 +952,7 @@ export default function PhotoCritiqueDetailPage() {
   if (row.status === 'awaiting_intention') {
     return (
       <>
-        <Head><title>Choose intention | Alan Ranger Academy</title></Head>
+        <Head><title>{demo ? 'Photo Critique from Alan Ranger' : 'Choose intention | Alan Ranger Academy'}</title></Head>
         <div style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, padding: '40px 24px', boxSizing: 'border-box' }}>
           <div style={{ width: 'min(1120px, 94vw)', margin: '0 auto', fontSize: 16, lineHeight: 1.6, color: TXT }}>
             <AwaitingIntention
@@ -945,7 +970,7 @@ export default function PhotoCritiqueDetailPage() {
   if (row.status !== 'complete') {
     return (
       <>
-        <Head><title>{incompleteCritiqueHeadline(row.status)} | Alan Ranger Academy</title></Head>
+        <Head><title>{demo ? 'Photo Critique from Alan Ranger' : `${incompleteCritiqueHeadline(row.status)} | Alan Ranger Academy`}</title></Head>
         <div style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, padding: '40px 24px', boxSizing: 'border-box' }}>
           <IncompleteCritiqueView row={row} photo={photo} shareMode={shareMode} demo={demo} />
         </div>
@@ -988,7 +1013,7 @@ export default function PhotoCritiqueDetailPage() {
   return (
     <>
       <Head>
-        <title>{c.title || 'Critique'} | Alan Ranger Academy</title>
+        <title>{demo ? 'Photo Critique from Alan Ranger' : `${c.title || 'Critique'} | Alan Ranger Academy`}</title>
         {shareMode ? <meta name="robots" content="noindex,nofollow" /> : null}
         <style>{`
           html,body{margin:0;background:#0b0f14;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
@@ -1037,11 +1062,18 @@ export default function PhotoCritiqueDetailPage() {
       <div className="ar-pc-root" style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, fontWeight: 400, padding: '28px 16px 60px', boxSizing: 'border-box' }}>
         <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 28, fontSize: 16, lineHeight: 1.6, color: TXT }}>
           {shareMode ? null : (
-            <BrandRow size="results">
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+            demo ? (
+              <>
+                <DemoPageHeading demo={demo} />
                 <DemoAwareNav demo={demo} />
-              </div>
-            </BrandRow>
+              </>
+            ) : (
+              <BrandRow size="results">
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+                  <DemoAwareNav demo={demo} />
+                </div>
+              </BrandRow>
+            )
           )}
 
           {(data.original || data.parent) && c.comparison ? (
@@ -1438,13 +1470,21 @@ export default function PhotoCritiqueDetailPage() {
               </>
             )}
           </div>
-          {demo && !data?.critique?.parent_critique_id ? (
+          {demo && !demo.converted && !data?.critique?.parent_critique_id ? (
             <p className={pcStyles.hint}>1 re-edit left for this photo.</p>
           ) : null}
-          {demo && data?.critique?.parent_critique_id ? (
+          {demo && !demo.converted && data?.critique?.parent_critique_id ? (
             <div className={pcStyles.counts} style={{ marginTop: 12 }}>
               <span className={pcStyles.countItem}><strong>{demo.photos_left} of {demo.photos_allowed}</strong>photos left</span>
               <span className={pcStyles.countItem}><strong>0</strong>re-edits left on this photo</span>
+            </div>
+          ) : null}
+          {demo && demo.converted && allowance ? (
+            <div className={pcStyles.counts} style={{ marginTop: 12 }}>
+              <span className={`${pcStyles.countItem} ${pcStyles.countRemain}`}>Critiques left <strong className={pcStyles.allowance}>{allowance.left ?? 0}</strong></span>
+              {allowance.pack_expires_label ? (
+                <span className={pcStyles.countItem}>Pack credits expire <strong>{allowance.pack_expires_label}</strong></span>
+              ) : null}
             </div>
           ) : null}
           {!shareMode && isDemoInvitee(demo) && allowance && !allowance.unlimited

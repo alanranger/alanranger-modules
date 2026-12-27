@@ -26,8 +26,11 @@ const {
   purgeExpired,
   inviteByMember,
   decorateInvite,
-  wipeHarnessDemoData
+  wipeHarnessDemoData,
+  convertDemoOnPackPurchase,
+  isConvertedInvite
 } = require('../lib/photo-critique/demo-invite.js');
+const { grantPackPurchase } = require('../lib/photo-critique/packs.js');
 const { spendCritiqueCredit } = require('../lib/photo-critique/credits.js');
 const { mockCritique } = require('../lib/photo-critique/schema.js');
 const { mintSession, readSession } = require('../lib/photo-critique/member-auth.js');
@@ -279,6 +282,53 @@ test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry
   const leftover = await countHarness();
   assert.equal(leftover.invites, 0);
   assert.equal(leftover.accounts, 0);
+});
+
+test('pack purchase converts demo invite and skips expiry purge', async (t) => {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    t.skip('no supabase');
+    return;
+  }
+  const client = sb();
+  const email = `demo-pack-convert-${Date.now()}@critique-demo.test`;
+  t.after(async () => { await wipeHarnessDemoData(client); });
+  const made = await createInvite(client, { name: 'Pack', email, photos: 1 }, 'test');
+  await sendOtp(client, made.invite.token, email);
+  const { data: otpRow } = await client.from('critique_demo_invites').select('test_otp').eq('id', made.invite.id).single();
+  const verified = await verifyOtp(client, made.invite.token, email, otpRow.test_otp);
+  await grantPackPurchase(client, {
+    accountId: verified.invite.account_id,
+    sessionId: `test_sess_${Date.now()}`,
+    credits: 3,
+    unitPricePence: 1200,
+    packKey: 'critique_pack_3'
+  });
+  const converted = await convertDemoOnPackPurchase(client, verified.memberId);
+  assert.equal(converted.converted, true);
+  const invite = await inviteByMember(client, verified.memberId);
+  assert.ok(isConvertedInvite(invite));
+  await assert.rejects(() => addPhoto(client, invite.id), /pack/i);
+  await assert.rejects(() => addDays(client, invite.id, 7), /days/i);
+  const { data: acct } = await client.from('credit_accounts').select('converted_from_demo_at').eq('id', invite.account_id).single();
+  assert.ok(acct.converted_from_demo_at);
+  const decorated = await decorateInvite(client, invite);
+  assert.equal(decorated.status, 'Converted');
+  const { error: insErr } = await client.from('critiques').insert({
+    member_id: verified.memberId,
+    source: 'member',
+    status: 'complete',
+    intention: 'demo',
+    critique: mockCritique({ intention: 'demo', genre: 'Landscape', route: 'A' })
+  });
+  assert.ifError(insErr);
+  await client.from('critique_demo_invites')
+    .update({ access_expires_at: new Date(Date.now() - 1000).toISOString(), revoked_at: null })
+    .eq('id', invite.id);
+  const purged = await purgeExpired(client);
+  assert.equal(purged.some((p) => p.id === invite.id), false);
+  const { count } = await client.from('critiques').select('id', { count: 'exact', head: true }).eq('member_id', verified.memberId);
+  assert.equal(count, 1);
+  await assertCanUpload(client, verified.memberId, {});
 });
 
 test('sendInviteEmail records sent time and rate limits resend', async (t) => {
