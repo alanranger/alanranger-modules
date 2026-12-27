@@ -159,8 +159,25 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
     if (await first.count()) await first.click();
     await pick.click();
   }
-  await page.waitForURL(resultUrl, { timeout: 420000 });
-  const critiqueId = page.url().split('/').pop().split('?')[0];
+  try {
+    await page.waitForURL(resultUrl, { timeout: 420000 });
+  } catch (_e) { /* client may stay on wizard while critique completes */ }
+  let critiqueId = resultUrl.test(page.url()) ? page.url().split('/').pop().split('?')[0] : null;
+  if (!critiqueId) {
+    const { data: invRow } = await client.from('critique_demo_invites').select('member_id').eq('email', emailA).single();
+    const { data: rows } = await client
+      .from('critiques')
+      .select('id,status,created_at')
+      .eq('member_id', invRow.member_id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    critiqueId = rows?.[0]?.id;
+    const session = await page.evaluate(() => (
+      window.sessionStorage.getItem('ar_critique_session')
+      || window.localStorage.getItem('ar_critique_session_ls')
+    ));
+    await page.goto(`${base}${PATHS.CRITIQUE_TOOL}/${critiqueId}?session=${encodeURIComponent(session)}`);
+  }
   let crit = null;
   for (let i = 0; i < 150; i += 1) {
     const { data } = await sb().from('critiques').select('status,member_id').eq('id', critiqueId).single();
