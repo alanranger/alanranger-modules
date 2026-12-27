@@ -978,12 +978,20 @@ export default function PhotoCritiqueUploadPage() {
 
           {loggedIn && demoBlocked ? (
             <div className={styles.card}>
-              <h2 className={styles.title} style={{ fontSize: 28 }}>You&apos;ve used your demo</h2>
+              <h2 className={styles.title} style={{ fontSize: 28 }}>
+                {demo.status === 'Revoked'
+                  ? 'This demo access has been revoked.'
+                  : demo.status === 'Expired'
+                    ? `Your demo ended on ${demo.expires_label}.`
+                    : "You've used your demo"}
+              </h2>
               <div className={styles.counts}>
                 <span className={styles.countItem}><strong>{demo.photos_left} of {demo.photos_allowed}</strong>photos left</span>
                 <span className={styles.countItem}><strong>{demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>to view your critiques</span>
               </div>
-              <p>Thanks for trying it. Your critiques stay here to read until {demo.expires_label}, then they&apos;re deleted.</p>
+              {demo.status === 'Used up' ? (
+                <p>Thanks for trying it. Your critiques stay here to read until {demo.expires_label}, then they&apos;re deleted.</p>
+              ) : null}
               <button type="button" className={`${styles.btn} ${styles.btnOff}`} disabled>Get my critique</button>
               <p className={styles.hint}>Want to go further? Reply to Alan&apos;s email.</p>
             </div>
@@ -1314,7 +1322,7 @@ export default function PhotoCritiqueUploadPage() {
                           ? 'Working…'
                           : (reedit
                             ? 'Start re-edit critique'
-                            : (awaitingIntention ? 'Continue with this intention' : 'Start Critique Assessment'))}
+                            : (awaitingIntention ? 'Continue with this intention' : (demo ? 'Get my critique' : 'Start Critique Assessment')))}
                       </button>
                     </div>
                     {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}

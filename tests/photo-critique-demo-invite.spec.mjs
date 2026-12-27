@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
 const require = createRequire(import.meta.url);
 const { mintSession } = require('../lib/photo-critique/member-auth.js');
-const { createInvite } = require('../lib/photo-critique/demo-invite.js');
+const { createInvite, wipeHarnessDemoData } = require('../lib/photo-critique/demo-invite.js');
 
 const OUT = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/2026-12-23-critique-demo';
 fs.mkdirSync(OUT, { recursive: true });
@@ -18,6 +18,10 @@ fs.mkdirSync(OUT, { recursive: true });
 function sb() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
+
+test.afterAll(async () => {
+  await wipeHarnessDemoData(sb());
+});
 
 test('demo OTP sign-in reaches demo home', async ({ page }) => {
   const mockup = path.join(
@@ -37,10 +41,11 @@ test('demo OTP sign-in reaches demo home', async ({ page }) => {
 
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(`/tools/photo-critique/demo?invite=${made.invite.token}`);
-  await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
-  await page.screenshot({ path: path.join(OUT, 'screen2-signin-375.png'), fullPage: true });
+  await expect(page.getByRole('heading', { name: 'Welcome, Mike' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByLabel('Email')).toHaveValue(email);
   await page.getByRole('button', { name: /Email me a code/i }).click();
-  await expect(page.getByLabel('6-digit code')).toBeVisible();
+  await expect(page.getByLabel('Digit 1')).toBeVisible();
+  await page.screenshot({ path: path.join(OUT, 'screen2-signin-375.png'), fullPage: true });
   let otp = null;
   for (let i = 0; i < 10; i += 1) {
     const { data } = await client.from('critique_demo_invites').select('test_otp').eq('id', made.invite.id).single();

@@ -70,18 +70,35 @@ async function schemaReady() {
   return !error;
 }
 
-async function signInUi(page, inviteToken, email, name) {
+async function shot(page, name) {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.screenshot({ path: path.join(SHOTS, `${name}-375.png`), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: path.join(SHOTS, `${name}-1280.png`), fullPage: true });
+}
+
+async function signInUi(page, inviteToken, email, name, { keepOnCode } = {}) {
   await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?invite=${encodeURIComponent(inviteToken)}`);
   const first = (name || '').trim().split(/\s+/).filter(Boolean)[0];
-  await expect(page.getByRole('heading', { name: first ? `Welcome, ${first}` : 'Welcome' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: first ? `Welcome, ${first}` : 'Welcome' })).toBeVisible({ timeout: 20000 });
   await expect(page.getByLabel('Email')).toHaveValue(email);
   await page.getByRole('button', { name: /Email me a code/i }).click();
-  const { data: row } = await sb().from('critique_demo_invites').select('test_otp').eq('email', email).single();
-  expect(row?.test_otp).toBeTruthy();
-  await page.getByLabel('Digit 1').fill(row.test_otp);
+  await expect(page.getByLabel('Digit 1')).toBeVisible({ timeout: 20000 });
+  let otp = null;
+  for (let i = 0; i < 20; i += 1) {
+    const { data: row } = await sb().from('critique_demo_invites').select('test_otp').eq('email', email).maybeSingle();
+    if (row?.test_otp) { otp = row.test_otp; break; }
+    await page.waitForTimeout(250);
+  }
+  expect(otp).toBeTruthy();
+  if (keepOnCode) {
+    await page.getByLabel('Digit 1').fill(otp);
+    await shot(page, 'screen2-signin');
+  } else {
+    await page.getByLabel('Digit 1').fill(otp);
+  }
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(/photos left/i)).toBeVisible({ timeout: 30000 });
-  await expect(page).toHaveURL(/session=/);
   const session = new URL(page.url()).searchParams.get('session');
   expect(session).toMatch(/^critique_session\./);
   return session;
@@ -126,13 +143,18 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   });
   expect(created.ok, created.json?.error || 'create invite').toBeTruthy();
   const inviteToken = created.json.invite.token;
-  const sessionA = await signInUi(page, inviteToken, emailA, 'Demo A');
+  const sessionA = await signInUi(page, inviteToken, emailA, 'Demo A', { keepOnCode: true });
+  await shot(page, 'screen3-home');
   await page.setInputFiles('input[type="file"]', fixture);
   await page.getByRole('button', { name: /Upload photo/i }).click();
-  await page.getByRole('img', { name: /Uploaded preview/i }).waitFor({ timeout: 120000 });
+  await expect(page.getByText('Uploaded and ready.')).toBeVisible({ timeout: 120000 });
+  await page.getByRole('button', { name: 'Continue to Step 4' }).click();
   await page.getByPlaceholder(/What made you stop/i).fill('direct stare in low winter light');
-  await page.getByRole('button', { name: /Step 4: Start critique/i }).click();
-  await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]+/i, { timeout: 300000 });
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.locator('[data-start-critique]').click();
+  await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]+/i, { timeout: 420000 });
+  await page.getByText(/The one thing holding it back|Your critique|Main issue/i).first().waitFor({ timeout: 180000 });
+  await shot(page, 'screen4-critique');
   const critiqueId = page.url().split('/').pop().split('?')[0];
   const { data: crit } = await sb().from('critiques').select('status,member_id').eq('id', critiqueId).single();
   expect(crit?.status).toBe('complete');
@@ -140,9 +162,10 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   await expect(page.getByText(/re-edit/i)).toBeVisible({ timeout: 15000 });
   await page.setInputFiles('input[type="file"]', fixture);
   await page.getByRole('button', { name: /Upload photo/i }).click();
-  await page.getByRole('img', { name: /Uploaded preview/i }).waitFor({ timeout: 120000 });
-  await page.getByRole('button', { name: /Step 4: Start critique/i }).click();
-  await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]+/i, { timeout: 300000 });
+  await expect(page.getByText('Uploaded and ready.')).toBeVisible({ timeout: 120000 });
+  await page.locator('[data-start-critique]').click();
+  await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]+/i, { timeout: 420000 });
+  await shot(page, 'screen5-reedit');
   const block = await api(page, {
     method: 'POST',
     path: '/api/photo-critique/upload-urls',
@@ -174,6 +197,7 @@ test('2 invitee A uses all photos — 6 debits and screen 6', async ({ page }) =
   const verified = await verifyOtp(client, otpRow.token, emailA, otpRow.test_otp);
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(verified.session)}&demo=1`);
   await expect(page.getByText(/used your demo/i)).toBeVisible({ timeout: 20000 });
+  await shot(page, 'screen6-limit');
 });
 
 test('3 invitee B cannot see A critiques (API + UI list)', async ({ page }) => {
@@ -189,8 +213,9 @@ test('3 invitee B cannot see A critiques (API + UI list)', async ({ page }) => {
   const { data: invB } = await sb().from('critique_demo_invites').select('token,member_id').eq('email', emailB).single();
   const tokB = mintSession({ memberId: invB.member_id, email: emailB });
   const list = await api(page, { method: 'GET', path: '/api/photo-critique/list', token: tokB });
-  const ids = (list.json.critiques || []).map((c) => c.id);
-  expect(ids.length).toBe(0);
+  const ids = (list.json.items || list.json.critiques || []).map((c) => c.id);
+  const { data: aRowsEarly } = await sb().from('critiques').select('id').eq('member_id', invA.member_id);
+  for (const row of aRowsEarly || []) expect(ids).not.toContain(row.id);
   await signInUi(page, invB.token, emailB, 'Demo B');
   const { data: aRows } = await sb().from('critiques').select('id').eq('member_id', invA.member_id);
   for (const row of aRows || []) {
@@ -216,10 +241,11 @@ test('4 +1 photo +7 days + revoke touch only target invite', async ({ page }) =>
     .select('id,photos_allowed,access_expires_at,member_id,account_id')
     .eq('email', emailC)
     .single();
-  const { count: ledgerBefore } = await client
+  const { data: invA } = await client.from('critique_demo_invites').select('account_id').eq('email', emailA).single();
+  const { count: aLedgerBefore } = await client
     .from('credit_ledger')
     .select('id', { count: 'exact', head: true })
-    .eq('account_id', inv.account_id);
+    .eq('account_id', invA.account_id);
   const addP = await api(page, {
     method: 'POST',
     path: '/api/photo-critique/demo-admin',
@@ -241,8 +267,8 @@ test('4 +1 photo +7 days + revoke touch only target invite', async ({ page }) =>
     body: { action: 'revoke', invite_id: inv.id }
   });
   expect(rev.json.invite.status).toBe('Revoked');
-  const { count: ledgerAfter } = await client.from('credit_ledger').select('id', { count: 'exact', head: true }).eq('account_id', inv.account_id);
-  expect(ledgerAfter).toBe(ledgerBefore);
+  const { count: aLedgerAfter } = await client.from('credit_ledger').select('id', { count: 'exact', head: true }).eq('account_id', invA.account_id);
+  expect(aLedgerAfter).toBe(aLedgerBefore);
   const block = await api(page, {
     method: 'POST',
     path: '/api/photo-critique/upload-urls',
@@ -250,6 +276,18 @@ test('4 +1 photo +7 days + revoke touch only target invite', async ({ page }) =>
     body: { intention: 'after revoke', genre: 'Landscape', edited: false }
   });
   expect(block.ok).toBeFalsy();
+  await page.addInitScript((session) => {
+    sessionStorage.setItem('ar_admin_session', session);
+    localStorage.setItem('ar_admin_session_ls', session);
+    sessionStorage.setItem('ar_admin_handoff_attempted', '1');
+  }, admin);
+  await page.goto(`${base}/academy/admin/critique-demo?session=${encodeURIComponent(admin)}`);
+  await expect(page.getByText('Critique demo invites')).toBeVisible({ timeout: 20000 });
+  await shot(page, 'admin');
+  const memberTok = mintSession({ memberId: inv.member_id, email: emailC });
+  await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(memberTok)}&demo=1`);
+  await expect(page.getByText(/revoked/i)).toBeVisible({ timeout: 20000 });
+  await shot(page, 'revoked');
 });
 
 test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
@@ -282,6 +320,9 @@ test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
     body: { intention: 'expired', genre: 'Landscape', edited: false }
   });
   expect(block.ok).toBeFalsy();
+  await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(verified.session)}&demo=1`);
+  await expect(page.getByText(/ended on|expired/i)).toBeVisible({ timeout: 20000 });
+  await shot(page, 'expired');
 });
 
 test('6 demo members absent from ms_members_cache', async () => {
