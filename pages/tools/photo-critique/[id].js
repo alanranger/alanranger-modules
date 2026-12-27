@@ -50,6 +50,7 @@ import { formatCritiqueWhen } from '../../../lib/photo-critique/critique-time';
 import pcStyles from '../../../styles/PhotoCritique.module.css';
 import ShareLinkControl, { useAdminViewer } from '../../../components/photo-critique/ShareLinkControl';
 import CritiqueLoginEnded from '../../../components/photo-critique/CritiqueLoginEnded';
+import CritiquePacksPanel from '../../../components/photo-critique/CritiquePacksPanel';
 import { handoffDebugStep } from '../../../lib/photo-critique/handoff-debug';
 
 const { BOOK_COURSE_URL, DASHBOARD_URL, ACADEMY_HOME_URL, PATHS } = siteUrls;
@@ -699,6 +700,7 @@ export default function PhotoCritiqueDetailPage() {
   const showCropsRef = useRef(true);
   const [lightbox, setLightbox] = useState(null);
   const [demo, setDemo] = useState(null);
+  const [allowance, setAllowance] = useState(null);
   showCropsRef.current = showCrops;
 
   async function loadShare() {
@@ -751,6 +753,13 @@ export default function PhotoCritiqueDetailPage() {
         setDemo(demoJson.demo ? demoJson : null);
       } catch (_e) {
         setDemo(null);
+      }
+      try {
+        const listRes = await fetch('/api/photo-critique/list?page=1', { headers });
+        const listJson = await listRes.json().catch(() => ({}));
+        if (listRes.ok) setAllowance(listJson.allowance || null);
+      } catch (_e) {
+        setAllowance(null);
       }
     } catch (e) {
       setError(e.message);
@@ -1438,6 +1447,26 @@ export default function PhotoCritiqueDetailPage() {
               <span className={pcStyles.countItem}><strong>0</strong>re-edits left on this photo</span>
             </div>
           ) : null}
+          {!shareMode && isDemoInvitee(demo) && allowance && !allowance.unlimited
+            && (allowance.can_buy_packs || allowance.purchased_paused) ? (
+              <div style={{ marginTop: 28, maxWidth: 720 }}>
+                {(allowance.left ?? 0) <= 0 ? (
+                  <CritiquePacksPanel allowance={allowance} mode="out" />
+                ) : (
+                  <a
+                    href={(() => {
+                      const sess = getStoredSession('critique');
+                      const q = new URLSearchParams({ demo: '1', buy: '1' });
+                      if (sess) q.set('session', sess);
+                      return `${PATHS.CRITIQUE_TOOL}?${q}`;
+                    })()}
+                    style={{ color: BRAND, fontWeight: 700, fontSize: 15 }}
+                  >
+                    Buy a critique pack
+                  </a>
+                )}
+              </div>
+            ) : null}
           {shareMode ? (
             <p className="ar-pc-share-foot" style={{ margin: 0, fontSize: 13, color: MUT, lineHeight: 1.5 }}>
               Critique by Alan Ranger&apos;s AI Photo Critique (beta) — part of the{' '}

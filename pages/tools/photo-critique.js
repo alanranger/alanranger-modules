@@ -239,14 +239,13 @@ export default function PhotoCritiqueUploadPage() {
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
   const canBuyPacks = !!allowance?.can_buy_packs;
   const demoBlocked = !!(demo && (demo.status === 'Used up' || demo.status === 'Expired' || demo.status === 'Revoked' || demo.photos_left <= 0));
-  const showPackPanel = !!(
+  const canOfferPacks = !!(
     loggedIn
-    && !hideDemoSales
     && allowance
     && !allowance.unlimited
-    && (allowance.left ?? 0) <= 0
     && (allowance.can_buy_packs || allowance.purchased_paused)
   );
+  const showPackPanel = !!(canOfferPacks && (allowance.left ?? 0) <= 0);
   const packDeepLink = router.isReady
     && (String(router.query.buy || '') === '1' || String(router.query.packs || '') === '1')
     && allowance?.can_buy_packs;
@@ -947,6 +946,18 @@ export default function PhotoCritiqueUploadPage() {
                 <>
                   <span className={styles.countItem}><strong>{demo ? `${demo.photos_left} of ${demo.photos_allowed}` : '—'}</strong>photos left</span>
                   <span className={styles.countItem}><strong>{!demo || demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>left · until {demo?.expires_label || '—'}</span>
+                  {canOfferPacks ? (
+                    <button
+                      type="button"
+                      className={styles.buyBtn}
+                      onClick={() => router.replace({
+                        pathname: PATHS.CRITIQUE_TOOL,
+                        query: { ...router.query, buy: '1' }
+                      }, undefined, { shallow: true })}
+                    >
+                      Buy a critique pack
+                    </button>
+                  ) : null}
                 </>
               ) : (
                 <>
@@ -1017,7 +1028,13 @@ export default function PhotoCritiqueUploadPage() {
                 <p>Thanks for trying it. Your critiques stay here to read until {demo.expires_label}, then they&apos;re deleted.</p>
               ) : null}
               <button type="button" className={`${styles.btn} ${styles.btnOff}`} disabled aria-disabled="true">Get my critique</button>
-              <p className={styles.hint}>Want to go further? Reply to Alan&apos;s email.</p>
+              {canOfferPacks ? (
+                <div style={{ marginTop: 20 }}>
+                  <CritiquePacksPanel allowance={allowance} mode="out" onBusy={setBusy} />
+                </div>
+              ) : (
+                <p className={styles.hint}>Want to go further? Reply to Alan&apos;s email.</p>
+              )}
             </div>
           ) : null}
 

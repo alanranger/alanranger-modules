@@ -147,7 +147,7 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   const created = await createInvite(client, { name: 'Demo A', email: emailA, photos: 3, re_edits_per_photo: 1, access_days: 30 }, 'pw-live');
   const inviteToken = created.invite.token;
   const sessionA = await signInUi(page, inviteToken, emailA, 'Demo A', { keepOnCode: true });
-  await expect(page.getByText(/Buy a critique pack|Upgrade|no membership needed/i)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Buy a critique pack/i })).toBeVisible();
   await shot(page, 'screen3-home');
   await page.setInputFiles('input[type="file"]', fixture);
   await page.getByRole('button', { name: /Upload photo/i }).click();
@@ -243,7 +243,7 @@ test('2 invitee A uses all photos — 6 debits and screen 6', async ({ page }) =
   const verified = await verifyOtp(client, otpRow.token, emailA, otpRow.test_otp);
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(verified.session)}&demo=1`);
   await expect(page.getByText(/used your demo/i)).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText(/Buy a critique pack|Upgrade|no membership needed/i)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Buy a critique pack/i })).toBeVisible();
   await shot(page, 'screen6-limit');
 });
 
@@ -328,7 +328,7 @@ test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
   }).rejects.toThrow(/ended on|expired/i);
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(verified.session)}&demo=1`);
   await expect(page.getByText(/ended on|expired/i)).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText(/Buy a critique pack|Upgrade|no membership needed/i)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Buy a critique pack/i })).toBeVisible();
   await shot(page, 'expired');
   const admin = adminTok();
   await page.addInitScript((session) => {
@@ -360,7 +360,7 @@ test('6b send invite email shows Sent and rate-limits Resend', async ({ page }) 
   const row = page.locator('tr', { hasText: 'Demo Inv' });
   await row.getByRole('button', { name: 'Send invite email' }).click();
   await expect(row.getByText(`Send to ${email}?`)).toBeVisible();
-  await row.getByRole('button', { name: 'Send' }).click();
+  await row.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(row.getByText(/^Sent /)).toBeVisible({ timeout: 15000 });
   await expect(row.getByRole('button', { name: 'Resend (wait)' })).toBeVisible();
   await row.getByRole('button', { name: 'Resend (wait)' }).click();

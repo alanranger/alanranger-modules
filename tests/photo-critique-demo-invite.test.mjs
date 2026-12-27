@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createClient } from '@supabase/supabase-js';
+import sharp from 'sharp';
 import { loadEnv } from '../scripts/load-env.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -69,7 +70,7 @@ test('peek reports pending OTP and cooldown seconds', () => {
 });
 
 test('invite email html has six illustrated steps', () => {
-  const { buildInviteHtml, INVITE_SUBJECT } = require('../lib/photo-critique/demo-invite-mail.js');
+  const { buildInviteHtml, INVITE_SUBJECT, STEP_DISPLAY_W, STEP_DISPLAY_H } = require('../lib/photo-critique/demo-invite-mail.js');
   const html = buildInviteHtml({
     name: 'Mike',
     email: 'mike@example.com',
@@ -84,8 +85,28 @@ test('invite email html has six illustrated steps', () => {
   assert.match(html, /Step 6: At the limit/);
   assert.match(html, /Open my critique demo/);
   assert.match(html, /#14171c/);
+  assert.match(html, /class="ar-step"/);
+  assert.match(html, /max-width:600px/);
+  assert.match(html, /max-width:380px/);
+  assert.match(html, new RegExp(`width="${STEP_DISPLAY_W}" height="${STEP_DISPLAY_H}"`));
+  assert.doesNotMatch(html, /height="191"/);
   assert.doesNotMatch(html, /alanranger-modules\.vercel\.app/);
+  assert.equal((html.match(/Questions\? Just reply to this email/g) || []).length, 1);
   assert.equal(INVITE_SUBJECT, 'Try my photo critique — your private demo');
+});
+
+test('invite step image width/height match file pixel ratio within 1%', async () => {
+  const { buildInviteHtml, STEP_DISPLAY_W, STEP_DISPLAY_H } = require('../lib/photo-critique/demo-invite-mail.js');
+  const html = buildInviteHtml({
+    name: 'Mike', email: 'mike@example.com', photos_allowed: 3, access_days: 30, lapse_label: '10 Jan 2027'
+  }, 'https://example.com/demo');
+  const attrRatio = STEP_DISPLAY_W / STEP_DISPLAY_H;
+  for (let n = 1; n <= 6; n += 1) {
+    const meta = await sharp(path.join(root, `public/critique-demo/invite-email/step-${n}.jpg`)).metadata();
+    const fileRatio = meta.width / meta.height;
+    assert.ok(Math.abs(fileRatio - attrRatio) / attrRatio <= 0.01, `step-${n} ratio ${fileRatio}`);
+    assert.match(html, new RegExp(`step-${n}\\.jpg[^"]*" width="${STEP_DISPLAY_W}" height="${STEP_DISPLAY_H}"`));
+  }
 });
 
 test('invite email resend is 10 minute cooldown', () => {
