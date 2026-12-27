@@ -190,7 +190,14 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 60000 });
   await expect(page.getByRole('link', { name: /Upload my re-edit/i })).toBeVisible({ timeout: 120000 });
   await expect(page.getByRole('link', { name: 'Back to my demo' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to Academy' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /← New critique/ })).toHaveAttribute('href', PATHS.CRITIQUE_DEMO);
+  await expect(page.getByRole('link', { name: /Book a 1-2-1 on this photo/i })).toBeVisible();
   await shot(page, 'screen4-critique');
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.screenshot({ path: path.join(SHOTS, 'screen4-critique-top-375.png'), clip: { x: 0, y: 0, width: 375, height: 180 } });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: path.join(SHOTS, 'screen4-critique-top-1280.png'), clip: { x: 0, y: 0, width: 1280, height: 160 } });
   const { data: invA } = await client.from('critique_demo_invites').select('member_id,account_id').eq('email', emailA).single();
   const reeditId = await mockComplete(client, invA.member_id, emailA, invA.account_id, critiqueId);
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}/${reeditId}?session=${encodeURIComponent(sessionA)}&demo=1`);

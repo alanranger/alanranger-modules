@@ -134,9 +134,10 @@ function isDemoInvitee(demo) {
 
 function DemoAwareNav({ demo }) {
   const invitee = isDemoInvitee(demo);
+  const home = invitee ? PATHS.CRITIQUE_DEMO : PATHS.CRITIQUE_TOOL;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-      <a href={PATHS.CRITIQUE_TOOL} style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+      <a href={home} style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
       <a className={pcStyles.backBtn} href={invitee ? PATHS.CRITIQUE_DEMO : DASHBOARD_URL}>
         {invitee ? 'Back to my demo' : 'Back to Academy'}
       </a>

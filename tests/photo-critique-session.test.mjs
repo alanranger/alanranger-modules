@@ -12,7 +12,8 @@ import {
   adminSessionNeedsRenew,
   resolveMemberToolSession,
   isAllowedHandoffReturn,
-  routerAsWithoutSession
+  routerAsWithoutSession,
+  isDemoInviteSession
 } from '../lib/photo-critique/client-session.js';
 import { redactHandoffText } from '../lib/photo-critique/handoff-debug.js';
 
@@ -173,4 +174,12 @@ test('resolveMemberToolSession keeps same-tab refresh when bound member matches'
     }),
     { action: 'keep', token: tok }
   );
+});
+
+test('isDemoInviteSession is true only for demo_ member ids', () => {
+  const demoTok = mintSession({ memberId: 'demo_abc', email: 'a@example.test' });
+  const memberTok = mintSession({ memberId: 'mem_abc', email: 'm@example.com' });
+  assert.equal(isDemoInviteSession(demoTok), true);
+  assert.equal(isDemoInviteSession(memberTok), false);
+  assert.equal(isDemoInviteSession(null), false);
 });

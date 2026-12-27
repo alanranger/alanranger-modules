@@ -13,7 +13,8 @@ import {
   reloginForCritique,
   reloginIfStale,
   getStoredSession,
-  decodeSessionPayload
+  decodeSessionPayload,
+  isDemoInviteSession
 } from '../../lib/photo-critique/client-session';
 import {
   pollCritique,
@@ -173,11 +174,11 @@ export default function PhotoCritiqueUploadPage() {
   }, [allowance, critiquedTotal]);
 
   const hideDemoSales = useMemo(() => {
-    if (demo) return true;
+    if (demo || isDemoInviteSession() || String(router.query.demo || '') === '1') return true;
     if (!loggedIn) return false;
     const sub = decodeSessionPayload(getStoredSession('critique'))?.sub;
     return String(sub || '').startsWith('demo_');
-  }, [demo, loggedIn]);
+  }, [demo, loggedIn, router.query.demo]);
 
   const upgradeHref = useMemo(() => {
     if (hideDemoSales) return null;
@@ -984,14 +985,19 @@ export default function PhotoCritiqueUploadPage() {
               <p style={{ margin: '8px 0 0', fontSize: 13, color: '#9ca3af' }}>
                 Your re-edit will be judged against the same intention. {reeditCreditLine(allowance)}
               </p>
-              <a href="/tools/photo-critique" style={{ display: 'inline-block', marginTop: 8, fontSize: 13, color: '#E57200' }}>
+              <a href={hideDemoSales ? PATHS.CRITIQUE_DEMO : PATHS.CRITIQUE_TOOL} style={{ display: 'inline-block', marginTop: 8, fontSize: 13, color: '#E57200' }}>
                 Want a different intention? Start a new critique instead.
               </a>
             </div>
           ) : null}
 
           {loggedIn === false ? (
-            <CritiqueLoginEnded stuck={String(router.query.handoff || '') === '1'} resumeOpts={resumeOpts()} embedded />
+            <CritiqueLoginEnded
+              stuck={String(router.query.handoff || '') === '1'}
+              resumeOpts={resumeOpts()}
+              embedded
+              demoHome={hideDemoSales ? PATHS.CRITIQUE_DEMO : null}
+            />
           ) : null}
 
           {loggedIn && demoBlocked ? (
