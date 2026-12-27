@@ -939,14 +939,14 @@ export default function PhotoCritiqueUploadPage() {
       <div className={styles.page}>
         <div className={styles.wrap}>
           <BrandRow size="upload" spaced>
-            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> {demo ? 'Your critique demo' : 'Photo Critique Online'}</h1>
+            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> {hideDemoSales ? 'Your critique demo' : 'Photo Critique Online'}</h1>
           </BrandRow>
           {loggedIn ? (
             <div className={styles.counts} aria-live="polite">
-              {demo ? (
+              {hideDemoSales ? (
                 <>
-                  <span className={styles.countItem}><strong>{demo.photos_left} of {demo.photos_allowed}</strong>photos left</span>
-                  <span className={styles.countItem}><strong>{demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>left · until {demo.expires_label}</span>
+                  <span className={styles.countItem}><strong>{demo ? `${demo.photos_left} of ${demo.photos_allowed}` : '—'}</strong>photos left</span>
+                  <span className={styles.countItem}><strong>{!demo || demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>left · until {demo?.expires_label || '—'}</span>
                 </>
               ) : (
                 <>
@@ -1346,7 +1346,7 @@ export default function PhotoCritiqueUploadPage() {
                           ? 'Working…'
                           : (reedit
                             ? 'Start re-edit critique'
-                            : (awaitingIntention ? 'Continue with this intention' : (demo ? 'Get my critique' : 'Start Critique Assessment')))}
+                            : (awaitingIntention ? 'Continue with this intention' : (hideDemoSales ? 'Get my critique' : 'Start Critique Assessment')))}
                       </button>
                     </div>
                     {!uploaded ? <p className={styles.hint}>Upload your photo first.</p> : null}
@@ -1357,7 +1357,7 @@ export default function PhotoCritiqueUploadPage() {
                 </div>
               </div>
 
-              {demo ? null : (
+              {hideDemoSales ? null : (
               <aside>
                 <WhatYoullGet />
               </aside>

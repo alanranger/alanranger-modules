@@ -19,20 +19,24 @@ module.exports = async (req, res) => {
   if (!isDemoMemberId(auth.memberId)) return res.status(200).json({ demo: false });
   const sb = getSupabase();
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
-  const invite = await inviteByMember(sb, auth.memberId);
-  if (!invite) return res.status(200).json({ demo: false });
-  const usage = await decorateInvite(sb, invite);
-  return res.status(200).json({
-    demo: true,
-    name: usage.name,
-    photos_left: usage.photos_left,
-    photos_allowed: usage.photos_allowed,
-    photos_used: usage.photos_used,
-    reedits_used: usage.reedits_used,
-    re_edits_per_photo: usage.re_edits_per_photo,
-    days_left: usage.days_left,
-    expires_label: usage.expires_label,
-    status: usage.status,
-    access_expires_at: usage.access_expires_at
-  });
+  try {
+    const invite = await inviteByMember(sb, auth.memberId);
+    if (!invite) return res.status(200).json({ demo: false });
+    const usage = await decorateInvite(sb, invite);
+    return res.status(200).json({
+      demo: true,
+      name: usage.name,
+      photos_left: usage.photos_left,
+      photos_allowed: usage.photos_allowed,
+      photos_used: usage.photos_used,
+      reedits_used: usage.reedits_used,
+      re_edits_per_photo: usage.re_edits_per_photo,
+      days_left: usage.days_left,
+      expires_label: usage.expires_label,
+      status: usage.status,
+      access_expires_at: usage.access_expires_at
+    });
+  } catch (_e) {
+    return res.status(200).json({ demo: true, photos_left: 0, photos_allowed: 0, days_left: null, expires_label: '', status: 'Active' });
+  }
 };
