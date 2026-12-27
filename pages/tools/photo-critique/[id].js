@@ -12,7 +12,8 @@ import {
   decodeSessionPayload,
   reloginForCritique,
   reloginIfStale,
-  clearStoredSession
+  clearStoredSession,
+  isDemoInviteSession
 } from '../../../lib/photo-critique/client-session';
 import {
   FOUR_QUESTIONS,
@@ -51,7 +52,7 @@ import ShareLinkControl, { useAdminViewer } from '../../../components/photo-crit
 import CritiqueLoginEnded from '../../../components/photo-critique/CritiqueLoginEnded';
 import { handoffDebugStep } from '../../../lib/photo-critique/handoff-debug';
 
-const { BOOK_COURSE_URL, DASHBOARD_URL, ACADEMY_HOME_URL } = siteUrls;
+const { BOOK_COURSE_URL, DASHBOARD_URL, ACADEMY_HOME_URL, PATHS } = siteUrls;
 const FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
 const H = '#f9fafb';
 const TXT = '#e5e7eb';
@@ -127,7 +128,23 @@ function incompleteCritiqueHeadline(status) {
   return 'Not finished';
 }
 
-function IncompleteCritiqueView({ row, photo, shareMode }) {
+function isDemoInvitee(demo) {
+  return Boolean(demo) || isDemoInviteSession();
+}
+
+function DemoAwareNav({ demo }) {
+  const invitee = isDemoInvitee(demo);
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+      <a href={PATHS.CRITIQUE_TOOL} style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+      <a className={pcStyles.backBtn} href={invitee ? PATHS.CRITIQUE_DEMO : DASHBOARD_URL}>
+        {invitee ? 'Back to my demo' : 'Back to Academy'}
+      </a>
+    </div>
+  );
+}
+
+function IncompleteCritiqueView({ row, photo, shareMode, demo }) {
   const headline = incompleteCritiqueHeadline(row.status);
   const detail = row.status === 'queued'
     ? 'Your photo is in the half-price batch queue. Results usually arrive within the hour — refresh this page later.'
@@ -137,7 +154,7 @@ function IncompleteCritiqueView({ row, photo, shareMode }) {
   return (
     <div style={{ width: 'min(1120px, 94vw)', margin: '0 auto', fontSize: 16, lineHeight: 1.6, color: TXT }}>
       {!shareMode ? (
-        <BrandRow href={ACADEMY_HOME_URL} />
+        isDemoInvitee(demo) ? <DemoAwareNav demo={demo} /> : <BrandRow />
       ) : null}
       <h1 style={{ ...h1Style, marginTop: 24 }}>{headline}</h1>
       <p style={{ color: SUB, maxWidth: 560 }}>{detail}</p>
@@ -374,7 +391,7 @@ function step4TagStyle(chrome) {
   };
 }
 
-function AwaitingIntention({ row, images, onDone }) {
+function AwaitingIntention({ row, images, onDone, demo }) {
   const [choices, setChoices] = useState([]);
   const [own, setOwn] = useState('');
   const [busy, setBusy] = useState(false);
@@ -435,10 +452,7 @@ function AwaitingIntention({ row, images, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-        <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
-        <a className={pcStyles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
-      </div>
+      <DemoAwareNav demo={demo} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
         {thumb ? (
           <img src={thumb} alt="" style={{ width: 'min(320px,90vw)', height: 'auto', maxHeight: '70vh', objectFit: 'contain', borderRadius: 12, display: 'block' }} />
@@ -873,8 +887,11 @@ export default function PhotoCritiqueDetailPage() {
   }
 
   if (!shareMode && needLogin) {
+    const demoHome = isDemoInvitee(demo) || String(router.query.demo || '') === '1'
+      ? PATHS.CRITIQUE_DEMO
+      : null;
     return (
-      <CritiqueLoginEnded stuck={String(router.query.handoff || '') === '1'} />
+      <CritiqueLoginEnded stuck={String(router.query.handoff || '') === '1'} demoHome={demoHome} />
     );
   }
   if (error) {
@@ -906,6 +923,7 @@ export default function PhotoCritiqueDetailPage() {
             <AwaitingIntention
               row={row}
               images={images}
+              demo={demo}
               onDone={() => router.replace(`/tools/photo-critique/${id}`).then(() => load())}
             />
           </div>
@@ -919,7 +937,7 @@ export default function PhotoCritiqueDetailPage() {
       <>
         <Head><title>{incompleteCritiqueHeadline(row.status)} | Alan Ranger Academy</title></Head>
         <div style={{ minHeight: '100vh', background: '#0b0f14', color: H, fontFamily: FONT, padding: '40px 24px', boxSizing: 'border-box' }}>
-          <IncompleteCritiqueView row={row} photo={photo} shareMode={shareMode} />
+          <IncompleteCritiqueView row={row} photo={photo} shareMode={shareMode} demo={demo} />
         </div>
       </>
     );
@@ -1011,8 +1029,7 @@ export default function PhotoCritiqueDetailPage() {
           {shareMode ? null : (
             <BrandRow size="results">
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-                <a href="/tools/photo-critique" style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
-                <a className={pcStyles.backBtn} href={DASHBOARD_URL}>Back to Academy</a>
+                <DemoAwareNav demo={demo} />
               </div>
             </BrandRow>
           )}
@@ -1395,17 +1412,17 @@ export default function PhotoCritiqueDetailPage() {
             ) : (
               <>
                 {demo && demo.photos_left > 0 && data?.critique?.parent_critique_id ? (
-                  <a href="/tools/photo-critique" className={pcStyles.btnGhost} style={outlineBtn}>Try another photo</a>
+                  <a href={PATHS.CRITIQUE_TOOL} className={pcStyles.btnGhost} style={outlineBtn}>Try another photo</a>
                 ) : (
                 <a
-                  href={`/tools/photo-critique?parent=${displayId}`}
+                  href={`${PATHS.CRITIQUE_TOOL}?parent=${displayId}`}
                   onClick={(e) => { if (reloginIfStale()) e.preventDefault(); }}
                   style={{ background: BRAND, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 15, fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
                 >
                   Upload my re-edit
                 </a>
                 )}
-                {demo ? null : <a href={BOOK_COURSE_URL} style={outlineBtn}>Book a 1-2-1 on this photo</a>}
+                <a href={BOOK_COURSE_URL} style={outlineBtn}>Book a 1-2-1 on this photo</a>
                 {adminViewer ? <ShareLinkControl critiqueId={displayId} buttonStyle={outlineBtn} /> : null}
                 <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
               </>

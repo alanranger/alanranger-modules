@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import styles from '../../../styles/PhotoCritique.module.css';
 import { BrandRow } from '../../../components/BrandLogo';
 import siteUrls from '../../../lib/site-urls';
+import { isDemoInviteSession } from '../../../lib/photo-critique/client-session';
 const { PATHS } = siteUrls;
 
 function OtpBoxes({ value, onChange }) {
@@ -58,7 +59,12 @@ export default function CritiqueDemoSignIn() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!router.isReady || !token) return undefined;
+    if (!router.isReady) return undefined;
+    if (isDemoInviteSession()) {
+      router.replace(PATHS.CRITIQUE_TOOL);
+      return undefined;
+    }
+    if (!token) return undefined;
     let cancelled = false;
     (async () => {
       const res = await fetch('/api/photo-critique/demo-otp', {

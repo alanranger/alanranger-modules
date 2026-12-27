@@ -30,8 +30,16 @@ const link = {
 };
 
 /** Login-ended screen. `stuck` = already came back from a hand-off with no session. */
-export default function CritiqueLoginEnded({ stuck = false, resumeOpts, embedded = false }) {
+export default function CritiqueLoginEnded({ stuck = false, resumeOpts, embedded = false, demoHome = null }) {
   const wrap = embedded ? { ...box, minHeight: 0, padding: 0 } : box;
+  if (demoHome) {
+    return (
+      <div style={wrap} data-testid="mf-login-ended">
+        <p>Your demo sign-in has ended. Open your invite link to continue.</p>
+        <a href={demoHome} style={link}>Back to my demo</a>
+      </div>
+    );
+  }
   if (stuck) {
     return (
       <div style={wrap} data-testid="mf-login-ended" data-stuck="1">
