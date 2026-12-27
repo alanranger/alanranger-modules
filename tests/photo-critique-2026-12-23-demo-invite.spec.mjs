@@ -336,10 +336,10 @@ test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
   }, admin);
   await page.goto(`${base}/academy/admin/critique-demo?session=${encodeURIComponent(admin)}`);
   await expect(page.getByText(/Loading critiques|Loading demo invites/i)).toHaveCount(0, { timeout: 20000 });
-  await expect(page.getByText('Active')).toBeVisible();
-  await expect(page.getByText('Used up')).toBeVisible();
-  await expect(page.getByText('Revoked')).toBeVisible();
-  await expect(page.getByText('Expired')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Active' }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Used up' }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Revoked' }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Expired' }).first()).toBeVisible();
   await shot(page, 'admin');
 });
 
@@ -357,20 +357,21 @@ test('6 copy link from table after reload reaches sign-in', async ({ page, conte
   }, admin);
   await page.goto(`${base}/academy/admin/critique-demo?session=${encodeURIComponent(admin)}`);
   await expect(page.getByText(/Loading critiques|Loading demo invites/i)).toHaveCount(0, { timeout: 20000 });
-  await expect(page.getByText('Demo E')).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText('0 of 6')).toBeVisible();
-  await expect(page.getByText(/Invite lapses/)).toBeVisible();
+  const row = page.locator('tr', { hasText: 'Demo E' });
+  await expect(row).toBeVisible({ timeout: 20000 });
+  await expect(row.getByRole('cell', { name: '0 of 6' })).toBeVisible();
+  await expect(row.getByText(/Invite lapses/)).toBeVisible();
   await shot(page, 'admin-link');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Demo E')).toBeVisible({ timeout: 20000 });
-  const row = page.locator('tr', { hasText: 'Demo E' });
-  await row.getByRole('button', { name: 'Copy link' }).click();
-  await expect(row.getByRole('button', { name: 'Copied' })).toBeVisible();
+  const rowReload = page.locator('tr', { hasText: 'Demo E' });
+  await expect(rowReload).toBeVisible({ timeout: 20000 });
+  await rowReload.getByRole('button', { name: 'Copy link' }).click();
+  await expect(rowReload.getByRole('button', { name: 'Copied' })).toBeVisible();
   let copied = '';
   try {
     copied = await page.evaluate(() => navigator.clipboard.readText());
   } catch (_e) {
-    copied = await row.locator('[data-invite-link]').getAttribute('data-invite-link');
+    copied = await rowReload.locator('[data-invite-link]').getAttribute('data-invite-link');
   }
   expect(copied).toContain(PATHS.CRITIQUE_DEMO);
   expect(copied).toContain(created.invite.token);
