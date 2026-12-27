@@ -139,10 +139,26 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   await page.getByRole('button', { name: /Upload photo/i }).click();
   await expect(page.getByText('Uploaded and ready.')).toBeVisible({ timeout: 120000 });
   await page.getByRole('button', { name: 'Continue to Step 4' }).click();
-  await page.getByPlaceholder(/What made you stop/i).fill('direct stare in low winter light');
+  const intentionBox = page.getByPlaceholder(/What made you stop/i);
+  await intentionBox.click();
+  await intentionBox.fill('direct stare in low winter light');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.locator('[data-start-critique]')).toBeEnabled({ timeout: 15000 });
   await page.locator('[data-start-critique]').click();
-  await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]+/i, { timeout: 420000 });
+  const pick = page.getByRole('button', { name: 'Continue with this intention' });
+  const resultUrl = /\/tools\/photo-critique\/[0-9a-f-]+/i;
+  try {
+    await Promise.race([
+      page.waitForURL(resultUrl, { timeout: 120000 }),
+      pick.waitFor({ state: 'visible', timeout: 120000 })
+    ]);
+  } catch (_e) { /* keep waiting below */ }
+  if (await pick.isVisible().catch(() => false)) {
+    const first = page.locator('button').filter({ hasText: /^1\./ }).first();
+    if (await first.count()) await first.click();
+    await pick.click();
+  }
+  await page.waitForURL(resultUrl, { timeout: 420000 });
   const critiqueId = page.url().split('/').pop().split('?')[0];
   let crit = null;
   for (let i = 0; i < 150; i += 1) {
