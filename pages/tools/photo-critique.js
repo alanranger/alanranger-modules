@@ -11,7 +11,9 @@ import {
   ensureSession,
   clearCritiqueHandoffAttempted,
   reloginForCritique,
-  reloginIfStale
+  reloginIfStale,
+  getStoredSession,
+  decodeSessionPayload
 } from '../../lib/photo-critique/client-session';
 import {
   pollCritique,
@@ -170,17 +172,24 @@ export default function PhotoCritiqueUploadPage() {
     };
   }, [allowance, critiquedTotal]);
 
+  const hideDemoSales = useMemo(() => {
+    if (demo) return true;
+    if (!loggedIn) return false;
+    const sub = decodeSessionPayload(getStoredSession('critique'))?.sub;
+    return String(sub || '').startsWith('demo_');
+  }, [demo, loggedIn]);
+
   const upgradeHref = useMemo(() => {
-    if (demo) return null;
+    if (hideDemoSales) return null;
     if (!allowance || allowance.unlimited) return null;
     const trialUsed = allowance.plan === 'trial' && (allowance.remaining ?? 0) <= 0;
     const noPlan = allowance.plan === 'none' && (allowance.left || 0) <= 0;
     if (trialUsed || noPlan) return allowance.upgrade_url || DASHBOARD_URL;
     return null;
-  }, [allowance, demo]);
+  }, [allowance, hideDemoSales]);
 
   const upgradeNote = useMemo(() => {
-    if (demo) return '';
+    if (hideDemoSales) return '';
     if (!allowance || allowance.unlimited) return '';
     if (allowance.plan === 'trial' && (allowance.remaining ?? 0) <= 0) {
       const ann = allowance.annual_allowance;
@@ -194,7 +203,14 @@ export default function PhotoCritiqueUploadPage() {
       return 'Buy a critique pack — no membership needed. Pack critiques last 12 months; any free monthly or trial critiques are used first.';
     }
     return '';
-  }, [allowance, demo]);
+  }, [allowance, hideDemoSales]);
+
+  function critiqueResultPath(id) {
+    const session = getStoredSession('critique');
+    if (!session) return `/tools/photo-critique/${id}`;
+    const q = new URLSearchParams({ session });
+    return `/tools/photo-critique/${id}?${q.toString()}`;
+  }
 
   const critiqueIdRef = useRef(null);
   const [uploadReady, setUploadReady] = useState(false);
@@ -224,7 +240,7 @@ export default function PhotoCritiqueUploadPage() {
   const demoBlocked = !!(demo && (demo.status === 'Used up' || demo.status === 'Expired' || demo.status === 'Revoked' || demo.photos_left <= 0));
   const showPackPanel = !!(
     loggedIn
-    && !demo
+    && !hideDemoSales
     && allowance
     && !allowance.unlimited
     && (allowance.left ?? 0) <= 0
@@ -651,7 +667,7 @@ export default function PhotoCritiqueUploadPage() {
     }
     clearPending();
     setRetryId(null);
-    router.push(`/tools/photo-critique/${id}`);
+    router.push(critiqueResultPath(id));
   }
 
   async function runPipeline(id, headers, tick, meta) {
@@ -684,7 +700,7 @@ export default function PhotoCritiqueUploadPage() {
     if (runRes?.status === 400 && /already complete/i.test(String(run.error || ''))) {
       clearPending();
       setRetryId(null);
-      router.push(`/tools/photo-critique/${id}`);
+      router.push(critiqueResultPath(id));
       return;
     }
     if (shouldPollRunResponse(runRes?.status, run, fetchErr)) {
@@ -905,7 +921,7 @@ export default function PhotoCritiqueUploadPage() {
       bumpProgress('done', 100);
       clearPending();
       setRetryId(null);
-      router.push(`/tools/photo-critique/${id}`);
+      router.push(critiqueResultPath(id));
     } catch (err) {
       if (err.failed) setRetryId(id);
       setChoiceError(err.message || String(err));

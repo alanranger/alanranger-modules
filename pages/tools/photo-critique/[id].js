@@ -775,6 +775,16 @@ export default function PhotoCritiqueDetailPage() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [shareMode]);
 
+  useEffect(() => {
+    if (shareMode || needLogin || error || !id || !router.isReady) return undefined;
+    const status = data?.critique?.status;
+    if (status === 'complete' || status === 'failed' || status === 'error') return undefined;
+    const bound = bindMemberToolSession(router.query);
+    if (!bound) return undefined;
+    const t = setInterval(() => load(bound), 2000);
+    return () => clearInterval(t);
+  }, [shareMode, needLogin, error, id, router.isReady, data?.critique?.status]);
+
   // PDF/print: force crops + measurement <details> open, then restore.
   useEffect(() => {
     let prevCrops = true;
