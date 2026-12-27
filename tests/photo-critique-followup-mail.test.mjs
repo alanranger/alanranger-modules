@@ -54,6 +54,11 @@ test('email 1 html has six sections, biggest win, re-edit parent link', () => {
   assert.match(html, /\/api\/photo-critique\/email-link\?t=/);
   assert.match(html, /#14171c/);
   assert.match(html, /v:roundrect/);
+  assert.match(html, /max-width:720px/);
+  assert.match(html, /width="720"/);
+  assert.match(html, /font-size:16px/);
+  assert.match(html, /width:320px/);
+  assert.doesNotMatch(html, /font-size:1[12]px/);
   assert.doesNotMatch(html, /alanranger-modules\.vercel\.app\/brand/);
   assert.match(html, /talk it through with Alan/);
   assert.doesNotMatch(html, /£|upgrade|pack|trial/i);
@@ -98,6 +103,11 @@ test('email 2 html has before/after, improved, still worth trying', () => {
   assert.match(html, /What improved/);
   assert.match(html, /#14171c/);
   assert.match(html, /v:roundrect/);
+  assert.match(html, /max-width:720px/);
+  assert.match(html, /width="720"/);
+  assert.match(html, /font-size:16px/);
+  assert.match(html, /width:320px/);
+  assert.doesNotMatch(html, /font-size:1[12]px/);
   assert.match(html, /Still worth trying/);
   assert.match(html, /Open the full comparison/);
   assert.match(html, /Critique another photo/);
