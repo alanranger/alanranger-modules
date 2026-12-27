@@ -137,7 +137,9 @@ export default function CritiqueDemoSignIn() {
               <label className={styles.label} htmlFor="demo-email">Email</label>
               <input id="demo-email" className={styles.input} value={email} readOnly />
               <p className={styles.hint}>
-                {sent ? "We've emailed you a 6-digit code." : 'We will email you a 6-digit code.'}
+                {sent
+                  ? "We've emailed you a 6-digit code. Check junk or spam if it isn't there."
+                  : 'We will email you a 6-digit code.'}
               </p>
               {sent ? <OtpBoxes value={code} onChange={setCode} /> : null}
               {error ? <p className={styles.error}>{error}</p> : null}
