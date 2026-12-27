@@ -164,7 +164,7 @@ test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry
 
   const madeA = await createInvite(client, { name: 'Invitee A', email: emailA }, 'test');
   inviteA = madeA.invite;
-  assert.match(madeA.link, /invite=/);
+  assert.match(madeA.link, /\/api\/photo-critique\/email-link\?t=/);
   assert.match(madeA.paste_message, /Open my critique demo/);
 
   const firstSend = await sendOtp(client, inviteA.token, emailA);

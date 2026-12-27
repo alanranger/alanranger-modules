@@ -138,6 +138,18 @@ export default function CritiqueDemoSignIn() {
       const { ok, json } = await postOtp({ action: 'verify', token, email, code });
       if (!ok) throw new Error(json.error || 'Could not sign in');
       const parent = typeof router.query.parent === 'string' ? router.query.parent : '';
+      const next = typeof router.query.next === 'string' ? router.query.next : '';
+      if (next) {
+        const abs = next.startsWith('http') ? next : `${siteUrls.APP_ORIGIN}${next.startsWith('/') ? next : `/${next}`}`;
+        if (siteUrls.isAllowedAppReturn(abs)) {
+          const u = new URL(abs);
+          u.searchParams.set('session', json.session);
+          u.searchParams.set('demo', '1');
+          if (parent) u.searchParams.set('parent', parent);
+          router.replace(u.pathname + u.search);
+          return;
+        }
+      }
       const query = { session: json.session, demo: '1' };
       if (parent) query.parent = parent;
       router.replace({ pathname: PATHS.CRITIQUE_TOOL, query });

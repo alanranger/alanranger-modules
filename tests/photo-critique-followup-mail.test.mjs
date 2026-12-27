@@ -10,11 +10,10 @@ const {
   buildReeditHtml,
   firstText
 } = require('../lib/photo-critique/followup-mail.js');
-const { critiqueResultUrl, critiqueReeditUrl } = require('../lib/site-urls.js');
+const { critiqueResultUrl } = require('../lib/site-urls.js');
 
 const json = mockCritique({ intention: 'the quiet of early light', genre: 'Landscape', route: 'A' });
 const parentId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
-const token = 'invite-token-demo';
 
 test('skip harness, playwright, admin and batch — not demo members', () => {
   assert.equal(skipFollowup('pw-q1', 'mike@example.com', 'member'), true);
@@ -24,6 +23,7 @@ test('skip harness, playwright, admin and batch — not demo members', () => {
   assert.equal(skipFollowup('mem_1', 'x@y.com', 'rules_test'), true);
   assert.equal(skipFollowup('demo_abc', 'mike@example.com', 'member'), false);
   assert.equal(skipFollowup('mem_1', 'info+followup@alanranger.com', 'member'), false);
+  assert.equal(skipFollowup('demo_abc', 'info+email-proof@alanranger.com', 'member'), false);
 });
 
 test('email 1 html has six sections, biggest win, re-edit parent link', () => {
@@ -37,8 +37,8 @@ test('email 1 html has six sections, biggest win, re-edit parent link', () => {
     mainIssue: json.step4.headline,
     edits: json.edits,
     thumbUrl: 'https://example.com/thumb.jpg',
-    resultHref: critiqueResultUrl(parentId),
-    reeditHref: critiqueReeditUrl(parentId, token),
+    resultHref: 'https://alanranger-modules.vercel.app/api/photo-critique/email-link?t=el.reedit',
+    reeditHref: 'https://alanranger-modules.vercel.app/api/photo-critique/email-link?t=el.reedit',
     counters: '2 re-edits left for this photo · until 26 Jan 2027'
   };
   const html = buildFirstHtml(model);
@@ -51,8 +51,7 @@ test('email 1 html has six sections, biggest win, re-edit parent link', () => {
   assert.match(html, /biggest win/);
   assert.match(html, /Upload my re-edit/);
   assert.match(html, /Open the full critique/);
-  assert.match(html, /parent=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/);
-  assert.match(html, /invite=invite-token-demo/);
+  assert.match(html, /\/api\/photo-critique\/email-link\?t=/);
   assert.match(html, /#14171c/);
   assert.match(html, /v:roundrect/);
   assert.doesNotMatch(html, /alanranger-modules\.vercel\.app\/brand/);
@@ -60,7 +59,7 @@ test('email 1 html has six sections, biggest win, re-edit parent link', () => {
   assert.doesNotMatch(html, /£|upgrade|pack|trial/i);
   const text = firstText(model);
   assert.match(text, /Upload my re-edit:/);
-  assert.match(text, /parent=/);
+  assert.match(text, /email-link\?t=/);
 });
 
 test('email 1 hides re-edit when none left', () => {
@@ -92,7 +91,7 @@ test('email 2 html has before/after, improved, still worth trying', () => {
     thumbUrl: 'https://example.com/after.jpg',
     parentThumbUrl: 'https://example.com/before.jpg',
     resultHref: critiqueResultUrl('child-id'),
-    anotherHref: critiqueReeditUrl(parentId, token).split('&parent=')[0],
+    anotherHref: 'https://alanranger-modules.vercel.app/api/photo-critique/email-link?t=el.home',
     counters: '1 re-edit left for this photo · until 26 Jan 2027'
   });
   assert.match(html, /Your re-edit: what changed/);
