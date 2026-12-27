@@ -12,10 +12,12 @@ loadEnv(root, { override: true });
 const require = createRequire(import.meta.url);
 const { hashOtp, otpMatches, isHarnessEmail } = require('../lib/photo-critique/demo-otp.js');
 const { assertOtpResendAllowed, otpSendWindow } = require('../lib/photo-critique/demo-otp-mail.js');
+const { assertInviteResendAllowed, INVITE_RESEND_MS } = require('../lib/photo-critique/demo-invite-mail.js');
 const {
   createInvite,
   sendOtp,
   verifyOtp,
+  sendInviteEmail,
   assertCanUpload,
   addPhoto,
   addDays,
@@ -50,6 +52,36 @@ test('otp hash matches and harness emails are detected', () => {
   assert.equal(isHarnessEmail('a@critique-demo.test'), true);
   assert.equal(isHarnessEmail('mike@example.com'), false);
   assert.equal(isHarnessEmail('algenon@hotmail.com'), false);
+});
+
+test('invite email html has six illustrated steps', () => {
+  const { buildInviteHtml, INVITE_SUBJECT } = require('../lib/photo-critique/demo-invite-mail.js');
+  const html = buildInviteHtml({
+    name: 'Mike',
+    email: 'mike@example.com',
+    photos_allowed: 3,
+    access_days: 30,
+    invite_expires_at: '2027-01-10T00:00:00.000Z',
+    lapse_label: '10 Jan 2027'
+  }, 'https://example.com/demo');
+  assert.match(html, /Try my photo critique/);
+  assert.match(html, /How it works/);
+  assert.match(html, /Step 1: Your invitation/);
+  assert.match(html, /Step 6: At the limit/);
+  assert.match(html, /Open my critique demo/);
+  assert.equal(INVITE_SUBJECT, 'Try my photo critique — your private demo');
+});
+
+test('invite email resend is 10 minute cooldown', () => {
+  const now = Date.now();
+  assertInviteResendAllowed({}, now);
+  assert.throws(
+    () => assertInviteResendAllowed({
+      invite_sent_at: new Date(now - 60000).toISOString()
+    }, now),
+    /wait/
+  );
+  assert.equal(INVITE_RESEND_MS, 10 * 60 * 1000);
 });
 
 test('otp resend is 60s cooldown and 5 per hour', () => {
@@ -204,4 +236,19 @@ test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry
   const leftover = await countHarness();
   assert.equal(leftover.invites, 0);
   assert.equal(leftover.accounts, 0);
+});
+
+test('sendInviteEmail records sent time and rate limits resend', async (t) => {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    t.skip('no supabase');
+    return;
+  }
+  const client = sb();
+  const email = `demo-inv-mail-${Date.now()}@critique-demo.test`;
+  t.after(async () => { await wipeHarnessDemoData(client); });
+  const made = await createInvite(client, { name: 'Mail Test', email, photos: 3 }, 'test');
+  const sent = await sendInviteEmail(client, made.invite.id);
+  assert.ok(sent.invite_sent_at);
+  assert.equal(sent.invite_send_count, 1);
+  await assert.rejects(() => sendInviteEmail(client, made.invite.id), /wait/i);
 });

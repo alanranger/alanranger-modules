@@ -5,7 +5,9 @@ import { adminFetch } from '../../../lib/photo-critique/client-session';
 import LoadStatus from '../../../components/admin/LoadStatus';
 import pc from '../../../styles/PhotoCritique.module.css';
 
-const emptyForm = { name: '', email: '', photos: '3', re_edits_per_photo: '1', access_days: '30' };
+const emptyForm = {
+  name: '', email: '', photos: '3', re_edits_per_photo: '1', access_days: '30', email_invite_now: false
+};
 
 export default function CritiqueDemoAdmin() {
   const router = useRouter();
@@ -16,6 +18,7 @@ export default function CritiqueDemoAdmin() {
   const [copiedCell, setCopiedCell] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [confirmSendId, setConfirmSendId] = useState('');
 
   async function load() {
     const res = await adminFetch('/api/photo-critique/demo-admin');
@@ -74,7 +77,8 @@ export default function CritiqueDemoAdmin() {
       email: form.email,
       photos: Number(form.photos),
       re_edits_per_photo: Number(form.re_edits_per_photo),
-      access_days: Number(form.access_days)
+      access_days: Number(form.access_days),
+      email_invite_now: Boolean(form.email_invite_now)
     });
     if (!json) return;
     const text = json.paste_message || json.link;
@@ -105,6 +109,10 @@ export default function CritiqueDemoAdmin() {
         <label>Photos<input className={pc.input} type="number" min="1" max="20" value={form.photos} onChange={(e) => setForm({ ...form, photos: e.target.value })} /></label>
         <label>Re-edits per photo<input className={pc.input} type="number" min="0" max="5" value={form.re_edits_per_photo} onChange={(e) => setForm({ ...form, re_edits_per_photo: e.target.value })} /></label>
         <label>Access lasts (days)<input className={pc.input} type="number" min="1" max="90" value={form.access_days} onChange={(e) => setForm({ ...form, access_days: e.target.value })} /></label>
+        <label className={pc.demoCheck}>
+          <input type="checkbox" checked={form.email_invite_now} onChange={(e) => setForm({ ...form, email_invite_now: e.target.checked })} />
+          Email the invite now
+        </label>
         <button type="submit" className={pc.btn} disabled={busy}>Create invite and copy link</button>
       </form>
 
@@ -150,7 +158,40 @@ export default function CritiqueDemoAdmin() {
                   </div>
                 </td>
                 <td data-l="Actions">
+                  {row.invite_last_error ? (
+                    <p className={pc.error}>{row.invite_last_error}</p>
+                  ) : null}
+                  {row.invite_sent_at ? (
+                    <p className={pc.hint}>
+                      Sent {new Date(row.invite_sent_at).toLocaleString('en-GB', {
+                        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                      })}
+                    </p>
+                  ) : null}
+                  {row.invite_email_eligible && confirmSendId === row.id ? (
+                    <p className={pc.hint}>
+                      Send to {row.email}?{' '}
+                      <button type="button" disabled={busy} onClick={async () => {
+                        const json = await post({ action: 'send_invite_email', invite_id: row.id });
+                        if (json) setConfirmSendId('');
+                      }}
+                      >Send</button>
+                      {' · '}
+                      <button type="button" disabled={busy} onClick={() => setConfirmSendId('')}>Cancel</button>
+                    </p>
+                  ) : null}
                   <div className={pc.acts}>
+                    {row.invite_email_eligible ? (
+                      <button
+                        type="button"
+                        disabled={busy || row.invite_resend_in_sec > 0 || confirmSendId === row.id}
+                        onClick={() => setConfirmSendId(row.id)}
+                      >
+                        {row.invite_sent_at
+                          ? (row.invite_resend_in_sec > 0 ? 'Resend (wait)' : 'Resend')
+                          : 'Send invite email'}
+                      </button>
+                    ) : null}
                     <button type="button" disabled={busy} onClick={() => post({ action: 'add_photo', invite_id: row.id })}>+1 photo</button>
                     <button type="button" disabled={busy} onClick={() => post({ action: 'add_days', invite_id: row.id })}>+7 days</button>
                     <button type="button" disabled={busy || row.status === 'Revoked'} onClick={() => post({ action: 'revoke', invite_id: row.id })}>Revoke</button>

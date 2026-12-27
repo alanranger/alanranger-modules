@@ -345,6 +345,28 @@ test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
   await shot(page, 'admin');
 });
 
+test('6b send invite email shows Sent and rate-limits Resend', async ({ page }) => {
+  const client = sb();
+  const email = `pw-demo-inv-${runId}+demo-pw@example.test`;
+  await createInvite(client, { name: 'Demo Inv', email, photos: 3, re_edits_per_photo: 1, access_days: 30 }, 'pw-live');
+  const admin = adminTok();
+  await page.addInitScript((session) => {
+    sessionStorage.setItem('ar_admin_session', session);
+    localStorage.setItem('ar_admin_session_ls', session);
+    sessionStorage.setItem('ar_admin_handoff_attempted', '1');
+  }, admin);
+  await page.goto(`${base}/academy/admin/critique-demo?session=${encodeURIComponent(admin)}`);
+  await expect(page.getByText(/Loading critiques|Loading demo invites/i)).toHaveCount(0, { timeout: 20000 });
+  const row = page.locator('tr', { hasText: 'Demo Inv' });
+  await row.getByRole('button', { name: 'Send invite email' }).click();
+  await expect(row.getByText(`Send to ${email}?`)).toBeVisible();
+  await row.getByRole('button', { name: 'Send' }).click();
+  await expect(row.getByText(/^Sent /)).toBeVisible({ timeout: 15000 });
+  await expect(row.getByRole('button', { name: 'Resend (wait)' })).toBeVisible();
+  await row.getByRole('button', { name: 'Resend (wait)' }).click();
+  await expect(row.getByText(`Send to ${email}?`)).toHaveCount(0);
+});
+
 test('6 copy link from table after reload reaches sign-in', async ({ page, context }) => {
   const client = sb();
   const created = await createInvite(client, {

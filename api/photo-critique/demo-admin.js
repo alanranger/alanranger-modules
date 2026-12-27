@@ -7,6 +7,7 @@ const {
 } = require('../../lib/photo-critique/member-auth');
 const {
   createInvite,
+  sendInviteEmail,
   listInvites,
   addPhoto,
   addDays,
@@ -47,6 +48,10 @@ module.exports = async (req, res) => {
     }
     if (action === 'revoke') {
       const invite = await revokeInvite(sb, body.invite_id);
+      return res.status(200).json({ invite });
+    }
+    if (action === 'send_invite_email') {
+      const invite = await sendInviteEmail(sb, body.invite_id);
       return res.status(200).json({ invite });
     }
     return res.status(400).json({ error: 'Unknown action' });
