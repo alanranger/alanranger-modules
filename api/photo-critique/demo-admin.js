@@ -1,0 +1,56 @@
+const { getSupabase } = require('../../lib/photo-critique/supabase');
+const {
+  requireVerifiedAdmin,
+  setCors,
+  corsAllowed,
+  readBody
+} = require('../../lib/photo-critique/member-auth');
+const {
+  createInvite,
+  listInvites,
+  addPhoto,
+  addDays,
+  revokeInvite
+} = require('../../lib/photo-critique/demo-invite');
+
+module.exports = async (req, res) => {
+  res.setHeader('x-ar-route', 'api/photo-critique/demo-admin.js');
+  setCors(req, res);
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.headers.origin && !corsAllowed(req, res)) {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
+  const auth = await requireVerifiedAdmin(req);
+  if (!auth.ok) return res.status(auth.status || 401).json({ error: auth.error || 'Not authenticated' });
+  const sb = getSupabase();
+  if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
+
+  try {
+    if (req.method === 'GET') {
+      const invites = await listInvites(sb);
+      return res.status(200).json({ invites });
+    }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+    const body = readBody(req);
+    const action = String(body.action || 'create');
+    if (action === 'create') {
+      const out = await createInvite(sb, body, auth.email);
+      return res.status(200).json(out);
+    }
+    if (action === 'add_photo') {
+      const invite = await addPhoto(sb, body.invite_id);
+      return res.status(200).json({ invite });
+    }
+    if (action === 'add_days') {
+      const invite = await addDays(sb, body.invite_id, 7);
+      return res.status(200).json({ invite });
+    }
+    if (action === 'revoke') {
+      const invite = await revokeInvite(sb, body.invite_id);
+      return res.status(200).json({ invite });
+    }
+    return res.status(400).json({ error: 'Unknown action' });
+  } catch (e) {
+    return res.status(400).json({ error: e.message });
+  }
+};

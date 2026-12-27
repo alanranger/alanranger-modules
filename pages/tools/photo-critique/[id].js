@@ -683,6 +683,7 @@ export default function PhotoCritiqueDetailPage() {
   const [showCrops, setShowCrops] = useState(true);
   const showCropsRef = useRef(true);
   const [lightbox, setLightbox] = useState(null);
+  const [demo, setDemo] = useState(null);
   showCropsRef.current = showCrops;
 
   async function loadShare() {
@@ -729,6 +730,13 @@ export default function PhotoCritiqueDetailPage() {
       if (token || headers.Authorization) clearCritiqueHandoffAttempted();
       dropSessionFromRouter(router);
       setData(json);
+      try {
+        const demoRes = await fetch('/api/photo-critique/demo-me', { headers });
+        const demoJson = await demoRes.json().catch(() => ({}));
+        setDemo(demoJson.demo ? demoJson : null);
+      } catch (_e) {
+        setDemo(null);
+      }
     } catch (e) {
       setError(e.message);
     }
@@ -1376,6 +1384,9 @@ export default function PhotoCritiqueDetailPage() {
               <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
             ) : (
               <>
+                {demo && demo.photos_left > 0 && data?.critique?.parent_critique_id ? (
+                  <a href="/tools/photo-critique" className={pcStyles.btnGhost} style={outlineBtn}>Try another photo</a>
+                ) : (
                 <a
                   href={`/tools/photo-critique?parent=${displayId}`}
                   onClick={(e) => { if (reloginIfStale()) e.preventDefault(); }}
@@ -1383,12 +1394,22 @@ export default function PhotoCritiqueDetailPage() {
                 >
                   Upload my re-edit
                 </a>
-                <a href={BOOK_COURSE_URL} style={outlineBtn}>Book a 1-2-1 on this photo</a>
+                )}
+                {demo ? null : <a href={BOOK_COURSE_URL} style={outlineBtn}>Book a 1-2-1 on this photo</a>}
                 {adminViewer ? <ShareLinkControl critiqueId={displayId} buttonStyle={outlineBtn} /> : null}
                 <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
               </>
             )}
           </div>
+          {demo && !data?.critique?.parent_critique_id ? (
+            <p className={pcStyles.hint}>1 re-edit left for this photo.</p>
+          ) : null}
+          {demo && data?.critique?.parent_critique_id ? (
+            <div className={pcStyles.counts} style={{ marginTop: 12 }}>
+              <span className={pcStyles.countItem}><strong>{demo.photos_left} of {demo.photos_allowed}</strong>photos left</span>
+              <span className={pcStyles.countItem}><strong>0</strong>re-edits left on this photo</span>
+            </div>
+          ) : null}
           {shareMode ? (
             <p className="ar-pc-share-foot" style={{ margin: 0, fontSize: 13, color: MUT, lineHeight: 1.5 }}>
               Critique by Alan Ranger&apos;s AI Photo Critique (beta) — part of the{' '}

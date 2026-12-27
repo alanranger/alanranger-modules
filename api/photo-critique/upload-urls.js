@@ -7,6 +7,7 @@ const {
   corsAllowed,
   readBody
 } = require('../../lib/photo-critique/member-auth');
+const { isDemoMemberId, assertCanUpload } = require('../../lib/photo-critique/demo-invite');
 
 module.exports = async (req, res) => {
   res.setHeader('x-ar-route', 'api/photo-critique/upload-urls.js');
@@ -25,6 +26,15 @@ module.exports = async (req, res) => {
 
   const body = readBody(req);
   const memberId = auth.memberId;
+  let demo = null;
+  if (isDemoMemberId(memberId)) {
+    try {
+      demo = await assertCanUpload(sb, memberId, { parentId: body.parent_critique_id || null });
+    } catch (e) {
+      const status = e.code === 'USED_UP' || e.code === 'REEDIT_CAP' ? 429 : 403;
+      return res.status(status).json({ error: e.message, demo: e.invite || null, code: e.code });
+    }
+  }
 
   const allowance = await allowanceOf(sb, memberId, {
     unlimited: auth.isAdmin,
@@ -70,7 +80,7 @@ module.exports = async (req, res) => {
 
   try {
     const uploads = await createUploadPlan(sb, critique.id);
-    return res.status(200).json({ critique_id: critique.id, uploads, allowance });
+    return res.status(200).json({ critique_id: critique.id, uploads, allowance, demo });
   } catch (e) {
     await sb.from('critiques').update({ status: 'failed' }).eq('id', critique.id);
     return res.status(500).json({ error: e.message });

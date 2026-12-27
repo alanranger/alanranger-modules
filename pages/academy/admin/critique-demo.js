@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { adminFetch } from '../../../lib/photo-critique/client-session';
+import LoadStatus from '../../../components/admin/LoadStatus';
+import pc from '../../../styles/PhotoCritique.module.css';
+
+const emptyForm = { name: '', email: '', photos: '3', re_edits_per_photo: '1', access_days: '30' };
+
+export default function CritiqueDemoAdmin() {
+  const router = useRouter();
+  const [invites, setInvites] = useState([]);
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    const res = await adminFetch('/api/photo-critique/demo-admin');
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 403) throw new Error('Not an admin');
+    if (!res.ok) throw new Error(json.error || 'Failed');
+    setInvites(json.invites || []);
+  }
+
+  useEffect(() => {
+    load().catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (router.isReady && router.query.session) {
+      const { session: _drop, ...rest } = router.query;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
+    }
+  }, [router.isReady]);
+
+  async function post(body) {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await adminFetch('/api/photo-critique/demo-admin', {
+        method: 'POST',
+        body: JSON.stringify(body)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Failed');
+      await load();
+      return json;
+    } catch (e) {
+      setError(e.message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createInvite(e) {
+    e.preventDefault();
+    const json = await post({
+      action: 'create',
+      name: form.name,
+      email: form.email,
+      photos: Number(form.photos),
+      re_edits_per_photo: Number(form.re_edits_per_photo),
+      access_days: Number(form.access_days)
+    });
+    if (!json) return;
+    const text = json.paste_message || json.link;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied('Invite link and message copied.');
+    } catch (_e) {
+      setCopied(json.link || 'Created.');
+    }
+  }
+
+  const loading = !invites.length && !error && !copied;
+
+  return (
+    <div style={{ padding: 20, maxWidth: 1100, margin: '0 auto', color: 'var(--ar-text, #e5e7eb)' }}>
+      <AdminTabs />
+      <h1 style={{ fontSize: 22, margin: '8px 0 16px' }}>Critique demo invites</h1>
+      <LoadStatus loading={loading} error={error} onRetry={() => { setError(''); load().catch((e) => setError(e.message)); }} />
+      {copied ? <p className={pc.hint}>{copied}</p> : null}
+
+      <form className={pc.demoForm} onSubmit={createInvite}>
+        <label>Name<input className={pc.input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>
+        <label>Email<input className={pc.input} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></label>
+        <label>Photos<input className={pc.input} type="number" min="1" max="20" value={form.photos} onChange={(e) => setForm({ ...form, photos: e.target.value })} /></label>
+        <label>Re-edits per photo<input className={pc.input} type="number" min="0" max="5" value={form.re_edits_per_photo} onChange={(e) => setForm({ ...form, re_edits_per_photo: e.target.value })} /></label>
+        <label>Access lasts (days)<input className={pc.input} type="number" min="1" max="90" value={form.access_days} onChange={(e) => setForm({ ...form, access_days: e.target.value })} /></label>
+        <button type="submit" className={pc.btn} disabled={busy}>Create invite and copy link</button>
+      </form>
+
+      <div className={pc.scroll}>
+        <table className={`${pc.stack} ${pc.demoTable}`}>
+          <thead>
+            <tr>
+              <th>Invitee</th>
+              <th>Invited</th>
+              <th>Photos used</th>
+              <th>Re-edits used</th>
+              <th>Expires</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {invites.map((row) => (
+              <tr key={row.id}>
+                <td data-l="Invitee"><b>{row.name}</b><br /><span className={pc.hint}>{row.email}</span></td>
+                <td data-l="Invited">{new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
+                <td data-l="Photos used">{row.photos_used} of {row.photos_allowed}</td>
+                <td data-l="Re-edits used">{row.reedits_used} of {row.photos_used * row.re_edits_per_photo}</td>
+                <td data-l="Expires">{row.expires_label}</td>
+                <td data-l="Status" className={`${pc.st} ${row.status === 'Active' ? pc.stOk : row.status === 'Revoked' ? pc.stX : pc.stDone}`}>{row.status}</td>
+                <td data-l="Actions">
+                  <div className={pc.acts}>
+                    <button type="button" disabled={busy} onClick={() => post({ action: 'add_photo', invite_id: row.id })}>+1 photo</button>
+                    <button type="button" disabled={busy} onClick={() => post({ action: 'add_days', invite_id: row.id })}>+7 days</button>
+                    <button type="button" disabled={busy || row.status === 'Revoked'} onClick={() => post({ action: 'revoke', invite_id: row.id })}>Revoke</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

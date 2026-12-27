@@ -27,6 +27,10 @@
       "schedule": "15 3 * * *"
     },
     {
+      "path": "/api/photo-critique/demo-purge",
+      "schedule": "20 3 * * *"
+    },
+    {
       "path": "/api/photo-critique/batch-poll",
       "schedule": "*/15 * * * *"
     },

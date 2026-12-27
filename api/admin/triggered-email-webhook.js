@@ -216,6 +216,9 @@ async function buildPaidStageExtra(stageKey, memberId, snapshot) {
 }
 
 async function processMemberStage(stageKey, memberId, snapshot, sendEmail, dryRun, extra = {}) {
+  if (String(memberId || "").startsWith("demo_")) {
+    return { memberId, status: "skipped", reason: "demo_invite" };
+  }
   const toEmail = extra.testToEmail || snapshot.email;
   const vars = await resolveRenderVars(stageKey, memberId, snapshot, extra);
   const rendered = await renderStageEmail(supabase, stageKey, vars);

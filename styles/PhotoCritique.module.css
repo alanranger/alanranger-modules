@@ -1275,3 +1275,76 @@
 @media (max-width: 600px) {
   .packGrid { grid-template-columns: 1fr; }
 }
+
+.demoForm {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  align-items: end;
+  margin: 0 0 20px;
+}
+.demoForm label {
+  font-size: 13px;
+  color: var(--ar-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.demoTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.demoTable th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--ar-muted);
+  font-weight: 600;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--ar-border);
+}
+.demoTable td {
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--ar-border);
+  vertical-align: top;
+}
+.st { font-weight: 600; }
+.stOk { color: #22c55e; }
+.stX { color: #f87171; }
+.stDone { color: var(--ar-muted); }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.acts button {
+  border: 1px solid var(--ar-border);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--ar-text);
+  cursor: pointer;
+}
+.scroll { overflow-x: auto; }
+.btnOff {
+  background: var(--ar-border);
+  color: var(--ar-muted);
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .stack thead { display: none; }
+  .stack tr { display: grid; padding-block: 10px; }
+  .stack td {
+    display: flow-root;
+    border: 0;
+    padding: 3px 0;
+    padding-inline-start: 8em;
+    text-align: start;
+  }
+  .stack td::before {
+    content: attr(data-l);
+    float: inline-start;
+    width: 7.5em;
+    margin-inline-start: -8em;
+    white-space: normal;
+    color: var(--ar-muted);
+    font-size: 12px;
+  }
+}

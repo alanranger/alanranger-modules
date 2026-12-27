@@ -139,6 +139,7 @@ export default function PhotoCritiqueUploadPage() {
   const [selectedChoice, setSelectedChoice] = useState(null);
   const [intentionSource, setIntentionSource] = useState(null);
   const [loggedIn, setLoggedIn] = useState(null);
+  const [demo, setDemo] = useState(null);
   const [reedit, setReedit] = useState(null);
   const [genreDone, setGenreDone] = useState(false);
   const [intentionDone, setIntentionDone] = useState(false);
@@ -218,8 +219,10 @@ export default function PhotoCritiqueUploadPage() {
 
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
   const canBuyPacks = !!allowance?.can_buy_packs;
+  const demoBlocked = !!(demo && (demo.status === 'Used up' || demo.status === 'Expired' || demo.status === 'Revoked' || demo.photos_left <= 0));
   const showPackPanel = !!(
     loggedIn
+    && !demo
     && allowance
     && !allowance.unlimited
     && (allowance.left ?? 0) <= 0
@@ -293,6 +296,13 @@ export default function PhotoCritiqueUploadPage() {
     setHistoryPage(Math.min(nextPage, pages));
     setHistoryTotalPages(pages);
     setHistoryTotal(Number(data.total_visible) || 0);
+    try {
+      const demoRes = await fetch('/api/photo-critique/demo-me', { headers });
+      const demoJson = await demoRes.json().catch(() => ({}));
+      setDemo(demoJson.demo ? demoJson : null);
+    } catch (_e) {
+      setDemo(null);
+    }
     if (nextPage > pages && page !== pages) {
       return refreshList(pages);
     }
@@ -910,10 +920,17 @@ export default function PhotoCritiqueUploadPage() {
       <div className={styles.page}>
         <div className={styles.wrap}>
           <BrandRow size="upload" spaced>
-            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> Photo Critique Online</h1>
+            <h1 className={styles.title}><span className={styles.titleIcon} aria-hidden="true">👁</span> {demo ? 'Your critique demo' : 'Photo Critique Online'}</h1>
           </BrandRow>
           {loggedIn ? (
             <div className={styles.counts} aria-live="polite">
+              {demo ? (
+                <>
+                  <span className={styles.countItem}><strong>{demo.photos_left} of {demo.photos_allowed}</strong>photos left</span>
+                  <span className={styles.countItem}><strong>{demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>left · until {demo.expires_label}</span>
+                </>
+              ) : (
+                <>
               <span className={styles.countItem}>Critiqued (all-time) <strong>{countLabels.critiqued}</strong></span>
               <span className={styles.countItem}>This month <strong>{countLabels.month}</strong></span>
               <span className={`${styles.countItem} ${styles.countRemain}`}>Remaining credits <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
@@ -929,6 +946,8 @@ export default function PhotoCritiqueUploadPage() {
               >
                 Buy a critique pack
               </button>
+                </>
+              )}
             </div>
           ) : null}
           {upgradeNote ? <p className={styles.hint} style={{ marginTop: -6, marginBottom: 14 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}
@@ -957,7 +976,20 @@ export default function PhotoCritiqueUploadPage() {
             <CritiqueLoginEnded stuck={String(router.query.handoff || '') === '1'} resumeOpts={resumeOpts()} embedded />
           ) : null}
 
-          {loggedIn ? (
+          {loggedIn && demoBlocked ? (
+            <div className={styles.card}>
+              <h2 className={styles.title} style={{ fontSize: 28 }}>You&apos;ve used your demo</h2>
+              <div className={styles.counts}>
+                <span className={styles.countItem}><strong>{demo.photos_left} of {demo.photos_allowed}</strong>photos left</span>
+                <span className={styles.countItem}><strong>{demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>to view your critiques</span>
+              </div>
+              <p>Thanks for trying it. Your critiques stay here to read until {demo.expires_label}, then they&apos;re deleted.</p>
+              <button type="button" className={`${styles.btn} ${styles.btnOff}`} disabled>Get my critique</button>
+              <p className={styles.hint}>Want to go further? Reply to Alan&apos;s email.</p>
+            </div>
+          ) : null}
+
+          {loggedIn && !demoBlocked ? (
             <div className={styles.workGrid}>
               <div className={styles.mainCol}>
                 <div className={styles.card}>
@@ -1017,10 +1049,10 @@ export default function PhotoCritiqueUploadPage() {
                       onDrop={onDrop}
                     >
                       <div className={styles.dropIcon} aria-hidden="true">↑</div>
-                      <div className={styles.dropTitle}>{file ? file.name : 'Drop a JPG here or choose a file'}</div>
-                      <p className={styles.dropSub}>JPG only · prepared on your device · large files auto-resized</p>
+                      <div className={styles.dropTitle}>{file ? file.name : (demo ? 'Drop a JPG here or tap to choose' : 'Drop a JPG here or choose a file')}</div>
+                      <p className={styles.dropSub}>{demo ? 'Your own photograph, up to 25 MB' : 'JPG only · prepared on your device · large files auto-resized'}</p>
                     </div>
-                    {!file ? <p className={styles.hint}>Choose a JPG to continue.</p> : null}
+                    {!file ? <p className={styles.hint}>{demo ? 'Each photo gets one critique and one re-edit critique.' : 'Choose a JPG to continue.'}</p> : null}
                   </StepCard>
                   ) : null}
 
@@ -1293,9 +1325,11 @@ export default function PhotoCritiqueUploadPage() {
                 </div>
               </div>
 
+              {demo ? null : (
               <aside>
                 <WhatYoullGet />
               </aside>
+              )}
             </div>
           ) : null}
 
