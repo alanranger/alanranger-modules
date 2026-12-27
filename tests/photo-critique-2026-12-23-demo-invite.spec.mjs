@@ -171,8 +171,7 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   }
   expect(crit?.status).toBe('complete');
   await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 60000 });
-  await expect(page.locator('[data-step4-panel]')).toBeVisible({ timeout: 120000 });
-  await expect(page.locator('.ar-pc-root h1').first()).toBeVisible({ timeout: 120000 });
+  await expect(page.getByRole('link', { name: /Upload my re-edit/i })).toBeVisible({ timeout: 120000 });
   await shot(page, 'screen4-critique');
   const { data: invA } = await client.from('critique_demo_invites').select('member_id,account_id').eq('email', emailA).single();
   const reeditId = await mockComplete(client, invA.member_id, emailA, invA.account_id, critiqueId);
