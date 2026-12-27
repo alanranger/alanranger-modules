@@ -13,6 +13,7 @@ export default function CritiqueDemoAdmin() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
+  const [copiedCell, setCopiedCell] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -53,6 +54,15 @@ export default function CritiqueDemoAdmin() {
       return null;
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function copyCell(id, kind, text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCell(`${id}:${kind}`);
+    } catch (_e) {
+      setCopied(text);
     }
   }
 
@@ -108,6 +118,7 @@ export default function CritiqueDemoAdmin() {
               <th>Re-edits used</th>
               <th>Expires</th>
               <th>Status</th>
+              <th>Invite link</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -117,9 +128,27 @@ export default function CritiqueDemoAdmin() {
                 <td data-l="Invitee"><b>{row.name}</b><br /><span className={pc.hint}>{row.email}</span></td>
                 <td data-l="Invited">{new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
                 <td data-l="Photos used">{row.photos_used} of {row.photos_allowed}</td>
-                <td data-l="Re-edits used">{row.reedits_used} of {row.photos_used * row.re_edits_per_photo}</td>
-                <td data-l="Expires">{row.expires_label}</td>
+                <td data-l="Re-edits used">{row.reedits_used} of {row.reedits_allowed}</td>
+                <td data-l="Expires">{row.expires_admin || row.expires_label}</td>
                 <td data-l="Status" className={`${pc.st} ${row.status === 'Active' ? pc.stOk : row.status === 'Revoked' ? pc.stX : pc.stDone}`}>{row.status}</td>
+                <td data-l="Invite link">
+                  <span
+                    className={`${pc.demoLink} ${row.link_live ? '' : pc.demoLinkDead}`}
+                    title={row.link}
+                    data-invite-link={row.link}
+                  >
+                    {row.link}
+                  </span>
+                  {row.link_live ? null : <span className={pc.demoLinkNote}>no longer works</span>}
+                  <div className={pc.acts}>
+                    <button type="button" onClick={() => copyCell(row.id, 'link', row.link)}>
+                      {copiedCell === `${row.id}:link` ? 'Copied' : 'Copy link'}
+                    </button>
+                    <button type="button" onClick={() => copyCell(row.id, 'message', row.paste_message)}>
+                      {copiedCell === `${row.id}:message` ? 'Copied' : 'Copy message'}
+                    </button>
+                  </div>
+                </td>
                 <td data-l="Actions">
                   <div className={pc.acts}>
                     <button type="button" disabled={busy} onClick={() => post({ action: 'add_photo', invite_id: row.id })}>+1 photo</button>

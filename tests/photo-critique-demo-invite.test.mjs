@@ -21,6 +21,7 @@ const {
   revokeInvite,
   purgeExpired,
   inviteByMember,
+  decorateInvite,
   wipeHarnessDemoData
 } = require('../lib/photo-critique/demo-invite.js');
 const { spendCritiqueCredit } = require('../lib/photo-critique/credits.js');
@@ -47,6 +48,28 @@ test('otp hash matches and harness emails are detected', () => {
   assert.equal(otpMatches('000000', hashOtp(code)), false);
   assert.equal(isHarnessEmail('a@critique-demo.test'), true);
   assert.equal(isHarnessEmail('mike@example.com'), false);
+  assert.equal(isHarnessEmail('algenon@hotmail.com'), false);
+});
+
+test('decorateInvite before sign-in uses invite allowance and lapse wording', async (t) => {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    t.skip('no supabase');
+    return;
+  }
+  const client = sb();
+  const email = `demo-pw-pre-${Date.now()}@critique-demo.test`;
+  t.after(async () => { await wipeHarnessDemoData(sb()); });
+  const made = await createInvite(client, {
+    name: 'Pre Signin', email, photos: 3, re_edits_per_photo: 2, access_days: 30
+  }, 'test');
+  const d = await decorateInvite(client, made.invite);
+  assert.equal(d.reedits_used, 0);
+  assert.equal(d.reedits_allowed, 6);
+  assert.match(d.expires_admin, /Invite lapses/);
+  assert.match(d.expires_admin, /30 days access once accepted/);
+  assert.equal(d.link_live, true);
+  assert.equal(d.link, made.link);
+  assert.match(d.link, /\/tools\/photo-critique\/demo\?invite=/);
 });
 
 test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry', async (t) => {

@@ -44,6 +44,9 @@ const emailA = `pw-demo-a-${runId}+demo-pw@example.test`;
 const emailB = `pw-demo-b-${runId}+demo-pw@example.test`;
 const emailC = `pw-demo-c-${runId}+demo-pw@example.test`;
 const emailD = `pw-demo-d-${runId}+demo-pw@example.test`;
+const emailE = `pw-demo-e-${runId}+demo-pw@example.test`;
+const ALAN_LIVE_EMAIL = 'algenon@hotmail.com';
+let alanLiveInviteId = null;
 
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(LIVE ? 25 * 60 * 1000 : 120_000);
@@ -126,6 +129,8 @@ test.beforeAll(async () => {
   test.skip(!fs.existsSync(fixture), 'wildlife-robin.jpg fixture missing');
   const before = await harnessManifest(sb());
   fs.writeFileSync(path.join(SHOTS, 'harness-manifest-before-run.json'), `${JSON.stringify(before, null, 2)}\n`);
+  const { data: alanLive } = await sb().from('critique_demo_invites').select('id').eq('email', ALAN_LIVE_EMAIL).maybeSingle();
+  alanLiveInviteId = alanLive?.id || null;
   await wipeHarnessDemoData(sb());
 });
 
@@ -338,7 +343,43 @@ test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
   await shot(page, 'admin');
 });
 
-test('6 demo members absent from ms_members_cache', async () => {
+test('6 copy link from table after reload reaches sign-in', async ({ page, context }) => {
+  const client = sb();
+  const created = await createInvite(client, {
+    name: 'Demo E', email: emailE, photos: 3, re_edits_per_photo: 2, access_days: 30
+  }, 'pw-live');
+  const admin = adminTok();
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+  await page.addInitScript((session) => {
+    sessionStorage.setItem('ar_admin_session', session);
+    localStorage.setItem('ar_admin_session_ls', session);
+    sessionStorage.setItem('ar_admin_handoff_attempted', '1');
+  }, admin);
+  await page.goto(`${base}/academy/admin/critique-demo?session=${encodeURIComponent(admin)}`);
+  await expect(page.getByText(/Loading critiques|Loading demo invites/i)).toHaveCount(0, { timeout: 20000 });
+  await expect(page.getByText('Demo E')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText('0 of 6')).toBeVisible();
+  await expect(page.getByText(/Invite lapses/)).toBeVisible();
+  await shot(page, 'admin-link');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Demo E')).toBeVisible({ timeout: 20000 });
+  const row = page.locator('tr', { hasText: 'Demo E' });
+  await row.getByRole('button', { name: 'Copy link' }).click();
+  await expect(row.getByRole('button', { name: 'Copied' })).toBeVisible();
+  let copied = '';
+  try {
+    copied = await page.evaluate(() => navigator.clipboard.readText());
+  } catch (_e) {
+    copied = await row.locator('[data-invite-link]').getAttribute('data-invite-link');
+  }
+  expect(copied).toContain(PATHS.CRITIQUE_DEMO);
+  expect(copied).toContain(created.invite.token);
+  await page.goto(copied);
+  await expect(page.getByRole('heading', { name: 'Welcome, Demo' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByLabel('Email')).toHaveValue(emailE);
+});
+
+test('7 demo members absent from ms_members_cache', async () => {
   const emails = [emailA, emailB, emailC, emailD];
   for (const email of emails) {
     const { data: inv } = await sb().from('critique_demo_invites').select('member_id').eq('email', email).maybeSingle();
@@ -348,12 +389,19 @@ test('6 demo members absent from ms_members_cache', async () => {
   }
 });
 
-test('7 harness manifest shows zero after wipe', async () => {
+test('8 harness wipe leaves Alan live invite and zeros harness rows', async () => {
   await wipeHarnessDemoData(sb());
   const manifest = await harnessManifest(sb());
   expect(manifest.critique_demo_invites).toBe(0);
   expect(manifest.credit_accounts_demo_invite).toBe(0);
   expect(manifest.credit_ledger_demo_invite_grants).toBe(0);
   expect(manifest.credit_ledger_critique_used_debits).toBe(0);
-  expect(manifest.critiques_member_id_demo_prefix).toBe(0);
+  if (!alanLiveInviteId) {
+    expect(manifest.critiques_member_id_demo_prefix).toBe(0);
+  }
+  if (alanLiveInviteId) {
+    const { data } = await sb().from('critique_demo_invites').select('id,email').eq('id', alanLiveInviteId).maybeSingle();
+    expect(data?.id).toBe(alanLiveInviteId);
+    expect(data?.email).toBe(ALAN_LIVE_EMAIL);
+  }
 });
