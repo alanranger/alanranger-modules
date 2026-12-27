@@ -134,6 +134,7 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   const created = await createInvite(client, { name: 'Demo A', email: emailA, photos: 3, re_edits_per_photo: 1, access_days: 30 }, 'pw-live');
   const inviteToken = created.invite.token;
   const sessionA = await signInUi(page, inviteToken, emailA, 'Demo A', { keepOnCode: true });
+  await expect(page.getByText(/Buy a critique pack|Upgrade|no membership needed/i)).toHaveCount(0);
   await shot(page, 'screen3-home');
   await page.setInputFiles('input[type="file"]', fixture);
   await page.getByRole('button', { name: /Upload photo/i }).click();
@@ -169,6 +170,8 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
     await page.waitForTimeout(2000);
   }
   expect(crit?.status).toBe('complete');
+  await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 60000 });
+  await expect(page.getByText(/The one thing holding it back|Your critique|Main issue/i).first()).toBeVisible({ timeout: 120000 });
   await shot(page, 'screen4-critique');
   const { data: invA } = await client.from('critique_demo_invites').select('member_id,account_id').eq('email', emailA).single();
   const reeditId = await mockComplete(client, invA.member_id, emailA, invA.account_id, critiqueId);
@@ -202,6 +205,7 @@ test('2 invitee A uses all photos — 6 debits and screen 6', async ({ page }) =
   const verified = await verifyOtp(client, otpRow.token, emailA, otpRow.test_otp);
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(verified.session)}&demo=1`);
   await expect(page.getByText(/used your demo/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/Buy a critique pack|Upgrade|no membership needed/i)).toHaveCount(0);
   await shot(page, 'screen6-limit');
 });
 
@@ -257,7 +261,8 @@ test('4 +1 photo +7 days + revoke touch only target invite', async ({ page }) =>
   }, admin);
   await page.goto(`${base}/academy/admin/critique-demo?session=${encodeURIComponent(admin)}`);
   await expect(page.getByRole('heading', { name: 'Critique demo invites' })).toBeVisible({ timeout: 20000 });
-  await shot(page, 'admin');
+  await expect(page.getByText(/Loading critiques/i)).toHaveCount(0);
+  await expect(page.getByText('Demo C')).toBeVisible({ timeout: 20000 });
   const memberTok = mintSession({ memberId: inv.member_id, email: emailC });
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(memberTok)}&demo=1`);
   await expect(page.getByText(/revoked/i)).toBeVisible({ timeout: 20000 });
@@ -285,7 +290,21 @@ test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
   }).rejects.toThrow(/ended on|expired/i);
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(verified.session)}&demo=1`);
   await expect(page.getByText(/ended on|expired/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/Buy a critique pack|Upgrade|no membership needed/i)).toHaveCount(0);
   await shot(page, 'expired');
+  const admin = adminTok();
+  await page.addInitScript((session) => {
+    sessionStorage.setItem('ar_admin_session', session);
+    localStorage.setItem('ar_admin_session_ls', session);
+    sessionStorage.setItem('ar_admin_handoff_attempted', '1');
+  }, admin);
+  await page.goto(`${base}/academy/admin/critique-demo?session=${encodeURIComponent(admin)}`);
+  await expect(page.getByText(/Loading critiques|Loading demo invites/i)).toHaveCount(0, { timeout: 20000 });
+  await expect(page.getByText('Active')).toBeVisible();
+  await expect(page.getByText('Used up')).toBeVisible();
+  await expect(page.getByText('Revoked')).toBeVisible();
+  await expect(page.getByText('Expired')).toBeVisible();
+  await shot(page, 'admin');
 });
 
 test('6 demo members absent from ms_members_cache', async () => {

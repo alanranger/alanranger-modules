@@ -171,14 +171,16 @@ export default function PhotoCritiqueUploadPage() {
   }, [allowance, critiquedTotal]);
 
   const upgradeHref = useMemo(() => {
+    if (demo) return null;
     if (!allowance || allowance.unlimited) return null;
     const trialUsed = allowance.plan === 'trial' && (allowance.remaining ?? 0) <= 0;
     const noPlan = allowance.plan === 'none' && (allowance.left || 0) <= 0;
     if (trialUsed || noPlan) return allowance.upgrade_url || DASHBOARD_URL;
     return null;
-  }, [allowance]);
+  }, [allowance, demo]);
 
   const upgradeNote = useMemo(() => {
+    if (demo) return '';
     if (!allowance || allowance.unlimited) return '';
     if (allowance.plan === 'trial' && (allowance.remaining ?? 0) <= 0) {
       const ann = allowance.annual_allowance;
@@ -192,7 +194,7 @@ export default function PhotoCritiqueUploadPage() {
       return 'Buy a critique pack — no membership needed. Pack critiques last 12 months; any free monthly or trial critiques are used first.';
     }
     return '';
-  }, [allowance]);
+  }, [allowance, demo]);
 
   const critiqueIdRef = useRef(null);
   const [uploadReady, setUploadReady] = useState(false);
@@ -992,7 +994,7 @@ export default function PhotoCritiqueUploadPage() {
               {demo.status === 'Used up' ? (
                 <p>Thanks for trying it. Your critiques stay here to read until {demo.expires_label}, then they&apos;re deleted.</p>
               ) : null}
-              <button type="button" className={`${styles.btn} ${styles.btnOff}`} disabled>Get my critique</button>
+              <button type="button" className={`${styles.btn} ${styles.btnOff}`} disabled aria-disabled="true">Get my critique</button>
               <p className={styles.hint}>Want to go further? Reply to Alan&apos;s email.</p>
             </div>
           ) : null}

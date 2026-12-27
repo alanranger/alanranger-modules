@@ -399,6 +399,13 @@
   opacity: 1;
 }
 
+.btn.btnOff:disabled {
+  background: var(--ar-border);
+  color: var(--ar-muted);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
 .btnGhost:disabled {
   opacity: 0.55;
   cursor: not-allowed;

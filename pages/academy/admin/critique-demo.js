@@ -14,6 +14,7 @@ export default function CritiqueDemoAdmin() {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   async function load() {
     const res = await adminFetch('/api/photo-critique/demo-admin');
@@ -21,10 +22,11 @@ export default function CritiqueDemoAdmin() {
     if (res.status === 403) throw new Error('Not an admin');
     if (!res.ok) throw new Error(json.error || 'Failed');
     setInvites(json.invites || []);
+    setLoading(false);
   }
 
   useEffect(() => {
-    load().catch((e) => setError(e.message));
+    load().catch((e) => { setError(e.message); setLoading(false); });
   }, []);
 
   useEffect(() => {
@@ -74,13 +76,17 @@ export default function CritiqueDemoAdmin() {
     }
   }
 
-  const loading = !invites.length && !error && !copied;
-
   return (
     <div style={{ padding: 20, maxWidth: 1100, margin: '0 auto', color: 'var(--ar-text, #e5e7eb)' }}>
       <AdminTabs />
       <h1 style={{ fontSize: 22, margin: '8px 0 16px' }}>Critique demo invites</h1>
-      <LoadStatus loading={loading} error={error} onRetry={() => { setError(''); load().catch((e) => setError(e.message)); }} />
+      {loading || error ? (
+        <LoadStatus
+          noun="demo invites"
+          error={error}
+          onRetry={() => { setError(''); setLoading(true); load().catch((e) => { setError(e.message); setLoading(false); }); }}
+        />
+      ) : null}
       {copied ? <p className={pc.hint}>{copied}</p> : null}
 
       <form className={pc.demoForm} onSubmit={createInvite}>
