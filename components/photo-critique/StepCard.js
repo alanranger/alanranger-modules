@@ -27,7 +27,7 @@ export default function StepCard({
     >
       {mode === 'current' ? <p className={styles.youAreHere}>▼ YOU ARE HERE</p> : null}
       <section
-        className={`${styles.stepCard} ${styles[`stepMode_${mode}`]}`}
+        className={`${styles.stepCard} ${styles[`stepMode_${mode}`]}${mode === 'current' ? ` ${styles.activePulse}` : ''}`}
         aria-current={mode === 'current' ? 'step' : undefined}
         aria-disabled={mode === 'next' || mode === 'later' ? 'true' : undefined}
       >

@@ -155,7 +155,7 @@ export default function CritiqueDemoSignIn() {
           <BrandRow size="upload" spaced>
             <h1 className={styles.title}>{heading}</h1>
           </BrandRow>
-          <div className={styles.card}>
+          <div className={`${styles.card}${error ? '' : ` ${styles.activePulse}`}`}>
             <form onSubmit={continueSignIn}>
               <label className={styles.label} htmlFor="demo-email">Email</label>
               <input id="demo-email" className={styles.input} value={email} readOnly />

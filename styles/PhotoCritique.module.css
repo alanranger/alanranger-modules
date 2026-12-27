@@ -842,6 +842,43 @@
   box-shadow: 0 0 0 4px rgba(217, 138, 28, 0.18);
   background: #222b38;
 }
+@keyframes arPulseBtn {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 114, 0, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(229, 114, 0, 0.35); }
+}
+@keyframes arPulseCard {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 114, 0, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(229, 114, 0, 0.2); }
+}
+.activePulse {
+  animation: arPulseCard 2s ease-in-out infinite;
+}
+.activePulse .btn:not(:disabled):not(:hover):not(:focus-visible) {
+  animation: arPulseBtn 2s ease-in-out infinite;
+}
+.activePulse .dropzone:not(:hover):not(:focus-visible) {
+  animation: arPulseBtn 2s ease-in-out infinite;
+}
+.activePulse:has(.btn:not(:disabled)) .dropzone {
+  animation: none;
+}
+.activePulse:has(.error) {
+  animation: none;
+}
+.activePulse:has(.error) .btn,
+.activePulse:has(.error) .dropzone {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .activePulse {
+    animation: none;
+    box-shadow: 0 0 0 6px rgba(229, 114, 0, 0.28);
+  }
+  .activePulse .btn,
+  .activePulse .dropzone {
+    animation: none;
+  }
+}
 .stepMode_done { opacity: 0.55; }
 .stepMode_next,
 .stepMode_later {
