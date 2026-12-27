@@ -137,7 +137,10 @@ export default function CritiqueDemoSignIn() {
     try {
       const { ok, json } = await postOtp({ action: 'verify', token, email, code });
       if (!ok) throw new Error(json.error || 'Could not sign in');
-      router.replace({ pathname: PATHS.CRITIQUE_TOOL, query: { session: json.session, demo: '1' } });
+      const parent = typeof router.query.parent === 'string' ? router.query.parent : '';
+      const query = { session: json.session, demo: '1' };
+      if (parent) query.parent = parent;
+      router.replace({ pathname: PATHS.CRITIQUE_TOOL, query });
     } catch (err) {
       setError(err.message);
       setBusy(false);
