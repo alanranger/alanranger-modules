@@ -10,8 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(root, { override: true });
 
 const require = createRequire(import.meta.url);
-const { hashOtp, otpMatches, isHarnessEmail } = require('../lib/photo-critique/demo-otp.js');
-const { assertOtpResendAllowed, otpSendWindow } = require('../lib/photo-critique/demo-otp-mail.js');
+const { hashOtp, otpMatches, isHarnessEmail, isSmtpE2eEmail } = require('../lib/photo-critique/demo-otp.js');
+const { assertOtpResendAllowed, otpSendWindow, inviteOtpPeekState } = require('../lib/photo-critique/demo-otp-mail.js');
 const { assertInviteResendAllowed, INVITE_RESEND_MS } = require('../lib/photo-critique/demo-invite-mail.js');
 const {
   createInvite,
@@ -52,6 +52,20 @@ test('otp hash matches and harness emails are detected', () => {
   assert.equal(isHarnessEmail('a@critique-demo.test'), true);
   assert.equal(isHarnessEmail('mike@example.com'), false);
   assert.equal(isHarnessEmail('algenon@hotmail.com'), false);
+  assert.equal(isSmtpE2eEmail('info+smtp-e2e-ab12@alanranger.com'), true);
+  assert.equal(isHarnessEmail('info+smtp-e2e-ab12@alanranger.com'), false);
+});
+
+test('peek reports pending OTP and cooldown seconds', () => {
+  const now = Date.now();
+  assert.deepEqual(inviteOtpPeekState({}), { otp_pending: false, retry_after: 0 });
+  const pending = inviteOtpPeekState({
+    otp_hash: 'abc',
+    otp_expires_at: new Date(now + 60000).toISOString(),
+    otp_last_sent_at: new Date(now - 10000).toISOString()
+  }, now);
+  assert.equal(pending.otp_pending, true);
+  assert.equal(pending.retry_after, 50);
 });
 
 test('invite email html has six illustrated steps', () => {
@@ -151,8 +165,14 @@ test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry
   assert.match(madeA.link, /invite=/);
   assert.match(madeA.paste_message, /Open my critique demo/);
 
-  await sendOtp(client, inviteA.token, emailA);
-  const { data: withOtp } = await client.from('critique_demo_invites').select('test_otp').eq('id', inviteA.id).single();
+  const firstSend = await sendOtp(client, inviteA.token, emailA);
+  assert.equal(firstSend.otp_pending, true);
+  assert.equal(firstSend.already_sent, false);
+  const secondSend = await sendOtp(client, inviteA.token, emailA);
+  assert.equal(secondSend.already_sent, true);
+  assert.equal(secondSend.otp_pending, true);
+  const { data: withOtp } = await client.from('critique_demo_invites').select('test_otp,otp_sends_in_hour').eq('id', inviteA.id).single();
+  assert.equal(withOtp.otp_sends_in_hour, 1);
   const verified = await verifyOtp(client, inviteA.token, emailA, withOtp.test_otp);
   assert.ok(verified.session);
   assert.equal(readSession(verified.session).memberId, verified.memberId);

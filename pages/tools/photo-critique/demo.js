@@ -7,6 +7,18 @@ import siteUrls from '../../../lib/site-urls';
 import { isDemoInviteSession } from '../../../lib/photo-critique/client-session';
 const { PATHS } = siteUrls;
 
+const SEND_FAIL = "We couldn't send your code just now — please try again in a minute";
+
+async function postOtp(body) {
+  const res = await fetch('/api/photo-critique/demo-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const json = await res.json().catch(() => ({}));
+  return { ok: res.ok, json };
+}
+
 function OtpBoxes({ value, onChange }) {
   function apply(raw) {
     onChange(String(raw || '').replace(/\D/g, '').slice(0, 6));
@@ -59,6 +71,15 @@ export default function CritiqueDemoSignIn() {
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
 
+  function applyPeek(json) {
+    setName(json.name || '');
+    setEmail(json.email || '');
+    if (json.otp_pending) {
+      setSent(true);
+      setWait(Number(json.retry_after) || 0);
+    }
+  }
+
   useEffect(() => {
     if (!router.isReady) return undefined;
     if (!token) {
@@ -67,19 +88,13 @@ export default function CritiqueDemoSignIn() {
     }
     let cancelled = false;
     (async () => {
-      const res = await fetch('/api/photo-critique/demo-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'peek', token })
-      });
-      const json = await res.json().catch(() => ({}));
+      const { ok, json } = await postOtp({ action: 'peek', token });
       if (cancelled) return;
-      if (!res.ok) {
+      if (!ok) {
         setError(json.error || 'This invite is not valid.');
         return;
       }
-      setName(json.name || '');
-      setEmail(json.email || '');
+      applyPeek(json);
     })();
     return () => { cancelled = true; };
   }, [router.isReady, token]);
@@ -94,19 +109,22 @@ export default function CritiqueDemoSignIn() {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/photo-critique/demo-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send', token, email })
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(json.error || "We couldn't send your code just now — please try again in a minute");
+      const { ok, json } = await postOtp({ action: 'send', token, email });
+      if (ok || json.otp_pending) {
+        setSent(true);
+        setWait(Number(json.retry_after) || 60);
+        return;
       }
-      setSent(true);
-      setWait(Number(json.retry_after) || 60);
+      throw new Error(json.error || SEND_FAIL);
     } catch (e) {
-      setError(e.message);
+      try {
+        const peek = await postOtp({ action: 'peek', token });
+        if (peek.json && peek.json.otp_pending) {
+          applyPeek(peek.json);
+          return;
+        }
+      } catch (_e) { /* stay on the fail copy */ }
+      setError(e.message || SEND_FAIL);
     } finally {
       setBusy(false);
     }
@@ -117,13 +135,8 @@ export default function CritiqueDemoSignIn() {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/photo-critique/demo-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify', token, email, code })
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Could not sign in');
+      const { ok, json } = await postOtp({ action: 'verify', token, email, code });
+      if (!ok) throw new Error(json.error || 'Could not sign in');
       router.replace({ pathname: PATHS.CRITIQUE_TOOL, query: { session: json.session, demo: '1' } });
     } catch (err) {
       setError(err.message);
@@ -155,7 +168,7 @@ export default function CritiqueDemoSignIn() {
               {error ? <p className={styles.error}>{error}</p> : null}
               {!sent ? (
                 <button type="button" className={styles.btn} disabled={busy || !email} onClick={sendCode}>
-                  Email me a code
+                  {busy ? 'Sending…' : 'Email me a code'}
                 </button>
               ) : (
                 <>

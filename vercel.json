@@ -4,6 +4,7 @@
   "installCommand": "npm install",
   "framework": "nextjs",
   "functions": {
+    "api/photo-critique/demo-otp.js": { "maxDuration": 30 },
     "api/photo-critique/run.js": { "maxDuration": 300 },
     "api/photo-critique/choose-intention.js": { "maxDuration": 300 },
     "api/photo-critique/pick-intention.js": { "maxDuration": 300 },

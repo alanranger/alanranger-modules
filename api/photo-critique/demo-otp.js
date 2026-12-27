@@ -1,6 +1,7 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const { setCors, corsAllowed, readBody } = require('../../lib/photo-critique/member-auth');
 const { sendOtp, verifyOtp, inviteByToken } = require('../../lib/photo-critique/demo-invite');
+const { inviteOtpPeekState } = require('../../lib/photo-critique/demo-otp-mail');
 
 module.exports = async (req, res) => {
   res.setHeader('x-ar-route', 'api/photo-critique/demo-otp.js');
@@ -18,10 +19,13 @@ module.exports = async (req, res) => {
     if (action === 'peek') {
       const invite = await inviteByToken(sb, body.token);
       if (!invite) return res.status(404).json({ error: 'Invite not found' });
+      const peek = inviteOtpPeekState(invite);
       return res.status(200).json({
         name: invite.name,
         email: invite.email,
-        invite_expires_at: invite.invite_expires_at
+        invite_expires_at: invite.invite_expires_at,
+        otp_pending: peek.otp_pending,
+        retry_after: peek.retry_after
       });
     }
     if (action === 'send') {

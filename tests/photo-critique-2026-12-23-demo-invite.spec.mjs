@@ -414,6 +414,52 @@ test('7 demo members absent from ms_members_cache', async () => {
   }
 });
 
+test('9 real SMTP send shows code boxes then signs in', async ({ page }) => {
+  const client = sb();
+  const email = `info+smtp-e2e-${runId}@alanranger.com`;
+  const created = await createInvite(client, {
+    name: 'Smtp E2e', email, photos: 1, re_edits_per_photo: 0, access_days: 30
+  }, 'pw-live');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?invite=${encodeURIComponent(created.invite.token)}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Email')).toHaveValue(email, { timeout: 30000 });
+  await page.getByRole('button', { name: /Email me a code/i }).click();
+  await expect(page.getByLabel('Digit 1')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(/We've emailed you a 6-digit code/i)).toBeVisible();
+  await expect(page.getByText(/spam or junk folder/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Send a new code/i })).toBeVisible();
+  await shot(page, 'screen2-real-smtp');
+  let otp = null;
+  for (let i = 0; i < 40; i += 1) {
+    const { data: row } = await client.from('critique_demo_invites').select('test_otp').eq('id', created.invite.id).maybeSingle();
+    if (row?.test_otp) { otp = row.test_otp; break; }
+    await page.waitForTimeout(250);
+  }
+  expect(otp).toBeTruthy();
+  await page.getByLabel('Digit 1').fill(otp);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText(/photos left/i)).toBeVisible({ timeout: 30000 });
+});
+
+test('10 reload after send still shows the code step', async ({ page }) => {
+  const client = sb();
+  const email = `info+smtp-e2e-reload-${runId}@alanranger.com`;
+  const created = await createInvite(client, {
+    name: 'Smtp Reload', email, photos: 1, re_edits_per_photo: 0, access_days: 30
+  }, 'pw-live');
+  await page.setViewportSize({ width: 375, height: 800 });
+  const url = `${base}${PATHS.CRITIQUE_DEMO}?invite=${encodeURIComponent(created.invite.token)}`;
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Email')).toHaveValue(email, { timeout: 30000 });
+  await page.getByRole('button', { name: /Email me a code/i }).click();
+  await expect(page.getByLabel('Digit 1')).toBeVisible({ timeout: 10000 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Digit 1')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('button', { name: /Email me a code/i })).toHaveCount(0);
+  await expect(page.getByText(/We've emailed you a 6-digit code/i)).toBeVisible();
+  await shot(page, 'screen2-reload-pending');
+});
+
 test('8 harness wipe leaves Alan live invite and zeros harness rows', async () => {
   await wipeHarnessDemoData(sb());
   const manifest = await harnessManifest(sb());
