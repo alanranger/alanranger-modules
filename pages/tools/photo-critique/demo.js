@@ -57,6 +57,7 @@ export default function CritiqueDemoSignIn() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState(0);
 
   useEffect(() => {
     if (!router.isReady) return undefined;
@@ -83,6 +84,12 @@ export default function CritiqueDemoSignIn() {
     return () => { cancelled = true; };
   }, [router.isReady, token]);
 
+  useEffect(() => {
+    if (wait <= 0) return undefined;
+    const t = setTimeout(() => setWait((n) => Math.max(0, n - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
   async function sendCode() {
     setBusy(true);
     setError('');
@@ -93,8 +100,11 @@ export default function CritiqueDemoSignIn() {
         body: JSON.stringify({ action: 'send', token, email })
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Could not send code');
+      if (!res.ok) {
+        throw new Error(json.error || "We couldn't send your code just now — please try again in a minute");
+      }
       setSent(true);
+      setWait(Number(json.retry_after) || 60);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -138,7 +148,7 @@ export default function CritiqueDemoSignIn() {
               <input id="demo-email" className={styles.input} value={email} readOnly />
               <p className={styles.hint}>
                 {sent
-                  ? "We've emailed you a 6-digit code. Check junk or spam if it isn't there."
+                  ? "We've emailed you a 6-digit code. It can take a minute. If it hasn't arrived, check your spam or junk folder."
                   : 'We will email you a 6-digit code.'}
               </p>
               {sent ? <OtpBoxes value={code} onChange={setCode} /> : null}
@@ -148,9 +158,19 @@ export default function CritiqueDemoSignIn() {
                   Email me a code
                 </button>
               ) : (
-                <button type="submit" className={styles.btn} disabled={busy || code.length !== 6}>
-                  Continue
-                </button>
+                <>
+                  <button type="submit" className={styles.btn} disabled={busy || code.length !== 6}>
+                    Continue
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.resendLink}
+                    disabled={busy || wait > 0}
+                    onClick={sendCode}
+                  >
+                    {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+                  </button>
+                </>
               )}
               <p className={styles.hint}>No password, no card, no newsletter.</p>
             </form>

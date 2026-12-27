@@ -87,7 +87,7 @@ export default function CritiqueDemoAdmin() {
   }
 
   return (
-    <div style={{ padding: 20, maxWidth: 1100, margin: '0 auto', color: 'var(--ar-text, #e5e7eb)' }}>
+    <div className={pc.demoAdmin}>
       <AdminTabs />
       <h1 style={{ fontSize: 22, margin: '8px 0 16px' }}>Critique demo invites</h1>
       {loading || error ? (

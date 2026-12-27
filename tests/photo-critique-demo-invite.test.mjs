@@ -11,6 +11,7 @@ loadEnv(root, { override: true });
 
 const require = createRequire(import.meta.url);
 const { hashOtp, otpMatches, isHarnessEmail } = require('../lib/photo-critique/demo-otp.js');
+const { assertOtpResendAllowed, otpSendWindow } = require('../lib/photo-critique/demo-otp-mail.js');
 const {
   createInvite,
   sendOtp,
@@ -49,6 +50,28 @@ test('otp hash matches and harness emails are detected', () => {
   assert.equal(isHarnessEmail('a@critique-demo.test'), true);
   assert.equal(isHarnessEmail('mike@example.com'), false);
   assert.equal(isHarnessEmail('algenon@hotmail.com'), false);
+});
+
+test('otp resend is 60s cooldown and 5 per hour', () => {
+  const now = Date.now();
+  assertOtpResendAllowed({}, now);
+  assert.throws(
+    () => assertOtpResendAllowed({ otp_last_sent_at: new Date(now - 10000).toISOString() }, now),
+    /wait/
+  );
+  assert.throws(
+    () => assertOtpResendAllowed({
+      otp_last_sent_at: new Date(now - 61000).toISOString(),
+      otp_hour_started_at: new Date(now - 1000).toISOString(),
+      otp_sends_in_hour: 5
+    }, now),
+    /Too many/
+  );
+  const win = otpSendWindow({
+    otp_hour_started_at: new Date(now - 2 * 3600000).toISOString(),
+    otp_sends_in_hour: 5
+  }, now);
+  assert.equal(win.count, 0);
 });
 
 test('decorateInvite before sign-in uses invite allowance and lapse wording', async (t) => {

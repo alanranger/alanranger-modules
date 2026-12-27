@@ -93,6 +93,8 @@ async function signInUi(page, inviteToken, email, name, { keepOnCode } = {}) {
   }
   expect(otp).toBeTruthy();
   if (keepOnCode) {
+    await expect(page.getByText(/It can take a minute/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Send a new code/i })).toBeVisible();
     await page.getByLabel('Digit 1').fill(otp);
     await shot(page, 'screen2-signin');
   } else {
