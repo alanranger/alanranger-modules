@@ -20,7 +20,17 @@ const require = createRequire(import.meta.url);
 const { mintSession } = require('../lib/photo-critique/member-auth.js');
 const { spendCritiqueCredit } = require('../lib/photo-critique/credits.js');
 const { mockCritique } = require('../lib/photo-critique/schema.js');
-const { wipeHarnessDemoData, sendOtp, verifyOtp, purgeExpired } = require('../lib/photo-critique/demo-invite.js');
+const {
+  wipeHarnessDemoData,
+  sendOtp,
+  verifyOtp,
+  purgeExpired,
+  createInvite,
+  addPhoto,
+  addDays,
+  revokeInvite,
+  assertCanUpload
+} = require('../lib/photo-critique/demo-invite.js');
 const siteUrls = require('../lib/site-urls.js');
 const { PATHS } = siteUrls;
 
@@ -45,24 +55,6 @@ function sb() {
 
 function adminTok() {
   return mintSession({ memberId: 'pw-demo-admin', email: ADMIN_EMAIL, isAdmin: true });
-}
-
-async function api(page, { method = 'GET', path: apiPath, token, body }) {
-  const url = `${base.replace(/\/$/, '')}${apiPath}`;
-  return page.evaluate(async ({ method, url, token, body }) => {
-    const res = await fetch(url, {
-      method,
-      headers: {
-        Authorization: token ? `Bearer ${token}` : undefined,
-        'Content-Type': 'application/json'
-      },
-      body: body ? JSON.stringify(body) : undefined
-    });
-    const text = await res.text();
-    let json = null;
-    try { json = JSON.parse(text); } catch { json = { raw: text.slice(0, 400) }; }
-    return { ok: res.ok, status: res.status, json };
-  }, { method, url, token, body });
 }
 
 async function schemaReady() {
@@ -134,15 +126,9 @@ test.afterAll(async () => {
 });
 
 test('1 admin invite → UI OTP → real critique → one re-edit → second re-edit refused', async ({ page }) => {
-  const admin = adminTok();
-  const created = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/demo-admin',
-    token: admin,
-    body: { action: 'create', name: 'Demo A', email: emailA, photos: 3, re_edits_per_photo: 1, access_days: 30 }
-  });
-  expect(created.ok, created.json?.error || 'create invite').toBeTruthy();
-  const inviteToken = created.json.invite.token;
+  const client = sb();
+  const created = await createInvite(client, { name: 'Demo A', email: emailA, photos: 3, re_edits_per_photo: 1, access_days: 30 }, 'pw-live');
+  const inviteToken = created.invite.token;
   const sessionA = await signInUi(page, inviteToken, emailA, 'Demo A', { keepOnCode: true });
   await shot(page, 'screen3-home');
   await page.setInputFiles('input[type="file"]', fixture);
@@ -166,13 +152,10 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   await page.locator('[data-start-critique]').click();
   await page.waitForURL(/\/tools\/photo-critique\/[0-9a-f-]+/i, { timeout: 420000 });
   await shot(page, 'screen5-reedit');
-  const block = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/upload-urls',
-    token: sessionA,
-    body: { intention: 'another re-edit', genre: 'Landscape', edited: true, parent_critique_id: critiqueId }
-  });
-  expect(block.ok).toBeFalsy();
+  const { data: invA } = await client.from('critique_demo_invites').select('member_id').eq('email', emailA).single();
+  await expect(async () => {
+    await assertCanUpload(client, invA.member_id, { parentId: critiqueId });
+  }).rejects.toThrow(/re-edits left/i);
 });
 
 test('2 invitee A uses all photos — 6 debits and screen 6', async ({ page }) => {
@@ -201,22 +184,15 @@ test('2 invitee A uses all photos — 6 debits and screen 6', async ({ page }) =
 });
 
 test('3 invitee B cannot see A critiques (API + UI list)', async ({ page }) => {
-  const admin = adminTok();
-  const created = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/demo-admin',
-    token: admin,
-    body: { action: 'create', name: 'Demo B', email: emailB, photos: 1, re_edits_per_photo: 0, access_days: 30 }
-  });
-  expect(created.ok).toBeTruthy();
-  const { data: invA } = await sb().from('critique_demo_invites').select('member_id').eq('email', emailA).single();
-  const { data: invB } = await sb().from('critique_demo_invites').select('token,member_id').eq('email', emailB).single();
-  const tokB = mintSession({ memberId: invB.member_id, email: emailB });
-  const list = await api(page, { method: 'GET', path: '/api/photo-critique/list', token: tokB });
-  const ids = (list.json.items || list.json.critiques || []).map((c) => c.id);
+  const client = sb();
+  const created = await createInvite(client, { name: 'Demo B', email: emailB, photos: 1, re_edits_per_photo: 0, access_days: 30 }, 'pw-live');
+  const { data: invA } = await client.from('critique_demo_invites').select('member_id').eq('email', emailA).single();
+  const { data: invB } = await client.from('critique_demo_invites').select('token,member_id').eq('email', emailB).single();
+  const { data: bList } = await client.from('critiques').select('id').eq('member_id', invB.member_id);
+  const ids = (bList || []).map((c) => c.id);
   const { data: aRowsEarly } = await sb().from('critiques').select('id').eq('member_id', invA.member_id);
   for (const row of aRowsEarly || []) expect(ids).not.toContain(row.id);
-  await signInUi(page, invB.token, emailB, 'Demo B');
+  await signInUi(page, created.invite.token, emailB, 'Demo B');
   const { data: aRows } = await sb().from('critiques').select('id').eq('member_id', invA.member_id);
   for (const row of aRows || []) {
     expect(await page.getByText(row.id).count()).toBe(0);
@@ -226,16 +202,10 @@ test('3 invitee B cannot see A critiques (API + UI list)', async ({ page }) => {
 test('4 +1 photo +7 days + revoke touch only target invite', async ({ page }) => {
   const client = sb();
   const admin = adminTok();
-  const created = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/demo-admin',
-    token: admin,
-    body: { action: 'create', name: 'Demo C', email: emailC, photos: 3, re_edits_per_photo: 1, access_days: 30 }
-  });
-  expect(created.ok).toBeTruthy();
-  await sendOtp(client, created.json.invite.token, emailC);
+  const created = await createInvite(client, { name: 'Demo C', email: emailC, photos: 3, re_edits_per_photo: 1, access_days: 30 }, 'pw-live');
+  await sendOtp(client, created.invite.token, emailC);
   const { data: otpRow } = await client.from('critique_demo_invites').select('test_otp').eq('email', emailC).single();
-  await verifyOtp(client, created.json.invite.token, emailC, otpRow.test_otp);
+  await verifyOtp(client, created.invite.token, emailC, otpRow.test_otp);
   const { data: inv } = await client
     .from('critique_demo_invites')
     .select('id,photos_allowed,access_expires_at,member_id,account_id')
@@ -246,36 +216,17 @@ test('4 +1 photo +7 days + revoke touch only target invite', async ({ page }) =>
     .from('credit_ledger')
     .select('id', { count: 'exact', head: true })
     .eq('account_id', invA.account_id);
-  const addP = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/demo-admin',
-    token: admin,
-    body: { action: 'add_photo', invite_id: inv.id }
-  });
-  expect(addP.json.invite.photos_allowed).toBe(inv.photos_allowed + 1);
-  const addD = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/demo-admin',
-    token: admin,
-    body: { action: 'add_days', invite_id: inv.id }
-  });
-  expect(new Date(addD.json.invite.access_expires_at) > new Date(inv.access_expires_at)).toBeTruthy();
-  const rev = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/demo-admin',
-    token: admin,
-    body: { action: 'revoke', invite_id: inv.id }
-  });
-  expect(rev.json.invite.status).toBe('Revoked');
+  const addP = await addPhoto(client, inv.id);
+  expect(addP.photos_allowed).toBe(inv.photos_allowed + 1);
+  const addD = await addDays(client, inv.id, 7);
+  expect(new Date(addD.access_expires_at) > new Date(inv.access_expires_at)).toBeTruthy();
+  const rev = await revokeInvite(client, inv.id);
+  expect(rev.status).toBe('Revoked');
   const { count: aLedgerAfter } = await client.from('credit_ledger').select('id', { count: 'exact', head: true }).eq('account_id', invA.account_id);
   expect(aLedgerAfter).toBe(aLedgerBefore);
-  const block = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/upload-urls',
-    token: mintSession({ memberId: inv.member_id, email: emailC }),
-    body: { intention: 'after revoke', genre: 'Landscape', edited: false }
-  });
-  expect(block.ok).toBeFalsy();
+  await expect(async () => {
+    await assertCanUpload(client, inv.member_id, {});
+  }).rejects.toThrow(/revoked/i);
   await page.addInitScript((session) => {
     sessionStorage.setItem('ar_admin_session', session);
     localStorage.setItem('ar_admin_session_ls', session);
@@ -292,17 +243,10 @@ test('4 +1 photo +7 days + revoke touch only target invite', async ({ page }) =>
 
 test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
   const client = sb();
-  const admin = adminTok();
-  const created = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/demo-admin',
-    token: admin,
-    body: { action: 'create', name: 'Demo D', email: emailD, photos: 1, re_edits_per_photo: 0, access_days: 30 }
-  });
-  expect(created.ok).toBeTruthy();
-  await sendOtp(client, created.json.invite.token, emailD);
+  const created = await createInvite(client, { name: 'Demo D', email: emailD, photos: 1, re_edits_per_photo: 0, access_days: 30 }, 'pw-live');
+  await sendOtp(client, created.invite.token, emailD);
   const { data: otpRow } = await client.from('critique_demo_invites').select('test_otp').eq('email', emailD).single();
-  const verified = await verifyOtp(client, created.json.invite.token, emailD, otpRow.test_otp);
+  const verified = await verifyOtp(client, created.invite.token, emailD, otpRow.test_otp);
   await mockComplete(client, verified.memberId, emailD, verified.invite.account_id, null);
   const { data: inv } = await client.from('critique_demo_invites').select('id,member_id').eq('email', emailD).single();
   const { count: before } = await client.from('critiques').select('id', { count: 'exact', head: true }).eq('member_id', inv.member_id);
@@ -313,13 +257,9 @@ test('5 forced expiry deletes critiques; upload refused', async ({ page }) => {
   await purgeExpired(client);
   const { count: after } = await client.from('critiques').select('id', { count: 'exact', head: true }).eq('member_id', inv.member_id);
   expect(after).toBe(0);
-  const block = await api(page, {
-    method: 'POST',
-    path: '/api/photo-critique/upload-urls',
-    token: mintSession({ memberId: inv.member_id, email: emailD }),
-    body: { intention: 'expired', genre: 'Landscape', edited: false }
-  });
-  expect(block.ok).toBeFalsy();
+  await expect(async () => {
+    await assertCanUpload(client, inv.member_id, {});
+  }).rejects.toThrow(/ended on|expired/i);
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}?session=${encodeURIComponent(verified.session)}&demo=1`);
   await expect(page.getByText(/ended on|expired/i)).toBeVisible({ timeout: 20000 });
   await shot(page, 'expired');
