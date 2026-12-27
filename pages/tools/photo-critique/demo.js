@@ -60,11 +60,10 @@ export default function CritiqueDemoSignIn() {
 
   useEffect(() => {
     if (!router.isReady) return undefined;
-    if (isDemoInviteSession()) {
-      router.replace(PATHS.CRITIQUE_TOOL);
+    if (!token) {
+      if (isDemoInviteSession()) router.replace(PATHS.CRITIQUE_TOOL);
       return undefined;
     }
-    if (!token) return undefined;
     let cancelled = false;
     (async () => {
       const res = await fetch('/api/photo-critique/demo-otp', {

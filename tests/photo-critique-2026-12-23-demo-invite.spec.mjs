@@ -70,8 +70,14 @@ async function shot(page, name) {
 }
 
 async function signInUi(page, inviteToken, email, name, { keepOnCode } = {}) {
-  await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?invite=${encodeURIComponent(inviteToken)}`);
+  expect(inviteToken).toBeTruthy();
+  await expect.poll(async () => {
+    const { data } = await sb().from('critique_demo_invites').select('token').eq('token', inviteToken).maybeSingle();
+    return data?.token || '';
+  }, { timeout: 15000 }).toBe(inviteToken);
+  await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?invite=${encodeURIComponent(inviteToken)}`, { waitUntil: 'domcontentloaded' });
   const first = (name || '').trim().split(/\s+/).filter(Boolean)[0];
+  await expect(page.getByLabel('Email')).toHaveValue(email, { timeout: 30000 });
   await expect(page.getByRole('heading', { name: first ? `Welcome, ${first}` : 'Welcome' })).toBeVisible({ timeout: 20000 });
   await expect(page.getByLabel('Email')).toHaveValue(email);
   await page.getByRole('button', { name: /Email me a code/i }).click();
