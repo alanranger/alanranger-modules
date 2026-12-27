@@ -53,7 +53,9 @@ test('email 1 html has six sections, biggest win, re-edit parent link', () => {
   assert.match(html, /Open the full critique/);
   assert.match(html, /parent=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/);
   assert.match(html, /invite=invite-token-demo/);
-  assert.match(html, /#00a862/);
+  assert.match(html, /#14171c/);
+  assert.match(html, /v:roundrect/);
+  assert.doesNotMatch(html, /alanranger-modules\.vercel\.app\/brand/);
   assert.match(html, /talk it through with Alan/);
   assert.doesNotMatch(html, /£|upgrade|pack|trial/i);
   const text = firstText(model);
@@ -95,6 +97,8 @@ test('email 2 html has before/after, improved, still worth trying', () => {
   });
   assert.match(html, /Your re-edit: what changed/);
   assert.match(html, /What improved/);
+  assert.match(html, /#14171c/);
+  assert.match(html, /v:roundrect/);
   assert.match(html, /Still worth trying/);
   assert.match(html, /Open the full comparison/);
   assert.match(html, /Critique another photo/);

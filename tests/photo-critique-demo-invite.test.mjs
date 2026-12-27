@@ -83,6 +83,8 @@ test('invite email html has six illustrated steps', () => {
   assert.match(html, /Step 1: Your invitation/);
   assert.match(html, /Step 6: At the limit/);
   assert.match(html, /Open my critique demo/);
+  assert.match(html, /#14171c/);
+  assert.doesNotMatch(html, /alanranger-modules\.vercel\.app/);
   assert.equal(INVITE_SUBJECT, 'Try my photo critique — your private demo');
 });
 
