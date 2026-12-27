@@ -6,6 +6,47 @@ import { BrandRow } from '../../../components/BrandLogo';
 import siteUrls from '../../../lib/site-urls';
 const { PATHS } = siteUrls;
 
+function OtpBoxes({ value, onChange }) {
+  function apply(raw) {
+    onChange(String(raw || '').replace(/\D/g, '').slice(0, 6));
+  }
+  return (
+    <div className={styles.otpRow} role="group" aria-label="6-digit code">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <input
+          key={i}
+          className={styles.otpBox}
+          inputMode="numeric"
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          maxLength={i === 0 ? 6 : 1}
+          value={value[i] || ''}
+          aria-label={`Digit ${i + 1}`}
+          onChange={(e) => {
+            const typed = e.target.value.replace(/\D/g, '');
+            if (typed.length > 1) {
+              apply(typed);
+              return;
+            }
+            const next = value.split('');
+            next[i] = typed.slice(-1) || '';
+            apply(next.join(''));
+            if (typed && e.target.nextElementSibling) e.target.nextElementSibling.focus();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Backspace' && !value[i] && e.target.previousElementSibling) {
+              e.target.previousElementSibling.focus();
+            }
+          }}
+          onPaste={(e) => {
+            e.preventDefault();
+            apply(e.clipboardData.getData('text'));
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function CritiqueDemoSignIn() {
   const router = useRouter();
   const token = typeof router.query.invite === 'string' ? router.query.invite : '';
@@ -75,7 +116,8 @@ export default function CritiqueDemoSignIn() {
     }
   }
 
-  const first = name.split(/\s+/)[0] || 'there';
+  const first = (name || '').trim().split(/\s+/).filter(Boolean)[0];
+  const heading = first ? `Welcome, ${first}` : 'Welcome';
 
   return (
     <>
@@ -83,37 +125,29 @@ export default function CritiqueDemoSignIn() {
       <div className={styles.page}>
         <div className={styles.wrap} style={{ maxWidth: 420 }}>
           <BrandRow size="upload" spaced>
-            <h1 className={styles.title}>Welcome, {first}</h1>
+            <h1 className={styles.title}>{heading}</h1>
           </BrandRow>
-          <form onSubmit={continueSignIn}>
-            <input className={styles.input} value={email} readOnly aria-label="Email" />
-            <p className={styles.hint}>
-              {sent ? "We've emailed you a 6-digit code." : 'We will email you a 6-digit code.'}
-            </p>
-            {sent ? (
-              <input
-                className={styles.input}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(ev) => setCode(ev.target.value.replace(/\D/g, '').slice(0, 6))}
-                aria-label="6-digit code"
-                placeholder="6-digit code"
-              />
-            ) : null}
-            {error ? <p className={styles.error}>{error}</p> : null}
-            {!sent ? (
-              <button type="button" className={styles.btn} disabled={busy || !email} onClick={sendCode}>
-                Email me a code
-              </button>
-            ) : (
-              <button type="submit" className={styles.btn} disabled={busy || code.length !== 6}>
-                Continue
-              </button>
-            )}
-            <p className={styles.hint}>No password, no card, no newsletter. Someone else opening a forwarded link can&apos;t get past this step.</p>
-          </form>
+          <div className={styles.card}>
+            <form onSubmit={continueSignIn}>
+              <label className={styles.label} htmlFor="demo-email">Email</label>
+              <input id="demo-email" className={styles.input} value={email} readOnly />
+              <p className={styles.hint}>
+                {sent ? "We've emailed you a 6-digit code." : 'We will email you a 6-digit code.'}
+              </p>
+              {sent ? <OtpBoxes value={code} onChange={setCode} /> : null}
+              {error ? <p className={styles.error}>{error}</p> : null}
+              {!sent ? (
+                <button type="button" className={styles.btn} disabled={busy || !email} onClick={sendCode}>
+                  Email me a code
+                </button>
+              ) : (
+                <button type="submit" className={styles.btn} disabled={busy || code.length !== 6}>
+                  Continue
+                </button>
+              )}
+              <p className={styles.hint}>No password, no card, no newsletter.</p>
+            </form>
+          </div>
         </div>
       </div>
     </>

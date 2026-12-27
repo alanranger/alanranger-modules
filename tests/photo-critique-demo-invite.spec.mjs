@@ -48,7 +48,7 @@ test('demo OTP sign-in reaches demo home', async ({ page }) => {
     await page.waitForTimeout(300);
   }
   expect(otp).toBeTruthy();
-  await page.getByLabel('6-digit code').fill(otp);
+  await page.getByLabel('Digit 1').fill(otp);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(/photos left/i)).toBeVisible({ timeout: 25000 });
   await page.screenshot({ path: path.join(OUT, 'screen3-home-375.png'), fullPage: true });

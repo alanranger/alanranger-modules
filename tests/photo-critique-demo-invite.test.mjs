@@ -20,7 +20,8 @@ const {
   addDays,
   revokeInvite,
   purgeExpired,
-  inviteByMember
+  inviteByMember,
+  wipeHarnessDemoData
 } = require('../lib/photo-critique/demo-invite.js');
 const { spendCritiqueCredit } = require('../lib/photo-critique/credits.js');
 const { mockCritique } = require('../lib/photo-critique/schema.js');
@@ -30,19 +31,14 @@ function sb() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-async function wipeInvite(client, invite) {
-  if (!invite) return;
-  if (invite.member_id) {
-    const { data: rows } = await client.from('critiques').select('id').eq('member_id', invite.member_id);
-    for (const row of rows || []) {
-      await client.from('critiques').delete().eq('id', row.id);
-    }
-  }
-  if (invite.account_id) {
-    await client.from('credit_ledger').delete().eq('account_id', invite.account_id);
-    await client.from('credit_accounts').delete().eq('id', invite.account_id);
-  }
-  await client.from('critique_demo_invites').delete().eq('id', invite.id);
+async function countHarness() {
+  const client = sb();
+  const { data: invites } = await client.from('critique_demo_invites').select('id,email');
+  const { data: accts } = await client.from('credit_accounts').select('id,email').eq('is_demo_invite', true);
+  return {
+    invites: (invites || []).filter((r) => isHarnessEmail(r.email)).length,
+    accounts: (accts || []).filter((r) => isHarnessEmail(r.email)).length
+  };
 }
 
 test('otp hash matches and harness emails are detected', () => {
@@ -67,15 +63,13 @@ test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry
   const emailB = `demo-pw-b-${stamp}@critique-demo.test`;
   let inviteA;
   let inviteB;
-  const created = [];
 
   t.after(async () => {
-    for (const inv of created) await wipeInvite(sb(), inv);
+    await wipeHarnessDemoData(sb());
   });
 
   const madeA = await createInvite(client, { name: 'Invitee A', email: emailA }, 'test');
   inviteA = madeA.invite;
-  created.push(inviteA);
   assert.match(madeA.link, /invite=/);
   assert.match(madeA.paste_message, /Open my critique demo/);
 
@@ -132,7 +126,6 @@ test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry
 
   const madeB = await createInvite(client, { name: 'Invitee B', email: emailB }, 'test');
   inviteB = madeB.invite;
-  created.push(inviteB);
   await sendOtp(client, inviteB.token, emailB);
   const { data: otpB } = await client.from('critique_demo_invites').select('test_otp').eq('id', inviteB.id).single();
   const verifiedB = await verifyOtp(client, inviteB.token, emailB, otpB.test_otp);
@@ -161,4 +154,8 @@ test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry
   const { data: bCrit } = await client.from('critiques').select('id').eq('member_id', verifiedB.memberId);
   assert.equal((bCrit || []).length, 0);
   assert.ok(stillB);
+  await wipeHarnessDemoData(client);
+  const leftover = await countHarness();
+  assert.equal(leftover.invites, 0);
+  assert.equal(leftover.accounts, 0);
 });
