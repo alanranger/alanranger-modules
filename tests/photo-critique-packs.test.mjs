@@ -15,7 +15,8 @@ const {
   addCalendarMonths,
   annualOnlyError,
   packProductName,
-  PACK_TERMS
+  PACK_TERMS,
+  packPaidPence
 } = require('../lib/photo-critique/packs.js');
 const {
   remainingBySource,
@@ -45,6 +46,12 @@ async function wipe(client, accountId) {
   await client.from('credit_ledger').delete().eq('account_id', accountId);
   await client.from('credit_accounts').delete().eq('id', accountId);
 }
+
+test('£0 Stripe total is stored as 0 pence, not the catalogue price', () => {
+  assert.equal(packPaidPence({ amount_total: 0 }, 1200), 0);
+  assert.equal(packPaidPence({ amount_total: 1200 }, 1200), 1200);
+  assert.equal(packPaidPence({}, 1200), 1200);
+});
 
 test('12 calendar months is same UTC date next year, not 365 days', () => {
   const from = new Date('2026-12-06T12:00:00.000Z');
