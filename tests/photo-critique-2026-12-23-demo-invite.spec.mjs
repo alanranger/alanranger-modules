@@ -362,8 +362,10 @@ test('6b send invite email shows Sent and rate-limits Resend', async ({ page }) 
   await expect(row.getByText(`Send to ${email}?`)).toBeVisible();
   await row.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(row.getByText(/^Sent /)).toBeVisible({ timeout: 15000 });
-  await expect(row.getByRole('button', { name: 'Resend (wait)' })).toBeVisible();
-  await row.getByRole('button', { name: 'Resend (wait)' }).click();
+  const resendWait = row.getByRole('button', { name: 'Resend (wait)' });
+  await expect(resendWait).toBeVisible();
+  await expect(resendWait).toBeDisabled();
+  await resendWait.click({ force: true });
   await expect(row.getByText(`Send to ${email}?`)).toHaveCount(0);
 });
 
