@@ -279,7 +279,7 @@ export default function PhotoCritiqueUploadPage() {
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
   const packLeft = Math.max(0, Number(allowance?.purchased_left) || 0);
   const showDemoCounters = hideDemoSales && !!demo;
-  const demoBlocked = !!(demo && packLeft <= 0 && (
+  const demoBlocked = !!(demo && packLeft <= 0 && demo.status !== 'Converted' && (
     demo.status === 'Used up' || demo.status === 'Expired' || demo.status === 'Revoked' || demo.photos_left <= 0
   ));
   const demoBlockedNoCredits = false;
@@ -1099,7 +1099,7 @@ export default function PhotoCritiqueUploadPage() {
               <button type="button" className={`${styles.btn} ${styles.btnOff}`} disabled aria-disabled="true">Get my critique</button>
               {canOfferPacks ? (
                 <div style={{ marginTop: 20 }}>
-                  <CritiquePacksPanel allowance={allowance} mode="out" onBusy={setBusy} />
+                  <CritiquePacksPanel allowance={allowance} mode="out" isDemo={!!demo} onBusy={setBusy} />
                 </div>
               ) : (
                 <p className={styles.hint}>Want to go further? Reply to Alan&apos;s email.</p>
@@ -1115,7 +1115,7 @@ export default function PhotoCritiqueUploadPage() {
                     <CritiquePacksPanel allowance={allowance} mode="buy" onBusy={setBusy} />
                   ) : null}
                   {showPackPanel && !showBuyPacksOnly ? (
-                    <CritiquePacksPanel allowance={allowance} mode="out" onBusy={setBusy} />
+                    <CritiquePacksPanel allowance={allowance} mode="out" isDemo={!!demo} onBusy={setBusy} />
                   ) : !blockUploadFlow ? (
                   <StepCard
                     n={1}

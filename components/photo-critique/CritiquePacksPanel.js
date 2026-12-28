@@ -4,14 +4,15 @@ import siteUrls from '../../lib/site-urls';
 import { authHeaders } from '../../lib/photo-critique/client-session';
 import packCopy from '../../lib/photo-critique/pack-copy';
 
-const { critiqueWord, usedMonthCopy, packFirstCopy } = packCopy;
+const { critiqueWord, usedOutCopy, packFirstCopy } = packCopy;
 
 const { BOOK_121_URL } = siteUrls;
 
 export default function CritiquePacksPanel({
   allowance,
   mode = 'out',
-  onBusy
+  onBusy,
+  isDemo = false
 }) {
   const [packs, setPacks] = useState([]);
   const [error, setError] = useState('');
@@ -59,7 +60,7 @@ export default function CritiquePacksPanel({
     }
   }
 
-  const usedMonth = usedMonthCopy(allowance, monthName);
+  const usedOut = usedOutCopy(allowance, monthName, isDemo);
 
   return (
     <div className={styles.packPanel} data-ar-pack-panel={mode}>
@@ -67,7 +68,8 @@ export default function CritiquePacksPanel({
         <div className={styles.packStatus}>
           <span aria-hidden="true">⚠</span>
           <span>
-            <b>{usedMonth}</b> Your free critiques reset on {reset}.
+            <b>{usedOut}</b>
+            {isDemo ? null : <> Your free critiques reset on {reset}.</>}
           </span>
         </div>
       ) : null}

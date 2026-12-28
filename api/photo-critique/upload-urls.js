@@ -43,7 +43,9 @@ module.exports = async (req, res) => {
   });
   if (!allowance.unlimited && allowance.left <= 0) {
     return res.status(429).json({
-      error: `No critiques left this month. Your allowance resets on ${allowance.reset_label || 'the 1st'}.`,
+      error: isDemoMemberId(memberId)
+        ? "You've used your demo"
+        : `No critiques left this month. Your allowance resets on ${allowance.reset_label || 'the 1st'}.`,
       allowance
     });
   }

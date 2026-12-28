@@ -1489,7 +1489,7 @@ export default function PhotoCritiqueDetailPage() {
             && (allowance.can_buy_packs || allowance.purchased_paused) ? (
               <div style={{ marginTop: 28, maxWidth: 720 }}>
                 {(allowance.left ?? 0) <= 0 ? (
-                  <CritiquePacksPanel allowance={allowance} mode="out" />
+                  <CritiquePacksPanel allowance={allowance} mode="out" isDemo={!!demo} />
                 ) : (
                   <a
                     href={(() => {

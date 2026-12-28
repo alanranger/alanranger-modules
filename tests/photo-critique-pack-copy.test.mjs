@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const { packFirstCopy, usedMonthCopy, monthlyCount } = require(path.join(root, 'lib/photo-critique/pack-copy.js'));
+const { packFirstCopy, usedMonthCopy, usedOutCopy, monthlyCount } = require(path.join(root, 'lib/photo-critique/pack-copy.js'));
 
 test('allowance 2 names two free monthly critiques', () => {
   const a = { allowance: 2 };
@@ -26,6 +26,11 @@ test('null or unlimited uses the no-number wording', () => {
   assert.equal(packFirstCopy(undefined), none);
   assert.equal(usedMonthCopy({ unlimited: true }, 'December'), "You've used your free critiques for December.");
   assert.equal(usedMonthCopy({ allowance: null }, 'December'), "You've used your free critiques for December.");
+});
+
+test('demo used-up copy is not monthly member wording', () => {
+  assert.equal(usedOutCopy({ allowance: null }, 'December', true), "You've used your demo photos.");
+  assert.equal(usedOutCopy({ allowance: 2 }, 'December', false), "You've used your 2 critiques for December.");
 });
 
 test('Your 0 never appears', () => {
