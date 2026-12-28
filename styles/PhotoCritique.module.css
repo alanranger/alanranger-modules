@@ -1446,6 +1446,10 @@
   border-collapse: collapse;
   font-size: 14px;
 }
+.demoTable th,
+.demoTable td {
+  white-space: nowrap;
+}
 .demoTable th {
   text-align: left;
   font-size: 12px;
@@ -1489,7 +1493,6 @@
   max-width: 1400px;
   margin: 0 auto;
   color: var(--ar-text, #e5e7eb);
-  overflow-wrap: anywhere;
 }
 .demoLink {
   display: block;
@@ -1516,6 +1519,10 @@
   cursor: not-allowed;
 }
 @media (max-width: 600px) {
+  .demoTable th,
+  .demoTable td {
+    white-space: normal;
+  }
   .stack thead { display: none; }
   .stack tr { display: grid; padding-block: 10px; }
   .stack td {

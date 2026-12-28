@@ -136,14 +136,9 @@ export default function CritiqueDemoAdmin() {
               <tr key={row.id}>
                 <td data-l="Invitee"><b>{row.name}</b><br /><span className={pc.hint}>{row.email}</span></td>
                 <td data-l="Invited">
-                  {new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                  {row.invite_sent_at ? (
-                    <span className={pc.hint} style={{ display: 'block' }}>
-                      Sent {new Date(row.invite_sent_at).toLocaleString('en-GB', {
-                        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
-                      })}
-                    </span>
-                  ) : null}
+                  {new Date(row.invite_sent_at || row.created_at).toLocaleString('en-GB', {
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                  })}
                 </td>
                 <td data-l="Photos used">{row.photos_used} of {row.photos_allowed}</td>
                 <td data-l="Re-edits used">{row.reedits_used} of {row.reedits_allowed}</td>
