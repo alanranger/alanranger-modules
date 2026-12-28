@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import styles from '../../../styles/PhotoCritique.module.css';
 import { BrandRow } from '../../../components/BrandLogo';
 import siteUrls from '../../../lib/site-urls';
-import { isDemoInviteSession } from '../../../lib/photo-critique/client-session';
+import { getStoredSession, isDemoInviteSession } from '../../../lib/photo-critique/client-session';
 const { PATHS } = siteUrls;
 
 const SEND_FAIL = "We couldn't send your code just now — please try again in a minute";
@@ -89,6 +89,8 @@ export default function CritiqueDemoSignIn() {
         if (pack === 'ok' || pack === 'cancelled') q.set('pack', pack);
         const n = typeof router.query.n === 'string' ? router.query.n : '';
         if (/^\d+$/.test(n)) q.set('n', n);
+        const tok = getStoredSession('critique');
+        if (tok) q.set('session', tok);
         router.replace(`${PATHS.CRITIQUE_TOOL}?${q}`);
       }
       return undefined;
