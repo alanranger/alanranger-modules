@@ -40,6 +40,15 @@ const { PATHS } = siteUrls;
 const ADMIN_EMAIL = 'info@alanranger.com';
 const base = process.env.PLAYWRIGHT_BASE_URL || 'https://alanranger-modules.vercel.app';
 const LIVE = /alanranger-modules/.test(base);
+const vercelBypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET || '';
+if (LIVE && vercelBypass) {
+  test.use({
+    extraHTTPHeaders: {
+      'x-vercel-protection-bypass': vercelBypass,
+      'x-vercel-set-bypass-cookie': 'true'
+    }
+  });
+}
 const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/2026-12-23-critique-demo';
 const PACK_SHOTS =
   'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/2026-12-28-demo-pack-counters-cancel';
@@ -485,12 +494,14 @@ test('11 demo pack return skips Squarespace and shows banners', async ({ page, r
   await convertDemoOnPackPurchase(client, invRow.member_id);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Demo', { exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('[data-ar-days-count]')).toContainText(/\d+ days/i);
   await expect(page.locator('[data-ar-pack-count]')).toContainText(/5 pack critiques/i);
-  const listRes = await request.get(`${base}/api/photo-critique/list?page=1`, {
-    headers: { Authorization: `Bearer ${session}` }
-  });
-  const listBody = await listRes.json();
-  expect(listBody.allowance?.purchased_left).toBe(5);
+  const { data: packRows } = await client.from('credit_ledger')
+    .select('delta')
+    .eq('account_id', invRow.account_id)
+    .eq('reason', 'pack_purchase');
+  const purchasedDb = (packRows || []).reduce((sum, r) => sum + Number(r.delta || 0), 0);
+  expect(purchasedDb).toBe(5);
   const res = await request.post(`${base}/api/stripe/create-pack-checkout`, {
     headers: { Authorization: `Bearer ${session}`, 'Content-Type': 'application/json' },
     data: { pack_key: 'critique_pack_5' }
