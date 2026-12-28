@@ -609,8 +609,11 @@ export default function PhotoCritiqueUploadPage() {
       setElapsedSec(elapsed);
       setPct((prev) => {
         if (prev >= 95) return prev;
-        if (elapsed >= TYPICAL_SECONDS) return Math.min(95, Math.max(prev, 90 + Math.min(5, Math.floor((elapsed - TYPICAL_SECONDS) / 12))));
-        return prev;
+        if (elapsed >= TYPICAL_SECONDS) {
+          return Math.min(95, Math.max(prev, 90 + Math.min(5, Math.floor((elapsed - TYPICAL_SECONDS) / 12))));
+        }
+        const target = Math.max(prev, 70 + Math.floor((elapsed / TYPICAL_SECONDS) * 20));
+        return Math.min(90, target);
       });
       setAlive(true);
     }, 500);
@@ -651,7 +654,17 @@ export default function PhotoCritiqueUploadPage() {
               ? 'Reading your photo to suggest three intentions. This usually takes about a minute.'
               : 'Stay on this page — the critique usually takes about a minute.'}
           </p>
-          <div className={styles.progressModalBar}><div className={styles.progressModalFill} style={{ width: `${barPct}%` }} /></div>
+          <div
+            className={styles.progressModalBar}
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(barPct)}
+            aria-label="Critique progress"
+          >
+            <div className={styles.progressModalFill} style={{ width: `${barPct}%` }} />
+            <span className={styles.progressModalPct}>{Math.round(barPct)}%</span>
+          </div>
           <div className={styles.progressModalLine}>
             {thinking ? <span className={styles.pulseDot} aria-hidden="true" /> : null}
             {line}
