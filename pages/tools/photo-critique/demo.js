@@ -83,7 +83,14 @@ export default function CritiqueDemoSignIn() {
   useEffect(() => {
     if (!router.isReady) return undefined;
     if (!token) {
-      if (isDemoInviteSession()) router.replace(PATHS.CRITIQUE_TOOL);
+      if (isDemoInviteSession()) {
+        const q = new URLSearchParams({ demo: '1' });
+        const pack = typeof router.query.pack === 'string' ? router.query.pack : '';
+        if (pack === 'ok' || pack === 'cancelled') q.set('pack', pack);
+        const n = typeof router.query.n === 'string' ? router.query.n : '';
+        if (/^\d+$/.test(n)) q.set('n', n);
+        router.replace(`${PATHS.CRITIQUE_TOOL}?${q}`);
+      }
       return undefined;
     }
     let cancelled = false;
@@ -97,7 +104,7 @@ export default function CritiqueDemoSignIn() {
       applyPeek(json);
     })();
     return () => { cancelled = true; };
-  }, [router.isReady, token]);
+  }, [router.isReady, token, router.query.pack, router.query.n]);
 
   useEffect(() => {
     if (wait <= 0) return undefined;

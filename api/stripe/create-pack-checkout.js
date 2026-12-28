@@ -36,6 +36,7 @@ module.exports = async function handler(req, res) {
       email: auth.email || null,
       packKey: body.pack_key,
       member: auth.member || null,
+      via: auth.via || null,
       signupSource: body.signup_source || body.src,
       utmSource: body.utm_source,
       utmMedium: body.utm_medium,

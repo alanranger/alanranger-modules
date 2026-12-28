@@ -87,6 +87,15 @@ function critiqueWord(n) {
   return Number(n) === 1 ? 'critique' : 'critiques';
 }
 
+function packBannerFromQuery(query) {
+  const pack = String(query?.pack || '');
+  const n = Number(query?.n);
+  const credits = Number.isFinite(n) && n > 0 ? n : null;
+  if (pack === 'cancelled') return { kind: 'cancelled' };
+  if (pack === 'ok') return { kind: 'ok', credits, pending: true };
+  return null;
+}
+
 function reeditCreditLine(allowance) {
   if (!allowance) return 'Uses 1 critique.';
   if (allowance.unlimited) return 'Uses 1 critique (unlimited — admin).';
@@ -148,6 +157,7 @@ export default function PhotoCritiqueUploadPage() {
   const [intentionDone, setIntentionDone] = useState(false);
   const [intentionSkipped, setIntentionSkipped] = useState(false);
   const [editingStep, setEditingStep] = useState(null);
+  const [packBanner, setPackBanner] = useState(null);
   const lastProgress = useRef(Date.now());
   const thumbObj = useRef(null);
   const currentStepRef = useRef(null);
@@ -163,7 +173,9 @@ export default function PhotoCritiqueUploadPage() {
         month: '∞'
       };
     }
-    const remaining = Math.max(0, Number(allowance.left ?? allowance.remaining) || 0);
+    const remainingRaw = Math.max(0, Number(allowance.left ?? allowance.remaining) || 0);
+    const hideZero = !!(packBanner && packBanner.kind === 'ok' && packBanner.pending && remainingRaw === 0);
+    const remaining = hideZero ? '…' : remainingRaw;
     const monthlyLeft = Math.max(0, Number(allowance.monthly_left ?? allowance.remaining) || 0);
     const total = Math.max(0, Number(allowance.allowance) || 0);
     return {
@@ -171,7 +183,7 @@ export default function PhotoCritiqueUploadPage() {
       remaining: String(remaining),
       month: total ? `${monthlyLeft} of ${total} left` : String(monthlyLeft)
     };
-  }, [allowance, critiquedTotal]);
+  }, [allowance, critiquedTotal, packBanner]);
 
   const hideDemoSales = useMemo(() => {
     if (demo || isDemoInviteSession() || String(router.query.demo || '') === '1') return true;
@@ -235,6 +247,32 @@ export default function PhotoCritiqueUploadPage() {
   }
 
   useEffect(() => { critiqueIdRef.current = critiqueId; }, [critiqueId]);
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    const next = packBannerFromQuery(router.query);
+    if (next) setPackBanner(next);
+  }, [router.isReady, router.query.pack, router.query.n]);
+
+  useEffect(() => {
+    if (!packBanner || packBanner.kind !== 'ok' || packBanner.pending !== true) return undefined;
+    if (!loggedIn || allowance == null) return undefined;
+    const left = Number(allowance.left ?? allowance.remaining) || 0;
+    if (left > 0 || !packBanner.credits) {
+      setPackBanner((b) => (b && b.pending ? { ...b, pending: false } : b));
+      return undefined;
+    }
+    let ticks = 0;
+    const t = setInterval(() => {
+      ticks += 1;
+      refreshList();
+      if (ticks >= 8) {
+        setPackBanner((b) => (b && b.pending ? { ...b, pending: false } : b));
+        clearInterval(t);
+      }
+    }, 1500);
+    return () => clearInterval(t);
+  }, [packBanner, loggedIn, allowance]);
 
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
   const canBuyPacks = !!allowance?.can_buy_packs;
@@ -948,6 +986,37 @@ export default function PhotoCritiqueUploadPage() {
             <p className={styles.hint} style={{ marginTop: 0, marginBottom: 14 }}>
               Your private demo · {demo.photos_allowed} photos · until {demo.expires_label}
             </p>
+          ) : null}
+          {packBanner ? (
+            <div
+              className={`${styles.packReturnBanner}${packBanner.kind === 'cancelled' ? ` ${styles.packReturnBannerCancelled}` : ''}`}
+              role="status"
+              data-ar-pack-return={packBanner.kind}
+            >
+              <span>
+                {packBanner.kind === 'cancelled'
+                  ? 'Checkout cancelled — nothing was charged'
+                  : packBanner.pending
+                    ? 'Payment received — adding your critiques…'
+                    : packBanner.credits
+                      ? <><b>{packBanner.credits} {critiqueWord(packBanner.credits)} added</b> — thank you</>
+                      : <><b>Critiques added</b> — thank you</>}
+              </span>
+              <button
+                type="button"
+                className={styles.packReturnDismiss}
+                aria-label="Dismiss"
+                onClick={() => {
+                  setPackBanner(null);
+                  const q = { ...router.query };
+                  delete q.pack;
+                  delete q.n;
+                  router.replace({ pathname: router.pathname, query: q }, undefined, { shallow: true });
+                }}
+              >
+                ×
+              </button>
+            </div>
           ) : null}
           {loggedIn ? (
             <div className={styles.counts} aria-live="polite">

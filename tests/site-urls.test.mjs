@@ -62,6 +62,28 @@ function isAllowedLoginRedirect(raw, origin, site) {
   return false;
 }
 
+test('pack checkout return URL depends on who is buying', () => {
+  const { packCheckoutAudience, packCheckoutReturnUrl, PATHS, APP_ORIGIN, SITE_ORIGIN } = siteUrls;
+  assert.equal(packCheckoutAudience('demo_abc'), 'demo');
+  assert.equal(packCheckoutAudience('mem_1', 'memberstack'), 'member');
+  assert.equal(packCheckoutAudience('mem_1', 'session'), 'app');
+  assert.equal(
+    packCheckoutReturnUrl('ok', { audience: 'demo', credits: 5 }),
+    `${APP_ORIGIN}${PATHS.CRITIQUE_DEMO}?pack=ok&n=5`
+  );
+  assert.equal(
+    packCheckoutReturnUrl('cancelled', { audience: 'demo', credits: 5 }),
+    `${APP_ORIGIN}${PATHS.CRITIQUE_DEMO}?pack=cancelled`
+  );
+  assert.equal(
+    packCheckoutReturnUrl('ok', { audience: 'app', credits: 12 }),
+    `${APP_ORIGIN}${PATHS.CRITIQUE_TOOL}?pack=ok&n=12`
+  );
+  const memberOk = packCheckoutReturnUrl('ok', { audience: 'member', credits: 5 });
+  assert.ok(memberOk.startsWith(`${SITE_ORIGIN}${PATHS.CRITIQUE_PAGE}`));
+  assert.match(decodeURIComponent(memberOk), /pack=ok&n=5/);
+});
+
 test('routing URLs resolve through lib/site-urls.js', () => {
   assert.equal(siteUrls.PATHS.CRITIQUE_PAGE, '/academy/photo-critique-review');
   assert.equal(siteUrls.CRITIQUE_PAGE_URL, 'https://www.alanranger.com/academy/photo-critique-review');

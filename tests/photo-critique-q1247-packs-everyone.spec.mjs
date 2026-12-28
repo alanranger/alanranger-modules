@@ -95,8 +95,8 @@ test('signed-in annual Buy 12 creates Stripe test session with pack metadata', a
   expect(session.metadata.pack_key).toBe('critique_pack_12');
   expect(session.metadata.memberstack_id).toBe(ANNUAL);
   expect(session.metadata.credits).toBe('12');
-  expect(session.success_url).toContain(PATHS.CRITIQUE_PAGE);
-  expect(session.success_url).toContain('return=');
+  expect(session.success_url).toContain(PATHS.CRITIQUE_TOOL);
+  expect(session.success_url).not.toContain(PATHS.CRITIQUE_PAGE);
   expect(decodeURIComponent(session.success_url)).toMatch(/pack=ok/);
 });
 

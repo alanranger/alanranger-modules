@@ -86,6 +86,44 @@
   border-color: var(--ar-orange);
 }
 
+.packReturnBanner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  background: #10241a;
+  border: 1px solid #166534;
+  color: var(--ar-text);
+}
+
+.packReturnBanner b { color: #22c55e; }
+
+.packReturnBannerCancelled {
+  background: var(--ar-card);
+  border-color: var(--ar-border);
+  color: var(--ar-help);
+}
+
+.packReturnBannerCancelled b { color: var(--ar-text); }
+
+.packReturnDismiss {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
 .counts strong.allowance {
   color: var(--ar-orange);
 }
@@ -93,6 +131,7 @@
 @media (max-width: 600px) {
   .countItem { flex: 1 1 calc(50% - 12px); min-width: 0; }
   .buyBtn { margin-left: 0; }
+  .packReturnBanner { font-size: 14px; }
 }
 
 .hero {

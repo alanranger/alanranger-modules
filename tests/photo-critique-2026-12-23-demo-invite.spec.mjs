@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { createRequire } from 'node:module';
+import Stripe from 'stripe';
 import { loadEnv } from '../scripts/load-env.mjs';
 import { harnessManifest } from '../scripts/critique-demo-harness-wipe.mjs';
 
@@ -458,6 +459,36 @@ test('10 reload after send still shows the code step', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Email me a code/i })).toHaveCount(0);
   await expect(page.getByText(/We've emailed you a 6-digit code/i)).toBeVisible();
   await shot(page, 'screen2-reload-pending');
+});
+
+test('11 demo pack return skips Squarespace and shows banners', async ({ page, request }) => {
+  const client = sb();
+  const email = `pw-demo-packret-${runId}+demo-pw@example.test`;
+  const created = await createInvite(client, {
+    name: 'Pack Ret', email, photos: 3, re_edits_per_photo: 0, access_days: 30
+  }, 'pw-live');
+  const session = await signInUi(page, created.invite.token, email, 'Pack Ret');
+  const res = await request.post(`${base}/api/stripe/create-pack-checkout`, {
+    headers: { Authorization: `Bearer ${session}`, 'Content-Type': 'application/json' },
+    data: { pack_key: 'critique_pack_5' }
+  });
+  const body = await res.json();
+  expect(res.ok(), JSON.stringify(body)).toBeTruthy();
+  if (process.env.STRIPE_SECRET_KEY && body.id) {
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const sess = await stripe.checkout.sessions.retrieve(body.id);
+    expect(sess.success_url).toContain(PATHS.CRITIQUE_DEMO);
+    expect(sess.success_url).not.toContain(PATHS.CRITIQUE_PAGE);
+    expect(sess.success_url).toMatch(/pack=ok/);
+    expect(sess.cancel_url).toMatch(/pack=cancelled/);
+    await stripe.checkout.sessions.expire(body.id).catch(() => {});
+  }
+  await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?pack=ok&n=5`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText(/5 critiques added|adding your critiques/i)).toBeVisible({ timeout: 20000 });
+  await shot(page, 'pack-return-ok');
+  await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?pack=cancelled`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText(/Checkout cancelled — nothing was charged/i)).toBeVisible({ timeout: 20000 });
+  await shot(page, 'pack-return-cancel');
 });
 
 test('8 harness wipe leaves Alan live invite and zeros harness rows', async () => {
