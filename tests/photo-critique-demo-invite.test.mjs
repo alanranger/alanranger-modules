@@ -87,7 +87,11 @@ test('invite email html has six illustrated steps', () => {
   assert.match(html, /How it works/);
   assert.match(html, /Step 1: Your invitation/);
   assert.match(html, /Step 6: At the limit/);
+  assert.match(html, /Your private demo/);
   assert.match(html, /Open my critique demo/);
+  assert.match(html, /font-size:22px/);
+  assert.match(html, /font-size:20px;font-weight:bold;color:#E57200/);
+  assert.doesNotMatch(html, /v:roundrect/);
   assert.match(html, /#14171c/);
   assert.match(html, /class="ar-step"/);
   assert.match(html, /max-width:600px/);
