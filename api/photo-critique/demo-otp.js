@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
   try {
     if (action === 'peek') {
       const invite = await inviteByToken(sb, body.token);
-      if (!invite) return res.status(404).json({ error: 'Invite not found' });
+      if (!invite) return res.status(404).json({ error: 'This invite has ended.' });
       const peek = inviteOtpPeekState(invite);
       return res.status(200).json({
         name: invite.name,
