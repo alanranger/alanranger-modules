@@ -1535,7 +1535,7 @@
   color: var(--ar-muted);
   margin-top: 2px;
 }
-.scroll { overflow-x: hidden; max-width: 100%; }
+.scroll { overflow-x: hidden; max-width: 100%; width: 100%; }
 .btnOff {
   background: var(--ar-border);
   color: var(--ar-muted);

@@ -97,7 +97,7 @@ export default function CritiqueDemoAdmin() {
   }
 
   return (
-    <div className={pc.demoAdmin}>
+    <div className={pc.demoAdmin} style={{ maxWidth: 1800, width: '100%', padding: '20px 24px' }}>
       <AdminTabs />
       <h1 style={{ fontSize: 22, margin: '8px 0 16px' }}>Critique demo invites</h1>
       {loading || error ? (
@@ -136,8 +136,8 @@ export default function CritiqueDemoAdmin() {
         </select>
       </label>
 
-      <div className={pc.scroll}>
-        <table className={`${pc.stack} ${pc.demoTable}`}>
+      <div className={pc.scroll} style={{ overflowX: 'hidden', maxWidth: '100%' }}>
+        <table className={`${pc.stack} ${pc.demoTable}`} style={{ tableLayout: 'fixed', width: '100%' }}>
           <thead>
             <tr>
               <th>Invitee</th>
