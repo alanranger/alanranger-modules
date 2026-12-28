@@ -14,6 +14,11 @@ const {
   revokeInvite,
   purgeInviteFully
 } = require('../../lib/photo-critique/demo-invite');
+const {
+  bookingStats,
+  listUnclassified,
+  runReminders
+} = require('../../lib/photo-critique/booking-thankyou');
 
 module.exports = async (req, res) => {
   res.setHeader('x-ar-route', 'api/photo-critique/demo-admin.js');
@@ -30,7 +35,11 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       const invites = await listInvites(sb);
-      return res.status(200).json({ invites });
+      const [booking_stats, unclassified] = await Promise.all([
+        bookingStats(sb),
+        listUnclassified(sb)
+      ]);
+      return res.status(200).json({ invites, booking_stats, unclassified });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     const body = readBody(req);
@@ -58,6 +67,10 @@ module.exports = async (req, res) => {
     if (action === 'purge') {
       const result = await purgeInviteFully(sb, body.invite_id);
       return res.status(200).json(result);
+    }
+    if (action === 'booking_reminder') {
+      const out = await runReminders(sb, { forceId: body.invite_id, ignoreHour: true });
+      return res.status(200).json(out);
     }
     return res.status(400).json({ error: 'Unknown action' });
   } catch (e) {

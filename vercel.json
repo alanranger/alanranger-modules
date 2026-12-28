@@ -20,7 +20,9 @@
     "api/admin/orphaned-members-webhook.js": { "maxDuration": 60 },
     "api/admin/emails-stats.js": { "maxDuration": 60 },
     "api/admin/emails-members.js": { "maxDuration": 60 },
-    "api/admin/email-health-watchdog.js": { "maxDuration": 120 }
+    "api/admin/email-health-watchdog.js": { "maxDuration": 120 },
+    "api/photo-critique/booking-thankyou-poll.js": { "maxDuration": 60 },
+    "api/photo-critique/booking-thankyou-remind.js": { "maxDuration": 60 }
   },
   "crons": [
     {
@@ -101,6 +103,18 @@
     },
     {
       "path": "/api/admin/email-health-watchdog",
+      "schedule": "30 9 * * *"
+    },
+    {
+      "path": "/api/photo-critique/booking-thankyou-poll",
+      "schedule": "10 * * * *"
+    },
+    {
+      "path": "/api/photo-critique/booking-thankyou-remind",
+      "schedule": "30 8 * * *"
+    },
+    {
+      "path": "/api/photo-critique/booking-thankyou-remind",
       "schedule": "30 9 * * *"
     }
   ]

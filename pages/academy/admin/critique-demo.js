@@ -12,6 +12,9 @@ const emptyForm = {
 export default function CritiqueDemoAdmin() {
   const router = useRouter();
   const [invites, setInvites] = useState([]);
+  const [bookingStats, setBookingStats] = useState(null);
+  const [unclassified, setUnclassified] = useState([]);
+  const [sourceFilter, setSourceFilter] = useState('all');
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
@@ -27,6 +30,8 @@ export default function CritiqueDemoAdmin() {
     if (res.status === 403) throw new Error('Not an admin');
     if (!res.ok) throw new Error(json.error || 'Failed');
     setInvites(json.invites || []);
+    setBookingStats(json.booking_stats || null);
+    setUnclassified(json.unclassified || []);
     setLoading(false);
   }
 
@@ -117,11 +122,26 @@ export default function CritiqueDemoAdmin() {
         <button type="submit" className={pc.btn} disabled={busy}>Create invite and copy link</button>
       </form>
 
+      {bookingStats ? (
+        <p className={pc.hint}>
+          Booking thank-you: {bookingStats.sent} sent · {bookingStats.used} used · {bookingStats.reedits} re-edits · {bookingStats.packs} packs bought · ${bookingStats.cost_usd} AI cost
+        </p>
+      ) : null}
+      <label className={pc.hint} style={{ display: 'inline-block', margin: '0 0 12px' }}>
+        Show{' '}
+        <select className={pc.input} value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
+          <option value="all">all invites</option>
+          <option value="manual">manual</option>
+          <option value="booking_thank_you">booking thank-you</option>
+        </select>
+      </label>
+
       <div className={pc.scroll}>
         <table className={`${pc.stack} ${pc.demoTable}`}>
           <thead>
             <tr>
               <th>Invitee</th>
+              <th>Source</th>
               <th>Invited</th>
               <th>Photos used</th>
               <th>Re-edits used</th>
@@ -133,9 +153,10 @@ export default function CritiqueDemoAdmin() {
             </tr>
           </thead>
           <tbody>
-            {invites.map((row) => (
+            {invites.filter((row) => sourceFilter === 'all' || (row.source || 'manual') === sourceFilter).map((row) => (
               <tr key={row.id}>
                 <td data-l="Invitee"><b>{row.name}</b><br /><span className={pc.hint}>{row.email}</span></td>
+                <td data-l="Source">{row.source_label || 'Manual'}</td>
                 <td data-l="Invited">
                   {new Date(row.invite_sent_at || row.created_at).toLocaleString('en-GB', {
                     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
@@ -229,6 +250,17 @@ export default function CritiqueDemoAdmin() {
                     >
                       +7 days
                     </button>
+                    {row.source === 'booking_thank_you' && !row.reminder_sent_at ? (
+                      <button
+                        type="button"
+                        className={pc.actSend}
+                        disabled={busy}
+                        title="Send the after-event email 2 or 2b now"
+                        onClick={() => post({ action: 'booking_reminder', invite_id: row.id })}
+                      >
+                        Send reminder
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className={pc.actRevoke}
@@ -276,6 +308,30 @@ export default function CritiqueDemoAdmin() {
           </tbody>
         </table>
       </div>
+
+      {unclassified.length ? (
+        <div style={{ marginTop: 24 }}>
+          <h2 className="ar-admin-card-title" style={{ fontSize: 16, margin: '0 0 8px' }}>Unclassified — not sent</h2>
+          <table className={`${pc.stack} ${pc.demoTable}`}>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Order</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {unclassified.map((row) => (
+                <tr key={row.id}>
+                  <td data-l="Product">{row.product_title || '—'}<br /><span className={pc.hint}>{row.reason}</span></td>
+                  <td data-l="Order">#{row.order_number || row.order_id}</td>
+                  <td data-l="Date">{row.order_date || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </div>
   );
 }
