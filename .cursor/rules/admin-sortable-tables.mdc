@@ -1,17 +1,31 @@
 ---
-description: Academy admin dashboards — all data tables must be sortable by default
+description: Academy admin dashboards — every data table ships with sort, filter, hover tips, zebra, row hover
 globs:
   - pages/academy/admin/**/*.js
   - components/admin/**/*.js
+  - styles/**/*.css
 ---
 
-# Admin tables — sortable by default
+# Admin tables — chrome is mandatory, not optional
 
-Every admin data table MUST use `components/admin/SortableTable.js` (or `SortableTh` + `useTableSort` for bespoke layouts).
+Every admin data table MUST ship with this chrome. Do not wait for Alan to ask.
 
-- All column headers clickable; toggle asc/desc on repeat click
-- Default sort: sensible primary metric descending (opens, sessions, date, etc.)
-- Provide `sortValue` for rendered/formatted cells (dates, badges, percentages)
-- Do not ship plain `<table>` with static `<th>` for row data in admin pages
+Use `components/admin/SortableTable.js` (or `SortableTh` + `useTableSort` for bespoke layouts).
 
-Reference: `pages/academy/admin/emails.js` (members table), `pages/academy/admin/engagement.js` (Top Engaged Members).
+## Required on every table
+
+- **Sort:** all data column headers clickable (`ar-sortable-th`); toggle asc/desc; default sort is a sensible primary metric descending (date, usage, opens)
+- **Header hover tips:** every `th` has `title` explaining the column (SortableTh does this; static Action/meta columns still need `title`)
+- **Cell hover tips:** truncated text, URLs, counts, and dates get `title` with the full value
+- **Filters:** search plus the 1–2 dimensions Alan actually uses on that page (status, source, type). Use `.ar-admin-filters`
+- **Zebra + hover:** even rows `rgba(255,255,255,0.03)`, row hover `rgba(229,114,0,0.08)` — already on `.ar-admin-table` and `.demoTable`; new table classes must copy both
+- **No horizontal scroll:** `overflow-x: auto` is banned; fit count/date cols (`width: 1%; white-space: nowrap`); pin URL cols (ellipsis), never let a link column eat leftover width
+- **Empty state:** one row, not a blank tbody
+
+## Do not
+
+- Ship a plain `<table>` with static `<th>` for row data
+- Invent a new table system — reuse SortableTable / demoTable / ar-admin-table
+- Skip filters because “there are only two rows”
+
+Reference: `pages/academy/admin/critique-demo.js`, `pages/academy/admin/emails.js`, `pages/academy/admin/engagement.js`.

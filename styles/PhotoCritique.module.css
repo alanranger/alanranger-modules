@@ -1489,10 +1489,24 @@
   padding: 8px 6px;
   border-bottom: 1px solid var(--ar-border);
 }
+.demoTable :global(.ar-sortable-th) {
+  cursor: pointer;
+  user-select: none;
+}
+.demoTable :global(.ar-sortable-th):hover {
+  color: var(--ar-orange);
+  background-color: rgba(229, 114, 0, 0.1);
+}
 .demoTable td {
   padding: 9px 6px;
   border-bottom: 1px solid var(--ar-border);
   vertical-align: top;
+}
+.demoTable tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.03);
+}
+.demoTable tbody tr:hover {
+  background: rgba(229, 114, 0, 0.08);
 }
 .st { font-weight: 600; }
 .stOk { color: #22c55e; }

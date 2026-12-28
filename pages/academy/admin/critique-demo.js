@@ -1,9 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import AdminTabs from '../../../components/admin/AdminTabs';
+import { SortableTh, useTableSort } from '../../../components/admin/SortableTable';
 import { adminFetch } from '../../../lib/photo-critique/client-session';
 import LoadStatus from '../../../components/admin/LoadStatus';
 import pc from '../../../styles/PhotoCritique.module.css';
+
+const SORT_COLS = [
+  { key: 'name' },
+  { key: 'source', sortValue: (r) => r.source_label || r.source || '' },
+  { key: 'invited', sortValue: (r) => r.invite_sent_at || r.created_at },
+  { key: 'photos_used' },
+  { key: 'reedits_used' },
+  { key: 'pack_used', sortValue: (r) => Number(r.pack_used) || 0 },
+  { key: 'expires', sortValue: (r) => r.access_expires_at || r.invite_expires_at || '' },
+  { key: 'status' },
+  { key: 'link' }
+];
 
 const emptyForm = {
   name: '', email: '', photos: '3', re_edits_per_photo: '1', access_days: '30', email_invite_now: false
@@ -15,6 +28,9 @@ export default function CritiqueDemoAdmin() {
   const [bookingStats, setBookingStats] = useState(null);
   const [unclassified, setUnclassified] = useState([]);
   const [sourceFilter, setSourceFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const { sortColumn, sortDir, handleSort, sortedRows } = useTableSort('invited', 'desc');
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
@@ -45,6 +61,17 @@ export default function CritiqueDemoAdmin() {
       router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
     }
   }, [router.isReady]);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = invites.filter((row) => {
+      if (sourceFilter !== 'all' && (row.source || 'manual') !== sourceFilter) return false;
+      if (statusFilter !== 'all' && row.status !== statusFilter) return false;
+      if (q && !`${row.name} ${row.email}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    return sortedRows(filtered, SORT_COLS);
+  }, [invites, sourceFilter, statusFilter, search, sortedRows]);
 
   async function post(body) {
     setBusy(true);
@@ -127,50 +154,67 @@ export default function CritiqueDemoAdmin() {
           Booking thank-you: {bookingStats.sent} sent · {bookingStats.used} used · {bookingStats.reedits} re-edits · {bookingStats.packs} packs bought · ${bookingStats.cost_usd} AI cost
         </p>
       ) : null}
-      <label className={pc.hint} style={{ display: 'inline-block', margin: '0 0 12px' }}>
-        Show{' '}
-        <select className={pc.input} value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
-          <option value="all">all invites</option>
-          <option value="manual">manual</option>
-          <option value="booking_thank_you">booking thank-you</option>
-          <option value="booking_thankyou_test">booking test</option>
-        </select>
-      </label>
+      <div className="ar-admin-filters" style={{ margin: '0 0 12px' }}>
+        <label className={pc.hint} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Search
+          <input className={pc.input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
+        </label>
+        <label className={pc.hint} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Source
+          <select className={pc.input} value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
+            <option value="all">all invites</option>
+            <option value="manual">manual</option>
+            <option value="booking_thank_you">booking thank-you</option>
+            <option value="booking_thankyou_test">booking test</option>
+          </select>
+        </label>
+        <label className={pc.hint} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Status
+          <select className={pc.input} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="all">all statuses</option>
+            <option value="Active">Active</option>
+            <option value="Converted">Converted</option>
+            <option value="Revoked">Revoked</option>
+            <option value="Expired">Expired</option>
+          </select>
+        </label>
+      </div>
 
       <div className={pc.scroll} style={{ overflowX: 'hidden', maxWidth: '100%' }}>
         <table className={`${pc.stack} ${pc.demoTable}`}>
           {/* demoFit columns shrink to counts/dates */}
           <thead>
             <tr>
-              <th>Invitee</th>
-              <th className={pc.demoFit}>Source</th>
-              <th className={pc.demoFit}>Invited</th>
-              <th className={pc.demoFit}>Photos used</th>
-              <th className={pc.demoFit}>Re-edits used</th>
-              <th className={pc.demoFit}>Pack used</th>
-              <th>Expires</th>
-              <th>Status</th>
-              <th className={pc.demoLinkCol}>Invite link</th>
-              <th>Actions</th>
+              <SortableTh column="name" label="Invitee" title="Person invited — click to sort" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className="ar-sortable-th" />
+              <SortableTh column="source" label="Source" title="Manual invite or booking thank-you" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
+              <SortableTh column="invited" label="Invited" title="When the invite was created" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
+              <SortableTh column="photos_used" label="Photos" title="Photos used of the demo allowance" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
+              <SortableTh column="reedits_used" label="Re-edits" title="Re-edit critiques used of the allowance" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
+              <SortableTh column="pack_used" label="Pack" title="Pack critiques used of packs bought" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
+              <SortableTh column="expires" label="Expires" title="When demo access ends" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className="ar-sortable-th" />
+              <SortableTh column="status" label="Status" title="Active, converted, revoked or expired" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className="ar-sortable-th" />
+              <SortableTh column="link" label="Link" title="Invite URL — truncated; hover the cell for the full link" sortColumn={sortColumn} sortDir={sortDir} onSort={handleSort} className={`ar-sortable-th ${pc.demoLinkCol}`} />
+              <th title="Copy, email, extend, revoke or delete">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {invites.filter((row) => sourceFilter === 'all' || (row.source || 'manual') === sourceFilter).map((row) => (
+            {!visible.length ? (
+              <tr>
+                <td colSpan={10} className={pc.hint}>No invites match these filters.</td>
+              </tr>
+            ) : visible.map((row) => (
               <tr key={row.id}>
-                <td data-l="Invitee"><b>{row.name}</b><br /><span className={pc.hint}>{row.email}</span></td>
-                <td data-l="Source" className={pc.demoFit}>{row.source_label || 'Manual'}</td>
-                <td data-l="Invited" className={pc.demoFit}>
+                <td data-l="Invitee" title={`${row.name} · ${row.email}`}><b>{row.name}</b><br /><span className={pc.hint}>{row.email}</span></td>
+                <td data-l="Source" className={pc.demoFit} title={row.source_label || 'Manual'}>{row.source_label || 'Manual'}</td>
+                <td data-l="Invited" className={pc.demoFit} title={new Date(row.invite_sent_at || row.created_at).toLocaleString('en-GB')}>
                   {new Date(row.invite_sent_at || row.created_at).toLocaleString('en-GB', {
                     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
                   })}
                 </td>
-                <td data-l="Photos used" className={pc.demoFit}>{row.photos_used} of {row.photos_allowed}</td>
-                <td data-l="Re-edits used" className={pc.demoFit}>{row.reedits_used} of {row.reedits_allowed}</td>
-                <td data-l="Pack used" className={pc.demoFit} title="Pack critiques used of bought">
+                <td data-l="Photos" className={pc.demoFit} title={`${row.photos_used} of ${row.photos_allowed} demo photos used`}>{row.photos_used} of {row.photos_allowed}</td>
+                <td data-l="Re-edits" className={pc.demoFit} title={`${row.reedits_used} of ${row.reedits_allowed} re-edits used`}>{row.reedits_used} of {row.reedits_allowed}</td>
+                <td data-l="Pack" className={pc.demoFit} title={row.pack_bought ? `${row.pack_used} of ${row.pack_bought} pack critiques used` : 'No pack purchased'}>
                   {row.pack_bought ? `${row.pack_used} of ${row.pack_bought}` : '—'}
                 </td>
-                <td data-l="Expires">{row.expires_admin || row.expires_label}</td>
-                <td data-l="Status" className={`${pc.st} ${row.status === 'Active' || row.status === 'Converted' ? pc.stOk : row.status === 'Revoked' ? pc.stX : pc.stDone}`}>
+                <td data-l="Expires" title={row.expires_admin || row.expires_label}>{row.expires_admin || row.expires_label}</td>
+                <td data-l="Status" title={row.status} className={`${pc.st} ${row.status === 'Active' || row.status === 'Converted' ? pc.stOk : row.status === 'Revoked' ? pc.stX : pc.stDone}`}>
                   {row.status === 'Converted' ? 'Converted · pack buyer' : row.status}
                   {row.invite_last_error ? <span className={pc.error} style={{ display: 'block', fontWeight: 400 }}>{row.invite_last_error}</span> : null}
                 </td>
@@ -317,9 +361,9 @@ export default function CritiqueDemoAdmin() {
           <table className={`${pc.stack} ${pc.demoTable}`}>
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Order</th>
-                <th>Date</th>
+                <th title="Product the classifier could not place">Product</th>
+                <th title="Squarespace order number">Order</th>
+                <th title="Order date">Date</th>
               </tr>
             </thead>
             <tbody>

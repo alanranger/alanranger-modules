@@ -282,8 +282,12 @@ body {
   font-size: 14px;
 }
 
+.ar-admin-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.03);
+}
+
 .ar-admin-table tbody tr:hover {
-  background: rgba(229, 114, 0, 0.05);
+  background: rgba(229, 114, 0, 0.08);
 }
 
 /* Button styles */
