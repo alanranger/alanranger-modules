@@ -138,6 +138,7 @@ export default function CritiqueDemoAdmin() {
 
       <div className={pc.scroll} style={{ overflowX: 'hidden', maxWidth: '100%' }}>
         <table className={`${pc.stack} ${pc.demoTable}`}>
+          {/* demoFit columns shrink to counts/dates */}
           <thead>
             <tr>
               <th>Invitee</th>
