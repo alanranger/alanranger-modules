@@ -66,6 +66,8 @@ test('funding summary matches topups seed totals', async (t) => {
   assert.equal(fund.paid.credit_usd, 220);
   assert.equal(fund.paid.vat_usd, 44);
   assert.equal(fund.paid.total_usd, 264);
+  assert.equal(fund.display.remaining_usd, Math.round((220 - fund.spend.spent_usd) * 100) / 100);
+  assert.ok(Number.isFinite(fund.display.remaining_gbp_incl_vat));
   const month = await fetchMonthSpendGbp(client, new Date().toISOString().slice(0, 7));
   assert.ok(Number.isFinite(month.api_cost_pence));
 });

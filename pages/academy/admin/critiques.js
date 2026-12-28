@@ -154,6 +154,21 @@ function avgCostLine(reviews, costGbp) {
   return `incl VAT · avg £${(c / n).toFixed(2)}`;
 }
 
+function FundsTile({ funding, loading }) {
+  const left = funding?.display?.remaining_gbp_incl_vat;
+  const usd = funding?.display?.remaining_usd;
+  const show = !loading && left != null;
+  return (
+    <Link href="/academy/admin/credits" className="ar-admin-kpi-tile" style={{ textDecoration: 'none', color: 'inherit' }}>
+      <div className="ar-admin-kpi-label">Funds left</div>
+      <div className="ar-admin-kpi-value" style={{ color: show && left < 0 ? '#ef4444' : undefined }}>
+        {show ? `£${Number(left).toFixed(2)}` : '…'}
+      </div>
+      <div className="ar-admin-kpi-period">{show && usd != null ? `$${Number(usd).toFixed(2)} · Top up on Credits →` : 'Top up on Credits →'}</div>
+    </Link>
+  );
+}
+
 function SplitMetricTile({ label, reviews, costGbp, loading }) {
   const cost = Number(costGbp) || 0;
   return (
@@ -402,6 +417,7 @@ export default function AdminCritiquesPage() {
   const [listState, setListState] = useState('loading');
   const [listError, setListError] = useState('');
   const [shown, setShown] = useState(PAGE_SIZE);
+  const [funding, setFunding] = useState(null);
   const loading = listState !== 'ready';
 
   async function loadList() {
@@ -429,6 +445,12 @@ export default function AdminCritiquesPage() {
   }, [router.isReady]);
 
   useEffect(() => { loadList(); }, []);
+  useEffect(() => {
+    adminFetch('/api/photo-critique/admin-credits?funding_only=1')
+      .then((r) => r.json())
+      .then((j) => { if (j?.funding) setFunding(j.funding); })
+      .catch(() => {});
+  }, []);
   useEffect(() => { setShown(PAGE_SIZE); }, [tab, search, who, route, feedback, batch]);
 
   useEffect(() => {
@@ -665,6 +687,7 @@ export default function AdminCritiquesPage() {
         <SplitMetricTile loading={loading} label="Tests / Admin" reviews={audienceTiles.testReviews} costGbp={audienceTiles.testCost} />
         <SplitMetricTile loading={loading} label="Clients" reviews={audienceTiles.clientReviews} costGbp={audienceTiles.clientCost} />
         <SplitMetricTile loading={loading} label="Total" reviews={audienceTiles.totalReviews} costGbp={audienceTiles.totalCost} />
+        <FundsTile funding={funding} loading={!funding} />
       </div>
       <p style={{ margin: '-20px 0 24px', fontSize: 12, color: 'var(--ar-text-muted)', lineHeight: 1.45 }}>
         App-tracked spend this month, £ incl 20% VAT. Testing run outside the app isn&rsquo;t included — see Credits page for your Anthropic bill.
@@ -709,11 +732,12 @@ export default function AdminCritiquesPage() {
         {listState === 'ready' ? (
           <>
             <SortableTable
+              key={tab}
               columns={columns}
               rows={visible}
               rowKey={(it) => it.id}
-              defaultSort={tab === 'to_review' ? 'member_feedback' : 'created_at'}
-              defaultDir={tab === 'to_review' ? 'asc' : 'desc'}
+              defaultSort="created_at"
+              defaultDir="desc"
               className="ar-admin-table"
               wrapperStyle={{ overflowX: 'auto' }}
               onRowClick={(it) => {

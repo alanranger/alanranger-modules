@@ -28,10 +28,23 @@ export default function AdminCreditsPage() {
     vat_usd: ''
   });
   const [rateInput, setRateInput] = useState('0.79');
+  const [funding, setFunding] = useState(null);
 
   function gbp(n) {
     if (n == null || !Number.isFinite(Number(n))) return '—';
     return `£${Number(n).toFixed(2)}`;
+  }
+
+  function applyFunding(next) {
+    if (!next) return;
+    setFunding(next);
+    if (next.usd_gbp_rate != null) setRateInput(String(next.usd_gbp_rate));
+  }
+
+  async function loadFunding() {
+    const res = await adminFetch('/api/photo-critique/admin-credits?funding_only=1');
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) applyFunding(json.funding);
   }
 
   async function load() {
@@ -43,9 +56,7 @@ export default function AdminCreditsPage() {
     if (json?.summary?.budget_pounds != null) {
       setBudgetInput(String(json.summary.budget_pounds));
     }
-    if (json?.funding?.usd_gbp_rate != null) {
-      setRateInput(String(json.funding.usd_gbp_rate));
-    }
+    applyFunding(json.funding);
   }
 
   useEffect(() => {
@@ -55,11 +66,15 @@ export default function AdminCreditsPage() {
     }
   }, [router.isReady]);
 
-  useEffect(() => { load().catch((e) => setError(e.message)); }, []);
+  useEffect(() => {
+    loadFunding().catch(() => {});
+    load().catch((e) => setError(e.message));
+  }, []);
 
   const loading = !data && !error;
   function retryLoad() {
     setError('');
+    loadFunding().catch(() => {});
     load().catch((e) => setError(e.message));
   }
 
@@ -114,6 +129,7 @@ export default function AdminCreditsPage() {
       const json = await res.json().catch(() => ({}));
       if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) throw new Error(json.error || 'Failed');
+      applyFunding(json.funding);
       await load();
     } catch (e) {
       setError(e.message);
@@ -163,6 +179,7 @@ export default function AdminCreditsPage() {
       if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) throw new Error(json.error || 'Failed');
       setTopupForm({ paid_on: '', receipt_no: '', credit_usd: '', vat_usd: '' });
+      applyFunding(json.funding);
       await load();
     } catch (e) {
       setError(e.message);
@@ -182,6 +199,7 @@ export default function AdminCreditsPage() {
       const json = await res.json().catch(() => ({}));
       if (res.status === 403) throw new Error('Not an admin');
       if (!res.ok) throw new Error(json.error || 'Failed');
+      applyFunding(json.funding);
       await load();
     } catch (e) {
       setError(e.message);
@@ -215,7 +233,7 @@ export default function AdminCreditsPage() {
   }
 
   const s = data?.summary || {};
-  const f = data?.funding || null;
+  const f = funding || data?.funding || null;
   const d = f?.display || {};
   const detail = (data?.accounts || []).find((a) => a.id === selected) || null;
   const leftPct = s.budget_pence != null && s.budget_pence > 0
@@ -253,27 +271,33 @@ export default function AdminCreditsPage() {
             <div className="ar-admin-kpi-tile">
               <div className="ar-admin-kpi-label">Paid</div>
               <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
-                {loading ? '…' : gbp(d.paid_gbp_incl_vat)}
+                {!f ? '…' : gbp(d.paid_gbp_incl_vat)}
               </div>
               <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
-                {loading ? '…' : `$${d.paid_usd?.toFixed(2)} incl. VAT`}
+                {!f ? '…' : `$${d.paid_usd?.toFixed(2)} incl. VAT`}
               </div>
             </div>
             <div className="ar-admin-kpi-tile">
               <div className="ar-admin-kpi-label">App-tracked spend</div>
               <div className="ar-admin-kpi-value" style={{ color: 'var(--ar-orange)' }}>
-                {loading ? '…' : gbp(d.spend_gbp_incl_vat)}
+                {!f ? '…' : gbp(d.spend_gbp_incl_vat)}
               </div>
               <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
-                {loading ? '…' : `$${d.spend_usd?.toFixed(2)} excl. VAT`}
+                {!f ? '…' : `$${d.spend_usd?.toFixed(2)} excl. VAT`}
               </div>
-              <div className="ar-admin-kpi-period">{loading ? '…' : `Members ${gbp(d.members_gbp_incl_vat)} · Tests ${gbp(d.tests_gbp_incl_vat)}`}</div>
+              <div className="ar-admin-kpi-period">{!f ? '…' : `Members ${gbp(d.members_gbp_incl_vat)} · Tests ${gbp(d.tests_gbp_incl_vat)}`}</div>
             </div>
             <div className="ar-admin-kpi-tile">
-              <div className="ar-admin-kpi-label">Balance</div>
-              <div className="ar-admin-kpi-value" style={{ fontSize: 16, fontWeight: 700 }}>
+              <div className="ar-admin-kpi-label">Funds left</div>
+              <div className="ar-admin-kpi-value" style={{ color: !f ? undefined : (d.remaining_gbp_incl_vat < 0 ? '#ef4444' : 'var(--ar-orange)') }}>
+                {!f ? '…' : gbp(d.remaining_gbp_incl_vat)}
+              </div>
+              <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
+                {!f ? '…' : `$${Number(d.remaining_usd || 0).toFixed(2)} credit left`}
+              </div>
+              <div className="ar-admin-kpi-period">
                 <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ar-orange)', textDecoration: 'none' }}>
-                  Check balance in Anthropic Console ↗
+                  Top up in Anthropic Console ↗
                 </a>
               </div>
             </div>

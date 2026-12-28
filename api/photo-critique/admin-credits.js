@@ -106,6 +106,10 @@ module.exports = async (req, res) => {
   if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
 
   if (req.method === 'GET') {
+    if (String(req.query?.funding_only || '') === '1') {
+      const funding = await fundingSummary(sb).catch(() => null);
+      return res.status(200).json({ funding });
+    }
     const accountId = req.query?.account_id || null;
     const { data: accounts, error } = await sb
       .from('credit_accounts')
