@@ -137,15 +137,15 @@ export default function CritiqueDemoAdmin() {
       </label>
 
       <div className={pc.scroll} style={{ overflowX: 'hidden', maxWidth: '100%' }}>
-        <table className={`${pc.stack} ${pc.demoTable}`} style={{ tableLayout: 'fixed', width: '100%' }}>
+        <table className={`${pc.stack} ${pc.demoTable}`}>
           <thead>
             <tr>
               <th>Invitee</th>
-              <th>Source</th>
-              <th>Invited</th>
-              <th>Photos used</th>
-              <th>Re-edits used</th>
-              <th>Pack used</th>
+              <th className={pc.demoFit}>Source</th>
+              <th className={pc.demoFit}>Invited</th>
+              <th className={pc.demoFit}>Photos used</th>
+              <th className={pc.demoFit}>Re-edits used</th>
+              <th className={pc.demoFit}>Pack used</th>
               <th>Expires</th>
               <th>Status</th>
               <th>Invite link</th>
@@ -156,15 +156,15 @@ export default function CritiqueDemoAdmin() {
             {invites.filter((row) => sourceFilter === 'all' || (row.source || 'manual') === sourceFilter).map((row) => (
               <tr key={row.id}>
                 <td data-l="Invitee"><b>{row.name}</b><br /><span className={pc.hint}>{row.email}</span></td>
-                <td data-l="Source">{row.source_label || 'Manual'}</td>
-                <td data-l="Invited">
+                <td data-l="Source" className={pc.demoFit}>{row.source_label || 'Manual'}</td>
+                <td data-l="Invited" className={pc.demoFit}>
                   {new Date(row.invite_sent_at || row.created_at).toLocaleString('en-GB', {
                     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
                   })}
                 </td>
-                <td data-l="Photos used">{row.photos_used} of {row.photos_allowed}</td>
-                <td data-l="Re-edits used">{row.reedits_used} of {row.reedits_allowed}</td>
-                <td data-l="Pack used" title="Pack critiques used of bought">
+                <td data-l="Photos used" className={pc.demoFit}>{row.photos_used} of {row.photos_allowed}</td>
+                <td data-l="Re-edits used" className={pc.demoFit}>{row.reedits_used} of {row.reedits_allowed}</td>
+                <td data-l="Pack used" className={pc.demoFit} title="Pack critiques used of bought">
                   {row.pack_bought ? `${row.pack_used} of ${row.pack_bought}` : '—'}
                 </td>
                 <td data-l="Expires">{row.expires_admin || row.expires_label}</td>

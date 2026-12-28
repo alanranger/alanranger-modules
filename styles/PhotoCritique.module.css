@@ -1461,15 +1461,20 @@
 }
 .demoTable {
   width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
   border-collapse: collapse;
   font-size: 14px;
 }
 .demoTable th,
 .demoTable td {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-width: 0;
+}
+.demoFit {
+  width: 1%;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 .demoTable th {
   text-align: left;
@@ -1543,8 +1548,10 @@
 }
 @media (max-width: 600px) {
   .demoTable th,
-  .demoTable td {
+  .demoTable td,
+  .demoFit {
     white-space: normal;
+    width: auto;
   }
   .stack thead { display: none; }
   .stack tr { display: grid; padding-block: 10px; }
