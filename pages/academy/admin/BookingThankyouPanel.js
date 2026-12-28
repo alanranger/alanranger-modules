@@ -21,8 +21,8 @@ export default function BookingThankyouPanel({
   const nAsk = preview?.sections?.counts?.ask || 0;
   const nWont = preview?.sections?.counts?.wont || 0;
   const approved = [...go, ...ask].filter((r) => r.decision === 'approved').length;
-  const ignored = [...go, ...ask].filter((r) => r.decision === 'ignored').length;
-  const toDecide = go.length + ask.length - approved - ignored;
+  const ignored = preview?.sections?.counts?.ignored || 0;
+  const toDecide = go.length + ask.length - approved;
   const sendIds = [...go, ...ask].filter((r) => r.decision === 'approved').flatMap((r) => r.order_ids || [r.order_id]);
 
   return (
