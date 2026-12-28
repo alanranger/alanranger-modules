@@ -586,7 +586,7 @@ function PairCell({ src, cap, onOpen, capColor }) {
   return (
     <div>
       <button type="button" onClick={() => onOpen({ src, label: cap })} style={{ padding: 0, border: 0, background: 'transparent', cursor: 'pointer', width: '100%', display: 'block' }}>
-        <img src={src} alt={cap} style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', borderRadius: 10, display: 'block', background: '#0b0f14' }} />
+        <img src={src} alt={cap} style={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'contain', borderRadius: 10, display: 'block', background: '#0b0f14' }} />
       </button>
       <p className="ar-pc-cap" style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 700, letterSpacing: 0, textTransform: 'none', color: capColor || '#9ca3af' }}>{cap}</p>
     </div>
