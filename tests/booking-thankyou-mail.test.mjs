@@ -5,7 +5,7 @@ import { createRequire } from 'module';
 process.env.CRITIQUE_SESSION_SECRET = process.env.CRITIQUE_SESSION_SECRET || 'test-secret';
 const require = createRequire(import.meta.url);
 const { shortEventName, mailKind, buildEmail1, buildEmail2 } = require('../lib/photo-critique/booking-thankyou-mail.js');
-const { parseEventDate } = require('../lib/photo-critique/booking-thankyou.js');
+const { parseEventDate, isOwnPurchase, buildSections } = require('../lib/photo-critique/booking-thankyou.js');
 
 test('shortEventName drops brackets and shouty caps', () => {
   assert.equal(
@@ -96,6 +96,71 @@ test('parseEventDate uses last session from calendar, never the order date', () 
   }, '2026-12-01');
   assert.equal(walk.date, null);
   assert.equal(walk.rule, null);
+});
+
+test('workshop dates from variant and calendar', () => {
+  const devon = parseEventDate({
+    productName: 'DEVON Landscape Photography Workshop - 4 Days Hartland Quay'
+  }, '2026-12-28');
+  assert.equal(devon.start, '2027-02-25');
+  assert.equal(devon.date, '2027-02-28');
+  const chesterton = parseEventDate({
+    productName: 'Chesterton Windmill Photography Workshops - Warwickshire',
+    variantOptions: [{ optionName: 'Dates', value: 'Sat 9th Jan 2027' }]
+  }, '2026-12-20');
+  assert.equal(chesterton.date, '2027-01-09');
+  const march = parseEventDate({
+    productName: 'Chesterton Windmill Photography Workshops - Warwickshire',
+    variantOptions: [{ optionName: 'Dates', value: 'Thu 25th Mar 2027' }]
+  }, '2026-12-20');
+  assert.equal(march.date, '2027-03-25');
+  const wood = parseEventDate({
+    productName: 'The Secret of WOODLAND PHOTOGRAPHY- 1-Day Jan, Apr, Aug, Oct',
+    variantOptions: [{ optionName: 'Dates', value: 'Sun 10 Jan 2027' }]
+  }, '2026-12-11');
+  assert.equal(wood.date, '2027-01-10');
+  const snow = parseEventDate({
+    productName: 'SNOWDONIA Landscape Photography - Sat 6 - Sun 7 Mar 2027'
+  }, '2026-12-27');
+  assert.equal(snow.start, '2027-03-06');
+  assert.equal(snow.date, '2027-03-07');
+  const dorset = parseEventDate({
+    productName: 'Balance Due for Dorset 9-11 Apr 2027'
+  }, '2026-12-27');
+  assert.equal(dorset.start, '2027-04-09');
+  assert.equal(dorset.date, '2027-04-11');
+});
+
+test('own test, hide before start, fold one email', () => {
+  assert.equal(isOwnPurchase({
+    customerEmail: 'info@alanranger.com',
+    billingAddress: { firstName: 'Someone', lastName: 'Else' }
+  }), true);
+  assert.equal(isOwnPurchase({
+    customerEmail: 'sam@example.com',
+    billingAddress: { firstName: 'Alan', lastName: 'Ranger' }
+  }), true);
+  assert.equal(isOwnPurchase({
+    customerEmail: 'sam@example.com',
+    billingAddress: { firstName: 'Sam', lastName: 'Test' }
+  }), false);
+  const sections = buildSections([
+    { order_id: 'old', verdict: 'before_start_date', name: 'Old' },
+    {
+      order_id: 'a', person_key: 'w1', verdict: 'qualify', name: 'Wes',
+      product: 'Snowdonia', event_date: '2027-03-07', event_start: '2027-03-06', order_date: '2026-12-26'
+    },
+    {
+      order_id: 'b', person_key: 'w1', verdict: 'qualify', name: 'Wes',
+      product: 'Dorset balance', event_date: '2027-04-11', event_start: '2027-04-09', order_date: '2026-12-27'
+    },
+    { order_id: 'c', verdict: 'excluded', exclude_reason: 'addon', name: 'Add', product: 'Extra Night' }
+  ], [{ order_id: 'x', decision: 'ignored' }]);
+  assert.equal(sections.counts.go, 1);
+  assert.equal(sections.go[0].one_email_only, true);
+  assert.equal(sections.go[0].event_date, '2027-03-07');
+  assert.equal(sections.counts.wont, 1);
+  assert.equal(sections.wont[0].reason.includes('Add-on'), true);
 });
 
 test('email 1 shows the course start date', () => {

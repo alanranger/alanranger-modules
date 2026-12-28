@@ -65,3 +65,22 @@ test('workshops, courses, 1-2-1 and Pick n Mix qualify; downloads unclassified',
     productUrl: 'https://www.alanranger.com/shop/unknown-sku'
   }).action, 'unclassified');
 });
+
+test('woodland, snowdonia, extra night, balance due', () => {
+  assert.equal(classifyLine({
+    productName: 'The Secret of WOODLAND PHOTOGRAPHY- 1-Day Jan, Apr, Aug, Oct',
+    productUrl: ''
+  }).reason, 'workshop');
+  assert.equal(classifyLine({
+    productName: 'SNOWDONIA Landscape Photography - Sat 6 - Sun 7 Mar 2027',
+    productUrl: ''
+  }).reason, 'workshop');
+  assert.equal(classifyLine({
+    productName: 'Extra Night B&B - Hartland Quay',
+    productUrl: ''
+  }).reason, 'addon');
+  assert.equal(classifyLine({
+    productName: 'Balance Due for Dorset 9-11 Apr 2027',
+    productUrl: ''
+  }).reason, 'workshop');
+});

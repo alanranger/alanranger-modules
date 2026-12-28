@@ -5,6 +5,7 @@ import { SortableTh, useTableSort } from '../../../components/admin/SortableTabl
 import { adminFetch } from '../../../lib/photo-critique/client-session';
 import LoadStatus from '../../../components/admin/LoadStatus';
 import pc from '../../../styles/PhotoCritique.module.css';
+import BookingThankyouPanel from './BookingThankyouPanel';
 
 const SORT_COLS = [
   { key: 'name' },
@@ -16,14 +17,6 @@ const SORT_COLS = [
   { key: 'expires', sortValue: (r) => r.access_expires_at || r.invite_expires_at || '' },
   { key: 'status' },
   { key: 'link' }
-];
-
-const PREVIEW_COLS = [
-  { key: 'order_date' },
-  { key: 'name' },
-  { key: 'product' },
-  { key: 'event_date' },
-  { key: 'verdict' }
 ];
 
 const emptyForm = {
@@ -40,7 +33,6 @@ export default function CritiqueDemoAdmin() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const { sortColumn, sortDir, handleSort, sortedRows } = useTableSort('invited', 'desc');
-  const previewSort = useTableSort('order_date', 'desc');
   const [startDate, setStartDate] = useState('');
   const [preview, setPreview] = useState(null);
   const [confirmLive, setConfirmLive] = useState(false);
@@ -89,11 +81,6 @@ export default function CritiqueDemoAdmin() {
     return sortedRows(filtered, SORT_COLS);
   }, [invites, sourceFilter, statusFilter, search, sortedRows]);
 
-  const previewRows = useMemo(
-    () => previewSort.sortedRows(preview?.rows || [], PREVIEW_COLS),
-    [preview, previewSort.sortedRows]
-  );
-
   async function post(body, reload = true) {
     setBusy(true);
     setError('');
@@ -135,19 +122,32 @@ export default function CritiqueDemoAdmin() {
     }
   }
 
-  async function switchOnAndSend() {
-    const qualify = (preview?.rows || []).filter((r) => String(r.verdict || '').startsWith('qualify'));
-    setSendProg({ total: qualify.length, done: 0, fails: [] });
-    for (const row of qualify) {
-      const json = await post({ action: 'booking_send_one', order_id: row.order_id }, false);
-      setSendProg((p) => ({
-        total: p.total,
-        done: p.done + 1,
-        fails: json?.ok && !json.skip ? p.fails : [...p.fails, { order: row.order_number, reason: json?.skip || json?.error || 'failed' }]
-      }));
+  async function decideRow(row, decision) {
+    const ids = row.order_ids || [row.order_id];
+    for (const id of ids) {
+      await post({ action: 'booking_decide', order_id: id, decision }, false);
     }
-    await post({ action: 'booking_go_live', start_date: startDate }, true);
+    await loadPreview();
+  }
+
+  async function approveAllGo() {
+    for (const row of preview?.sections?.go || []) {
+      if (row.decision === 'ignored') continue;
+      await decideRow(row, 'approved');
+    }
+  }
+
+  async function sendApproved(ids) {
+    setSendProg({ total: ids.length, done: 0, fails: [] });
+    const json = await post({ action: 'booking_send_approved', order_ids: ids }, false);
+    const results = json?.results || [];
+    setSendProg({
+      total: results.length || ids.length,
+      done: results.length || ids.length,
+      fails: results.filter((r) => !r.ok || r.skip).map((r) => ({ order: r.order_id, reason: r.skip || r.error || 'failed' }))
+    });
     setConfirmLive(false);
+    await loadPreview();
   }
 
   async function createInvite(e) {
@@ -203,87 +203,20 @@ export default function CritiqueDemoAdmin() {
         </p>
       ) : null}
 
-      <div className="ar-admin-card" style={{ padding: 16, margin: '0 0 16px' }}>
-        <h2 className="ar-admin-card-title" style={{ fontSize: 16, margin: '0 0 8px' }}>Booking thank-you</h2>
-        <p style={{ margin: '0 0 10px', fontWeight: 700, color: bookingState?.live_enabled ? '#22c55e' : 'var(--ar-muted, #94a3b8)' }}>
-          {bookingState?.live_enabled
-            ? `Live emails: ON since ${bookingState.start_date || bookingState.go_live_at}`
-            : 'Live emails: OFF'}
-        </p>
-        <div className="ar-admin-filters" style={{ margin: '0 0 10px' }}>
-          <label className={pc.hint} style={{ display: 'flex', flexDirection: 'column', gap: 4 }} title="Orders on or after this date qualify">Start date
-            <input className={pc.input} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          </label>
-          <button type="button" className={pc.btn} disabled={busy || !startDate} onClick={loadPreview}>Load preview</button>
-        </div>
-        <p className={pc.hint} style={{ margin: '0 0 10px' }}>
-          Past events: email 1 only, expiry 30 days from send, no reminder. Future events keep the 2–3 day reminder.
-        </p>
-        {preview?.counts ? (
-          <p className={pc.hint} style={{ margin: '0 0 10px' }}>
-            {preview.counts.invite} would be invited · {preview.counts.excluded} excluded · {preview.counts.unclassified} unclassified
-            {preview.counts.skip_member ? ` · ${preview.counts.skip_member} skip: member` : ''}
-            {preview.counts.skip_12m ? ` · ${preview.counts.skip_12m} skip: 12-month` : ''}
-          </p>
-        ) : null}
-        {previewRows.length ? (
-          <div className={pc.scroll} style={{ overflowX: 'hidden', maxWidth: '100%' }}>
-            <table className={`${pc.stack} ${pc.demoTable}`}>
-              <thead>
-                <tr>
-                  <SortableTh column="order_date" label="Order date" title="Squarespace order date" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
-                  <SortableTh column="name" label="Buyer" title="Buyer name — email is masked" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className="ar-sortable-th" />
-                  <SortableTh column="product" label="Product" title="Line that drove the verdict" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className="ar-sortable-th" />
-                  <SortableTh column="event_date" label="Event date" title="Parsed event date, if any" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
-                  <SortableTh column="verdict" label="Verdict" title="What would happen if you switch on" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className="ar-sortable-th" />
-                </tr>
-              </thead>
-              <tbody>
-                {previewRows.map((row) => (
-                  <tr key={row.order_id || row.order_number}>
-                    <td className={pc.demoFit} title={row.order_date}>{row.order_date || '—'}</td>
-                    <td title={`${row.name} · ${row.email_masked}`}>{row.name}<br /><span className={pc.hint}>{row.email_masked}</span></td>
-                    <td title={row.product}>{row.product || '—'}</td>
-                    <td className={pc.demoFit} title={row.event_rule ? `${row.event_date} · ${row.event_rule}` : (row.event_date || 'No event date')}>
-                      {row.event_date || '—'}
-                      {row.event_rule ? <><br /><span className={pc.hint}>{row.event_rule === 'start_plus_2_weeks' ? 'estimated: start + 2 weeks' : row.event_rule === 'last_session' ? 'last session' : row.event_rule}</span></> : null}
-                    </td>
-                    <td title={row.verdict}>{row.verdict}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-        {sendProg ? (
-          <div style={{ margin: '10px 0' }}>
-            <div style={{ height: 8, background: 'rgba(255,255,255,0.08)', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{
-                height: '100%',
-                width: `${sendProg.total ? Math.round((sendProg.done / sendProg.total) * 100) : 0}%`,
-                background: '#E57200'
-              }}
-              />
-            </div>
-            <p className={pc.hint}>{sendProg.done} of {sendProg.total} sent</p>
-            {sendProg.fails.map((f) => (
-              <p key={f.order} className={pc.error}>#{f.order}: {f.reason}</p>
-            ))}
-          </div>
-        ) : null}
-        {preview?.counts?.invite && !bookingState?.live_enabled ? (
-          confirmLive ? (
-            <div>
-              <p className={pc.hint}>This will send {preview.counts.invite} thank-you emails now to real customers. Continue?</p>
-              <button type="button" className={pc.btn} disabled={busy} onClick={switchOnAndSend}>Send {preview.counts.invite} emails</button>
-              {' '}
-              <button type="button" className={pc.btn} disabled={busy} onClick={() => setConfirmLive(false)}>Cancel</button>
-            </div>
-          ) : (
-            <button type="button" className={pc.btn} disabled={busy} onClick={() => setConfirmLive(true)}>Switch on and send</button>
-          )
-        ) : null}
-      </div>
+      <BookingThankyouPanel
+        bookingState={bookingState}
+        startDate={startDate}
+        setStartDate={setStartDate}
+        preview={preview}
+        busy={busy}
+        loadPreview={loadPreview}
+        onDecide={decideRow}
+        onApproveAll={approveAllGo}
+        onSend={sendApproved}
+        sendProg={sendProg}
+        confirmSend={confirmLive}
+        setConfirmSend={setConfirmLive}
+      />
       <div className="ar-admin-filters" style={{ margin: '0 0 12px' }}>
         <label className={pc.hint} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Search
           <input className={pc.input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />

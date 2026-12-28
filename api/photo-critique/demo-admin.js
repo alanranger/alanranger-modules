@@ -21,7 +21,10 @@ const {
   getBookingState,
   previewFromStart,
   enableLive,
-  sendOneLive
+  sendOneLive,
+  saveDecision,
+  resetDecisions,
+  sendApproved
 } = require('../../lib/photo-critique/booking-thankyou');
 
 module.exports = async (req, res) => {
@@ -87,6 +90,18 @@ module.exports = async (req, res) => {
     }
     if (action === 'booking_send_one') {
       const out = await sendOneLive(sb, body.order_id);
+      return res.status(200).json(out);
+    }
+    if (action === 'booking_decide') {
+      const out = await saveDecision(sb, body.order_id, body.decision || '');
+      return res.status(200).json(out);
+    }
+    if (action === 'booking_reset_decisions') {
+      const out = await resetDecisions(sb);
+      return res.status(200).json(out);
+    }
+    if (action === 'booking_send_approved') {
+      const out = await sendApproved(sb, body.order_ids || []);
       return res.status(200).json(out);
     }
     return res.status(400).json({ error: 'Unknown action' });
