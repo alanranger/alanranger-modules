@@ -75,6 +75,12 @@ test('expired result token keeps next= critique path', () => {
   assert.match(fb, /photo-critique/);
 });
 
+test('invite dest falls back to the code sign-in page', () => {
+  const fb = fallbackSignInUrl({ dest: 'invite', inv: 'inv-token' });
+  assert.match(fb, /\/tools\/photo-critique\/demo/);
+  assert.match(fb, /invite=inv-token/);
+});
+
 test('emailLinkUrl points at consume route', () => {
   const href = emailLinkUrl({ ...base, dest: 'home' });
   assert.match(href, /\/api\/photo-critique\/email-link\?t=/);

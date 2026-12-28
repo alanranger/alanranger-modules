@@ -169,7 +169,7 @@ test('decorateInvite before sign-in uses invite allowance and lapse wording', as
   assert.match(d.expires_admin, /30 days access once accepted/);
   assert.equal(d.link_live, true);
   assert.equal(d.link, made.link);
-  assert.match(d.link, /\/api\/photo-critique\/email-link\?t=/);
+  assert.match(d.link, /\/tools\/photo-critique\/demo\?invite=/);
 });
 
 test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry', async (t) => {
@@ -193,7 +193,7 @@ test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry
 
   const madeA = await createInvite(client, { name: 'Invitee A', email: emailA }, 'test');
   inviteA = madeA.invite;
-  assert.match(madeA.link, /\/api\/photo-critique\/email-link\?t=/);
+  assert.match(madeA.link, /\/tools\/photo-critique\/demo\?invite=/);
   assert.match(madeA.paste_message, /Open my critique demo/);
 
   const firstSend = await sendOtp(client, inviteA.token, emailA);

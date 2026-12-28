@@ -39,6 +39,9 @@ module.exports = async (req, res) => {
   const raw = Array.isArray(req.query.t) ? req.query.t[0] : req.query.t;
   const parsed = parseEmailLink(raw);
   if (!parsed) return res.redirect(302, appAbs(PATHS.CRITIQUE_DEMO));
+  if (parsed.data.dest === 'invite') {
+    return res.redirect(302, fallbackSignInUrl(parsed.data));
+  }
   if (parsed.expired) return res.redirect(302, fallbackSignInUrl(parsed.data));
   const sb = getSupabase();
   if (!sb) return res.redirect(302, fallbackSignInUrl(parsed.data));
