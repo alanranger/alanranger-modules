@@ -19,6 +19,7 @@ export default function CritiqueDemoAdmin() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [confirmSendId, setConfirmSendId] = useState('');
+  const [confirmPurgeId, setConfirmPurgeId] = useState('');
 
   async function load() {
     const res = await adminFetch('/api/photo-critique/demo-admin');
@@ -204,9 +205,35 @@ export default function CritiqueDemoAdmin() {
                     >
                       Revoke
                     </button>
+                    {confirmPurgeId === row.id ? null : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmPurgeId(row.id)}
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
+                  {confirmPurgeId === row.id ? (
+                    <p className={pc.hint}>
+                      Delete this demo, its critiques, credits and the invite? Cannot be undone.{' '}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          const json = await post({ action: 'purge', invite_id: row.id });
+                          if (json) setConfirmPurgeId('');
+                        }}
+                      >
+                        Delete
+                      </button>
+                      {' · '}
+                      <button type="button" disabled={busy} onClick={() => setConfirmPurgeId('')}>Cancel</button>
+                    </p>
+                  ) : null}
                   {row.converted ? (
-                    <p className={pc.hint}>Converted pack buyer. Revoke still blocks sign-in and uploads; pack credits stay until used or expired.</p>
+                    <p className={pc.hint}>Converted pack buyer. Revoke still blocks sign-in and uploads; pack credits stay until used or expired. Delete removes the pack credits too.</p>
                   ) : null}
                 </td>
               </tr>

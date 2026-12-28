@@ -11,7 +11,8 @@ const {
   listInvites,
   addPhoto,
   addDays,
-  revokeInvite
+  revokeInvite,
+  purgeInviteFully
 } = require('../../lib/photo-critique/demo-invite');
 
 module.exports = async (req, res) => {
@@ -53,6 +54,10 @@ module.exports = async (req, res) => {
     if (action === 'send_invite_email') {
       const invite = await sendInviteEmail(sb, body.invite_id);
       return res.status(200).json({ invite });
+    }
+    if (action === 'purge') {
+      const result = await purgeInviteFully(sb, body.invite_id);
+      return res.status(200).json(result);
     }
     return res.status(400).json({ error: 'Unknown action' });
   } catch (e) {

@@ -27,6 +27,7 @@ const {
   inviteByMember,
   decorateInvite,
   wipeHarnessDemoData,
+  purgeInviteFully,
   convertDemoOnPackPurchase,
   isConvertedInvite
 } = require('../lib/photo-critique/demo-invite.js');
@@ -344,4 +345,25 @@ test('sendInviteEmail records sent time and rate limits resend', async (t) => {
   assert.ok(sent.invite_sent_at);
   assert.equal(sent.invite_send_count, 1);
   await assert.rejects(() => sendInviteEmail(client, made.invite.id), /wait/i);
+});
+
+test('purgeInviteFully removes an invite so the same email can be invited again', async (t) => {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    t.skip('no supabase');
+    return;
+  }
+  const client = sb();
+  const email = `demo-purge-full-${Date.now()}@critique-demo.test`;
+  t.after(async () => { await wipeHarnessDemoData(client); });
+  const made = await createInvite(client, { name: 'Purge Me', email, photos: 1 }, 'test');
+  await sendOtp(client, made.invite.token, email);
+  const { data: otpRow } = await client.from('critique_demo_invites').select('test_otp').eq('id', made.invite.id).single();
+  await verifyOtp(client, made.invite.token, email, otpRow.test_otp);
+  const gone = await purgeInviteFully(client, made.invite.id);
+  assert.equal(gone.found, true);
+  const { data: leftover } = await client.from('critique_demo_invites').select('id').eq('id', made.invite.id).maybeSingle();
+  assert.equal(leftover, null);
+  const again = await createInvite(client, { name: 'Purge Me', email, photos: 1 }, 'test');
+  assert.ok(again.invite.id);
+  assert.notEqual(again.invite.id, made.invite.id);
 });
