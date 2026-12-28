@@ -6,6 +6,7 @@ import { adminFetch } from '../../../lib/photo-critique/client-session';
 import LoadStatus from '../../../components/admin/LoadStatus';
 import pc from '../../../styles/PhotoCritique.module.css';
 import BookingThankyouPanel from './BookingThankyouPanel';
+import { patchPreviewDecision } from '../../../lib/photo-critique/booking-preview-patch';
 
 const SORT_COLS = [
   { key: 'name' },
@@ -45,6 +46,8 @@ export default function CritiqueDemoAdmin() {
   const [loading, setLoading] = useState(true);
   const [confirmSendId, setConfirmSendId] = useState('');
   const [confirmPurgeId, setConfirmPurgeId] = useState('');
+  const [rowDecideErr, setRowDecideErr] = useState({});
+  const [decidingRow, setDecidingRow] = useState('');
 
   async function load() {
     const res = await adminFetch('/api/photo-critique/demo-admin');
@@ -81,8 +84,8 @@ export default function CritiqueDemoAdmin() {
     return sortedRows(filtered, SORT_COLS);
   }, [invites, sourceFilter, statusFilter, search, sortedRows]);
 
-  async function post(body, reload = true) {
-    setBusy(true);
+  async function post(body, reload = true, { quiet = false } = {}) {
+    if (!quiet) setBusy(true);
     setError('');
     try {
       const res = await adminFetch('/api/photo-critique/demo-admin', {
@@ -94,10 +97,13 @@ export default function CritiqueDemoAdmin() {
       if (reload) await load();
       return json;
     } catch (e) {
-      setError(e.message);
-      return null;
+      if (!quiet) {
+        setError(e.message);
+        return null;
+      }
+      throw e;
     } finally {
-      setBusy(false);
+      if (!quiet) setBusy(false);
     }
   }
 
@@ -123,18 +129,28 @@ export default function CritiqueDemoAdmin() {
   }
 
   async function decideRow(row, decision) {
+    const key = row.order_id;
+    const previous = row.decision || '';
+    setDecidingRow(key);
+    setRowDecideErr((m) => ({ ...m, [key]: '' }));
+    setPreview((p) => patchPreviewDecision(p, row, decision));
     const ids = row.order_ids || [row.order_id];
-    for (const id of ids) {
-      await post({ action: 'booking_decide', order_id: id, decision }, false);
+    try {
+      for (const id of ids) {
+        await post({ action: 'booking_decide', order_id: id, decision }, false, { quiet: true });
+      }
+    } catch (_e) {
+      setPreview((p) => patchPreviewDecision(p, row, previous));
+      setRowDecideErr((m) => ({ ...m, [key]: "Couldn't save, try again" }));
+    } finally {
+      setDecidingRow('');
     }
-    await loadPreview();
   }
 
   async function approveAllGo() {
-    for (const row of preview?.sections?.go || []) {
-      if (row.decision === 'ignored') continue;
-      await decideRow(row, 'approved');
-    }
+    const rows = [...(preview?.sections?.go || []), ...(preview?.sections?.ask || [])]
+      .filter((r) => r.decision !== 'ignored' && r.decision !== 'approved');
+    for (const row of rows) await decideRow(row, 'approved');
   }
 
   async function sendApproved(ids) {
@@ -209,6 +225,8 @@ export default function CritiqueDemoAdmin() {
         setStartDate={setStartDate}
         preview={preview}
         busy={busy}
+        decidingRow={decidingRow}
+        rowDecideErr={rowDecideErr}
         loadPreview={loadPreview}
         onDecide={decideRow}
         onApproveAll={approveAllGo}

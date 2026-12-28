@@ -1,17 +1,33 @@
 import pc from '../../../styles/PhotoCritique.module.css';
 
-function Choice({ row, onDecide }) {
+function Choice({ row, onDecide, decidingRow, rowErr }) {
   const v = row.decision || '';
+  const busyRow = decidingRow === row.order_id;
   return (
     <div className={pc.baChoice}>
-      <button type="button" className={`${pc.baAp} ${v === 'approved' ? pc.baOn : ''}`} onClick={() => onDecide(row, v === 'approved' ? '' : 'approved')}>Approve</button>
-      <button type="button" className={`${pc.baIg} ${v === 'ignored' ? pc.baOn : ''}`} onClick={() => onDecide(row, v === 'ignored' ? '' : 'ignored')}>Ignore</button>
+      <button
+        type="button"
+        className={`${pc.baAp} ${v === 'approved' ? pc.baOn : ''}`}
+        disabled={busyRow}
+        onClick={() => onDecide(row, v === 'approved' ? '' : 'approved')}
+      >
+        Approve
+      </button>
+      <button
+        type="button"
+        className={`${pc.baIg} ${v === 'ignored' ? pc.baOn : ''}`}
+        disabled={busyRow}
+        onClick={() => onDecide(row, v === 'ignored' ? '' : 'ignored')}
+      >
+        Ignore
+      </button>
+      {rowErr ? <span className={pc.error} style={{ display: 'block', fontSize: 12 }}>{rowErr}</span> : null}
     </div>
   );
 }
 
 export default function BookingThankyouPanel({
-  bookingState, startDate, setStartDate, preview, busy, loadPreview, onDecide, onApproveAll, onSend, sendProg, confirmSend, setConfirmSend
+  bookingState, startDate, setStartDate, preview, busy, decidingRow, rowDecideErr, loadPreview, onDecide, onApproveAll, onSend, sendProg, confirmSend, setConfirmSend
 }) {
   const live = Boolean(bookingState?.live_enabled);
   const go = preview?.sections?.go || [];
@@ -21,8 +37,8 @@ export default function BookingThankyouPanel({
   const nAsk = preview?.sections?.counts?.ask || 0;
   const nWont = preview?.sections?.counts?.wont || 0;
   const approved = [...go, ...ask].filter((r) => r.decision === 'approved').length;
-  const ignored = preview?.sections?.counts?.ignored || 0;
-  const toDecide = go.length + ask.length - approved;
+  const ignored = [...go, ...ask].filter((r) => r.decision === 'ignored').length;
+  const toDecide = go.length + ask.length - approved - ignored;
   const sendIds = [...go, ...ask].filter((r) => r.decision === 'approved').flatMap((r) => r.order_ids || [r.order_id]);
 
   return (
@@ -51,11 +67,11 @@ export default function BookingThankyouPanel({
             <thead><tr><th>Customer</th><th>Booked</th><th>What they&apos;ll get</th><th style={{ width: 190 }}>Action</th></tr></thead>
             <tbody>
               {go.map((row) => (
-                <tr key={row.order_id} className={row.decision === 'approved' ? pc.baApproved : (row.decision === 'ignored' ? pc.baIgnored : '')}>
+                <tr key={row.order_id} data-order={row.order_id} className={row.decision === 'approved' ? pc.baApproved : (row.decision === 'ignored' ? pc.baIgnored : '')}>
                   <td>{row.name}<small>{row.booked_stamp || ''}</small></td>
                   <td>{row.booked?.name}<small>{row.booked?.when}</small></td>
                   <td className={pc.baWhat}>{row.what?.line}<small>{row.what?.sub}</small></td>
-                  <td><Choice row={row} onDecide={onDecide} /></td>
+                  <td><Choice row={row} onDecide={onDecide} decidingRow={decidingRow} rowErr={rowDecideErr?.[row.order_id]} /></td>
                 </tr>
               ))}
             </tbody>
@@ -67,11 +83,11 @@ export default function BookingThankyouPanel({
             <thead><tr><th>Customer</th><th>Bought</th><th>Why it&apos;s unclear</th><th>Your choice</th></tr></thead>
             <tbody>
               {ask.map((row) => (
-                <tr key={row.order_id} className={row.decision === 'approved' ? pc.baApproved : (row.decision === 'ignored' ? pc.baIgnored : '')}>
+                <tr key={row.order_id} data-order={row.order_id} className={row.decision === 'approved' ? pc.baApproved : (row.decision === 'ignored' ? pc.baIgnored : '')}>
                   <td>{row.name}<small>{row.booked_stamp || ''}</small></td>
                   <td>{row.product}</td>
                   <td>{row.why}<span className={pc.baFlag}>Shown here so nothing new slips through unseen</span></td>
-                  <td><Choice row={row} onDecide={onDecide} /></td>
+                  <td><Choice row={row} onDecide={onDecide} decidingRow={decidingRow} rowErr={rowDecideErr?.[row.order_id]} /></td>
                 </tr>
               ))}
             </tbody>
