@@ -43,6 +43,12 @@ module.exports = async (req, res) => {
       return res.status(200).json(out);
     }
     const dryRun = String(req.query?.dry_run || '') === '1';
+    const dryFull = String(req.query?.full || '') === '1';
+    if (dryRun && dryFull) {
+      const { dryRunAutomaticPoll } = require('../../lib/photo-critique/booking-thankyou');
+      const out = await dryRunAutomaticPoll(sb, { full: true });
+      return res.status(200).json(out);
+    }
     const out = await pollBookings(sb, { probe: false, dryRun });
     return res.status(200).json(out);
   } catch (e) {
