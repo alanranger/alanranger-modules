@@ -1654,6 +1654,8 @@
 .baIg.baOn::before { content: "✕ "; }
 .baApproved td { background: #14281d; }
 .baIgnored td { opacity: 0.45; }
+.baSent { color: #2fbf6a; font-weight: 700; }
+.baFail { color: #e07070; font-weight: 700; }
 .baFoot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 22px; padding-top: 16px; border-top: 1px solid #232b37; }
 .baFoot p { margin: 0; color: #9aa4b2; font-size: 13px; max-width: 60ch; }
 @media (max-width: 700px) {

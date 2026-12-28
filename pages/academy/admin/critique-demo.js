@@ -6,7 +6,7 @@ import { adminFetch } from '../../../lib/photo-critique/client-session';
 import LoadStatus from '../../../components/admin/LoadStatus';
 import pc from '../../../styles/PhotoCritique.module.css';
 import BookingThankyouPanel from './BookingThankyouPanel';
-import { patchPreviewDecision } from '../../../lib/photo-critique/booking-preview-patch';
+import { patchPreviewDecision, markRowSent, markRowSendFail } from '../../../lib/photo-critique/booking-preview-patch';
 
 const SORT_COLS = [
   { key: 'name' },
@@ -154,16 +154,25 @@ export default function CritiqueDemoAdmin() {
   }
 
   async function sendApproved(ids) {
-    setSendProg({ total: ids.length, done: 0, fails: [] });
-    const json = await post({ action: 'booking_send_approved', order_ids: ids }, false);
-    const results = json?.results || [];
-    setSendProg({
-      total: results.length || ids.length,
-      done: results.length || ids.length,
-      fails: results.filter((r) => !r.ok || r.skip).map((r) => ({ order: r.order_id, reason: r.skip || r.error || 'failed' }))
-    });
+    setBusy(true);
     setConfirmLive(false);
-    await loadPreview();
+    const items = [];
+    setSendProg({ total: ids.length, done: 0, items: [] });
+    try {
+      for (const id of ids) {
+        const json = await post({ action: 'booking_send_approved', order_ids: [id] }, false, { quiet: true });
+        const r = (json && json.results && json.results[0]) || { order_id: id, ok: false, error: 'no result' };
+        items.push(r);
+        setSendProg({ total: ids.length, done: items.length, items: items.slice() });
+        if (r.ok && !r.skip) {
+          setPreview((p) => markRowSent(p, id, r.sent_at || new Date().toISOString()));
+        } else {
+          setPreview((p) => markRowSendFail(p, id, r.skip || r.error || 'Failed'));
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function createInvite(e) {

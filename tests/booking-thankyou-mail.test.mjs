@@ -6,7 +6,7 @@ process.env.CRITIQUE_SESSION_SECRET = process.env.CRITIQUE_SESSION_SECRET || 'te
 const require = createRequire(import.meta.url);
 const { shortEventName, mailKind, buildEmail1, buildEmail2, buildEmail2b } = require('../lib/photo-critique/booking-thankyou-mail.js');
 const { parseEventDate, isOwnPurchase, buildSections } = require('../lib/photo-critique/booking-thankyou.js');
-const { markTestMail, TEST_PREFIX, TEST_BANNER } = require('../lib/photo-critique/email-chrome.js');
+const { markTestMail, isTestSend, TEST_PREFIX, TEST_BANNER } = require('../lib/photo-critique/email-chrome.js');
 const { bookingAcademyTrialUrl } = require('../lib/site-urls.js');
 
 test('shortEventName drops brackets and shouty caps', () => {
@@ -221,6 +221,21 @@ test('booking emails include Academy trial line unless academy_member', () => {
 function escRe(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+test('approval-screen live send is not TEST even when live_enabled is false', () => {
+  const mail = buildEmail1({
+    name: 'Ignatius',
+    email: 'info+booking-send-check@alanranger.com',
+    product_title: 'KENILWORTH Sunset Long Exposure Photography Workshop',
+    event_date: '2027-04-14',
+    access_expires_at: '2027-05-14T12:00:00.000Z',
+    token: 't'
+  });
+  const marked = markTestMail(mail, { source: 'booking_thank_you', liveEnabled: false });
+  assert.equal(isTestSend({ liveEnabled: false }), false);
+  assert.equal(marked.subject.startsWith(TEST_PREFIX), false);
+  assert.equal(marked.html.includes(TEST_BANNER), false);
+});
 
 test('replay and plus-address sends get [TEST] and the grey banner', () => {
   const mail = buildEmail1({

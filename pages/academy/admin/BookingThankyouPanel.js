@@ -1,6 +1,25 @@
 import pc from '../../../styles/PhotoCritique.module.css';
 
-function Choice({ row, onDecide, decidingRow, rowErr }) {
+function sentLabel(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+  } catch (_e) {
+    return '';
+  }
+}
+
+function Choice({ row, onDecide, onRetry, decidingRow, rowErr }) {
+  if (row.sent_at) {
+    return <span className={pc.baSent}>Sent {sentLabel(row.sent_at)}</span>;
+  }
+  if (row.send_error) {
+    return (
+      <div className={pc.baChoice}>
+        <span className={pc.baFail}>Failed — retry</span>
+        <button type="button" className={pc.baGhost} onClick={() => onRetry(row)}>Retry</button>
+      </div>
+    );
+  }
   const v = row.decision || '';
   const busyRow = decidingRow === row.order_id;
   return (
@@ -33,13 +52,17 @@ export default function BookingThankyouPanel({
   const go = preview?.sections?.go || [];
   const ask = preview?.sections?.ask || [];
   const wont = preview?.sections?.wont || [];
-  const nGo = preview?.sections?.counts?.go || 0;
-  const nAsk = preview?.sections?.counts?.ask || 0;
+  const approvedRows = [...go, ...ask].filter((r) => r.decision === 'approved' && !r.sent_at);
+  const nGo = go.filter((r) => !r.sent_at).length;
+  const nAsk = ask.filter((r) => !r.sent_at).length;
   const nWont = preview?.sections?.counts?.wont || 0;
-  const approved = [...go, ...ask].filter((r) => r.decision === 'approved').length;
+  const approved = approvedRows.length;
   const ignored = [...go, ...ask].filter((r) => r.decision === 'ignored').length;
-  const toDecide = go.length + ask.length - approved - ignored;
-  const sendIds = [...go, ...ask].filter((r) => r.decision === 'approved').flatMap((r) => r.order_ids || [r.order_id]);
+  const toDecide = go.length + ask.length - approved - ignored - [...go, ...ask].filter((r) => r.sent_at).length;
+  const sendIds = approvedRows.flatMap((r) => r.order_ids || [r.order_id]);
+  function retryRow(row) {
+    onSend(row.order_ids || [row.order_id]);
+  }
 
   return (
     <div className={pc.baPanel}>
@@ -71,7 +94,7 @@ export default function BookingThankyouPanel({
                   <td>{row.name}<small>{row.booked_stamp || ''}</small></td>
                   <td>{row.booked?.name}<small>{row.booked?.when}</small></td>
                   <td className={pc.baWhat}>{row.what?.line}<small>{row.what?.sub}</small></td>
-                  <td><Choice row={row} onDecide={onDecide} decidingRow={decidingRow} rowErr={rowDecideErr?.[row.order_id]} /></td>
+                  <td><Choice row={row} onDecide={onDecide} onRetry={retryRow} decidingRow={decidingRow} rowErr={rowDecideErr?.[row.order_id]} /></td>
                 </tr>
               ))}
             </tbody>
@@ -87,7 +110,7 @@ export default function BookingThankyouPanel({
                   <td>{row.name}<small>{row.booked_stamp || ''}</small></td>
                   <td>{row.product}</td>
                   <td>{row.why}<span className={pc.baFlag}>Shown here so nothing new slips through unseen</span></td>
-                  <td><Choice row={row} onDecide={onDecide} decidingRow={decidingRow} rowErr={rowDecideErr?.[row.order_id]} /></td>
+                  <td><Choice row={row} onDecide={onDecide} onRetry={retryRow} decidingRow={decidingRow} rowErr={rowDecideErr?.[row.order_id]} /></td>
                 </tr>
               ))}
             </tbody>
@@ -113,9 +136,11 @@ export default function BookingThankyouPanel({
               <div style={{ height: 8, background: 'rgba(255,255,255,0.08)', borderRadius: 8, overflow: 'hidden' }}>
                 <div style={{ height: '100%', width: `${sendProg.total ? Math.round((sendProg.done / sendProg.total) * 100) : 0}%`, background: '#e07a10' }} />
               </div>
-              <p className={pc.hint}>{sendProg.done} of {sendProg.total} sent</p>
-              {(sendProg.fails || []).map((f) => (
-                <p key={f.order} className={pc.error}>{f.order}: {f.reason}</p>
+              <p className={pc.hint}>{sendProg.done} of {sendProg.total} · {sendProg.total ? Math.round((sendProg.done / sendProg.total) * 100) : 0}%</p>
+              {(sendProg.items || []).map((it) => (
+                <p key={it.order_id} className={it.ok && !it.skip ? pc.baSent : pc.baFail}>
+                  {it.name || it.order_id}: {it.ok && !it.skip ? 'sent' : (it.skip || it.error || 'failed')}
+                </p>
               ))}
             </div>
           ) : null}
@@ -128,7 +153,7 @@ export default function BookingThankyouPanel({
             </p>
             {confirmSend ? (
               <div>
-                <p className={pc.hint}>Send {approved} thank-you email{approved === 1 ? '' : 's'} now? Live emails stay off; this send uses the test inbox.</p>
+                <p className={pc.hint}>Send {approved} thank-you emails to real customers now? This can&apos;t be undone.</p>
                 <button type="button" className={pc.baBtn} disabled={busy} onClick={() => onSend(sendIds)}>Send {approved} thank-you email{approved === 1 ? '' : 's'} now</button>
                 {' '}
                 <button type="button" className={pc.baGhost} onClick={() => setConfirmSend(false)}>Cancel</button>
