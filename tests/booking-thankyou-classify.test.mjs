@@ -24,6 +24,21 @@ test('Alan decisions: RPS and calendar exclude; foundation packs qualify', () =>
   }).action, 'qualify');
 });
 
+test('Squarespace titles qualify even when the product URL is not the public page', () => {
+  assert.equal(classifyLine({
+    productName: 'KENILWORTH Sunset Long Exposure Photography Workshop',
+    productUrl: 'https://alanranger.squarespace.com/commerce/products/abc'
+  }).action, 'qualify');
+  assert.equal(classifyLine({
+    productName: 'Beginners Photography Course | 3 Weekly Evening Classes',
+    productUrl: ''
+  }).reason, 'course');
+  assert.equal(classifyLine({
+    productName: 'Online Photography Classes 121 - Zoom - Package Options',
+    productUrl: ''
+  }).reason, '121');
+});
+
 test('workshops, courses, 1-2-1 and Pick n Mix qualify; downloads unclassified', () => {
   assert.equal(classifyLine({
     productName: 'Woodland Photography Walk',
