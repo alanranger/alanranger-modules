@@ -4,9 +4,10 @@ import { createRequire } from 'module';
 
 process.env.CRITIQUE_SESSION_SECRET = process.env.CRITIQUE_SESSION_SECRET || 'test-secret';
 const require = createRequire(import.meta.url);
-const { shortEventName, mailKind, buildEmail1, buildEmail2 } = require('../lib/photo-critique/booking-thankyou-mail.js');
+const { shortEventName, mailKind, buildEmail1, buildEmail2, buildEmail2b } = require('../lib/photo-critique/booking-thankyou-mail.js');
 const { parseEventDate, isOwnPurchase, buildSections } = require('../lib/photo-critique/booking-thankyou.js');
 const { markTestMail, TEST_PREFIX, TEST_BANNER } = require('../lib/photo-critique/email-chrome.js');
+const { bookingAcademyTrialUrl } = require('../lib/site-urls.js');
 
 test('shortEventName drops brackets and shouty caps', () => {
   assert.equal(
@@ -191,6 +192,59 @@ test('live customer booking_thank_you mail has no TEST prefix or banner', () => 
   assert.equal(marked.subject.startsWith(TEST_PREFIX), false);
   assert.equal(marked.html.includes(TEST_BANNER), false);
   assert.equal(marked.text.includes(TEST_BANNER), false);
+});
+
+test('booking emails include Academy trial line unless academy_member', () => {
+  const base = {
+    name: 'Sam Test',
+    email: 'a@b.c',
+    product_title: 'KENILWORTH Sunset Long Exposure Photography Workshop',
+    event_date: '2027-04-14',
+    access_expires_at: '2027-05-14T12:00:00.000Z',
+    token: 't'
+  };
+  const trial = bookingAcademyTrialUrl();
+  const e1 = buildEmail1(base);
+  assert.match(e1.html, /2 free critiques every month/);
+  assert.match(e1.html, new RegExp(escRe(trial)));
+  const member = buildEmail1({ ...base, academy_member: true });
+  assert.doesNotMatch(member.html, /Start your free 14-day trial/);
+  const e2 = buildEmail2(base);
+  const zoomPos = e2.html.indexOf('Book a Zoom lesson');
+  const academyPos = e2.html.indexOf('Start your free 14-day trial');
+  const rulePos = e2.html.indexOf('border-top:1px solid #eceef0');
+  const reviewPos = e2.html.indexOf('Leave a Google review');
+  assert.ok(zoomPos > -1 && academyPos > zoomPos && rulePos > academyPos && reviewPos > rulePos);
+});
+
+function escRe(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+test('academy trial line is in emails 1, 2 and 2b and hidden for members', () => {
+  const invite = {
+    name: 'Sam Test',
+    email: 'a@b.c',
+    product_title: 'KENILWORTH Sunset Long Exposure Photography Workshop',
+    event_date: '2027-04-14',
+    access_expires_at: '2027-05-14T12:00:00.000Z',
+    token: 't'
+  };
+  const one = buildEmail1(invite);
+  const two = buildEmail2(invite);
+  const twoB = buildEmail2b(invite);
+  for (const mail of [one, two, twoB]) {
+    assert.match(mail.html, /2 free critiques every month/);
+    assert.match(mail.html, /src=booking-email/);
+    assert.match(mail.html, /Start your free 14-day trial/);
+    assert.match(mail.text, /src=booking-email/);
+  }
+  const zoomAt = two.html.indexOf('Book a Zoom lesson');
+  const academyAt = two.html.indexOf('Start your free 14-day trial');
+  const reviewAt = two.html.indexOf('Leave a Google review');
+  assert.equal(zoomAt < academyAt && academyAt < reviewAt, true);
+  const member = buildEmail1({ ...invite, academy_member: true });
+  assert.doesNotMatch(member.html, /2 free critiques every month/);
 });
 
 test('replay and plus-address sends get [TEST] and the grey banner', () => {
