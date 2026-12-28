@@ -226,7 +226,8 @@ test('1 admin invite → UI OTP → real critique → one re-edit → second re-
   await page.screenshot({ path: path.join(SHOTS, 'screen4-critique-top-375.png'), clip: { x: 0, y: 0, width: 375, height: 180 } });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: path.join(SHOTS, 'screen4-critique-top-1280.png'), clip: { x: 0, y: 0, width: 1280, height: 160 } });
-  const { data: invA } = await client.from('critique_demo_invites').select('member_id,account_id').eq('email', emailA).single();
+  const { data: invA } = await client.from('critique_demo_invites').select('member_id,account_id').eq('id', created.invite.id).single();
+  expect(invA?.member_id, JSON.stringify(invA)).toBeTruthy();
   const reeditId = await mockComplete(client, invA.member_id, emailA, invA.account_id, critiqueId);
   await page.goto(`${base}${PATHS.CRITIQUE_TOOL}/${reeditId}?session=${encodeURIComponent(sessionA)}&demo=1`);
   await expect(page.getByText(/re-edit|What changed|Try another photo/i).first()).toBeVisible({ timeout: 20000 });
