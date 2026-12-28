@@ -165,6 +165,8 @@ test('decorateInvite before sign-in uses invite allowance and lapse wording', as
   const d = await decorateInvite(client, made.invite);
   assert.equal(d.reedits_used, 0);
   assert.equal(d.reedits_allowed, 6);
+  assert.equal(d.pack_bought, 0);
+  assert.equal(d.pack_used, 0);
   assert.match(d.expires_admin, /Invite lapses/);
   assert.match(d.expires_admin, /30 days access once accepted/);
   assert.equal(d.link_live, true);
@@ -318,6 +320,9 @@ test('pack purchase converts demo invite and skips expiry purge', async (t) => {
   assert.ok(acct.converted_from_demo_at);
   const decorated = await decorateInvite(client, invite);
   assert.equal(decorated.status, 'Converted');
+  assert.equal(decorated.pack_bought, 3);
+  assert.equal(decorated.pack_used, 0);
+  assert.equal(decorated.pack_left, 3);
   const { error: insErr } = await client.from('critiques').insert({
     member_id: verified.memberId,
     source: 'member',

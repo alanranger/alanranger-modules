@@ -125,6 +125,7 @@ export default function CritiqueDemoAdmin() {
               <th>Invited</th>
               <th>Photos used</th>
               <th>Re-edits used</th>
+              <th>Pack used</th>
               <th>Expires</th>
               <th>Status</th>
               <th>Invite link</th>
@@ -142,6 +143,9 @@ export default function CritiqueDemoAdmin() {
                 </td>
                 <td data-l="Photos used">{row.photos_used} of {row.photos_allowed}</td>
                 <td data-l="Re-edits used">{row.reedits_used} of {row.reedits_allowed}</td>
+                <td data-l="Pack used" title="Pack critiques used of bought">
+                  {row.pack_bought ? `${row.pack_used} of ${row.pack_bought}` : '—'}
+                </td>
                 <td data-l="Expires">{row.expires_admin || row.expires_label}</td>
                 <td data-l="Status" className={`${pc.st} ${row.status === 'Active' || row.status === 'Converted' ? pc.stOk : row.status === 'Revoked' ? pc.stX : pc.stDone}`}>
                   {row.status === 'Converted' ? 'Converted · pack buyer' : row.status}
