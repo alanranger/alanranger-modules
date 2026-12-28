@@ -174,6 +174,29 @@ test('decorateInvite before sign-in uses invite allowance and lapse wording', as
   assert.match(d.link, /\/tools\/photo-critique\/demo\?invite=/);
 });
 
+test('createInvite allows 10 photos and 10 re-edits', async (t) => {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    t.skip('no supabase');
+    return;
+  }
+  const client = sb();
+  const email = `demo-pw-max10-${Date.now()}@critique-demo.test`;
+  t.after(async () => { await wipeHarnessDemoData(sb()); });
+  const made = await createInvite(client, {
+    name: 'Max Ten', email, photos: 10, re_edits_per_photo: 10, access_days: 30
+  }, 'test');
+  assert.equal(made.invite.photos_allowed, 10);
+  assert.equal(made.invite.re_edits_per_photo, 10);
+  await assert.rejects(
+    () => createInvite(client, { name: 'Over', email: `over-${Date.now()}@critique-demo.test`, photos: 11 }, 'test'),
+    /out of range/i
+  );
+  await assert.rejects(
+    () => createInvite(client, { name: 'Over', email: `over-r-${Date.now()}@critique-demo.test`, re_edits_per_photo: 11 }, 'test'),
+    /out of range/i
+  );
+});
+
 test('demo invite: OTP, 6 credits, re-edit cap, isolation, +1/+7, revoke, expiry', async (t) => {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     t.skip('no supabase');

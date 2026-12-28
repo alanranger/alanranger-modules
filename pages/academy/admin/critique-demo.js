@@ -107,8 +107,8 @@ export default function CritiqueDemoAdmin() {
       <form className={pc.demoForm} onSubmit={createInvite}>
         <label>Name<input className={pc.input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>
         <label>Email<input className={pc.input} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></label>
-        <label>Photos<input className={pc.input} type="number" min="1" max="20" value={form.photos} onChange={(e) => setForm({ ...form, photos: e.target.value })} /></label>
-        <label>Re-edits per photo<input className={pc.input} type="number" min="0" max="5" value={form.re_edits_per_photo} onChange={(e) => setForm({ ...form, re_edits_per_photo: e.target.value })} /></label>
+        <label>Photos<input className={pc.input} type="number" min="1" max="10" value={form.photos} onChange={(e) => setForm({ ...form, photos: e.target.value })} /></label>
+        <label>Re-edits per photo<input className={pc.input} type="number" min="0" max="10" value={form.re_edits_per_photo} onChange={(e) => setForm({ ...form, re_edits_per_photo: e.target.value })} /></label>
         <label>Access lasts (days)<input className={pc.input} type="number" min="1" max="90" value={form.access_days} onChange={(e) => setForm({ ...form, access_days: e.target.value })} /></label>
         <label className={pc.demoCheck}>
           <input type="checkbox" checked={form.email_invite_now} onChange={(e) => setForm({ ...form, email_invite_now: e.target.checked })} />
