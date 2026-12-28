@@ -33,7 +33,8 @@ module.exports = async (req, res) => {
     const sb = getSupabase();
     if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
     if (replay) {
-      const out = await replayOrder(sb, replay, to);
+      const preview = String(req.query?.preview || '') === '1';
+      const out = await replayOrder(sb, replay, to, { preview });
       return res.status(200).json(out);
     }
     const out = await pollBookings(sb, { probe: false });
