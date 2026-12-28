@@ -133,6 +133,7 @@ export default function CritiqueDemoAdmin() {
           <option value="all">all invites</option>
           <option value="manual">manual</option>
           <option value="booking_thank_you">booking thank-you</option>
+          <option value="booking_thankyou_test">booking test</option>
         </select>
       </label>
 
@@ -251,7 +252,7 @@ export default function CritiqueDemoAdmin() {
                     >
                       +7 days
                     </button>
-                    {row.source === 'booking_thank_you' && !row.reminder_sent_at ? (
+                    {(row.source === 'booking_thank_you' || row.source === 'booking_thankyou_test') && !row.reminder_sent_at ? (
                       <button
                         type="button"
                         className={pc.actSend}

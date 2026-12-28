@@ -1,5 +1,7 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
-const { pollBookings, sqsKey } = require('../../lib/photo-critique/booking-thankyou');
+const {
+  pollBookings, sqsKey, catalogOrders, replayOrder, TEST_TO
+} = require('../../lib/photo-critique/booking-thankyou');
 
 function cronOk(req) {
   const secret = process.env.CRON_SECRET || process.env.ADMIN_CRON_SECRET;
@@ -15,15 +17,25 @@ module.exports = async (req, res) => {
   }
   if (!cronOk(req)) return res.status(401).json({ error: 'Unauthorized' });
   const probe = String(req.query?.probe || '') === '1';
+  const catalog = String(req.query?.catalog || '') === '1';
+  const replay = String(req.query?.replay || '').trim();
+  const to = String(req.query?.to || TEST_TO).trim().toLowerCase();
   try {
+    if (!sqsKey()) return res.status(500).json({ ok: false, error: 'missing_env:SQUARESPACE_API_KEY', key_present: false });
     if (probe) {
-      if (!sqsKey()) return res.status(500).json({ ok: false, error: 'missing_env:SQUARESPACE_API_KEY', key_present: false });
       const out = await pollBookings(null, { probe: true });
+      return res.status(200).json(out);
+    }
+    if (catalog) {
+      const out = await catalogOrders(60);
       return res.status(200).json(out);
     }
     const sb = getSupabase();
     if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
-    if (!sqsKey()) return res.status(500).json({ ok: false, error: 'missing_env:SQUARESPACE_API_KEY', key_present: false });
+    if (replay) {
+      const out = await replayOrder(sb, replay, to);
+      return res.status(200).json(out);
+    }
     const out = await pollBookings(sb, { probe: false });
     return res.status(200).json(out);
   } catch (e) {
