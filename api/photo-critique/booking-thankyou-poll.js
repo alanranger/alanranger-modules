@@ -42,7 +42,8 @@ module.exports = async (req, res) => {
       const out = await replayOrder(sb, replay, to, { preview });
       return res.status(200).json(out);
     }
-    const out = await pollBookings(sb, { probe: false });
+    const dryRun = String(req.query?.dry_run || '') === '1';
+    const out = await pollBookings(sb, { probe: false, dryRun });
     return res.status(200).json(out);
   } catch (e) {
     const status = e.status === 401 ? 502 : 500;

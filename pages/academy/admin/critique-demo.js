@@ -147,6 +147,19 @@ export default function CritiqueDemoAdmin() {
     }
   }
 
+  async function toggleAutomatic(enabled) {
+    setBusy(true);
+    try {
+      const json = await post({ action: 'booking_set_automatic', enabled }, false);
+      if (json?.booking_state) {
+        setBookingState(json.booking_state);
+        if (preview) await loadPreview();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function approveAllGo() {
     const rows = [...(preview?.sections?.go || []), ...(preview?.sections?.ask || [])]
       .filter((r) => r.decision !== 'ignored' && r.decision !== 'approved');
@@ -243,6 +256,7 @@ export default function CritiqueDemoAdmin() {
         sendProg={sendProg}
         confirmSend={confirmLive}
         setConfirmSend={setConfirmLive}
+        onToggleAutomatic={toggleAutomatic}
       />
       <div className="ar-admin-filters" style={{ margin: '0 0 12px' }}>
         <label className={pc.hint} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Search

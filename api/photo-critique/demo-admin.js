@@ -24,7 +24,9 @@ const {
   sendOneLive,
   saveDecision,
   resetDecisions,
-  sendApproved
+  sendApproved,
+  setAutomaticSending,
+  dryRunAutomaticPoll
 } = require('../../lib/photo-critique/booking-thankyou');
 
 module.exports = async (req, res) => {
@@ -102,6 +104,14 @@ module.exports = async (req, res) => {
     }
     if (action === 'booking_send_approved') {
       const out = await sendApproved(sb, body.order_ids || []);
+      return res.status(200).json(out);
+    }
+    if (action === 'booking_set_automatic') {
+      const state = await setAutomaticSending(sb, Boolean(body.enabled));
+      return res.status(200).json({ ok: true, booking_state: state });
+    }
+    if (action === 'booking_dry_run_automatic') {
+      const out = await dryRunAutomaticPoll(sb);
       return res.status(200).json(out);
     }
     return res.status(400).json({ error: 'Unknown action' });

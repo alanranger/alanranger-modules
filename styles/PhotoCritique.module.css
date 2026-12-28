@@ -1622,6 +1622,12 @@
 }
 
 .baPanel { background: #131821; border: 1px solid #232b37; border-radius: 12px; padding: 18px; margin: 0 0 16px; }
+.baAutoBanner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-radius: 10px; padding: 12px 14px; margin: 10px 0 6px; font-weight: 600; font-size: 14px; }
+.baAutoOn { background: #14281d; border: 1px solid #2f9e5b; color: #b8f0cd; }
+.baAutoOff { background: #2a313c; border: 1px solid #3a4656; color: #c7cfda; }
+.baTurnOn { background: #2fbf6a; color: #06210f; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 700; font: inherit; cursor: pointer; }
+.baPollOk { font-size: 13px; color: #9aa4b2; margin: 0 0 8px; }
+.baPollStale { font-size: 13px; color: #e0a640; margin: 0 0 8px; font-weight: 600; }
 .baH1 { font-size: 19px; margin: 0 0 4px; color: #e8ecf1; }
 .baStatus { display: inline-block; background: #2a313c; color: #c7cfda; border-radius: 99px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
 .baTop { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 14px 0 6px; }
