@@ -18,6 +18,14 @@ const SORT_COLS = [
   { key: 'link' }
 ];
 
+const PREVIEW_COLS = [
+  { key: 'order_date' },
+  { key: 'name' },
+  { key: 'product' },
+  { key: 'event_date' },
+  { key: 'verdict' }
+];
+
 const emptyForm = {
   name: '', email: '', photos: '3', re_edits_per_photo: '1', access_days: '30', email_invite_now: false
 };
@@ -26,11 +34,17 @@ export default function CritiqueDemoAdmin() {
   const router = useRouter();
   const [invites, setInvites] = useState([]);
   const [bookingStats, setBookingStats] = useState(null);
+  const [bookingState, setBookingState] = useState(null);
   const [unclassified, setUnclassified] = useState([]);
   const [sourceFilter, setSourceFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const { sortColumn, sortDir, handleSort, sortedRows } = useTableSort('invited', 'desc');
+  const previewSort = useTableSort('order_date', 'desc');
+  const [startDate, setStartDate] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [confirmLive, setConfirmLive] = useState(false);
+  const [sendProg, setSendProg] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
@@ -47,7 +61,9 @@ export default function CritiqueDemoAdmin() {
     if (!res.ok) throw new Error(json.error || 'Failed');
     setInvites(json.invites || []);
     setBookingStats(json.booking_stats || null);
+    setBookingState(json.booking_state || null);
     setUnclassified(json.unclassified || []);
+    if (json.booking_state?.start_date) setStartDate(json.booking_state.start_date);
     setLoading(false);
   }
 
@@ -73,7 +89,12 @@ export default function CritiqueDemoAdmin() {
     return sortedRows(filtered, SORT_COLS);
   }, [invites, sourceFilter, statusFilter, search, sortedRows]);
 
-  async function post(body) {
+  const previewRows = useMemo(
+    () => previewSort.sortedRows(preview?.rows || [], PREVIEW_COLS),
+    [preview, previewSort.sortedRows]
+  );
+
+  async function post(body, reload = true) {
     setBusy(true);
     setError('');
     try {
@@ -83,7 +104,7 @@ export default function CritiqueDemoAdmin() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || 'Failed');
-      await load();
+      if (reload) await load();
       return json;
     } catch (e) {
       setError(e.message);
@@ -100,6 +121,33 @@ export default function CritiqueDemoAdmin() {
     } catch (_e) {
       setCopied(text);
     }
+  }
+
+  async function loadPreview() {
+    if (!startDate) {
+      setError('Pick a start date first');
+      return;
+    }
+    const json = await post({ action: 'booking_preview', start_date: startDate }, false);
+    if (json) {
+      setPreview(json);
+      setConfirmLive(false);
+    }
+  }
+
+  async function switchOnAndSend() {
+    const qualify = (preview?.rows || []).filter((r) => String(r.verdict || '').startsWith('qualify'));
+    setSendProg({ total: qualify.length, done: 0, fails: [] });
+    for (const row of qualify) {
+      const json = await post({ action: 'booking_send_one', order_id: row.order_id }, false);
+      setSendProg((p) => ({
+        total: p.total,
+        done: p.done + 1,
+        fails: json?.ok && !json.skip ? p.fails : [...p.fails, { order: row.order_number, reason: json?.skip || json?.error || 'failed' }]
+      }));
+    }
+    await post({ action: 'booking_go_live', start_date: startDate }, true);
+    setConfirmLive(false);
   }
 
   async function createInvite(e) {
@@ -154,6 +202,85 @@ export default function CritiqueDemoAdmin() {
           Booking thank-you: {bookingStats.sent} sent · {bookingStats.used} used · {bookingStats.reedits} re-edits · {bookingStats.packs} packs bought · ${bookingStats.cost_usd} AI cost
         </p>
       ) : null}
+
+      <div className="ar-admin-card" style={{ padding: 16, margin: '0 0 16px' }}>
+        <h2 className="ar-admin-card-title" style={{ fontSize: 16, margin: '0 0 8px' }}>Booking thank-you</h2>
+        <p style={{ margin: '0 0 10px', fontWeight: 700, color: bookingState?.live_enabled ? '#22c55e' : 'var(--ar-muted, #94a3b8)' }}>
+          {bookingState?.live_enabled
+            ? `Live emails: ON since ${bookingState.start_date || bookingState.go_live_at}`
+            : 'Live emails: OFF'}
+        </p>
+        <div className="ar-admin-filters" style={{ margin: '0 0 10px' }}>
+          <label className={pc.hint} style={{ display: 'flex', flexDirection: 'column', gap: 4 }} title="Orders on or after this date qualify">Start date
+            <input className={pc.input} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </label>
+          <button type="button" className={pc.btn} disabled={busy || !startDate} onClick={loadPreview}>Load preview</button>
+        </div>
+        <p className={pc.hint} style={{ margin: '0 0 10px' }}>
+          Past events: email 1 only, expiry 30 days from send, no reminder. Future events keep the 2–3 day reminder.
+        </p>
+        {preview?.counts ? (
+          <p className={pc.hint} style={{ margin: '0 0 10px' }}>
+            {preview.counts.invite} would be invited · {preview.counts.excluded} excluded · {preview.counts.unclassified} unclassified
+            {preview.counts.skip_member ? ` · ${preview.counts.skip_member} skip: member` : ''}
+            {preview.counts.skip_12m ? ` · ${preview.counts.skip_12m} skip: 12-month` : ''}
+          </p>
+        ) : null}
+        {previewRows.length ? (
+          <div className={pc.scroll} style={{ overflowX: 'hidden', maxWidth: '100%' }}>
+            <table className={`${pc.stack} ${pc.demoTable}`}>
+              <thead>
+                <tr>
+                  <SortableTh column="order_date" label="Order date" title="Squarespace order date" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
+                  <SortableTh column="name" label="Buyer" title="Buyer name — email is masked" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className="ar-sortable-th" />
+                  <SortableTh column="product" label="Product" title="Line that drove the verdict" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className="ar-sortable-th" />
+                  <SortableTh column="event_date" label="Event date" title="Parsed event date, if any" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className={`ar-sortable-th ${pc.demoFit}`} />
+                  <SortableTh column="verdict" label="Verdict" title="What would happen if you switch on" sortColumn={previewSort.sortColumn} sortDir={previewSort.sortDir} onSort={previewSort.handleSort} className="ar-sortable-th" />
+                </tr>
+              </thead>
+              <tbody>
+                {previewRows.map((row) => (
+                  <tr key={row.order_id || row.order_number}>
+                    <td className={pc.demoFit} title={row.order_date}>{row.order_date || '—'}</td>
+                    <td title={`${row.name} · ${row.email_masked}`}>{row.name}<br /><span className={pc.hint}>{row.email_masked}</span></td>
+                    <td title={row.product}>{row.product || '—'}</td>
+                    <td className={pc.demoFit} title={row.event_date || 'No event date'}>{row.event_date || '—'}</td>
+                    <td title={row.verdict}>{row.verdict}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {sendProg ? (
+          <div style={{ margin: '10px 0' }}>
+            <div style={{ height: 8, background: 'rgba(255,255,255,0.08)', borderRadius: 8, overflow: 'hidden' }}>
+              <div style={{
+                height: '100%',
+                width: `${sendProg.total ? Math.round((sendProg.done / sendProg.total) * 100) : 0}%`,
+                background: '#E57200'
+              }}
+              />
+            </div>
+            <p className={pc.hint}>{sendProg.done} of {sendProg.total} sent</p>
+            {sendProg.fails.map((f) => (
+              <p key={f.order} className={pc.error}>#{f.order}: {f.reason}</p>
+            ))}
+          </div>
+        ) : null}
+        {preview?.counts?.invite && !bookingState?.live_enabled ? (
+          confirmLive ? (
+            <div>
+              <p className={pc.hint}>This will send {preview.counts.invite} thank-you emails now to real customers. Continue?</p>
+              <button type="button" className={pc.btn} disabled={busy} onClick={switchOnAndSend}>Send {preview.counts.invite} emails</button>
+              {' '}
+              <button type="button" className={pc.btn} disabled={busy} onClick={() => setConfirmLive(false)}>Cancel</button>
+            </div>
+          ) : (
+            <button type="button" className={pc.btn} disabled={busy} onClick={() => setConfirmLive(true)}>Switch on and send</button>
+          )
+        ) : null}
+      </div>
       <div className="ar-admin-filters" style={{ margin: '0 0 12px' }}>
         <label className={pc.hint} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Search
           <input className={pc.input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />

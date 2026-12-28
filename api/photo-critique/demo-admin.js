@@ -17,7 +17,11 @@ const {
 const {
   bookingStats,
   listUnclassified,
-  runReminders
+  runReminders,
+  getBookingState,
+  previewFromStart,
+  enableLive,
+  sendOneLive
 } = require('../../lib/photo-critique/booking-thankyou');
 
 module.exports = async (req, res) => {
@@ -35,11 +39,12 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       const invites = await listInvites(sb);
-      const [booking_stats, unclassified] = await Promise.all([
+      const [booking_stats, unclassified, booking_state] = await Promise.all([
         bookingStats(sb),
-        listUnclassified(sb)
+        listUnclassified(sb),
+        getBookingState(sb)
       ]);
-      return res.status(200).json({ invites, booking_stats, unclassified });
+      return res.status(200).json({ invites, booking_stats, unclassified, booking_state });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     const body = readBody(req);
@@ -70,6 +75,18 @@ module.exports = async (req, res) => {
     }
     if (action === 'booking_reminder') {
       const out = await runReminders(sb, { forceId: body.invite_id, ignoreHour: true });
+      return res.status(200).json(out);
+    }
+    if (action === 'booking_preview') {
+      const out = await previewFromStart(sb, body.start_date);
+      return res.status(200).json(out);
+    }
+    if (action === 'booking_go_live') {
+      const state = await enableLive(sb, body.start_date);
+      return res.status(200).json({ ok: true, booking_state: state });
+    }
+    if (action === 'booking_send_one') {
+      const out = await sendOneLive(sb, body.order_id);
       return res.status(200).json(out);
     }
     return res.status(400).json({ error: 'Unknown action' });
