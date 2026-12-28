@@ -11,7 +11,7 @@ const {
   lookupPendingSignupSource,
   normalizeSignupSource,
 } = require('../../lib/signupSource');
-const { grantPackFromCheckout } = require('../../lib/photo-critique/packs');
+const { grantPackFromCheckout, packCheckoutPayable } = require('../../lib/photo-critique/packs');
 
 // Academy app ID for filtering
 const ACADEMY_APP_ID = 'app_cmjlwl7re00440stg3ri2dud8';
@@ -417,6 +417,10 @@ module.exports = async (req, res) => {
     const stripe = getStripe();
 
     if (event.type === 'checkout.session.completed' && obj?.metadata?.pack_key) {
+      if (!packCheckoutPayable(obj)) {
+        console.log('[stripe-webhook] pack checkout skipped', obj?.id, obj?.payment_status);
+        return res.status(200).json({ received: true, pack: false, skipped: true, reason: 'unpaid' });
+      }
       const pack = await grantPackFromCheckout(supabaseAdmin, obj);
       return res.status(200).json({ received: true, pack: true, ...pack });
     }

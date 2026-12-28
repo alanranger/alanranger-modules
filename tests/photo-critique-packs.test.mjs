@@ -16,7 +16,8 @@ const {
   annualOnlyError,
   packProductName,
   PACK_TERMS,
-  packPaidPence
+  packPaidPence,
+  packCheckoutPayable
 } = require('../lib/photo-critique/packs.js');
 const {
   remainingBySource,
@@ -51,6 +52,14 @@ test('£0 Stripe total is stored as 0 pence, not the catalogue price', () => {
   assert.equal(packPaidPence({ amount_total: 0 }, 1200), 0);
   assert.equal(packPaidPence({ amount_total: 1200 }, 1200), 1200);
   assert.equal(packPaidPence({}, 1200), 1200);
+});
+
+test('pack webhook grants paid and no_payment_required, not unpaid or expired', () => {
+  assert.equal(packCheckoutPayable({ payment_status: 'paid' }), true);
+  assert.equal(packCheckoutPayable({ payment_status: 'no_payment_required' }), true);
+  assert.equal(packCheckoutPayable({ payment_status: 'unpaid' }), false);
+  assert.equal(packCheckoutPayable({ payment_status: 'unpaid', status: 'expired' }), false);
+  assert.equal(packCheckoutPayable({}), false);
 });
 
 test('12 calendar months is same UTC date next year, not 365 days', () => {
