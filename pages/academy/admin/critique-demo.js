@@ -159,10 +159,20 @@ export default function CritiqueDemoAdmin() {
                 </td>
                 <td data-l="Actions" className={pc.demoActions}>
                   <div className={pc.acts}>
-                    <button type="button" className={pc.actCopy} onClick={() => copyCell(row.id, 'link', row.link)}>
+                    <button
+                      type="button"
+                      className={pc.actCopy}
+                      title="Copy the invite URL"
+                      onClick={() => copyCell(row.id, 'link', row.link)}
+                    >
                       {copiedCell === `${row.id}:link` ? 'Copied' : 'Copy link'}
                     </button>
-                    <button type="button" className={pc.actCopy} onClick={() => copyCell(row.id, 'message', row.paste_message)}>
+                    <button
+                      type="button"
+                      className={pc.actCopy}
+                      title="Copy a paste-ready invite message"
+                      onClick={() => copyCell(row.id, 'message', row.paste_message)}
+                    >
                       {copiedCell === `${row.id}:message` ? 'Copied' : 'Copy message'}
                     </button>
                     {row.invite_email_eligible && confirmSendId !== row.id ? (
@@ -170,6 +180,9 @@ export default function CritiqueDemoAdmin() {
                         type="button"
                         className={pc.actSend}
                         disabled={busy || row.invite_resend_in_sec > 0}
+                        title={row.invite_resend_in_sec > 0
+                          ? 'Wait 10 minutes between sends'
+                          : (row.invite_sent_at ? 'Email the invite again' : 'Email the invite now')}
                         onClick={() => setConfirmSendId(row.id)}
                       >
                         {row.invite_sent_at
@@ -183,6 +196,7 @@ export default function CritiqueDemoAdmin() {
                           type="button"
                           className={pc.actSend}
                           disabled={busy}
+                          title={`Send the invite email to ${row.email}`}
                           onClick={async () => {
                             const json = await post({ action: 'send_invite_email', invite_id: row.id });
                             if (json) setConfirmSendId('');
@@ -190,16 +204,36 @@ export default function CritiqueDemoAdmin() {
                         >
                           Send
                         </button>
-                        <button type="button" className={pc.actCopy} disabled={busy} onClick={() => setConfirmSendId('')}>Cancel</button>
+                        <button type="button" className={pc.actCopy} disabled={busy} title="Don't send" onClick={() => setConfirmSendId('')}>Cancel</button>
                       </>
                     ) : null}
-                    <button type="button" className={pc.actPlus} disabled={busy || row.converted} onClick={() => post({ action: 'add_photo', invite_id: row.id })} title={row.converted ? 'Pack buyers use purchased credits' : ''}>+1 photo</button>
-                    <button type="button" className={pc.actPlus} disabled={busy || row.converted} onClick={() => post({ action: 'add_days', invite_id: row.id })} title={row.converted ? 'No demo extension after pack purchase' : ''}>+7 days</button>
+                    <button
+                      type="button"
+                      className={pc.actPlus}
+                      disabled={busy || row.converted}
+                      onClick={() => post({ action: 'add_photo', invite_id: row.id })}
+                      title={row.converted ? 'Pack buyers use purchased credits' : 'Allow one more original photo on this demo'}
+                    >
+                      +1 photo
+                    </button>
+                    <button
+                      type="button"
+                      className={pc.actPlus}
+                      disabled={busy || row.converted}
+                      onClick={() => post({ action: 'add_days', invite_id: row.id })}
+                      title={row.converted ? 'No demo extension after pack purchase' : 'Add 7 days to this demo'}
+                    >
+                      +7 days
+                    </button>
                     <button
                       type="button"
                       className={pc.actRevoke}
                       disabled={busy || row.status === 'Revoked'}
-                      title={row.converted ? 'Still blocks sign-in and uploads (pack credits remain on the account until used or expired)' : ''}
+                      title={row.converted
+                        ? 'Block sign-in and uploads. Pack credits stay until used or expired.'
+                        : row.status === 'Revoked'
+                          ? 'This demo is already revoked'
+                          : 'Stop this demo now. The row stays in the table.'}
                       onClick={() => post({ action: 'revoke', invite_id: row.id })}
                     >
                       Revoke
@@ -210,6 +244,7 @@ export default function CritiqueDemoAdmin() {
                           type="button"
                           className={pc.actDelete}
                           disabled={busy}
+                          title="Permanently delete this invite, critiques and account"
                           onClick={async () => {
                             const json = await post({ action: 'purge', invite_id: row.id });
                             if (json) setConfirmPurgeId('');
@@ -217,13 +252,14 @@ export default function CritiqueDemoAdmin() {
                         >
                           Confirm delete
                         </button>
-                        <button type="button" className={pc.actCopy} disabled={busy} onClick={() => setConfirmPurgeId('')}>Cancel</button>
+                        <button type="button" className={pc.actCopy} disabled={busy} title="Don't delete" onClick={() => setConfirmPurgeId('')}>Cancel</button>
                       </>
                     ) : (
                       <button
                         type="button"
                         className={pc.actDelete}
                         disabled={busy}
+                        title="Permanently delete this invite and its records"
                         onClick={() => setConfirmPurgeId(row.id)}
                       >
                         Delete
