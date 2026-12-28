@@ -1149,7 +1149,7 @@ export default function PhotoCritiqueUploadPage() {
                   >
                     <p className={styles.stepHelp} data-ar-step-help="1">
                       JPG only. Preparation stays on your device. Large photos are resized automatically for the critique
-                      (long edge capped at 4,000px) — there is no strict minimum size, but clearer detail helps.
+                      (long edge capped at 4,000px) — larger files help with details.
                     </p>
                     {fileDims && Math.max(fileDims.w, fileDims.h) < 2000 ? (
                       <p className={styles.stepHelp} style={{ color: '#fbbf24', marginTop: 8 }}>
