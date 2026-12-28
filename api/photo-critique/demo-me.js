@@ -32,7 +32,7 @@ module.exports = async (req, res) => {
       photos_used: usage.photos_used,
       reedits_used: usage.reedits_used,
       re_edits_per_photo: usage.re_edits_per_photo,
-      days_left: usage.converted ? null : usage.days_left,
+      days_left: usage.days_left,
       expires_label: usage.expires_label,
       status: usage.status,
       access_expires_at: usage.access_expires_at

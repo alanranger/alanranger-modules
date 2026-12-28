@@ -521,6 +521,7 @@ test('11 demo pack return skips Squarespace and shows banners', async ({ page, r
   await expect(page.getByText(/5 critiques added|adding your critiques/i)).toBeVisible({ timeout: 20000 });
   await expect(page.getByText(/photos left/i)).toBeVisible({ timeout: 20000 });
   await expect(page.locator('[data-ar-demo-count]')).toBeVisible();
+  await expect(page.locator('[data-ar-days-count]')).toContainText(/\d+ days/i);
   await page.evaluate(() => {
     window.sessionStorage.removeItem('ar_critique_session');
     window.localStorage.removeItem('ar_critique_session_ls');
@@ -539,6 +540,7 @@ test('11 demo pack return skips Squarespace and shows banners', async ({ page, r
   await expect(page.getByRole('button', { name: /Buy a critique pack/i })).toBeVisible();
   await expect(page.getByText(/Choose your photo/i)).toBeVisible();
   await expect(page.locator('[data-ar-pack-count]')).toContainText(/5 pack critiques/i);
+  await expect(page.locator('[data-ar-days-count]')).toContainText(/\d+ days/i);
   await shot(page, 'pack-return-cancel', PACK_SHOTS);
 });
 

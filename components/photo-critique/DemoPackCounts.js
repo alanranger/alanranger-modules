@@ -16,7 +16,7 @@ export default function DemoPackCounts({
           <strong>{`${demo.photos_left} of ${demo.photos_allowed}`}</strong>
           photos left
         </span>
-        <span className={styles.countItem}>
+        <span className={styles.countItem} data-ar-days-count="1">
           <strong>{demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>
           left · until {demo.expires_label || '—'}
         </span>
