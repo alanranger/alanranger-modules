@@ -1351,7 +1351,7 @@ export default function PhotoCritiqueUploadPage() {
                               An intention tells the critique what you wanted the viewer to notice or feel. That keeps the feedback
                               focused on your goal, not a generic checklist. Write it here if you already know it.
                             </p>
-                            <p className={styles.stepHelp} style={{ fontWeight: 700 }}>
+                            <p className={`${styles.stepHelp} ${styles.stepHelpCue}`}>
                               Not sure? Press &ldquo;Skip this step&rdquo;. When you start Step 5, the tool will suggest 3 intentions to choose from, or you can write your own then.
                             </p>
                             <textarea
