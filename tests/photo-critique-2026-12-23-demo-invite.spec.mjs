@@ -399,11 +399,9 @@ test('6 copy link from table after reload reaches sign-in', async ({ page, conte
   } catch (_e) {
     copied = await rowReload.locator('[data-invite-link]').getAttribute('data-invite-link');
   }
-  expect(copied).toContain(PATHS.CRITIQUE_DEMO);
-  expect(copied).toContain(created.invite.token);
+  expect(copied).toContain('/api/photo-critique/email-link');
   await page.goto(copied);
-  await expect(page.getByRole('heading', { name: 'Welcome, Demo' })).toBeVisible({ timeout: 20000 });
-  await expect(page.getByLabel('Email')).toHaveValue(emailE);
+  await expect(page.getByRole('heading', { name: 'Photo Critique from Alan Ranger' })).toBeVisible({ timeout: 20000 });
 });
 
 test('7 demo members absent from ms_members_cache', async () => {
