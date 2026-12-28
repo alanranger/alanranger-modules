@@ -1461,12 +1461,15 @@
 }
 .demoTable {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 14px;
 }
 .demoTable th,
 .demoTable td {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .demoTable th {
   text-align: left;
@@ -1504,17 +1507,19 @@
 .actPlus { background: #1d4ed8; }
 .actRevoke { background: #b45309; }
 .actDelete { background: #b91c1c; }
-.demoActions { min-width: 18em; }
+.demoActions { min-width: 0; }
 .demoAdmin {
   --ar-orange: #E57200;
-  padding: 20px;
-  max-width: 1400px;
+  padding: 20px 24px;
+  max-width: 1800px;
+  width: 100%;
   margin: 0 auto;
   color: var(--ar-text, #e5e7eb);
+  box-sizing: border-box;
 }
 .demoLink {
   display: block;
-  max-width: 16em;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1530,7 +1535,7 @@
   color: var(--ar-muted);
   margin-top: 2px;
 }
-.scroll { overflow-x: auto; }
+.scroll { overflow-x: hidden; max-width: 100%; }
 .btnOff {
   background: var(--ar-border);
   color: var(--ar-muted);
