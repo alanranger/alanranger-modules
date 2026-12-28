@@ -1471,7 +1471,7 @@
   overflow-wrap: break-word;
   min-width: 0;
 }
-.demoFit {
+.demoTable .demoFit {
   width: 1%;
   white-space: nowrap;
   overflow-wrap: normal;
@@ -1549,7 +1549,7 @@
 @media (max-width: 600px) {
   .demoTable th,
   .demoTable td,
-  .demoFit {
+  .demoTable .demoFit {
     white-space: normal;
     width: auto;
   }
