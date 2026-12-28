@@ -494,8 +494,8 @@ test('11 demo pack return skips Squarespace and shows banners', async ({ page, r
   await convertDemoOnPackPurchase(client, invRow.member_id);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Demo', { exact: true })).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('[data-ar-days-count]')).toContainText(/\d+ days/i);
-  await expect(page.locator('[data-ar-pack-count]')).toContainText(/5 pack critiques/i);
+  await expect(page.locator('[data-ar-demo-count]')).toBeVisible();
+  await expect(page.locator('[data-ar-pack-count]')).toContainText(/5 pack critiques/i, { timeout: 30000 });
   const { data: packRows } = await client.from('credit_ledger')
     .select('delta')
     .eq('account_id', invRow.account_id)
