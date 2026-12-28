@@ -20,6 +20,14 @@ export default function DemoPackCounts({
           <strong>{demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>
           left · until {demo.expires_label || '—'}
         </span>
+        {packLeft > 0 ? (
+          <span className={styles.countItem} data-ar-pack-count="1">
+            <span className={styles.demoCountLabel}>Pack</span>
+            <strong>{`${packLeft} pack`}</strong>
+            {packWord} left
+            {allowance?.pack_expires_label ? ` · valid to ${allowance.pack_expires_label}` : ''}
+          </span>
+        ) : null}
         {canOfferPacks && onBuy ? (
           <button type="button" className={styles.buyBtn} onClick={onBuy}>
             Buy a critique pack
@@ -27,14 +35,10 @@ export default function DemoPackCounts({
         ) : null}
       </div>
       {packLeft > 0 ? (
-        <div className={styles.packCreditRow} data-ar-pack-count="1">
-          {packLeft} pack {packWord}
-          {allowance?.pack_expires_label ? ` · valid to ${allowance.pack_expires_label}` : ''}
-        </div>
-      ) : null}
-      {packLeft > 0 ? (
         <p className={styles.hint} style={{ marginTop: -8, marginBottom: 14 }}>
-          Demo critiques are used first, then pack.
+          {demo.photos_left > 0
+            ? 'Use them here — drop a JPG below. Demo photos first, then pack.'
+            : 'Use them here — drop a JPG below. This uses 1 pack critique.'}
         </p>
       ) : null}
     </>

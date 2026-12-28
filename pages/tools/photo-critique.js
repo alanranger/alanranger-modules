@@ -1183,7 +1183,13 @@ export default function PhotoCritiqueUploadPage() {
                       <div className={styles.dropTitle}>{file ? file.name : (demo ? 'Drop a JPG here or tap to choose' : 'Drop a JPG here or choose a file')}</div>
                       <p className={styles.dropSub}>{demo ? 'Your own photograph, up to 25 MB' : 'JPG only · prepared on your device · large files auto-resized'}</p>
                     </div>
-                    {!file ? <p className={styles.hint}>{demo ? 'Each photo gets one critique and one re-edit critique.' : 'Choose a JPG to continue.'}</p> : null}
+                    {!file ? (
+                      <p className={styles.hint}>
+                        {demo && packLeft > 0 && (demo.photos_left || 0) <= 0
+                          ? 'Drop a JPG here — this uses 1 pack critique.'
+                          : (demo ? 'Each photo gets one critique and one re-edit critique.' : 'Choose a JPG to continue.')}
+                      </p>
+                    ) : null}
                   </StepCard>
                   ) : null}
 
