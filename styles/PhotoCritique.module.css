@@ -1476,6 +1476,11 @@
   white-space: nowrap;
   overflow-wrap: normal;
 }
+.demoTable .demoLinkCol {
+  width: 14em;
+  max-width: 14em;
+  overflow: hidden;
+}
 .demoTable th {
   text-align: left;
   font-size: 12px;
@@ -1524,7 +1529,7 @@
 }
 .demoLink {
   display: block;
-  max-width: 100%;
+  max-width: 14em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1570,6 +1575,10 @@
     white-space: normal;
     color: var(--ar-muted);
     font-size: 12px;
+  }
+  .demoTable .demoLinkCol {
+    width: auto;
+    max-width: 100%;
   }
   .demoLink { max-width: 100%; }
 }

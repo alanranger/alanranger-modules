@@ -149,7 +149,7 @@ export default function CritiqueDemoAdmin() {
               <th className={pc.demoFit}>Pack used</th>
               <th>Expires</th>
               <th>Status</th>
-              <th>Invite link</th>
+              <th className={pc.demoLinkCol}>Invite link</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -173,7 +173,7 @@ export default function CritiqueDemoAdmin() {
                   {row.status === 'Converted' ? 'Converted · pack buyer' : row.status}
                   {row.invite_last_error ? <span className={pc.error} style={{ display: 'block', fontWeight: 400 }}>{row.invite_last_error}</span> : null}
                 </td>
-                <td data-l="Invite link">
+                <td data-l="Invite link" className={pc.demoLinkCol}>
                   <span
                     className={`${pc.demoLink} ${row.link_live ? '' : pc.demoLinkDead}`}
                     title={row.link}
