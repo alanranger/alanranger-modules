@@ -256,16 +256,17 @@ export default function PhotoCritiqueUploadPage() {
 
   useEffect(() => {
     if (!packBanner || packBanner.kind !== 'ok' || packBanner.pending !== true) return undefined;
-    if (!loggedIn || allowance == null) return undefined;
-    const left = Number(allowance.left ?? allowance.remaining) || 0;
-    if (left > 0 || !packBanner.credits) {
-      setPackBanner((b) => (b && b.pending ? { ...b, pending: false } : b));
-      return undefined;
+    if (loggedIn && allowance != null) {
+      const left = Number(allowance.left ?? allowance.remaining) || 0;
+      if (left > 0 || !packBanner.credits) {
+        setPackBanner((b) => (b && b.pending ? { ...b, pending: false } : b));
+        return undefined;
+      }
     }
     let ticks = 0;
     const t = setInterval(() => {
       ticks += 1;
-      refreshList();
+      if (loggedIn) refreshList();
       if (ticks >= 8) {
         setPackBanner((b) => (b && b.pending ? { ...b, pending: false } : b));
         clearInterval(t);

@@ -485,6 +485,14 @@ test('11 demo pack return skips Squarespace and shows banners', async ({ page, r
   }
   await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?pack=ok&n=5`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByText(/5 critiques added|adding your critiques/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/photos left|Critiques left/i)).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => {
+    window.sessionStorage.removeItem('ar_critique_session');
+    window.localStorage.removeItem('ar_critique_session_ls');
+  });
+  await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?pack=ok&n=5`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText(/photos left|Critiques left/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/5 critiques added|adding your critiques/i)).toBeVisible();
   await shot(page, 'pack-return-ok');
   await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?pack=cancelled`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByText(/Checkout cancelled — nothing was charged/i)).toBeVisible({ timeout: 20000 });
