@@ -6,6 +6,7 @@ process.env.CRITIQUE_SESSION_SECRET = process.env.CRITIQUE_SESSION_SECRET || 'te
 const require = createRequire(import.meta.url);
 const { shortEventName, mailKind, buildEmail1, buildEmail2 } = require('../lib/photo-critique/booking-thankyou-mail.js');
 const { parseEventDate, isOwnPurchase, buildSections } = require('../lib/photo-critique/booking-thankyou.js');
+const { markTestMail, TEST_PREFIX, TEST_BANNER } = require('../lib/photo-critique/email-chrome.js');
 
 test('shortEventName drops brackets and shouty caps', () => {
   assert.equal(
@@ -175,4 +176,35 @@ test('email 1 shows the course start date', () => {
   });
   assert.match(mail.html, /Starts 11 Jan 2027/);
   assert.match(mail.text, /Starts 11 Jan 2027/);
+});
+
+test('live customer booking_thank_you mail has no TEST prefix or banner', () => {
+  const mail = buildEmail1({
+    name: 'Ignatius',
+    email: 'customer@example.com',
+    product_title: 'KENILWORTH Sunset Long Exposure Photography Workshop',
+    event_date: '2027-04-14',
+    access_expires_at: '2027-05-14T12:00:00.000Z',
+    token: 't'
+  });
+  const marked = markTestMail(mail, { source: 'booking_thank_you', liveEnabled: true });
+  assert.equal(marked.subject.startsWith(TEST_PREFIX), false);
+  assert.equal(marked.html.includes(TEST_BANNER), false);
+  assert.equal(marked.text.includes(TEST_BANNER), false);
+});
+
+test('replay and plus-address sends get [TEST] and the grey banner', () => {
+  const mail = buildEmail1({
+    name: 'Ignatius',
+    email: 'info+booking-critique-test@alanranger.com',
+    product_title: 'KENILWORTH Sunset Long Exposure Photography Workshop',
+    event_date: '2027-04-14',
+    access_expires_at: '2027-05-14T12:00:00.000Z',
+    token: 't',
+    test_recipient: 'info+booking-critique-test@alanranger.com'
+  });
+  const marked = markTestMail(mail, { source: 'booking_thankyou_test', liveEnabled: false, replay: true });
+  assert.equal(marked.subject.startsWith(TEST_PREFIX), true);
+  assert.equal(marked.html.includes(TEST_BANNER), true);
+  assert.equal(marked.text.includes(TEST_BANNER), true);
 });
