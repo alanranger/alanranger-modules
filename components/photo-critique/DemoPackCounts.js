@@ -1,0 +1,42 @@
+export default function DemoPackCounts({
+  demo,
+  allowance,
+  canOfferPacks,
+  onBuy,
+  styles
+}) {
+  if (!demo) return null;
+  const packLeft = Math.max(0, Number(allowance?.purchased_left) || 0);
+  const packWord = packLeft === 1 ? 'critique' : 'critiques';
+  return (
+    <>
+      <div className={styles.counts} aria-live="polite">
+        <span className={styles.countItem} data-ar-demo-count="1">
+          <span className={styles.demoCountLabel}>Demo</span>
+          <strong>{`${demo.photos_left} of ${demo.photos_allowed}`}</strong>
+          photos left
+        </span>
+        <span className={styles.countItem}>
+          <strong>{demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>
+          left · until {demo.expires_label || '—'}
+        </span>
+        {canOfferPacks && onBuy ? (
+          <button type="button" className={styles.buyBtn} onClick={onBuy}>
+            Buy a critique pack
+          </button>
+        ) : null}
+      </div>
+      {packLeft > 0 ? (
+        <div className={styles.packCreditRow} data-ar-pack-count="1">
+          {packLeft} pack {packWord}
+          {allowance?.pack_expires_label ? ` · valid to ${allowance.pack_expires_label}` : ''}
+        </div>
+      ) : null}
+      {packLeft > 0 ? (
+        <p className={styles.hint} style={{ marginTop: -8, marginBottom: 14 }}>
+          Demo critiques are used first, then pack.
+        </p>
+      ) : null}
+    </>
+  );
+}

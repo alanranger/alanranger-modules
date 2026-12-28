@@ -22,6 +22,7 @@ import {
 } from '../../lib/photo-critique/client-run-wait';
 import siteUrls from '../../lib/site-urls';
 import CritiquePacksPanel from '../../components/photo-critique/CritiquePacksPanel';
+import DemoPackCounts from '../../components/photo-critique/DemoPackCounts';
 import { BrandRow } from '../../components/BrandLogo';
 import StepCard, { stepMode } from '../../components/photo-critique/StepCard';
 import WhatYoullGet from '../../components/photo-critique/WhatYoullGet';
@@ -276,12 +277,12 @@ export default function PhotoCritiqueUploadPage() {
   }, [packBanner, loggedIn, allowance]);
 
   const hasCredits = !allowance || allowance.unlimited || (allowance.left != null && allowance.left > 0);
-  const canBuyPacks = !!allowance?.can_buy_packs;
-  const demoPackBuyer = !!(demo && demo.converted);
-  const showDemoCounters = hideDemoSales && !demoPackBuyer;
-  const showPackBuyerCounters = hideDemoSales && demoPackBuyer;
-  const demoBlocked = !!(demo && !demoPackBuyer && (demo.status === 'Used up' || demo.status === 'Expired' || demo.status === 'Revoked' || demo.photos_left <= 0));
-  const demoBlockedNoCredits = !!(demoPackBuyer && allowance && !allowance.unlimited && (allowance.left ?? 0) <= 0);
+  const packLeft = Math.max(0, Number(allowance?.purchased_left) || 0);
+  const showDemoCounters = hideDemoSales && !!demo;
+  const demoBlocked = !!(demo && packLeft <= 0 && (
+    demo.status === 'Used up' || demo.status === 'Expired' || demo.status === 'Revoked' || demo.photos_left <= 0
+  ));
+  const demoBlockedNoCredits = false;
   const canOfferPacks = !!(
     loggedIn
     && allowance
@@ -393,9 +394,10 @@ export default function PhotoCritiqueUploadPage() {
 
   useEffect(() => {
     if (!router.isReady) return;
-    const bound = bindMemberToolSession(router.query);
+    const packRet = String(router.query.pack || '');
+    const bound = bindMemberToolSession(router.query) || ((packRet === 'ok' || packRet === 'cancelled') && getStoredSession('critique'));
     if (!bound) {
-      if (isAdminReviewContext()) {
+      if (isAdminReviewContext() || packRet === 'ok' || packRet === 'cancelled') {
         dropSessionFromRouter(router);
         setLoggedIn(false);
         return;
@@ -1019,46 +1021,20 @@ export default function PhotoCritiqueUploadPage() {
               </button>
             </div>
           ) : null}
-          {loggedIn ? (
+          {loggedIn && showDemoCounters ? (
+            <DemoPackCounts
+              demo={demo}
+              allowance={allowance}
+              canOfferPacks={canOfferPacks}
+              styles={styles}
+              onBuy={() => router.replace({
+                pathname: PATHS.CRITIQUE_TOOL,
+                query: { ...router.query, buy: '1' }
+              }, undefined, { shallow: true })}
+            />
+          ) : null}
+          {loggedIn && !showDemoCounters ? (
             <div className={styles.counts} aria-live="polite">
-              {showDemoCounters ? (
-                <>
-                  <span className={styles.countItem}><strong>{demo ? `${demo.photos_left} of ${demo.photos_allowed}` : '—'}</strong>photos left</span>
-                  <span className={styles.countItem}><strong>{!demo || demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>left · until {demo?.expires_label || '—'}</span>
-                  {canOfferPacks ? (
-                    <button
-                      type="button"
-                      className={styles.buyBtn}
-                      onClick={() => router.replace({
-                        pathname: PATHS.CRITIQUE_TOOL,
-                        query: { ...router.query, buy: '1' }
-                      }, undefined, { shallow: true })}
-                    >
-                      Buy a critique pack
-                    </button>
-                  ) : null}
-                </>
-              ) : showPackBuyerCounters ? (
-                <>
-                  <span className={`${styles.countItem} ${styles.countRemain}`}>Critiques left <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
-                  {allowance?.pack_expires_label ? (
-                    <span className={styles.countItem}>Pack credits expire <strong>{allowance.pack_expires_label}</strong></span>
-                  ) : null}
-                  {canOfferPacks ? (
-                    <button
-                      type="button"
-                      className={styles.buyBtn}
-                      onClick={() => router.replace({
-                        pathname: PATHS.CRITIQUE_TOOL,
-                        query: { ...router.query, buy: '1' }
-                      }, undefined, { shallow: true })}
-                    >
-                      Buy a critique pack
-                    </button>
-                  ) : null}
-                </>
-              ) : (
-                <>
               <span className={styles.countItem}>Critiqued (all-time) <strong>{countLabels.critiqued}</strong></span>
               <span className={styles.countItem}>This month <strong>{countLabels.month}</strong></span>
               <span className={`${styles.countItem} ${styles.countRemain}`}>Remaining credits <strong className={styles.allowance}>{countLabels.remaining}</strong></span>
@@ -1074,8 +1050,6 @@ export default function PhotoCritiqueUploadPage() {
               >
                 Buy a critique pack
               </button>
-                </>
-              )}
             </div>
           ) : null}
           {upgradeNote ? <p className={styles.hint} style={{ marginTop: -6, marginBottom: 14 }}>{upgradeNote}{upgradeHref ? (<> <a className={styles.upgradeLink} href={upgradeHref} target="_blank" rel="noopener noreferrer">Upgrade</a></>) : null}</p> : null}
@@ -1118,10 +1092,7 @@ export default function PhotoCritiqueUploadPage() {
                     ? `Your demo ended on ${demo.expires_label}.`
                     : "You've used your demo"}
               </h2>
-              <div className={styles.counts}>
-                <span className={styles.countItem}><strong>{demo.photos_left} of {demo.photos_allowed}</strong>photos left</span>
-                <span className={styles.countItem}><strong>{demo.days_left == null ? '—' : `${demo.days_left} days`}</strong>to view your critiques</span>
-              </div>
+              <DemoPackCounts demo={demo} allowance={allowance} canOfferPacks={false} styles={styles} />
               {demo.status === 'Used up' ? (
                 <p>Thanks for trying it. Your critiques stay here to read until {demo.expires_label}, then they&apos;re deleted.</p>
               ) : null}

@@ -51,6 +51,7 @@ import pcStyles from '../../../styles/PhotoCritique.module.css';
 import ShareLinkControl, { useAdminViewer } from '../../../components/photo-critique/ShareLinkControl';
 import CritiqueLoginEnded from '../../../components/photo-critique/CritiqueLoginEnded';
 import CritiquePacksPanel from '../../../components/photo-critique/CritiquePacksPanel';
+import DemoPackCounts from '../../../components/photo-critique/DemoPackCounts';
 import { handoffDebugStep } from '../../../lib/photo-critique/handoff-debug';
 
 const { BOOK_COURSE_URL, DASHBOARD_URL, ACADEMY_HOME_URL, PATHS } = siteUrls;
@@ -1479,12 +1480,9 @@ export default function PhotoCritiqueDetailPage() {
               <span className={pcStyles.countItem}><strong>0</strong>re-edits left on this photo</span>
             </div>
           ) : null}
-          {demo && demo.converted && allowance ? (
-            <div className={pcStyles.counts} style={{ marginTop: 12 }}>
-              <span className={`${pcStyles.countItem} ${pcStyles.countRemain}`}>Critiques left <strong className={pcStyles.allowance}>{allowance.left ?? 0}</strong></span>
-              {allowance.pack_expires_label ? (
-                <span className={pcStyles.countItem}>Pack credits expire <strong>{allowance.pack_expires_label}</strong></span>
-              ) : null}
+          {demo ? (
+            <div style={{ marginTop: 12 }}>
+              <DemoPackCounts demo={demo} allowance={allowance} canOfferPacks={false} styles={pcStyles} />
             </div>
           ) : null}
           {!shareMode && isDemoInvitee(demo) && allowance && !allowance.unlimited

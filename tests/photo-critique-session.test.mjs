@@ -39,6 +39,28 @@ test('sessionNeedsRefresh is false when more than 10 minutes remain', () => {
   assert.ok(sessionMsLeft(ok) > REFRESH_BEFORE_MS);
 });
 
+test('resolveMemberToolSession keeps demo HMAC through Stripe and Academy referrers', () => {
+  const demo = mintSession({ memberId: 'demo_abc', email: 'gpt@test' }, 3600);
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: 'checkout.stripe.com',
+      boundMemberId: null,
+      storedToken: demo
+    }),
+    { action: 'keep', token: demo }
+  );
+  assert.deepEqual(
+    resolveMemberToolSession({
+      querySession: null,
+      referrerHost: 'www.alanranger.com',
+      boundMemberId: 'other',
+      storedToken: demo
+    }),
+    { action: 'keep', token: demo }
+  );
+});
+
 test('resolveMemberToolSession handoffs on Academy referrer with stale storage', () => {
   const stale = mintSession({ memberId: 'admin-1', email: 'a@test', isAdmin: true }, 3600);
   assert.deepEqual(
