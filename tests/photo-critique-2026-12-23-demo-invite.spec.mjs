@@ -30,8 +30,10 @@ const {
   addPhoto,
   addDays,
   revokeInvite,
-  assertCanUpload
+  assertCanUpload,
+  convertDemoOnPackPurchase
 } = require('../lib/photo-critique/demo-invite.js');
+const { grantPackPurchase } = require('../lib/photo-critique/packs.js');
 const siteUrls = require('../lib/site-urls.js');
 const { PATHS } = siteUrls;
 
@@ -39,6 +41,8 @@ const ADMIN_EMAIL = 'info@alanranger.com';
 const base = process.env.PLAYWRIGHT_BASE_URL || 'https://alanranger-modules.vercel.app';
 const LIVE = /alanranger-modules/.test(base);
 const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/2026-12-23-critique-demo';
+const PACK_SHOTS =
+  'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/2026-12-28-demo-pack-counters-cancel';
 const fixture = path.join(root, 'tests/fixtures/wildlife-robin.jpg');
 const runId = crypto.randomUUID().slice(0, 8);
 const emailA = `pw-demo-a-${runId}+demo-pw@example.test`;
@@ -52,6 +56,7 @@ let alanLiveInviteId = null;
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(LIVE ? 25 * 60 * 1000 : 120_000);
 fs.mkdirSync(SHOTS, { recursive: true });
+fs.mkdirSync(PACK_SHOTS, { recursive: true });
 
 function sb() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -66,11 +71,11 @@ async function schemaReady() {
   return !error;
 }
 
-async function shot(page, name) {
+async function shot(page, name, dir = SHOTS) {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.screenshot({ path: path.join(SHOTS, `${name}-375.png`), fullPage: true });
+  await page.screenshot({ path: path.join(dir, `${name}-375.png`), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.screenshot({ path: path.join(SHOTS, `${name}-1280.png`), fullPage: true });
+  await page.screenshot({ path: path.join(dir, `${name}-1280.png`), fullPage: true });
 }
 
 async function signInUi(page, inviteToken, email, name, { keepOnCode } = {}) {
@@ -468,6 +473,24 @@ test('11 demo pack return skips Squarespace and shows banners', async ({ page, r
     name: 'Pack Ret', email, photos: 3, re_edits_per_photo: 0, access_days: 30
   }, 'pw-live');
   const session = await signInUi(page, created.invite.token, email, 'Pack Ret');
+  const { data: invRow } = await client.from('critique_demo_invites').select('account_id, member_id').eq('id', created.invite.id).single();
+  const packSessId = `pw_pack_${runId}`;
+  await grantPackPurchase(client, {
+    accountId: invRow.account_id,
+    sessionId: packSessId,
+    credits: 5,
+    unitPricePence: 0,
+    packKey: 'critique_pack_5'
+  });
+  await convertDemoOnPackPurchase(client, invRow.member_id);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Demo', { exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('[data-ar-pack-count]')).toContainText(/5 pack critiques/i);
+  const listRes = await request.get(`${base}/api/photo-critique/list?page=1`, {
+    headers: { Authorization: `Bearer ${session}` }
+  });
+  const listBody = await listRes.json();
+  expect(listBody.allowance?.purchased_left).toBe(5);
   const res = await request.post(`${base}/api/stripe/create-pack-checkout`, {
     headers: { Authorization: `Bearer ${session}`, 'Content-Type': 'application/json' },
     data: { pack_key: 'critique_pack_5' }
@@ -494,12 +517,18 @@ test('11 demo pack return skips Squarespace and shows banners', async ({ page, r
   await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?pack=ok&n=5`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByText(/photos left|Critiques left/i)).toBeVisible({ timeout: 20000 });
   await expect(page.getByText(/5 critiques added|adding your critiques/i)).toBeVisible();
-  await shot(page, 'pack-return-ok');
+  await shot(page, 'pack-return-ok', PACK_SHOTS);
+  await page.evaluate(() => {
+    window.sessionStorage.removeItem('ar_critique_session');
+    window.localStorage.removeItem('ar_critique_session_ls');
+  });
   await page.goto(`${base}${PATHS.CRITIQUE_DEMO}?pack=cancelled`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByText(/Checkout cancelled — nothing was charged/i)).toBeVisible({ timeout: 20000 });
   await expect(page.getByText(/photos left/i)).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole('button', { name: /Buy a critique pack/i })).toBeVisible();
-  await shot(page, 'pack-return-cancel');
+  await expect(page.getByText(/Choose your photo/i)).toBeVisible();
+  await expect(page.locator('[data-ar-pack-count]')).toContainText(/5 pack critiques/i);
+  await shot(page, 'pack-return-cancel', PACK_SHOTS);
 });
 
 test('8 harness wipe leaves Alan live invite and zeros harness rows', async () => {
