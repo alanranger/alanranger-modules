@@ -222,6 +222,21 @@ function escRe(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+test('automatic fixture plus-address is not TEST', () => {
+  const mail = buildEmail1({
+    name: 'Auto Check',
+    email: 'info+booking-auto-check@alanranger.com',
+    product_title: 'KENILWORTH Sunset Long Exposure Photography Workshop',
+    event_date: '2027-04-14',
+    access_expires_at: '2027-05-14T12:00:00.000Z',
+    token: 't'
+  });
+  const marked = markTestMail(mail, { source: 'booking_thank_you' });
+  assert.equal(isTestSend({ source: 'booking_thank_you' }), false);
+  assert.equal(marked.subject.startsWith(TEST_PREFIX), false);
+  assert.equal(marked.html.includes(TEST_BANNER), false);
+});
+
 test('approval-screen live send is not TEST even when live_enabled is false', () => {
   const mail = buildEmail1({
     name: 'Ignatius',

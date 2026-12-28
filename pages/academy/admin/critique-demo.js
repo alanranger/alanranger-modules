@@ -148,16 +148,8 @@ export default function CritiqueDemoAdmin() {
   }
 
   async function toggleAutomatic(enabled) {
-    setBusy(true);
-    try {
-      const json = await post({ action: 'booking_set_automatic', enabled }, false);
-      if (json?.booking_state) {
-        setBookingState(json.booking_state);
-        if (preview) await loadPreview();
-      }
-    } finally {
-      setBusy(false);
-    }
+    const json = await post({ action: 'booking_set_automatic', enabled }, false);
+    if (json?.booking_state) setBookingState(json.booking_state);
   }
 
   async function approveAllGo() {

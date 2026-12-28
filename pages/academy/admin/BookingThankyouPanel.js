@@ -14,11 +14,21 @@ function sentStamp(iso) {
   }
 }
 
+function sentTime(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString('en-GB', {
+      hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London'
+    });
+  } catch (_e) {
+    return '';
+  }
+}
+
 function Choice({ row, onDecide, onRetry, decidingRow, rowErr }) {
   if (row.sent_at) {
     const label = row.sent_automatically
       ? `Sent automatically ${sentStamp(row.sent_at)}`
-      : `Sent ${sentStamp(row.sent_at)}`;
+      : `Sent ${sentTime(row.sent_at)}`;
     return <span className={pc.baSent}>{label}</span>;
   }
   if (row.send_error) {
@@ -55,11 +65,9 @@ function Choice({ row, onDecide, onRetry, decidingRow, rowErr }) {
 }
 
 function pollLabel(lastPollAt) {
-  if (!lastPollAt) return 'Last checked — (not yet run)';
+  if (!lastPollAt) return { text: 'Last checked — never', stale: true };
   const ageMs = Date.now() - new Date(lastPollAt).getTime();
-  const stale = ageMs > 2 * 60 * 60 * 1000;
-  const text = `Last checked ${sentStamp(lastPollAt)}`;
-  return { text, stale };
+  return { text: `Last checked ${sentStamp(lastPollAt)}`, stale: ageMs > 2 * 60 * 60 * 1000 };
 }
 
 export default function BookingThankyouPanel({
@@ -126,13 +134,8 @@ export default function BookingThankyouPanel({
           </div>
 
           <h2 className={pc.baH2}><span className={pc.baDot} style={{ background: '#4cc27c' }} />Will be emailed ({nGo})</h2>
-          <p className={pc.baSub}>
-            {autoOn
-              ? 'New bookings in this list are emailed automatically. You can still approve or ignore before they send if they appear here first.'
-              : 'Approve or Ignore each person. Nothing is sent until you approve it. Ignored people won&apos;t be shown again.'}
-            {' '}Each approved person gets one free critique (1 photo + 1 re-edit).
-          </p>
-          {nGo && !autoOn ? <p style={{ margin: '0 0 10px' }}><button type="button" className={pc.baGhost} disabled={busy} onClick={onApproveAll}>Approve all {nGo}</button></p> : null}
+          <p className={pc.baSub}>Approve or Ignore each person. Nothing is sent until you approve it. Ignored people won&apos;t be shown again. Each approved person gets one free critique (1 photo + 1 re-edit).</p>
+          {nGo ? <p style={{ margin: '0 0 10px' }}><button type="button" className={pc.baGhost} disabled={busy} onClick={onApproveAll}>Approve all {nGo}</button></p> : null}
           <table className={pc.baTbl}>
             <thead><tr><th>Customer</th><th>Booked</th><th>What they&apos;ll get</th><th style={{ width: 190 }}>Action</th></tr></thead>
             <tbody>
@@ -197,23 +200,21 @@ export default function BookingThankyouPanel({
               <span>{approved} approved · {ignored} ignored · {toDecide} to decide</span>
               <br />
               {autoOn
-                ? 'Automatic thank-yous run every hour. Reminders still go after each event. Use Turn off if you want to approve each booking yourself.'
-                : 'Sends now to the approved customers only. Reminders then go automatically after each event.'}
+                ? 'New bookings are emailed within the hour. Reminders still go after each event.'
+                : 'Sends now to the approved customers only. Reminders then go automatically after each event. New bookings wait here for approval until you say otherwise.'}
             </p>
-            {!autoOn ? (
-              confirmSend ? (
-                <div>
-                  <p className={pc.hint}>Send {approved} thank-you emails to real customers now? This can&apos;t be undone.</p>
-                  <button type="button" className={pc.baBtn} disabled={busy} onClick={() => onSend(sendIds)}>Send {approved} thank-you email{approved === 1 ? '' : 's'} now</button>
-                  {' '}
-                  <button type="button" className={pc.baGhost} onClick={() => setConfirmSend(false)}>Cancel</button>
-                </div>
-              ) : (
-                <button type="button" className={pc.baBtn} disabled={busy || approved < 1} onClick={() => setConfirmSend(true)}>
-                  Send {approved} thank-you email{approved === 1 ? '' : 's'} now
-                </button>
-              )
-            ) : null}
+            {confirmSend ? (
+              <div>
+                <p className={pc.hint}>Send {approved} thank-you emails to real customers now? This can&apos;t be undone.</p>
+                <button type="button" className={pc.baBtn} disabled={busy} onClick={() => onSend(sendIds)}>Send {approved} thank-you email{approved === 1 ? '' : 's'} now</button>
+                {' '}
+                <button type="button" className={pc.baGhost} onClick={() => setConfirmSend(false)}>Cancel</button>
+              </div>
+            ) : (
+              <button type="button" className={pc.baBtn} disabled={busy || approved < 1} onClick={() => setConfirmSend(true)}>
+                Send {approved} thank-you email{approved === 1 ? '' : 's'} now
+              </button>
+            )}
           </div>
         </>
       ) : null}
