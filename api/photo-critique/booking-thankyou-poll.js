@@ -1,6 +1,6 @@
 const { getSupabase } = require('../../lib/photo-critique/supabase');
 const {
-  pollBookings, sqsKey, catalogOrders, replayOrder, TEST_TO
+  pollBookings, sqsKey, catalogOrders, replayOrder, previewFromStart, TEST_TO
 } = require('../../lib/photo-critique/booking-thankyou');
 
 function cronOk(req) {
@@ -32,6 +32,11 @@ module.exports = async (req, res) => {
     }
     const sb = getSupabase();
     if (!sb) return res.status(500).json({ error: 'Supabase not configured' });
+    const previewFrom = String(req.query?.preview_from || '').trim();
+    if (previewFrom) {
+      const out = await previewFromStart(sb, previewFrom);
+      return res.status(200).json(out);
+    }
     if (replay) {
       const preview = String(req.query?.preview || '') === '1';
       const out = await replayOrder(sb, replay, to, { preview });

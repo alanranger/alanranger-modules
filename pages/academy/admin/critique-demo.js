@@ -246,7 +246,7 @@ export default function CritiqueDemoAdmin() {
                     <td title={row.product}>{row.product || '—'}</td>
                     <td className={pc.demoFit} title={row.event_rule ? `${row.event_date} · ${row.event_rule}` : (row.event_date || 'No event date')}>
                       {row.event_date || '—'}
-                      {row.event_rule ? <><br /><span className={pc.hint}>{row.event_rule === 'start_plus_3_weeks' ? 'start + 3 weeks' : row.event_rule === 'last_session' ? 'last session' : row.event_rule}</span></> : null}
+                      {row.event_rule ? <><br /><span className={pc.hint}>{row.event_rule === 'start_plus_2_weeks' ? 'estimated: start + 2 weeks' : row.event_rule === 'last_session' ? 'last session' : row.event_rule}</span></> : null}
                     </td>
                     <td title={row.verdict}>{row.verdict}</td>
                   </tr>
