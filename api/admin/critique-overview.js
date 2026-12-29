@@ -13,6 +13,19 @@ const {
   isPlaywrightTestMember
 } = require('../../lib/photo-critique/critique-admin');
 
+function realMemberUsage30d(rows, since30, isTest) {
+  const users = new Set();
+  let critiques = 0;
+  for (const r of rows || []) {
+    if (r.status !== 'complete' || !r.member_id) continue;
+    if (String(r.created_at || '') < since30) continue;
+    if (isTest(r)) continue;
+    users.add(r.member_id);
+    critiques += 1;
+  }
+  return { members: users.size, critiques };
+}
+
 module.exports = async (req, res) => {
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -46,7 +59,6 @@ module.exports = async (req, res) => {
   let monthCount = 0;
   let monthPence = 0;
   let notReallyWaiting = 0;
-  const usersLast30 = new Set();
   for (const r of rows || []) {
     const reviewed = r.critique_reviews && (Array.isArray(r.critique_reviews) ? r.critique_reviews.length : true);
     const test = isTest(r);
@@ -55,16 +67,19 @@ module.exports = async (req, res) => {
         if (r.source !== 'rules_test' && !isPlaywrightTestMember(r.member_id)) monthCount += 1;
         monthPence += Number(r.cost_pence) || 0;
       }
-      if (r.created_at >= since30 && r.member_id && !test) usersLast30.add(r.member_id);
     }
     if (r.member_feedback === 'not_really' && !reviewed && !test) notReallyWaiting += 1;
   }
+  const usage30 = realMemberUsage30d(rows, since30, isTest);
 
   return res.status(200).json({
     month_key: monthKey,
     critiques_this_month: monthCount,
     cost_this_month_pounds: Math.round(monthPence) / 100,
-    members_using_30d: usersLast30.size,
+    members_using_30d: usage30.members,
+    critiques_from_members_30d: usage30.critiques,
     not_really_waiting: notReallyWaiting
   });
 };
+
+module.exports.realMemberUsage30d = realMemberUsage30d;
