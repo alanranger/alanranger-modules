@@ -3,9 +3,10 @@ const { publicPricingPayload } = require('../../lib/academy-pricing');
 const { readMonthlyOfferEnabled } = require('../../lib/academy-monthly-offer');
 
 function setCors(res) {
-  res.setHeader('Access-Control-Allow-Origin', 'https://www.alanranger.com');
+  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+  res.setHeader('Cache-Control', 'no-store');
 }
 
 function getSupabase() {
