@@ -82,7 +82,7 @@ module.exports = async (req, res) => {
       // Only include members with trial or annual plans that are ACTIVE
       // Exclude test accounts and members without valid plans
       const isValidMember = (
-        (planType === 'trial' || planType === 'annual') &&
+        (planType === 'trial' || planType === 'annual' || planType === 'monthly') &&
         (status === 'ACTIVE' || status === 'TRIALING')
       );
       

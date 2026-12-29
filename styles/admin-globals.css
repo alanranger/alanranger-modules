@@ -231,6 +231,24 @@ body {
   color: var(--ar-text-muted);
 }
 
+.ar-admin-kpi-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.ar-admin-kpi-chip {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--ar-text-muted);
+}
+
 /* Table styles */
 .ar-admin-table {
   width: 100%;

@@ -7,8 +7,11 @@ const path = require('path');
 const {
   isAcademyInvoice,
   isAcademyAnnualSubscription,
+  isAcademyMonthlySubscription,
   getAcademyAnnualListPrice
 } = require('../../lib/academyStripeConfig');
+const { PRICING } = require('../../lib/academy-pricing');
+const { mrrGbp } = require('../../lib/academy-paid-plan');
 const { createClient } = require("@supabase/supabase-js");
 
 let getStripe;
@@ -372,6 +375,9 @@ async function calculateStripeMetrics(forceRefresh = false) {
 
     const metrics = {
       annual_active_count: 0,
+      monthly_active_count: 0,
+      paid_active_count: 0,
+      mrr_gbp: 0,
       trials_active_count: 0,
       annual_expiring_next_30d_count: 0,
       revenue_at_risk_next_30d_gbp: 0,
@@ -417,7 +423,11 @@ async function calculateStripeMetrics(forceRefresh = false) {
       if (isAcademyAnnualSubscription(sub) && sub.status === 'active') {
         metrics.annual_active_count++;
       }
+      if (isAcademyMonthlySubscription(sub) && sub.status === 'active') {
+        metrics.monthly_active_count++;
+      }
     });
+    metrics.paid_active_count = metrics.annual_active_count + metrics.monthly_active_count;
 
     // C) Expiring next 30 days (Academy annual active with current_period_end in window)
     allActiveSubs.forEach(sub => {
@@ -942,14 +952,16 @@ async function calculateStripeMetrics(forceRefresh = false) {
     metrics.debug_annual_invoices_matched = annualInvoicesMatched;
     metrics.debug_annual_revenue_pennies_sum = annualRevenuePenniesSum;
 
-    // I) ARR (Annual Run-Rate) from active Academy annual subscriptions only
+    // I) ARR = annual run-rate + MRR × 12. MRR = active monthly × list price.
+    metrics.mrr_gbp = mrrGbp(metrics.monthly_active_count, PRICING.monthlyGbp);
+    let annualRunRate = 0;
     allActiveSubs.forEach(sub => {
       if (isAcademyAnnualSubscription(sub) && sub.status === 'active') {
-        metrics.arr_gbp += getSubscriptionRevenue(sub);
+        annualRunRate += getSubscriptionRevenue(sub);
       }
     });
-
-    metrics.arr_gbp = Math.round(metrics.arr_gbp * 100) / 100;
+    metrics.arr_gbp = Number((annualRunRate + metrics.mrr_gbp * 12).toFixed(2));
+    metrics.academy_monthly_list_price_gbp = PRICING.monthlyGbp;
 
     // J) Opportunity Revenue (if all trials convert)
     // NOTE: Trial count comes from Memberstack/DB (not Stripe, since trials are £0 checkouts)
