@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const {
+  PRICING,
+  kindFromIds,
+  classifyConnections,
+  isProtectedAccount,
+  isPaidPriceId,
+  publicPricingPayload
+} = require('../lib/academy-pricing.js');
+const { classifyPlan, planSummaryFromMember } = require('../lib/photo-critique/credits.js');
+
+test('kindFromIds uses plan and price IDs, not names', () => {
+  assert.equal(kindFromIds(PRICING.memberstack.monthlyPlanId, ''), 'monthly');
+  assert.equal(kindFromIds('', PRICING.memberstack.monthlyPriceId), 'monthly');
+  assert.equal(kindFromIds('', PRICING.stripe.monthlyPriceId), 'monthly');
+  assert.equal(kindFromIds(PRICING.memberstack.annualPlanId, ''), 'annual');
+  assert.equal(kindFromIds(PRICING.memberstack.trialPlanId, ''), 'trial');
+  assert.equal(kindFromIds('pln_something-else', 'prc_unknown'), null);
+});
+
+test('paid+ACTIVE unknown plan is not annual', () => {
+  const summary = {
+    is_paid: true,
+    is_trial: false,
+    status: 'ACTIVE',
+    plan_id: 'pln_unknown',
+    plan_type: null
+  };
+  assert.equal(classifyPlan(summary).kind, 'none');
+});
+
+test('monthly plan ID classifies as monthly', () => {
+  const member = {
+    status: 'ACTIVE',
+    auth: { email: 'sam@example.test' },
+    planConnections: [{
+      status: 'ACTIVE',
+      planId: PRICING.memberstack.monthlyPlanId,
+      planName: 'Academy Monthly Membership'
+    }]
+  };
+  const summary = planSummaryFromMember(member);
+  assert.equal(summary.plan_type, 'monthly');
+  assert.equal(classifyPlan(summary).kind, 'monthly');
+});
+
+test('annual members are annual even if name says membership', () => {
+  const member = {
+    status: 'ACTIVE',
+    auth: { email: 'ann@example.test' },
+    planConnections: [{
+      status: 'ACTIVE',
+      planId: PRICING.memberstack.annualPlanId,
+      planName: 'Academy Membership'
+    }]
+  };
+  const summary = planSummaryFromMember(member);
+  assert.equal(summary.plan_type, 'annual');
+  assert.equal(classifyPlan(summary).kind, 'annual');
+});
+
+test('Ruby and demo never classify as paid', () => {
+  assert.equal(isProtectedAccount({ email: 'ruby@alanranger.com' }), true);
+  assert.equal(isProtectedAccount({ memberId: 'demo_abc' }), true);
+  const ruby = planSummaryFromMember({
+    id: 'mem_ruby',
+    auth: { email: 'ruby@alanranger.com' },
+    planConnections: [{ status: 'ACTIVE', planId: PRICING.memberstack.monthlyPlanId }]
+  });
+  assert.equal(ruby.plan_type, null);
+  assert.equal(ruby.is_paid, false);
+  assert.equal(classifyPlan(ruby).kind, 'none');
+});
+
+test('double annual+monthly flags and prefers annual', () => {
+  const result = classifyConnections([
+    { status: 'ACTIVE', planId: PRICING.memberstack.annualPlanId },
+    { status: 'ACTIVE', planId: PRICING.memberstack.monthlyPlanId }
+  ]);
+  assert.equal(result.plan_type, 'annual');
+  assert.equal(result.double_plan, true);
+});
+
+test('public payload keeps monthly IDs when flag is off', () => {
+  const off = publicPricingPayload(false);
+  assert.equal(off.monthly_offer_enabled, false);
+  assert.equal(off.monthly.gbp, 8.99);
+  assert.equal(off.annual.gbp, 79);
+  assert.equal(isPaidPriceId(PRICING.stripe.monthlyPriceId), true);
+});

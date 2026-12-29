@@ -4,6 +4,7 @@
 
 const memberstackAdmin = require("@memberstack/admin");
 const { createClient } = require("@supabase/supabase-js");
+const { planSummaryFromMember } = require("../../lib/photo-critique/credits");
 
 module.exports = async (req, res) => {
   try {
@@ -60,37 +61,7 @@ module.exports = async (req, res) => {
             const email = member.auth?.email || null;
             const name = member.customFields?.name || member.name || null;
             
-            // Extract plan information
-            const planSummary = {
-              plan_id: null,
-              plan_name: null,
-              status: member.status || 'unknown',
-              trial_end: null,
-              is_trial: false,
-              is_paid: false,
-              plan_type: null // 'annual', 'monthly', etc.
-            };
-
-            // Process plan connections (Memberstack structure)
-            if (member.planConnections && Array.isArray(member.planConnections) && member.planConnections.length > 0) {
-              const activePlan = member.planConnections.find(p => p.status === 'active' || p.status === 'trialing');
-              if (activePlan) {
-                planSummary.plan_id = activePlan.planId || activePlan.id;
-                planSummary.plan_name = activePlan.planName || activePlan.name || 'Unknown Plan';
-                planSummary.status = activePlan.status || member.status;
-                planSummary.trial_end = activePlan.trialEnd || null;
-                planSummary.is_trial = activePlan.status === 'trialing' || false;
-                planSummary.is_paid = activePlan.status === 'active' && !planSummary.is_trial;
-                
-                // Try to infer plan type from plan name
-                const planNameLower = (planSummary.plan_name || '').toLowerCase();
-                if (planNameLower.includes('annual') || planNameLower.includes('year')) {
-                  planSummary.plan_type = 'annual';
-                } else if (planNameLower.includes('month') || planNameLower.includes('monthly')) {
-                  planSummary.plan_type = 'monthly';
-                }
-              }
-            }
+            const planSummary = planSummaryFromMember(member);
 
             // Upsert into ms_members_cache
             const { error: upsertError } = await supabase

@@ -8,8 +8,9 @@ const { createExampleQuestionsForMember } = require("../academy/qa/create-exampl
 const { getTrialConfig, trialLengthForStart } = require("../../lib/academyTrialConfig");
 const { shouldUpsertModuleOpen, moduleOpenKey } = require("../../lib/refreshModuleOpenDiff");
 const { formatErr, isRateLimited } = require("../../lib/refreshErrors");
+const { classifyConnections, PRICING } = require("../../lib/academy-pricing");
 
-const TRIAL_PLAN_ID = "pln_academy-trial-30-days--wb7v0hbh";
+const TRIAL_PLAN_ID = PRICING.memberstack.trialPlanId;
 const PAGE_SIZE = 100;
 // Keep low — Memberstack rejects bursts with a thrown string (no .message).
 const CONCURRENCY = 2;
@@ -140,23 +141,18 @@ function buildPlanSummary(fullMemberData, existingMember, trialConfig) {
   const isPaid = (payment?.status === "PAID" && planConnectionType === "SUBSCRIPTION")
     || (planStatus === "ACTIVE" && paymentMode === "RECURRING");
 
-  let planType = null;
+  const email = fullMemberData?.auth?.email || fullMemberData?.email || existingMember?.email || null;
+  const classed = classifyConnections(planConnections, {
+    email,
+    memberId: fullMemberData?.id || existingMember?.member_id
+  });
+  let planType = classed.plan_type;
   let planName = null;
-  if (planId) {
-    const planIdLower = String(planId).toLowerCase();
-    if (planIdLower.includes("annual") || planIdLower.includes("year")) {
-      planType = "annual";
-      planName = "Academy Annual";
-    } else if (planIdLower.includes("month") || planIdLower.includes("monthly")) {
-      planType = "monthly";
-      planName = "Academy Monthly";
-    } else if (planIdLower.includes("trial")) {
-      planType = "trial";
-      planName = "Academy Trial";
-    } else {
-      planName = planToUse?.planName || planToUse?.name || planId;
-    }
-  } else if (planConnections.length > 0) {
+  if (planType === "annual") planName = "Academy Annual";
+  else if (planType === "monthly") planName = "Academy Monthly";
+  else if (planType === "trial") planName = "Academy Trial";
+  else if (planId) planName = planToUse?.planName || planToUse?.name || planId;
+  else if (planConnections.length > 0) {
     planName = planConnections[0]?.planName || planConnections[0]?.name || "Plan Connected";
   }
 
@@ -167,9 +163,10 @@ function buildPlanSummary(fullMemberData, existingMember, trialConfig) {
     expiry_date: expiryDate,
     current_period_end: currentPeriodEnd,
     payment_mode: paymentMode,
-    is_trial: isTrial,
-    is_paid: isPaid,
+    is_trial: planType === "trial" || isTrial,
+    is_paid: planType === "annual" || planType === "monthly",
     plan_type: planType,
+    double_plan: !!classed.double_plan,
     cancel_at_period_end: cancelAtPeriodEnd,
   };
   if (!planId && planConnections.length === 0 && existingMember?.plan_summary) {

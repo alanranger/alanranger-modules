@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-29] - Academy monthly plan £8.99 behind admin switch
+
+**Change:** Monthly membership (`pln_academy-monthly-membership-m45qt0c1z`, Stripe `price_1Us0Hu4mPKLoo2btvqp0l6IL`, £8.99, 1 critique/month) sits alongside £79 annual. `classifyPlan` is ID-based. Paid+ACTIVE no longer defaults to annual. Admin green/grey **Monthly offer** banner (default **OFF**). Annual members never see monthly. Switch-to-annual confirm: monthly stops when annual pays.
+
+**Paste:** Dashboard snippet v2 after deploy. Landing / trial-expired snippets when Alan turns the switch on.
+
+**Tests:** `tests/academy-pricing.test.mjs`
+
+---
+
 ## [2026-12-14] - Composition exams v2 + shuffle answers on all 30 exams
 
 **Problem:** Composition & Creative banks had the correct answer in option 0 for almost every question, and exams 1–6 no longer matched the Oct 2026 articles. Existing passes had to stay put.
