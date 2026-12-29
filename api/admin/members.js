@@ -10,7 +10,8 @@ const {
   isValidMemberPlan,
   isAnnualPlanType,
   isMonthlyPlanType,
-  isPaidPlanType
+  isPaidPlanType,
+  rolling12Start
 } = require('../../lib/academy-paid-plan');
 
 const TRIAL_PLAN_ID = "pln_academy-trial-30-days--wb7v0hbh";
@@ -426,20 +427,21 @@ const buildMemberPlanMap = (members, trialConfig) => {
   return map;
 };
 
-const buildTrialHistorySets = (trialHistoryRows, start30d, now) => {
+const buildTrialHistorySets = (trialHistoryRows, start30d, now, start12m) => {
   const trialHistoryMemberIds = new Set();
   const trialConversionsAllTimeIds = new Set();
   const trialConversions30dIds = new Set();
   const trialsEnded30dIds = new Set();
   const trialDropoff30dIds = new Set();
   const trialDropoffAllTimeIds = new Set();
+  const from12m = start12m || rolling12Start(now);
 
   trialHistoryRows.forEach(row => {
     if (!row?.member_id) return;
     trialHistoryMemberIds.add(row.member_id);
     const convertedAt = parseDate(row.converted_at);
     const endAt = parseDate(row.trial_end_at);
-    if (row.converted_at) {
+    if (convertedAt && convertedAt >= from12m && convertedAt <= now) {
       trialConversionsAllTimeIds.add(row.member_id);
     }
     if (convertedAt && convertedAt >= start30d) {
@@ -451,7 +453,7 @@ const buildTrialHistorySets = (trialHistoryRows, start30d, now) => {
         trialDropoff30dIds.add(row.member_id);
       }
     }
-    if (endAt && endAt <= now && !row.converted_at) {
+    if (endAt && endAt >= from12m && endAt <= now && !row.converted_at) {
       trialDropoffAllTimeIds.add(row.member_id);
     }
   });

@@ -11,7 +11,9 @@ const {
   isMonthlyPlanType,
   excludeFromAdminTiles,
   mrrGbp,
-  arrGbp
+  arrGbp,
+  rolling12Start,
+  inRolling12
 } = require("../../lib/academy-paid-plan");
 
 const buildOrigin = (req) => {
@@ -317,6 +319,7 @@ module.exports = async (req, res) => {
     // ===== BI METRICS: Revenue & Retention =====
     const start7d = periods['7d'];
     const start30d = periods['30d'];
+    const start12m = rolling12Start(now);
     const start90d = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
     const next7d = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const next30d = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -334,11 +337,10 @@ module.exports = async (req, res) => {
     const hasTrialHistory = trialHistoryRows.length > 0;
     const trialHistoryEndedAllTime = trialHistoryRows.filter(row => {
       if (!row.trial_end_at) return false;
-      const endAt = new Date(row.trial_end_at);
-      return !isNaN(endAt.getTime()) && endAt <= now;
+      return inRolling12(row.trial_end_at, now);
     });
     const trialHistoryEndedWithoutConversionAllTime = trialHistoryEndedAllTime.filter(row => !row.converted_at);
-    const trialHistoryConversionsAllTime = trialHistoryRows.filter(row => row.converted_at);
+    const trialHistoryConversionsAllTime = trialHistoryRows.filter(row => row.converted_at && inRolling12(row.converted_at, now));
     const trialHistoryStarted30d = trialHistoryRows.filter(row => {
       if (!row.trial_start_at) return false;
       const startAt = new Date(row.trial_start_at);
@@ -410,7 +412,7 @@ module.exports = async (req, res) => {
     const addDays = (date, days) => new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
     const trialsEndedFromEventsAll = trialStartsFromEvents
       .map(t => ({ member_id: t.member_id, trialEndAt: addDays(t.trialStartAt, 30) }))
-      .filter(t => !isNaN(t.trialEndAt.getTime()) && t.trialEndAt <= now);
+      .filter(t => !isNaN(t.trialEndAt.getTime()) && inRolling12(t.trialEndAt, now));
     const trialsEndedFromEvents30d = trialsEndedFromEventsAll.filter(t =>
       t.trialEndAt >= start30d && t.trialEndAt <= now
     );
@@ -838,12 +840,11 @@ module.exports = async (req, res) => {
     }
 
     // ===== LOST REVENUE OPPORTUNITY =====
-    // Calculate lost revenue from trials that expired without converting (all-time)
-    // This is the revenue opportunity if all expired trials had converted
+    // Lost revenue from trials that expired without converting (rolling 12 months)
     const allTrialsEnded = Object.values(memberPlans).filter(m => 
       m.isTrial && 
       m.trialEndAt && 
-      m.trialEndAt <= now
+      inRolling12(m.trialEndAt, now)
     );
 
     // All-time trials ended without conversion (exclude anyone who later converted)
@@ -1151,7 +1152,10 @@ module.exports = async (req, res) => {
         lostRevenueOpportunityAllTime: lostRevenueOpportunityAllTime,
         lostRevenueOpportunity30d: lostRevenueOpportunity30d,
         trialsEndedWithoutConversionAllTime: trialsEndedWithoutConversionAllTime.length,
-        trialsEndedWithoutConversion30d: trialsEndedWithoutConversion30d.length
+        trialsEndedWithoutConversion30d: trialsEndedWithoutConversion30d.length,
+        trialDropoffRateR12: allTrialsEndedCount > 0
+          ? Math.round((trialsEndedWithoutConversionAllTime.length / allTrialsEndedCount) * 1000) / 10
+          : null
       },
       
       // Stripe Metrics (source of truth - subscriptions + invoices)
@@ -1161,13 +1165,17 @@ module.exports = async (req, res) => {
         paid_active_count: stripeMetrics.paid_active_count,
         mrr_gbp: stripeMetrics.mrr_gbp,
         trials_active_count: trials, // Use ms_members_cache count, not Stripe
-        revenue_net_all_time_gbp: stripeMetrics.revenue_net_all_time_gbp,
+        revenue_net_all_time_gbp: stripeMetrics.revenue_net_r12_gbp ?? stripeMetrics.revenue_net_all_time_gbp,
+        revenue_net_r12_gbp: stripeMetrics.revenue_net_r12_gbp ?? stripeMetrics.revenue_net_all_time_gbp,
         revenue_net_last_30d_gbp: stripeMetrics.revenue_net_last_30d_gbp,
-        annual_revenue_net_all_time_gbp: stripeMetrics.annual_revenue_net_all_time_gbp,
+        annual_revenue_net_all_time_gbp: stripeMetrics.annual_revenue_net_r12_gbp ?? stripeMetrics.annual_revenue_net_all_time_gbp,
+        annual_revenue_net_r12_gbp: stripeMetrics.annual_revenue_net_r12_gbp ?? stripeMetrics.annual_revenue_net_all_time_gbp,
         annual_revenue_net_30d_gbp: stripeMetrics.annual_revenue_net_30d_gbp,
-        revenue_from_conversions_net_all_time_gbp: stripeMetrics.revenue_from_conversions_net_all_time_gbp,
+        revenue_from_conversions_net_all_time_gbp: stripeMetrics.revenue_from_conversions_net_r12_gbp ?? stripeMetrics.revenue_from_conversions_net_all_time_gbp,
+        revenue_from_conversions_net_r12_gbp: stripeMetrics.revenue_from_conversions_net_r12_gbp ?? stripeMetrics.revenue_from_conversions_net_all_time_gbp,
         revenue_from_conversions_net_30d_gbp: stripeMetrics.revenue_from_conversions_net_30d_gbp,
-        revenue_from_direct_annual_net_all_time_gbp: stripeMetrics.revenue_from_direct_annual_net_all_time_gbp,
+        revenue_from_direct_annual_net_all_time_gbp: stripeMetrics.revenue_from_direct_annual_net_r12_gbp ?? stripeMetrics.revenue_from_direct_annual_net_all_time_gbp,
+        revenue_from_direct_annual_net_r12_gbp: stripeMetrics.revenue_from_direct_annual_net_r12_gbp ?? stripeMetrics.revenue_from_direct_annual_net_all_time_gbp,
         revenue_from_direct_annual_net_30d_gbp: stripeMetrics.revenue_from_direct_annual_net_30d_gbp,
         // Trial opportunity: Memberstack trial count × Stripe annual list price
         opportunity_revenue_gross_gbp: stripeMetrics?.academy_annual_list_price_gbp 

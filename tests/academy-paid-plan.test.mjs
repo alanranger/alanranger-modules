@@ -11,7 +11,9 @@ const {
   tileEligibleMember,
   mrrGbp,
   arrGbp,
-  opportunityGbp
+  opportunityGbp,
+  rolling12Start,
+  inRolling12
 } = require('../lib/academy-paid-plan.js');
 
 test('monthly is a valid live member plan', () => {
@@ -47,4 +49,12 @@ test('tileEligibleMember includes monthly and excludes internals', () => {
   };
   assert.equal(tileEligibleMember(monthly), true);
   assert.equal(tileEligibleMember({ ...monthly, email: 'info@alanranger.com' }), false);
+});
+
+test('rolling 12 months includes now and last year, not 13 months ago', () => {
+  const now = new Date('2026-12-29T12:00:00Z');
+  assert.equal(inRolling12(now, now), true);
+  assert.equal(inRolling12(new Date('2026-01-01T00:00:00Z'), now), true);
+  assert.equal(inRolling12(rolling12Start(now), now), true);
+  assert.equal(inRolling12(new Date('2025-12-01T00:00:00Z'), now), false);
 });
