@@ -817,7 +817,7 @@ ${examsZoneHtml}
 
 <div class="ar-fp-zone-divider ar-fp-zone-divider--members" role="separator" aria-label="Paid members-only modules and resources">
   <span class="ar-fp-zone-divider__label">Paid Members-only modules &amp; resources</span>
-  <span class="ar-fp-zone-divider__sub">Practice packs, checklists, Applied Learning and RPS — included with annual membership</span>
+  <span class="ar-fp-zone-divider__sub">Practice packs, checklists, Applied Learning and RPS — included with membership (monthly or annual)</span>
 </div>
 ${practicePacksZoneHtml}
 ${checklistsZoneHtml}
