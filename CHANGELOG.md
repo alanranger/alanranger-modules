@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-29] - Critique page boot spinner while list loads
+
+**Change:** `/tools/photo-critique` no longer shows a blank form and “None yet.” while the session and list are still fetching. Spinner + bar until records are in.
+
+**Paste:** none (Next.js page).
+
+---
+
 ## [2026-12-29] - Annual+monthly double plan: prefer annual, cancel extra monthly
 
 **Change:** Dashboard picks annual when both plans are live (Memberstack lists monthly first). Switch-to-annual is hidden on a double plan. Monthly checkout from the dashboard aborts if annual is already active. Stripe webhook cancels the monthly sub immediately if annual is already billing, and writes `academy_plan_alerts`.
