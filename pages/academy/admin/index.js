@@ -141,7 +141,10 @@ export default function AdminDashboard() {
   if (loading) {
     return (
       <div className="ar-admin-container">
-        <div className="ar-admin-loading">Loading dashboard...</div>
+        <div className="ar-admin-loading ar-admin-loading-page" role="status" aria-live="polite">
+          <span className="ar-admin-load-spin ar-admin-load-spin-lg" aria-hidden="true" />
+          Loading dashboard...
+        </div>
       </div>
     );
   }
@@ -1297,7 +1300,14 @@ function TopModulesList({ refreshTrigger }) {
     }
   }
 
-  if (loading) return <div className="ar-admin-loading">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="ar-admin-loading" role="status">
+        <span className="ar-admin-load-spin" aria-hidden="true" />
+        Loading...
+      </div>
+    );
+  }
   if (modules.length === 0) return <div className="ar-admin-empty">No data available</div>;
 
   return (
@@ -1485,7 +1495,14 @@ function TopMembersList({ refreshTrigger }) {
     );
   }
 
-  if (loading) return <div className="ar-admin-loading">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="ar-admin-loading" role="status">
+        <span className="ar-admin-load-spin" aria-hidden="true" />
+        Loading...
+      </div>
+    );
+  }
   if (asArray(members).length === 0) return <div className="ar-admin-empty">No data available</div>;
 
   function formatDate(dateString) {

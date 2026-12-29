@@ -368,6 +368,15 @@ body {
   color: var(--ar-text-muted);
 }
 
+.ar-admin-loading-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  gap: 16px;
+}
+
 .ar-admin-load-spin {
   display: inline-block;
   width: 16px;
@@ -380,12 +389,22 @@ body {
   animation: ar-admin-spin 0.8s linear infinite;
 }
 
+.ar-admin-load-spin-lg {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  vertical-align: unset;
+  border-width: 3px;
+  border-top-color: var(--ar-orange);
+}
+
 @keyframes ar-admin-spin {
   to { transform: rotate(360deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ar-admin-load-spin { animation: none; border-top-color: var(--ar-text-muted); }
+  .ar-admin-load-spin,
+  .ar-admin-load-spin-lg { animation: none; border-top-color: var(--ar-text-muted); }
 }
 
 /* Empty state */
