@@ -318,8 +318,7 @@ Alan Ranger Photography Academy
 https://www.alanranger.com/online-photography-course
 
 ---
-If you'd prefer not to receive any more re-engagement emails from the Academy, you can unsubscribe in one click:
-${unsubUrl}
+[Unsubscribe](${unsubUrl})
   `.trim();
 }
 
@@ -509,7 +508,7 @@ async function rollbackSendSlot(memberId, prevCount) {
     .eq("member_id", memberId);
 }
 
-async function deliverEmail({ member, content }) {
+async function deliverEmail({ member, content, unsubUrl }) {
   // From/auth via lifecycleSmtpIdentity() inside sendLifecycleMail
   // (hello@news.alanranger.com From, info@ SMTP login + BCC).
   const cfg = smtpConfig();
@@ -523,6 +522,7 @@ async function deliverEmail({ member, content }) {
       subject: content.subject,
       bodyMd: content.body,
       bcc: LIFECYCLE_BCC,
+      listUnsubscribeUrl: unsubUrl || undefined,
     });
     return {
       sent: true,
@@ -642,6 +642,7 @@ async function processCandidate(row, windowBounds, sendEmail, opts = {}) {
 
   const result = await deliverEmail({
     member: contact,
+    unsubUrl,
     content: correctedResend
       ? {
           ...content,
