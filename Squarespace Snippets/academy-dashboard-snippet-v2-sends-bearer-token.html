@@ -4212,46 +4212,38 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       return Math.abs(days);
     }
   
+    function planKindFromConnection(pc) {
+      if (!pc) return null;
+      var payment = pc.payment || {};
+      if (pc.planId === TRIAL_PLAN_ID) return "trial";
+      if (pc.planId === ANNUAL_PLAN_ID || payment.priceId === ANNUAL_PRICE_ID || payment.priceId === ANNUAL_WITH_TRIAL_PRICE_ID) return "annual";
+      if (pc.planId === MONTHLY_PLAN_ID || payment.priceId === MONTHLY_PRICE_ID) return "monthly";
+      return null;
+    }
+
+    function memberHasLiveKind(member, kind) {
+      var pcs = getPlanConnections(member);
+      for (var i = 0; i < pcs.length; i++) {
+        if (!isActivePlanConnection(pcs[i])) continue;
+        if (planKindFromConnection(pcs[i]) === kind) return true;
+      }
+      return false;
+    }
+
     function getAcademyPlanConnection(member) {
       var pcs = getPlanConnections(member);
       if (pcs.length === 0) return null;
-      
-      // First, check for trial plan ID (ONETIME trial plans)
+      var annual = null, monthly = null, trial = null, fallback = null;
       for (var i = 0; i < pcs.length; i++) {
         var pc = pcs[i] || {};
-        if (pc.planId === TRIAL_PLAN_ID) {
-          return pc;
-        }
+        if (!isActivePlanConnection(pc)) continue;
+        var kind = planKindFromConnection(pc);
+        if (kind === "annual" && !annual) annual = pc;
+        else if (kind === "monthly" && !monthly) monthly = pc;
+        else if (kind === "trial" && !trial) trial = pc;
+        else if (!fallback) fallback = pc;
       }
-      
-      // Second, try to find a plan with matching price IDs (most reliable)
-      for (var j = 0; j < pcs.length; j++) {
-        var pc2 = pcs[j] || {};
-        var payment = pc2.payment || {};
-        if (payment.priceId === ANNUAL_PRICE_ID || payment.priceId === ANNUAL_WITH_TRIAL_PRICE_ID || payment.priceId === MONTHLY_PRICE_ID) {
-          return pc2;
-        }
-      }
-      
-      // Third, check planId for academy/annual keywords
-      for (var k = 0; k < pcs.length; k++) {
-        var pc3 = pcs[k] || {};
-        var planId = String(pc3.planId || "").toLowerCase();
-        if (pc3.planId === MONTHLY_PLAN_ID || pc3.planId === ANNUAL_PLAN_ID || planId.indexOf("academy") !== -1 || planId.indexOf("annual") !== -1) {
-          return pc3;
-        }
-      }
-      
-      // Fallback: return first active/trialing plan, or first plan if none match
-      for (var l = 0; l < pcs.length; l++) {
-        var pc4 = pcs[l] || {};
-        var status = String(pc4.status || "").toLowerCase();
-        if (status === "active" || status === "trialing") {
-          return pc4;
-        }
-      }
-      
-      return pcs[0] || null;
+      return annual || monthly || trial || fallback || pcs[0] || null;
     }
 
     function deriveMembershipState(p) {
@@ -6888,8 +6880,8 @@ function computeTrackFillPct(badges, progressPct) {
       
       // Update tile classes based on state
       var isTrial = state.label === "Trial member";
-      var isAnnual = state.label === "Annual member";
-      var isMonthly = state.label === "Monthly member" || !!state.isMonthly;
+      var isAnnual = state.label === "Annual member" || memberHasLiveKind(member, "annual");
+      var isMonthly = (state.label === "Monthly member" || !!state.isMonthly) && !isAnnual;
       if (tileEl) {
         tileEl.classList.toggle("is-trial", isTrial);
         tileEl.classList.toggle("is-annual", isAnnual);
@@ -7625,13 +7617,24 @@ function computeTrackFillPct(badges, progressPct) {
           monthlyCta.addEventListener("click", function() {
             var ms = getMemberstackDom();
             if (!ms || typeof ms.purchasePlansWithCheckout !== "function") return;
-            ms.purchasePlansWithCheckout({
-              priceId: MONTHLY_PRICE_ID,
-              successUrl: dashboardUrl() + "?upgrade=success",
-              cancelUrl: dashboardUrl() + "?upgrade=cancel"
-            }).then(function(result) {
-              var url = result && result.data && result.data.url;
-              if (url) globalThis.location.assign(url);
+            var startMonthly = function() {
+              return ms.purchasePlansWithCheckout({
+                priceId: MONTHLY_PRICE_ID,
+                successUrl: dashboardUrl() + "?upgrade=success",
+                cancelUrl: dashboardUrl() + "?upgrade=cancel"
+              }).then(function(result) {
+                var url = result && result.data && result.data.url;
+                if (url) globalThis.location.assign(url);
+              });
+            };
+            if (typeof ms.getCurrentMember !== "function") {
+              startMonthly();
+              return;
+            }
+            ms.getCurrentMember().then(function(res) {
+              var wrapped = (res && res.data) ? res : { data: res };
+              if (memberHasLiveKind(wrapped, "annual")) return;
+              return startMonthly();
             });
           });
         }
