@@ -1,0 +1,31 @@
+<!-- SUPERSEDED 2026-12-29 — DO NOT PASTE.
+     Claude owns /free-online-photography-course page blocks.
+     Live block: Drive page folder 2026-12-29-monthly-plan-01-S9-choose-your-access-v2.html
+     This Cursor snippet must not be pasted. Historical only. -->
+<!--
+  Academy landing pricing cards — paste on /free-online-photography-course
+  Monthly card stays hidden until admin turns monthly_offer_enabled on.
+-->
+<div id="arp-landing-pricing"></div>
+<script>
+(function () {
+  var API = "https://alanranger-modules.vercel.app/api/academy/pricing";
+  var root = document.getElementById("arp-landing-pricing");
+  if (!root) return;
+  function card(html) {
+    var d = document.createElement("div");
+    d.innerHTML = html;
+    return d.firstElementChild;
+  }
+  fetch(API, { credentials: "omit" }).then(function (r) { return r.json(); }).then(function (p) {
+    var monthlyOn = !!(p && p.monthly_offer_enabled);
+    var css = '<style>#arp-landing-pricing{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));font-family:system-ui,sans-serif}#arp-landing-pricing .c{border:1px solid #2a3034;border-radius:12px;padding:20px;background:#12161a;color:#eef1f2;position:relative}#arp-landing-pricing .best{border:2px solid #5aa04f}#arp-landing-pricing .tag{position:absolute;top:-12px;right:14px;background:#5aa04f;color:#08130a;font-weight:700;font-size:13px;padding:3px 10px;border-radius:20px}#arp-landing-pricing .price{font-size:34px;font-weight:700}#arp-landing-pricing .btn{display:block;text-align:center;border-radius:10px;padding:12px;font-weight:700;text-decoration:none;min-height:44px}#arp-landing-pricing .o{background:#e07a1f;color:#fff}#arp-landing-pricing .g{background:#5aa04f;color:#08130a}#arp-landing-pricing .ghost{background:transparent;border:1px solid #2a3034;color:#eef1f2}</style>';
+    root.innerHTML = css;
+    root.appendChild(card('<div class="c"><div style="font-weight:700">14-day free trial</div><div class="price">£0</div><ul><li>Full access for 14 days</li><li>1 photo critique</li><li>No card needed</li></ul><a class="btn o" href="/academy/login">Start free trial</a></div>'));
+    if (monthlyOn) {
+      root.appendChild(card('<div class="c"><div style="font-weight:700">Monthly</div><div class="price">£8.99 <small>/ month</small></div><ul><li>Everything in the Academy</li><li>1 critique a month</li><li>Cancel anytime</li></ul><a class="btn ghost" href="/academy/upgrade">Choose monthly</a></div>'));
+    }
+    root.appendChild(card('<div class="c best"><span class="tag">Best value</span><div style="font-weight:700">Annual</div><div class="price">£79 <small>/ year</small></div><ul><li>Everything in the Academy</li><li>2 critiques a month</li>' + (monthlyOn ? '<li>Save 27% vs monthly</li>' : '') + '</ul><a class="btn g" href="/academy/upgrade">Choose annual</a></div>'));
+  }).catch(function () {});
+})();
+</script>

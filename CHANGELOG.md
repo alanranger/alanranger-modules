@@ -4,11 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-29] - Retire Cursor landing pricing snippet
+
+**Change:** `academy-landing-pricing-cards-snippet.html` is **do not paste**. Claude owns `/free-online-photography-course` (S9 Choose your access). `GET /api/academy/pricing` JSON shape unchanged.
+
+**Paste:** Academy pages only — dashboard v2, `/academy/trial-expired`, `/academy/upgrade`. Not the landing page.
+
+---
+
 ## [2026-12-29] - Academy monthly plan £8.99 behind admin switch
 
 **Change:** Monthly membership (`pln_academy-monthly-membership-m45qt0c1z`, Stripe `price_1Us0Hu4mPKLoo2btvqp0l6IL`, £8.99, 1 critique/month) sits alongside £79 annual. `classifyPlan` is ID-based. Paid+ACTIVE no longer defaults to annual. Admin green/grey **Monthly offer** banner (default **OFF**). Annual members never see monthly. Switch-to-annual confirm: monthly stops when annual pays.
 
-**Paste:** Dashboard snippet v2 after deploy. Landing / trial-expired snippets when Alan turns the switch on.
+**Paste:** Dashboard snippet v2 after deploy. Trial-expired + upgrade snippets when Alan turns the switch on. Landing page is Claude’s (not this repo).
 
 **Tests:** `tests/academy-pricing.test.mjs`
 
