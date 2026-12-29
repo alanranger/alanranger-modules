@@ -212,6 +212,16 @@
       >
         Upgrade now — £79 / year
       </button>
+      <button
+        type="button"
+        id="arp-upgrade-monthly-btn"
+        class="arp-btn"
+        hidden
+        aria-label="Start monthly membership for 8.99 pounds"
+        style="background:transparent;border:1px solid rgba(17,24,39,0.2);color:#111827;box-shadow:none"
+      >
+        Start monthly — £8.99
+      </button>
     </div>
     <p class="arp-foot">
       Secure checkout runs through Memberstack and Stripe. Your trial plan is replaced by annual membership when payment completes successfully.
@@ -222,8 +232,16 @@
 <script>
 (function () {
   var PRICE_ID = "prc_annual-membership-jj7y0h89";
+  var MONTHLY_PRICE_ID = "prc_monthly-membership-pdb5q02bj";
   var root = document.getElementById("arp-academy-upgrade");
   var btn = document.getElementById("arp-upgrade-checkout-btn");
+  var monthlyBtn = document.getElementById("arp-upgrade-monthly-btn");
+  fetch("https://alanranger-modules.vercel.app/api/academy/pricing", { credentials: "omit" })
+    .then(function (r) { return r.json(); })
+    .then(function (p) {
+      if (monthlyBtn && p && p.monthly_offer_enabled) monthlyBtn.hidden = false;
+    })
+    .catch(function () {});
   if (!root || !btn || btn.getAttribute("data-arp-upgrade-wired") === "1") return;
   btn.setAttribute("data-arp-upgrade-wired", "1");
 
@@ -245,42 +263,51 @@
     setTimeout(function () { waitMs(fn, tries + 1); }, 100);
   }
 
+  function startCheckout(priceId, button) {
+    var label = button.textContent;
+    button.disabled = true;
+    button.textContent = "Opening checkout...";
+    waitMs(function (ms) {
+      if (!ms) {
+        button.disabled = false;
+        button.textContent = label;
+        window.alert("Checkout is not ready yet. Please refresh the page and try again.");
+        return;
+      }
+      ms.purchasePlansWithCheckout({
+        priceId: priceId,
+        successUrl: originBase() + "/academy/dashboard?upgrade=success",
+        cancelUrl: originBase() + "/academy/upgrade"
+      })
+        .then(function (result) {
+          var url = result && result.data && result.data.url;
+          if (url) {
+            window.location.assign(url);
+            return;
+          }
+          throw new Error("no checkout url");
+        })
+        .catch(function () {
+          button.disabled = false;
+          button.textContent = label;
+          window.alert(
+            "Could not start checkout. Open Log in, sign in with your trial email, then tap Upgrade again."
+          );
+        });
+    });
+  }
+  if (monthlyBtn) {
+    monthlyBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      startCheckout(MONTHLY_PRICE_ID, monthlyBtn);
+    });
+  }
   btn.addEventListener(
     "click",
     function (e) {
       e.preventDefault();
       e.stopPropagation();
-      var label = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = "Opening checkout...";
-      waitMs(function (ms) {
-        if (!ms) {
-          btn.disabled = false;
-          btn.textContent = label;
-          window.alert("Checkout is not ready yet. Please refresh the page and try again.");
-          return;
-        }
-        ms.purchasePlansWithCheckout({
-          priceId: PRICE_ID,
-          successUrl: originBase() + "/academy/dashboard?upgrade=success",
-          cancelUrl: originBase() + "/academy/upgrade"
-        })
-          .then(function (result) {
-            var url = result && result.data && result.data.url;
-            if (url) {
-              window.location.assign(url);
-              return;
-            }
-            throw new Error("no checkout url");
-          })
-          .catch(function () {
-            btn.disabled = false;
-            btn.textContent = label;
-            window.alert(
-              "Could not start checkout. Open Log in, sign in with your trial email, then tap Upgrade again."
-            );
-          });
-      });
+      startCheckout(PRICE_ID, btn);
     },
     true
   );

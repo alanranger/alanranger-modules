@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AdminTabs from '../../../components/admin/AdminTabs';
+import MonthlyOfferBanner from '../../../components/admin/MonthlyOfferBanner';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../components/admin/SortableTable';
 import {
@@ -202,6 +203,7 @@ export default function AdminDashboard() {
     <div className="ar-admin-container">
       {/* Version Badge */}
       <VersionBadge />
+      <MonthlyOfferBanner />
 
       <div className="ar-admin-header">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>

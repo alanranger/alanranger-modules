@@ -4,7 +4,8 @@
 
 const Stripe = require('stripe');
 const { createClient } = require('@supabase/supabase-js');
-const { ACADEMY_ANNUAL_PRICE_IDS } = require('../../lib/academyStripeConfig');
+const { ACADEMY_PAID_PRICE_IDS } = require('../../lib/academyStripeConfig');
+const { kindFromIds, isAnnualPriceId, isMonthlyPriceId, isPaidPriceId } = require('../../lib/academy-pricing');
 const { getTrialConfig, trialLengthForStart, addDays: addDaysHelper } = require('../../lib/academyTrialConfig');
 const {
   extractSignupSourceFromStripeObject,
@@ -57,9 +58,8 @@ function isTrialPriceId(priceId) {
   return val.includes('trial') || val.includes('30-day');
 }
 
-function isAnnualPriceId(priceId) {
-  if (!priceId) return false;
-  return String(priceId).toLowerCase().includes('annual');
+function academyPriceKind(priceId) {
+  return kindFromIds('', priceId) || kindFromIds(priceId, '');
 }
 
 async function upsertTrialHistory({ eventType, msMemberId, msPriceId, createdAt, signupSource, eventObject }) {
@@ -94,7 +94,7 @@ async function upsertTrialHistory({ eventType, msMemberId, msPriceId, createdAt,
     }
   }
 
-  if (eventType === 'invoice.paid' && isAnnualPriceId(msPriceId)) {
+  if (eventType === 'invoice.paid' && isPaidPriceId(msPriceId)) {
     const { data: latestTrial } = await supabaseAdmin
       .from('academy_trial_history')
       .select('id, trial_start_at, converted_at')
@@ -129,6 +129,38 @@ async function upsertAnnualHistory({ eventType, msMemberId, msPriceId, createdAt
   }
 }
 
+async function upsertPaidHistory({ eventType, msMemberId, msPriceId, createdAt, stripeEventId }) {
+  if (!msMemberId || !createdAt) return;
+  const kind = academyPriceKind(msPriceId);
+  if (kind !== 'annual' && kind !== 'monthly') return;
+  if (eventType !== 'invoice.paid' && eventType !== 'customer.subscription.created') return;
+  await supabaseAdmin.from('academy_paid_history').upsert({
+    member_id: msMemberId,
+    plan_type: kind,
+    paid_start_at: createdAt,
+    stripe_price_id: msPriceId || null,
+    stripe_event_id: stripeEventId || null,
+    source: 'stripe_webhook'
+  }, { onConflict: 'member_id,paid_start_at,plan_type' });
+}
+
+async function cancelMonthlyIfAnnualPaid({ eventType, msPriceId, stripeCustomerId }) {
+  if (eventType !== 'invoice.paid') return;
+  if (!isAnnualPriceId(msPriceId) || !stripeCustomerId) return;
+  const stripe = getStripe();
+  const subs = await stripe.subscriptions.list({
+    customer: stripeCustomerId,
+    status: 'active',
+    limit: 20
+  });
+  for (const sub of subs.data || []) {
+    const monthly = (sub.items?.data || []).some((item) => isMonthlyPriceId(item.price?.id));
+    if (!monthly) continue;
+    await stripe.subscriptions.cancel(sub.id);
+    console.log(`[stripe-webhook] cancelled monthly sub ${sub.id} after annual paid`);
+  }
+}
+
 /**
  * Check if an event is Academy-related by examining line items and price metadata
  * @param {Object} obj - Stripe object (invoice, checkout session, subscription, etc.)
@@ -143,7 +175,7 @@ async function isAcademyEvent(obj, stripe) {
       if (!price) continue;
       
       // Check price ID in Academy config
-      if (price.id && ACADEMY_ANNUAL_PRICE_IDS.includes(price.id)) {
+      if (price.id && ACADEMY_PAID_PRICE_IDS.includes(price.id)) {
         return {
           isAcademy: true,
           msAppId: price.metadata?.msAppId || null,
@@ -169,7 +201,7 @@ async function isAcademyEvent(obj, stripe) {
       const price = item?.price;
       if (!price) continue;
       
-      if (price.id && ACADEMY_ANNUAL_PRICE_IDS.includes(price.id)) {
+      if (price.id && ACADEMY_PAID_PRICE_IDS.includes(price.id)) {
         return {
           isAcademy: true,
           msAppId: price.metadata?.msAppId || null,
@@ -199,7 +231,7 @@ async function isAcademyEvent(obj, stripe) {
           const price = item?.price;
           if (!price) continue;
           
-          if (price.id && ACADEMY_ANNUAL_PRICE_IDS.includes(price.id)) {
+          if (price.id && ACADEMY_PAID_PRICE_IDS.includes(price.id)) {
             return {
               isAcademy: true,
               msAppId: price.metadata?.msAppId || null,
@@ -227,7 +259,7 @@ async function isAcademyEvent(obj, stripe) {
       const price = item?.price;
       if (!price) continue;
       
-      if (price.id && ACADEMY_ANNUAL_PRICE_IDS.includes(price.id)) {
+      if (price.id && ACADEMY_PAID_PRICE_IDS.includes(price.id)) {
         return {
           isAcademy: true,
           msAppId: price.metadata?.msAppId || null,
@@ -528,6 +560,18 @@ module.exports = async (req, res) => {
         msMemberId,
         msPriceId,
         createdAt: new Date(event.created * 1000).toISOString()
+      });
+      await upsertPaidHistory({
+        eventType: event.type,
+        msMemberId,
+        msPriceId,
+        createdAt: new Date(event.created * 1000).toISOString(),
+        stripeEventId: event.id
+      });
+      await cancelMonthlyIfAnnualPaid({
+        eventType: event.type,
+        msPriceId,
+        stripeCustomerId
       });
     } catch (historyError) {
       console.warn('[stripe-webhook] Trial history upsert failed:', historyError.message);

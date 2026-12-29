@@ -442,8 +442,16 @@ export default function GhostLogin() {
                                   fontSize: '12px',
                                   fontWeight: 600,
                                   textTransform: 'capitalize',
-                                  background: member.plan_type === 'annual' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(245, 158, 11, 0.2)',
-                                  color: member.plan_type === 'annual' ? '#22c55e' : '#f59e0b'
+                                  background: member.plan_type === 'annual'
+                                    ? 'rgba(34, 197, 94, 0.2)'
+                                    : member.plan_type === 'monthly'
+                                      ? 'rgba(96, 165, 250, 0.2)'
+                                      : 'rgba(245, 158, 11, 0.2)',
+                                  color: member.plan_type === 'annual'
+                                    ? '#22c55e'
+                                    : member.plan_type === 'monthly'
+                                      ? '#60a5fa'
+                                      : '#f59e0b'
                                 }}>
                                   {(member.plan_type || member.plan_name || 'Unknown')} • {(member.status || 'Unknown')}
                                 </span>
