@@ -50,11 +50,14 @@ module.exports = async (req, res) => {
       memberId: String(result.payload.mid),
       email: String(result.payload.em),
       forceDiscountCode,
+      applyMemberWindows: false,
       plan,
       metadataSource:
         plan === "monthly"
           ? "monthly_email_link"
-          : forceDiscountCode === SAVE20_CODE ? "save20_email_link" : "rewind20_email_link",
+          : forceDiscountCode === SAVE20_CODE ? "save20_email_link"
+            : forceDiscountCode === REWIND20_CODE ? "rewind20_email_link"
+              : "trial_email_link",
       returnUrl: SUCCESS_PATH_DEFAULT,
       cancelUrl: CANCEL_PATH_DEFAULT,
     });
