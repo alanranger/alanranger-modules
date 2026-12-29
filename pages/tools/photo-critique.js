@@ -409,7 +409,10 @@ export default function PhotoCritiqueUploadPage() {
   }
 
   useEffect(() => {
-    if (getStoredSession('critique')) setLoggedIn(true);
+    if (getStoredSession('critique')) {
+      setLoggedIn(true);
+      refreshList();
+    }
     const bootTimer = setTimeout(() => {
       setLoggedIn((v) => (v == null ? false : v));
     }, 8000);
