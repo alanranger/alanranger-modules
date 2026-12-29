@@ -3,6 +3,7 @@
 
 const { createClient } = require("@supabase/supabase-js");
 const { attachTableBadgeFields, tallyExamPassCountsFromRows } = require("../../lib/admin-gate-stats");
+const { excludeFromAdminTiles } = require("../../lib/academy-paid-plan");
 
 const { assertAdminRequest } = require('../../lib/assertAdminRequest');
 
@@ -200,11 +201,18 @@ module.exports = async (req, res) => {
       return row;
     });
 
+    const visible = members.filter((row) => !excludeFromAdminTiles({
+      email: row.email,
+      member_id: row.member_id,
+      plan_summary: profileMap[row.member_id]?.plan_summary,
+      source: profileMap[row.member_id]?.plan_summary?.source
+    }));
+
     // Sort by event_count descending
-    members.sort((a, b) => b.event_count - a.event_count);
+    visible.sort((a, b) => b.event_count - a.event_count);
 
     // Return top N
-    return res.status(200).json(members.slice(0, parseInt(limit)));
+    return res.status(200).json(visible.slice(0, parseInt(limit)));
   } catch (error) {
     console.error('[top-members] Error:', error);
     return res.status(500).json({ error: error.message });

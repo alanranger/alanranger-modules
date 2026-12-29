@@ -8,6 +8,7 @@ const {
   isAcademyInvoice,
   isAcademyAnnualSubscription,
   isAcademyMonthlySubscription,
+  getAcademyInvoicePlanKind,
   getAcademyAnnualListPrice
 } = require('../../lib/academyStripeConfig');
 const { PRICING } = require('../../lib/academy-pricing');
@@ -382,6 +383,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
       annual_expiring_next_30d_count: 0,
       revenue_at_risk_next_30d_gbp: 0,
       at_risk_annual_count: 0,
+      at_risk_monthly_count: 0,
       annual_churn_90d_count: 0,
       annual_churn_rate_90d: null,
       conversions_trial_to_annual_last_30d: 0,
@@ -440,16 +442,22 @@ async function calculateStripeMetrics(forceRefresh = false) {
       }
     });
 
-    // D) Revenue at risk (Academy annual with cancel_at_period_end=true AND expiring soon)
+    // D) Revenue at risk (paid Academy subs with cancel_at_period_end in next 30d)
+    metrics.revenue_at_risk_annual_gbp = 0;
+    metrics.revenue_at_risk_monthly_gbp = 0;
     allActiveSubs.forEach(sub => {
-      if (isAcademyAnnualSubscription(sub) && sub.status === 'active' && sub.cancel_at_period_end) {
-        if (sub.current_period_end) {
-          const periodEnd = new Date(sub.current_period_end * 1000);
-          if (periodEnd > nowDate && periodEnd <= thirtyDaysFromNow) {
-            metrics.at_risk_annual_count++;
-            metrics.revenue_at_risk_next_30d_gbp += getSubscriptionRevenue(sub);
-          }
-        }
+      if (sub.status !== 'active' || !sub.cancel_at_period_end || !sub.current_period_end) return;
+      const periodEnd = new Date(sub.current_period_end * 1000);
+      if (!(periodEnd > nowDate && periodEnd <= thirtyDaysFromNow)) return;
+      const amount = getSubscriptionRevenue(sub);
+      if (isAcademyAnnualSubscription(sub)) {
+        metrics.at_risk_annual_count++;
+        metrics.revenue_at_risk_annual_gbp += amount;
+        metrics.revenue_at_risk_next_30d_gbp += amount;
+      } else if (isAcademyMonthlySubscription(sub)) {
+        metrics.at_risk_monthly_count = (metrics.at_risk_monthly_count || 0) + 1;
+        metrics.revenue_at_risk_monthly_gbp += amount;
+        metrics.revenue_at_risk_next_30d_gbp += amount;
       }
     });
 
@@ -789,6 +797,10 @@ async function calculateStripeMetrics(forceRefresh = false) {
     let revenueFromConversionsNet30d = 0;
     let revenueFromDirectAnnualNetAllTime = 0;
     let revenueFromDirectAnnualNet30d = 0;
+    let monthlyRevenueNetAllTime = 0;
+    let monthlyRevenueNet30d = 0;
+    let revenueFromConversionsNetMonthlyAllTime = 0;
+    let revenueFromDirectMonthlyNetAllTime = 0;
     let nonGbpInvoicesCount = 0;
     let paidAnnualInvoicesCountAllTime = 0;
     const debugSampleAnnualInvoiceIds = [];
@@ -841,8 +853,12 @@ async function calculateStripeMetrics(forceRefresh = false) {
         revenueNet30d += invoiceRevenue;
       }
 
-      // All invoices here are Academy annual (already filtered)
-      const isAcademyAnnual = true;
+      const planKind = getAcademyInvoicePlanKind(invoice);
+      const isAcademyAnnual = planKind !== 'monthly';
+      if (planKind === 'monthly') {
+        monthlyRevenueNetAllTime += invoiceRevenue;
+        if (isInLast30d) monthlyRevenueNet30d += invoiceRevenue;
+      }
       
       if (isAcademyAnnual) {
         annualInvoicesMatched++;
@@ -929,6 +945,20 @@ async function calculateStripeMetrics(forceRefresh = false) {
             }
           }
         }
+      } else {
+        const isFirstInvoice = !invoice.billing_reason ||
+          invoice.billing_reason === 'subscription_create' ||
+          invoice.billing_reason === 'manual';
+        if (isFirstInvoice) {
+          const subscriptionId = invoice.subscription
+            ? (typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription.id)
+            : null;
+          if (subscriptionId && convertedAnnualSubIds.has(subscriptionId)) {
+            revenueFromConversionsNetMonthlyAllTime += invoiceRevenue;
+          } else {
+            revenueFromDirectMonthlyNetAllTime += invoiceRevenue;
+          }
+        }
       }
     }
     
@@ -946,6 +976,11 @@ async function calculateStripeMetrics(forceRefresh = false) {
     metrics.revenue_from_direct_annual_net_all_time_gbp = Math.round(revenueFromDirectAnnualNetAllTime * 100) / 100;
     metrics.revenue_from_direct_annual_net_r12_gbp = metrics.revenue_from_direct_annual_net_all_time_gbp;
     metrics.revenue_from_direct_annual_net_30d_gbp = Math.round(revenueFromDirectAnnualNet30d * 100) / 100;
+    metrics.monthly_revenue_net_r12_gbp = Math.round(monthlyRevenueNetAllTime * 100) / 100;
+    metrics.monthly_revenue_net_30d_gbp = Math.round(monthlyRevenueNet30d * 100) / 100;
+    metrics.revenue_from_conversions_net_annual_r12_gbp = metrics.revenue_from_conversions_net_r12_gbp;
+    metrics.revenue_from_conversions_net_monthly_r12_gbp = Math.round(revenueFromConversionsNetMonthlyAllTime * 100) / 100;
+    metrics.revenue_from_direct_monthly_net_r12_gbp = Math.round(revenueFromDirectMonthlyNetAllTime * 100) / 100;
     metrics.non_gbp_invoices_count = nonGbpInvoicesCount;
     
     // Debug info
@@ -965,6 +1000,8 @@ async function calculateStripeMetrics(forceRefresh = false) {
         annualRunRate += getSubscriptionRevenue(sub);
       }
     });
+    metrics.arr_annual_gbp = Number(annualRunRate.toFixed(2));
+    metrics.arr_monthly_gbp = Number((metrics.mrr_gbp * 12).toFixed(2));
     metrics.arr_gbp = Number((annualRunRate + metrics.mrr_gbp * 12).toFixed(2));
     metrics.academy_monthly_list_price_gbp = PRICING.monthlyGbp;
 

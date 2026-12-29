@@ -731,6 +731,23 @@ module.exports = async (req, res) => {
       ? Math.round((conversionsCountAllTime / allTrialsEndedCount) * 10000) / 100
       : null;
 
+    const membersById = new Map();
+    (allMembersForBI || []).forEach((member) => {
+      if (member?.member_id) membersById.set(member.member_id, member);
+    });
+    const conversionKind = (memberId) => {
+      const plan = membersById.get(memberId)?.plan_summary || {};
+      return isMonthlyPlanType(plan) ? 'monthly' : 'annual';
+    };
+    const conversionRows = hasTrialHistory ? trialHistoryConversionsAllTime : allConversions;
+    let trialToAnnualConversionsSplit = 0;
+    let trialToMonthlyConversionsSplit = 0;
+    conversionRows.forEach((row) => {
+      const id = row.member_id || row.ms_member_id;
+      if (conversionKind(id) === 'monthly') trialToMonthlyConversionsSplit += 1;
+      else trialToAnnualConversionsSplit += 1;
+    });
+
     // 30d conversion rate: conversions that happened in last 30d / trials that were active during last 30d
     // A trial is "active during last 30d" if:
     // - It started before or during the period (trialStartAt <= now)
@@ -1102,6 +1119,8 @@ module.exports = async (req, res) => {
         trialStarts30d: hasTrialHistory ? trialHistoryStarted30d.length : trialsStarted30d.length,
         trialToAnnualConversionsAllTime: conversionsCountAllTime,
         trialToPaidConversionsAllTime: conversionsCountAllTime,
+        trialToAnnualConversionsSplit,
+        trialToMonthlyConversionsSplit,
         trialToAnnualConversions30d: hasTrialHistory ? trialHistoryConversions30d.length : conversions30d.length,
         trialToPaidConversions30d: hasTrialHistory ? trialHistoryConversions30d.length : conversions30d.length,
         trialToAnnualConversionRateAllTime: trialToAnnualConversionRateAllTime,
@@ -1128,6 +1147,8 @@ module.exports = async (req, res) => {
         annualChurn30d: annualChurn30d,
         annualExpiringNext30d: stripeMetrics?.annual_expiring_next_30d_count ?? annualExpiringNext30d,
         revenueAtRiskNext30d: stripeMetrics?.revenue_at_risk_next_30d_gbp ?? revenueAtRiskNext30d,
+        revenueAtRiskAnnualGbp: stripeMetrics?.revenue_at_risk_annual_gbp ?? revenueAtRiskNext30d,
+        revenueAtRiskMonthlyGbp: stripeMetrics?.revenue_at_risk_monthly_gbp ?? 0,
         atRiskAnnualCount: stripeMetrics?.at_risk_annual_count ?? 0,
         
         // Activation
@@ -1191,6 +1212,14 @@ module.exports = async (req, res) => {
           : 0,
         non_gbp_invoices_count: stripeMetrics.non_gbp_invoices_count,
         arr_gbp: stripeMetrics.arr_gbp,
+        arr_annual_gbp: stripeMetrics.arr_annual_gbp,
+        arr_monthly_gbp: stripeMetrics.arr_monthly_gbp,
+        monthly_revenue_net_r12_gbp: stripeMetrics.monthly_revenue_net_r12_gbp,
+        revenue_from_conversions_net_annual_r12_gbp: stripeMetrics.revenue_from_conversions_net_annual_r12_gbp,
+        revenue_from_conversions_net_monthly_r12_gbp: stripeMetrics.revenue_from_conversions_net_monthly_r12_gbp,
+        revenue_from_direct_monthly_net_r12_gbp: stripeMetrics.revenue_from_direct_monthly_net_r12_gbp,
+        revenue_at_risk_annual_gbp: stripeMetrics.revenue_at_risk_annual_gbp,
+        revenue_at_risk_monthly_gbp: stripeMetrics.revenue_at_risk_monthly_gbp,
         // Debug info
         stripe_key_mode: stripeMetrics.stripe_key_mode,
         academy_price_ids_used: stripeMetrics.academy_price_ids_used || stripeMetrics.annual_price_id_used,

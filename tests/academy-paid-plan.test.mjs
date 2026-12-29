@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+const { getAcademyInvoicePlanKind } = require('../lib/academyStripeConfig.js');
 const {
   isValidMemberPlan,
   isPaidPlanType,
@@ -13,7 +14,9 @@ const {
   arrGbp,
   opportunityGbp,
   rolling12Start,
-  inRolling12
+  inRolling12,
+  countPillPair,
+  moneyPillPair
 } = require('../lib/academy-paid-plan.js');
 
 test('monthly is a valid live member plan', () => {
@@ -49,6 +52,46 @@ test('tileEligibleMember includes monthly and excludes internals', () => {
   };
   assert.equal(tileEligibleMember(monthly), true);
   assert.equal(tileEligibleMember({ ...monthly, email: 'info@alanranger.com' }), false);
+});
+
+test('kpi pills split the tile figure, not member counts', () => {
+  const convRate = countPillPair(5, 0, '→ Annual', '→ Monthly');
+  assert.equal(convRate.annual + convRate.monthly, 5);
+  assert.deepEqual(convRate.labels, ['→ Annual 5', '→ Monthly 0']);
+
+  const conversions = countPillPair(22, 0);
+  assert.equal(conversions.annual + conversions.monthly, 22);
+
+  const totalRevenue = moneyPillPair(2329, 0);
+  assert.equal(Math.round(totalRevenue.annual) + Math.round(totalRevenue.monthly), 2329);
+  assert.deepEqual(totalRevenue.labels, ['Annual £2329', 'Monthly £0']);
+
+  const convRevenue = moneyPillPair(1480, 0);
+  assert.equal(Math.round(convRevenue.annual) + Math.round(convRevenue.monthly), 1480);
+
+  const arr = moneyPillPair(2291, 0);
+  assert.equal(Math.round(arr.annual) + Math.round(arr.monthly), 2291);
+
+  const netPaid = moneyPillPair(237, 0);
+  assert.equal(Math.round(netPaid.annual) + Math.round(netPaid.monthly), 237);
+
+  const directPaid = moneyPillPair(0, 0);
+  assert.equal(Math.round(directPaid.annual) + Math.round(directPaid.monthly), 0);
+
+  const atRisk = moneyPillPair(0, 0);
+  assert.equal(Math.round(atRisk.annual) + Math.round(atRisk.monthly), 0);
+
+  const paidMembers = countPillPair(27, 0);
+  assert.equal(paidMembers.annual + paidMembers.monthly, 27);
+});
+
+test('invoice plan kind follows Stripe price ids', () => {
+  assert.equal(getAcademyInvoicePlanKind({
+    lines: { data: [{ price: { id: 'price_1Us0Hu4mPKLoo2btvqp0l6IL' } }] }
+  }), 'monthly');
+  assert.equal(getAcademyInvoicePlanKind({
+    lines: { data: [{ price: { id: 'price_1Sie474mPKLoo2btIfTbxoxk' } }] }
+  }), 'annual');
 });
 
 test('rolling 12 months includes now and last year, not 13 months ago', () => {
