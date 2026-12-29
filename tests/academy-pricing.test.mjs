@@ -65,6 +65,12 @@ test('annual members are annual even if name says membership', () => {
   assert.equal(classifyPlan(summary).kind, 'annual');
 });
 
+test('Alan Hotmail test member id is protected', () => {
+  assert.equal(isProtectedAccount({ memberId: 'mem_cmjyljfkm0hxg0sntegon6ghi' }), true);
+  assert.equal(isProtectedAccount({ stripeCustomerId: 'cus_Tj0y2DPk0YYUzU' }), true);
+  assert.equal(isProtectedAccount({ memberId: 'mem_real_customer' }), false);
+});
+
 test('Ruby and demo never classify as paid', () => {
   assert.equal(isProtectedAccount({ email: 'ruby@alanranger.com' }), true);
   assert.equal(isProtectedAccount({ memberId: 'demo_abc' }), true);
