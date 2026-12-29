@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-29] - Monthly copy on login, modules map, and lifecycle emails
+
+**Change:** `/academy/login` adds Monthly £8.99 (navy) between Trial and Annual (green), with an annual-member dashboard guard. Modules map paid divider says membership (monthly or annual). Saved trial/REWIND templates include `{{monthlyOfferBlock}}` (empty while the flag is off).
+
+**Paste:** Login snippet v6 on `/academy/login`. Foundation snippet v2 on `/academy/online-photography-course`.
+
+---
+
 ## [2026-12-29] - Critique page boot spinner while list loads
 
 **Change:** `/tools/photo-critique` no longer shows a blank form and “None yet.” while the session and list are still fetching. Spinner + bar until records are in.

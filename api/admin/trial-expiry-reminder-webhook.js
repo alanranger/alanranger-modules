@@ -54,6 +54,8 @@ const { htmlFromMarkdown, plainTextFromMarkdown } = require("../../lib/emailHtml
 const { memberAlreadySent } = require("../../lib/emailStageTriggers");
 const { getFoundationModuleMeta } = require("../../lib/foundation-module-meta");
 const { FOUNDATION_MODULE_PATHS } = require("../../lib/academy-module-paths");
+const { PRICING } = require("../../lib/academy-pricing");
+const { readMonthlyOfferEnabled } = require("../../lib/academy-monthly-offer");
 
 // Vercel docs in this repo use SUPABASE_URL (server-only). Client builds may use NEXT_PUBLIC_SUPABASE_URL.
 const SUPABASE_URL =
@@ -710,6 +712,23 @@ async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upg
     }
   }
   const fallbackMeta = getFoundationModuleMeta(FOUNDATION_MODULE_PATHS[0]);
+  let monthlyOfferEnabled = false;
+  if (supabase) {
+    try {
+      monthlyOfferEnabled = await readMonthlyOfferEnabled(supabase);
+    } catch (_err) {
+      monthlyOfferEnabled = false;
+    }
+  }
+  const monthlyOfferBlock = monthlyOfferEnabled
+    ? [
+        "",
+        `**Or monthly — £${PRICING.monthlyGbp} a month**`,
+        "Cancel anytime · no code needed",
+        "",
+        `[**Start monthly**](${DASHBOARD_URL})`
+      ].join("\n")
+    : "";
   return {
     firstName,
     fullName: member.name || "there",
@@ -730,6 +749,8 @@ async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upg
     nextBadge: snapshot?.nextBadge || "Foundation",
     nextModuleLabel: snapshot?.nextModuleLabel || fallbackMeta.label,
     dashboardUrl: DASHBOARD_URL,
+    monthlyGbp: PRICING.monthlyGbp,
+    monthlyOfferBlock,
   };
 }
 
