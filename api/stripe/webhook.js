@@ -130,19 +130,30 @@ async function upsertAnnualHistory({ eventType, msMemberId, msPriceId, createdAt
   }
 }
 
-async function upsertPaidHistory({ eventType, msMemberId, msPriceId, createdAt, stripeEventId }) {
-  if (!msMemberId || !createdAt) return;
+function paidStartFromInvoice(obj) {
+  const line = obj?.lines?.data?.[0];
+  const start = line?.period?.start || obj?.period_start;
+  if (start) return new Date(start * 1000).toISOString();
+  return null;
+}
+
+async function upsertPaidHistory({ eventType, msMemberId, msPriceId, createdAt, stripeEventId, stripeSubscriptionId, paidStartAt }) {
+  if (!msMemberId) return;
   const kind = academyPriceKind(msPriceId);
   if (kind !== 'annual' && kind !== 'monthly') return;
-  if (eventType !== 'invoice.paid' && eventType !== 'customer.subscription.created') return;
+  if (eventType !== 'invoice.paid') return;
+  if (!stripeSubscriptionId) return;
+  const startAt = paidStartAt || createdAt;
+  if (!startAt) return;
   await supabaseAdmin.from('academy_paid_history').upsert({
     member_id: msMemberId,
     plan_type: kind,
-    paid_start_at: createdAt,
+    paid_start_at: startAt,
     stripe_price_id: msPriceId || null,
     stripe_event_id: stripeEventId || null,
+    stripe_subscription_id: stripeSubscriptionId,
     source: 'stripe_webhook'
-  }, { onConflict: 'member_id,paid_start_at,plan_type' });
+  }, { onConflict: 'stripe_subscription_id', ignoreDuplicates: true });
 }
 
 async function cancelMonthlyIfAnnualPaid({ eventType, msPriceId, stripeCustomerId, msMemberId }) {
@@ -573,13 +584,44 @@ module.exports = async (req, res) => {
         msPriceId,
         createdAt: new Date(event.created * 1000).toISOString()
       });
+      const paidStartAt = event.type === 'invoice.paid' ? paidStartFromInvoice(obj) : null;
       await upsertPaidHistory({
         eventType: event.type,
         msMemberId,
         msPriceId,
         createdAt: new Date(event.created * 1000).toISOString(),
-        stripeEventId: event.id
+        stripeEventId: event.id,
+        stripeSubscriptionId: stripeSubscriptionId,
+        paidStartAt
       });
+      if (event.type === 'invoice.paid' && stripeSubscriptionId && isPaidPriceId(msPriceId)) {
+        const { sendMembershipConfirmedEmail } = require('../../lib/membership-confirmed-email');
+        const kind = academyPriceKind(msPriceId);
+        const renewalAt = obj?.lines?.data?.[0]?.period?.end
+          ? new Date(obj.lines.data[0].period.end * 1000).toISOString()
+          : null;
+        if (obj?.billing_reason === 'subscription_create' && (kind === 'monthly' || kind === 'annual')) {
+          let firstName = 'there';
+          const { data: cacheRow } = await supabaseAdmin
+            .from('ms_members_cache')
+            .select('name, email')
+            .eq('member_id', msMemberId)
+            .maybeSingle();
+          if (cacheRow?.name) firstName = String(cacheRow.name).split(/\s+/)[0] || 'there';
+          try {
+            await sendMembershipConfirmedEmail(supabaseAdmin, {
+              memberId: msMemberId,
+              email: customerEmail || cacheRow?.email,
+              planKind: kind,
+              renewalAt,
+              stripeSubscriptionId,
+              firstName,
+            });
+          } catch (mailErr) {
+            console.warn('[stripe-webhook] membership-confirmed send failed:', mailErr.message);
+          }
+        }
+      }
       await cancelMonthlyIfAnnualPaid({
         eventType: event.type,
         msPriceId,

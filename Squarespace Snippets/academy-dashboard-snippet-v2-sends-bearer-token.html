@@ -4436,12 +4436,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var list = [];
       if (!memberData || typeof memberData !== "object") return list;
 
-      // New API shape (preferred)
-      if (Array.isArray(memberData.last_logins) && memberData.last_logins.length) {
-        list = list.concat(memberData.last_logins);
+      if (Array.isArray(memberData.last_logins)) {
+        if (memberData.last_logins.length) list = list.concat(memberData.last_logins);
+        return pickLatestLoginPerDay(list, 5);
       }
 
-      // Backward compatible fields seen in production payloads
       if (memberData.last_login) list.push(memberData.last_login);
       if (memberData.updated_at) list.push(memberData.updated_at);
       if (memberData.raw && typeof memberData.raw === "object") {
@@ -5576,12 +5575,18 @@ function computeTrackFillPct(badges, progressPct) {
           }
           return;
         }
-        if (!response.ok) throw new Error("Failed to load member data");
+        if (!response.ok) {
+          if (loginListEl && (response.status === 404 || response.status === 204)) {
+            loginListEl.innerHTML = '<li class="ms-muted">No logins recorded yet.</li>';
+            return;
+          }
+          throw new Error("Failed to load member data");
+        }
         var memberData = await response.json();
         var logins = extractFallbackLoginsFromMemberData(memberData);
         if (loginListEl) {
           if (logins.length === 0) {
-            loginListEl.innerHTML = '<li class="ms-muted">No login data yet.</li>';
+            loginListEl.innerHTML = '<li class="ms-muted">No logins recorded yet.</li>';
           } else {
             loginListEl.innerHTML = logins.map(function(item) {
               return "<li>" + escapeHtml(formatLoginDateTime(item)) + "</li>";
