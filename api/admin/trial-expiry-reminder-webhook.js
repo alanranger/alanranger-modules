@@ -50,6 +50,7 @@ const { STAGE_KEYS } = require("../../lib/emailTemplateDefaults");
 const { renderStageEmail } = require("../../lib/emailTemplateRenderer");
 const { buildMemberEmailSnapshot } = require("../../lib/member-email-snapshot");
 const { buildPersonalUpgradeUrl } = require("../../lib/reengage-link");
+const { couponForLifecycleStage } = require("../../lib/lifecycle-stage-coupon");
 const { buildMonthlyOfferBlock, monthlyCheckoutUrl } = require("../../lib/monthly-offer-block");
 const { htmlFromMarkdown, plainTextFromMarkdown } = require("../../lib/emailHtml");
 const { memberAlreadySent } = require("../../lib/emailStageTriggers");
@@ -700,7 +701,7 @@ function resolveTrialStageKey(stage, couponState) {
   return null;
 }
 
-async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upgradeUrl, activity, couponState }) {
+async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upgradeUrl, activity, couponState, stageKey }) {
   const firstName = (member.name || "").split(" ")[0] || "there";
   const daysLeft = couponState?.eligible ? couponState.daysLeft : 0;
   const daysWord = daysLeft === 1 ? "day" : "days";
@@ -740,7 +741,7 @@ async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upg
     annualPriceGbp: ACADEMY_ANNUAL_PRICE_GBP,
     save20PriceGbp: SAVE20_PRICE_GBP,
     save20DiscountGbp: SAVE20_DISCOUNT_GBP,
-    couponCode: "SAVE20",
+    couponCode: couponForLifecycleStage(stageKey) || "",
     modulesOpened: snapshot?.modulesOpened ?? 0,
     modulesToNextBadge: snapshot?.modulesToNextBadge ?? 0,
     examsToNextBadge: snapshot?.examsToNextBadge ?? 0,
@@ -769,7 +770,7 @@ async function buildEmailContent(member, daysUntilExpiry, expiryDateStr, upgrade
   if (stageKey) {
     try {
       const vars = await buildTrialMergeVars({
-        member, daysUntilExpiry, expiryDateStr, upgradeUrl, activity, couponState,
+        member, daysUntilExpiry, expiryDateStr, upgradeUrl, activity, couponState, stageKey,
       });
       const rendered = await renderStageEmail(supabase, stageKey, vars);
       if (rendered?.subject && rendered?.body) return rendered;
@@ -798,7 +799,7 @@ async function sendTrialExpiryReminder(member, daysUntilExpiry, options) {
     ? options.templateDaysAhead
     : daysUntilExpiry;
   const stageKey = stageKeyForTrialReminder(effectiveDays);
-  const couponCode = stageKey === STAGE_KEYS.DAY_PLUS_7 ? "SAVE20" : null;
+  const couponCode = couponForLifecycleStage(stageKey);
   const checkoutUrl = await generateCheckoutUrl(member.member_id, member.email, member.name, {
     couponCode,
     windowDays: 7,

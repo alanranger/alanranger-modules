@@ -40,6 +40,7 @@ const {
   buildPersonalUpgradeUrl,
   DASHBOARD_URL: PLAIN_DASHBOARD_URL,
 } = require("../../lib/reengage-link");
+const { couponForLifecycleStage } = require("../../lib/lifecycle-stage-coupon");
 const { isWinbackExhausted } = require("../../lib/winback-exhaustion");
 const { getStageByKey } = require("../../lib/emailStages");
 
@@ -565,13 +566,14 @@ async function processCandidate(row, windowBounds, sendEmail, opts = {}) {
   const token = row.reengagement_unsub_token || generateUnsubToken();
   const attempt = (row.reengagement_send_count || 0) + 1;
   const daysLapsed = daysBetween(row.trial_end_at, windowBounds.now);
+  const stageKey = stageKeyForRewind(attempt);
   // Per-member signed link: scoped to the REWIND20 personal 7-day window.
   // Points at /api/academy/reengage-checkout → Stripe Checkout with REWIND20 applied.
   const upgradeUrl = buildPersonalUpgradeUrl(
     row.member_id,
     contact.email,
     null,
-    CAMPAIGN.couponCode
+    couponForLifecycleStage(stageKey)
   );
   const dashboardUrl = PLAIN_DASHBOARD_URL;
   const unsubUrl = buildUnsubUrl(token);
@@ -604,7 +606,6 @@ async function processCandidate(row, windowBounds, sendEmail, opts = {}) {
     };
   }
 
-  const stageKey = stageKeyForRewind(attempt);
   const correctedResend = !!opts.correctedResend;
   if (sendEmail && stageKey && correctedResend) {
     if (await correctedResendAlreadySent(supabase, row.member_id, stageKey)) {
