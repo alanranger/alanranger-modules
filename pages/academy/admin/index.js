@@ -33,6 +33,10 @@ function KpiChips({ items }) {
   );
 }
 
+function moneyChips(annual, monthly) {
+  return [`Annual £${Math.round(annual || 0)}`, `Monthly £${Math.round(monthly || 0)}`];
+}
+
 export default function AdminDashboard() {
   const [kpis, setKpis] = useState(null);
   const [critiqueKpis, setCritiqueKpis] = useState(null);
@@ -617,8 +621,8 @@ export default function AdminDashboard() {
         </Link>
         <Link href="/academy/admin/members?plan=annual" className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">Annual Plans</div>
-          <div className="ar-admin-kpi-value">{kpis?.stripe?.annual_active_count ?? kpis?.annual ?? 0}</div>
-          <div className="ar-admin-kpi-period">Active (Stripe)</div>
+          <div className="ar-admin-kpi-value">{kpis?.annual ?? 0}</div>
+          <div className="ar-admin-kpi-period">Active, tests excluded</div>
         </Link>
         <Link
           href="/academy/admin/members?plan=paid"
@@ -740,8 +744,8 @@ export default function AdminDashboard() {
               {kpis?.bi?.trialToAnnualConversionsAllTime ?? 0}/{kpis?.bi?.trialsEndedAllTime ?? 0} ended · Rolling 12 months
             </div>
             <KpiChips items={[
-              `Annual ${kpis?.annual ?? 0}`,
-              `Monthly ${kpis?.monthly ?? 0}`
+              `→ Annual ${kpis?.bi?.trialToAnnualConversionsSplit ?? 0}`,
+              `→ Monthly ${kpis?.bi?.trialToMonthlyConversionsSplit ?? 0}`
             ]} />
           </Link>
           <Link
@@ -773,8 +777,8 @@ export default function AdminDashboard() {
               {kpis?.bi?.trialToAnnualConversionsAllTime ?? 0}/{kpis?.bi?.trialsEndedAllTime ?? 0} ended · Rolling 12 months
             </div>
             <KpiChips items={[
-              `Annual ${kpis?.annual ?? 0}`,
-              `Monthly ${kpis?.monthly ?? 0}`
+              `Annual ${kpis?.bi?.trialToAnnualConversionsSplit ?? 0}`,
+              `Monthly ${kpis?.bi?.trialToMonthlyConversionsSplit ?? 0}`
             ]} />
           </Link>
           <Link
@@ -861,10 +865,10 @@ export default function AdminDashboard() {
                 : '£0'}
             </div>
             <div className="ar-admin-kpi-period">Rolling 12 months (all plans)</div>
-            <KpiChips items={[
-              `Annual ${kpis?.annual ?? 0}`,
-              `Monthly ${kpis?.monthly ?? 0}`
-            ]} />
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.annual_revenue_net_r12_gbp ?? kpis?.stripe?.annual_revenue_net_all_time_gbp,
+              kpis?.stripe?.monthly_revenue_net_r12_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=revenue_conversions_all_time"
@@ -884,10 +888,10 @@ export default function AdminDashboard() {
                   : '£0')}
             </div>
             <div className="ar-admin-kpi-period">Rolling 12 months</div>
-            <KpiChips items={[
-              `Annual ${kpis?.annual ?? 0}`,
-              `Monthly ${kpis?.monthly ?? 0}`
-            ]} />
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.revenue_from_conversions_net_annual_r12_gbp ?? kpis?.stripe?.revenue_from_conversions_net_all_time_gbp,
+              kpis?.stripe?.revenue_from_conversions_net_monthly_r12_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=direct_annual_all_time"
@@ -922,10 +926,10 @@ export default function AdminDashboard() {
                 : '—'}
             </div>
             <div className="ar-admin-kpi-period">Annual run-rate + MRR × 12</div>
-            <KpiChips items={[
-              `Annual ${kpis?.annual ?? 0}`,
-              `Monthly ${kpis?.monthly ?? 0}`
-            ]} />
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.arr_annual_gbp,
+              kpis?.stripe?.arr_monthly_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?plan=monthly"
@@ -1006,10 +1010,10 @@ export default function AdminDashboard() {
                   : '£0')}
             </div>
             <div className="ar-admin-kpi-period">Rolling 12 months</div>
-            <KpiChips items={[
-              `Annual ${kpis?.bi?.newAnnualStarts30d ?? 0}`,
-              `Monthly ${kpis?.bi?.newMonthlyStarts30d ?? 0}`
-            ]} />
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.annual_revenue_net_r12_gbp ?? kpis?.stripe?.annual_revenue_net_all_time_gbp,
+              kpis?.stripe?.monthly_revenue_net_r12_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=revenue_conversions_30d"
@@ -1048,10 +1052,10 @@ export default function AdminDashboard() {
                   : '£0')}
             </div>
             <div className="ar-admin-kpi-period">Rolling 12 months</div>
-            <KpiChips items={[
-              `Annual ${kpis?.bi?.newAnnualStarts30d ?? 0}`,
-              `Monthly ${kpis?.bi?.newMonthlyStarts30d ?? 0}`
-            ]} />
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.revenue_from_direct_annual_net_r12_gbp ?? kpis?.stripe?.revenue_from_direct_annual_net_all_time_gbp,
+              kpis?.stripe?.revenue_from_direct_monthly_net_r12_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=net_member_growth_30d"
@@ -1179,10 +1183,10 @@ export default function AdminDashboard() {
             <div className="ar-admin-kpi-period">
               {kpis?.bi?.atRiskAnnualCount || 0} at-risk (next 30d)
             </div>
-            <KpiChips items={[
-              `Annual ${kpis?.bi?.atRiskAnnualCount || 0}`,
-              `Monthly ${kpis?.monthlyExpiring30d || 0}`
-            ]} />
+            <KpiChips items={moneyChips(
+              kpis?.bi?.revenueAtRiskAnnualGbp ?? kpis?.stripe?.revenue_at_risk_annual_gbp,
+              kpis?.bi?.revenueAtRiskMonthlyGbp ?? kpis?.stripe?.revenue_at_risk_monthly_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=at_risk_annual_30d"
