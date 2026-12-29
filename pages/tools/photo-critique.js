@@ -343,7 +343,10 @@ export default function PhotoCritiqueUploadPage() {
         setLoggedIn(false);
         return;
       }
-      const res = await fetch(`/api/photo-critique/list?page=${Math.max(1, page)}`, { headers });
+      const res = await fetch(`/api/photo-critique/list?page=${Math.max(1, page)}`, {
+        headers,
+        signal: AbortSignal.timeout(12000)
+      });
       if (res.status === 401) {
         if (reloginForCritique(resumeOpts())) return;
         setLoggedIn(false);
@@ -364,7 +367,10 @@ export default function PhotoCritiqueUploadPage() {
       setHistoryTotalPages(pages);
       setHistoryTotal(Number(data.total_visible) || 0);
       try {
-        const demoRes = await fetch('/api/photo-critique/demo-me', { headers });
+        const demoRes = await fetch('/api/photo-critique/demo-me', {
+          headers,
+          signal: AbortSignal.timeout(8000)
+        });
         const demoJson = await demoRes.json().catch(() => ({}));
         setDemo(demoJson.demo ? demoJson : null);
       } catch (_e) {
@@ -373,6 +379,8 @@ export default function PhotoCritiqueUploadPage() {
       if (nextPage > pages && page !== pages) {
         return refreshList(pages);
       }
+    } catch (_e) {
+      setLoggedIn(true);
     } finally {
       setListReady(true);
     }
@@ -401,7 +409,11 @@ export default function PhotoCritiqueUploadPage() {
   }
 
   useEffect(() => {
-    if (!router.isReady) return;
+    if (!router.isReady) return undefined;
+    const bootTimer = setTimeout(() => {
+      setListReady(true);
+      setLoggedIn((v) => (v == null ? false : v));
+    }, 8000);
     const packRet = String(router.query.pack || '');
     const bound = bindMemberToolSession(router.query) || ((packRet === 'ok' || packRet === 'cancelled') && getStoredSession('critique'));
     if (!bound) {
@@ -409,14 +421,15 @@ export default function PhotoCritiqueUploadPage() {
         dropSessionFromRouter(router);
         setLoggedIn(false);
         setListReady(true);
-        return;
+        return () => clearTimeout(bootTimer);
       }
-      if (reloginForCritique(resumeOpts())) return;
+      if (reloginForCritique(resumeOpts())) return () => clearTimeout(bootTimer);
       dropSessionFromRouter(router);
       setLoggedIn(false);
       setListReady(true);
-      return;
+      return () => clearTimeout(bootTimer);
     }
+    setLoggedIn(true);
     ensureSession()
       .then(async (token) => {
         const sessionTok = token || bound;
@@ -451,6 +464,7 @@ export default function PhotoCritiqueUploadPage() {
         setLoggedIn(false);
         setListReady(true);
       });
+    return () => clearTimeout(bootTimer);
   }, [router.isReady]);
 
   useEffect(() => {
@@ -1084,7 +1098,7 @@ export default function PhotoCritiqueUploadPage() {
             <p>Judged against what you intended, using Alan&rsquo;s Light &amp; Logic framework. No scores — a diagnosis and ranked next steps.</p>
           </div>
 
-          {!listReady ? (
+          {loggedIn == null ? (
             <div className={styles.bootLoad} role="status" aria-live="polite" data-testid="critique-boot-status">
               <div className={styles.bootSpinner} aria-hidden="true" />
               <p className={styles.bootLoadText}>Loading your critiques…</p>
