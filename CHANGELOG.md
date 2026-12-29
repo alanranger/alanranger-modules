@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-29] - Login: no auto-billing applies to the trial only
+
+**Change:** `/academy/login` price strip puts “No auto-billing” next to the trial, not after the membership prices. Reassurance ¶2 now says memberships renew until cancelled.
+
+**Paste:** Login snippet v6.1 on `/academy/login`.
+
+---
+
 ## [2026-12-29] - Monthly copy on login, modules map, and lifecycle emails
 
 **Change:** `/academy/login` adds Monthly £8.99 (navy) between Trial and Annual (green), with an annual-member dashboard guard. Modules map paid divider says membership (monthly or annual). Saved trial/REWIND templates include `{{monthlyOfferBlock}}` (empty while the flag is off).
