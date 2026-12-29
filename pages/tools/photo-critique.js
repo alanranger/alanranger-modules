@@ -140,6 +140,7 @@ export default function PhotoCritiqueUploadPage() {
   const [allowance, setAllowance] = useState(null);
   const [critiquedTotal, setCritiquedTotal] = useState(0);
   const [items, setItems] = useState([]);
+  const [listReady, setListReady] = useState(false);
   const [historyPage, setHistoryPage] = useState(1);
   const [historyTotalPages, setHistoryTotalPages] = useState(1);
   const [historyTotal, setHistoryTotal] = useState(0);
@@ -335,38 +336,45 @@ export default function PhotoCritiqueUploadPage() {
   }, [currentStep, loggedIn, blockUploadFlow, uploaded, file]);
 
   async function refreshList(page = historyPage) {
-    const headers = await authHeaders();
-    if (!headers.Authorization) {
-      if (reloginForCritique(resumeOpts())) return;
-      setLoggedIn(false);
-      return;
-    }
-    const res = await fetch(`/api/photo-critique/list?page=${Math.max(1, page)}`, { headers });
-    if (res.status === 401) {
-      if (reloginForCritique(resumeOpts())) return;
-      setLoggedIn(false);
-      return;
-    }
-    if (!res.ok) return;
-    setLoggedIn(true);
-    const data = await res.json();
-    setAllowance(data.allowance);
-    setCritiquedTotal(Number(data.critiqued_total) || 0);
-    setItems(data.items || []);
-    const nextPage = Math.max(1, Number(data.page) || 1);
-    const pages = Math.max(1, Number(data.total_pages) || 1);
-    setHistoryPage(Math.min(nextPage, pages));
-    setHistoryTotalPages(pages);
-    setHistoryTotal(Number(data.total_visible) || 0);
     try {
-      const demoRes = await fetch('/api/photo-critique/demo-me', { headers });
-      const demoJson = await demoRes.json().catch(() => ({}));
-      setDemo(demoJson.demo ? demoJson : null);
-    } catch (_e) {
-      setDemo(null);
-    }
-    if (nextPage > pages && page !== pages) {
-      return refreshList(pages);
+      const headers = await authHeaders();
+      if (!headers.Authorization) {
+        if (reloginForCritique(resumeOpts())) return;
+        setLoggedIn(false);
+        return;
+      }
+      const res = await fetch(`/api/photo-critique/list?page=${Math.max(1, page)}`, { headers });
+      if (res.status === 401) {
+        if (reloginForCritique(resumeOpts())) return;
+        setLoggedIn(false);
+        return;
+      }
+      if (!res.ok) {
+        setLoggedIn(true);
+        return;
+      }
+      setLoggedIn(true);
+      const data = await res.json();
+      setAllowance(data.allowance);
+      setCritiquedTotal(Number(data.critiqued_total) || 0);
+      setItems(data.items || []);
+      const nextPage = Math.max(1, Number(data.page) || 1);
+      const pages = Math.max(1, Number(data.total_pages) || 1);
+      setHistoryPage(Math.min(nextPage, pages));
+      setHistoryTotalPages(pages);
+      setHistoryTotal(Number(data.total_visible) || 0);
+      try {
+        const demoRes = await fetch('/api/photo-critique/demo-me', { headers });
+        const demoJson = await demoRes.json().catch(() => ({}));
+        setDemo(demoJson.demo ? demoJson : null);
+      } catch (_e) {
+        setDemo(null);
+      }
+      if (nextPage > pages && page !== pages) {
+        return refreshList(pages);
+      }
+    } finally {
+      setListReady(true);
     }
   }
 
@@ -400,11 +408,13 @@ export default function PhotoCritiqueUploadPage() {
       if (isAdminReviewContext() || packRet === 'ok' || packRet === 'cancelled') {
         dropSessionFromRouter(router);
         setLoggedIn(false);
+        setListReady(true);
         return;
       }
       if (reloginForCritique(resumeOpts())) return;
       dropSessionFromRouter(router);
       setLoggedIn(false);
+      setListReady(true);
       return;
     }
     ensureSession()
@@ -416,6 +426,7 @@ export default function PhotoCritiqueUploadPage() {
           if (!headers.Authorization) {
             if (reloginForCritique(resumeOpts())) return;
             setLoggedIn(false);
+            setListReady(true);
             return;
           }
         }
@@ -438,6 +449,7 @@ export default function PhotoCritiqueUploadPage() {
       .catch(() => {
         if (reloginForCritique(resumeOpts())) return;
         setLoggedIn(false);
+        setListReady(true);
       });
   }, [router.isReady]);
 
@@ -1072,6 +1084,14 @@ export default function PhotoCritiqueUploadPage() {
             <p>Judged against what you intended, using Alan&rsquo;s Light &amp; Logic framework. No scores — a diagnosis and ranked next steps.</p>
           </div>
 
+          {!listReady ? (
+            <div className={styles.bootLoad} role="status" aria-live="polite" data-testid="critique-boot-status">
+              <div className={styles.bootSpinner} aria-hidden="true" />
+              <p className={styles.bootLoadText}>Loading your critiques…</p>
+              <div className={styles.bootBar}><span className={styles.bootBarFill} /></div>
+            </div>
+          ) : null}
+
           {reedit && loggedIn ? (
             <div style={{ border: '1.5px solid #E57200', borderRadius: 12, padding: '16px 18px', background: '#141008', marginBottom: 16, fontFamily: 'Arial, Helvetica, sans-serif' }}>
               <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#E57200' }}>
@@ -1472,8 +1492,15 @@ export default function PhotoCritiqueUploadPage() {
 
           <div className={styles.historyCard}>
             <h2>Previous critiques</h2>
-            {!items.length ? <p className={styles.listMeta}>None yet.</p> : null}
-            {items.map((it) => (
+            {!listReady ? (
+              <div className={styles.bootLoadInline} role="status" aria-live="polite">
+                <div className={styles.bootSpinner} aria-hidden="true" />
+                <p className={styles.listMeta}>Loading your critiques…</p>
+              </div>
+            ) : !items.length ? (
+              <p className={styles.listMeta}>None yet.</p>
+            ) : null}
+            {listReady ? items.map((it) => (
               <div key={it.id} className={styles.listItem}>
                 <a className={styles.listMain} href={`/tools/photo-critique/${it.id}`}>
                   {it.thumb_url ? <img className={styles.thumb} src={it.thumb_url} alt="" /> : <div className={styles.thumb} />}
@@ -1493,7 +1520,7 @@ export default function PhotoCritiqueUploadPage() {
                   {hidingId === it.id ? '…' : 'Remove'}
                 </button>
               </div>
-            ))}
+            )) : null}
             {historyTotal > 5 ? (
               <div className={styles.pager}>
                 <button
