@@ -50,6 +50,7 @@ const { STAGE_KEYS } = require("../../lib/emailTemplateDefaults");
 const { renderStageEmail } = require("../../lib/emailTemplateRenderer");
 const { buildMemberEmailSnapshot } = require("../../lib/member-email-snapshot");
 const { buildPersonalUpgradeUrl } = require("../../lib/reengage-link");
+const { buildMonthlyOfferBlock, monthlyCheckoutUrl } = require("../../lib/monthly-offer-block");
 const { htmlFromMarkdown, plainTextFromMarkdown } = require("../../lib/emailHtml");
 const { memberAlreadySent } = require("../../lib/emailStageTriggers");
 const { getFoundationModuleMeta } = require("../../lib/foundation-module-meta");
@@ -720,20 +721,17 @@ async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upg
       monthlyOfferEnabled = false;
     }
   }
-  const monthlyOfferBlock = monthlyOfferEnabled
-    ? [
-        "",
-        `**Or monthly — £${PRICING.monthlyGbp} a month**`,
-        "Cancel anytime · no code needed",
-        "",
-        `[**Start monthly**](${DASHBOARD_URL})`
-      ].join("\n")
-    : "";
+  const monthlyUrl = monthlyCheckoutUrl(member.member_id, member.email);
+  const monthlyOfferBlock = buildMonthlyOfferBlock({
+    enabled: monthlyOfferEnabled,
+    checkoutUrl: monthlyUrl,
+  });
   return {
     firstName,
     fullName: member.name || "there",
     expiryDate: expiryDateStr,
     upgradeUrl,
+    monthlyCheckoutUrl: monthlyUrl,
     activityBlock: formatActivityBlock(activity),
     daysUntilExpiry,
     daysLeft,
@@ -1013,6 +1011,24 @@ async function getMembersWithExpiringTrials(daysAhead) {
       }
       
       console.log(`[trial-expiry-reminder] Checked ${trialsChecked} trial members, ${trialsWithExpiry} had expiry dates`);
+    }
+
+    const optedIds = new Set();
+    if (expiringMembers.length) {
+      const ids = expiringMembers.map((m) => m.member_id).filter(Boolean);
+      const { data: opted } = await supabase
+        .from("academy_trial_history")
+        .select("member_id")
+        .in("member_id", ids)
+        .eq("reengagement_opted_out", true);
+      (opted || []).forEach((r) => optedIds.add(r.member_id));
+    }
+    if (optedIds.size) {
+      const before = expiringMembers.length;
+      for (let i = expiringMembers.length - 1; i >= 0; i--) {
+        if (optedIds.has(expiringMembers[i].member_id)) expiringMembers.splice(i, 1);
+      }
+      console.log(`[trial-expiry-reminder] Skipped ${before - expiringMembers.length} opted-out member(s)`);
     }
 
     // Fallback: Also check Memberstack API if Supabase didn't find enough

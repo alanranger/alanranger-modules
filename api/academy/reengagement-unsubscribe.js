@@ -107,8 +107,8 @@ module.exports = async function handler(req, res) {
     }
     await optOutByMemberId(supabase, row.member_id);
     return res.status(200).send(renderHtml(
-      "You're unsubscribed",
-      "Done. You won't receive any more re-engagement emails from the Alan Ranger Photography Academy. Your account, trial history and any progress stay untouched, so you can always log in and upgrade directly from your dashboard if you change your mind."
+      "You're unsubscribed from Academy offer emails",
+      "Done. You won't receive any more Academy offer emails. Your account, trial history and any progress stay untouched, so you can always log in and upgrade directly from your dashboard if you change your mind."
     ));
   } catch (err) {
     console.error("[reengagement-unsubscribe] error:", err);

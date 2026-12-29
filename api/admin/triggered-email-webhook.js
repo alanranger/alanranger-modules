@@ -187,9 +187,9 @@ async function afterWinbackTriggerSend(stageKey, memberId, unsubToken, sendAtMs)
   await markWinbackExhausted(supabase, memberId);
 }
 
-async function sendMail(to, subject, body) {
+async function sendMail(to, subject, body, listUnsubscribeUrl) {
   const { sendLifecycleMail } = require("../../lib/sendLifecycleMail");
-  return sendLifecycleMail({ to, subject, bodyMd: body, bcc: LIFECYCLE_BCC });
+  return sendLifecycleMail({ to, subject, bodyMd: body, bcc: LIFECYCLE_BCC, listUnsubscribeUrl });
 }
 
 async function buildPaidStageExtra(stageKey, memberId, snapshot) {
@@ -232,7 +232,7 @@ async function processMemberStage(stageKey, memberId, snapshot, sendEmail, dryRu
       preview: { subject: rendered.subject, body: rendered.body, html: htmlFromMarkdown(rendered.body) },
     };
   }
-  const info = await sendMail(toEmail, rendered.subject, rendered.body);
+  const info = await sendMail(toEmail, rendered.subject, rendered.body, vars.unsubUrl || undefined);
   if (stageKey === STAGE_KEYS.PAID_BADGE_EARNED && extra.newBadgeKey && extra.allCrossedKeys) {
     await recordBadgeCelebrations(supabase, {
       memberId,
