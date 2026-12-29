@@ -409,25 +409,30 @@ export default function PhotoCritiqueUploadPage() {
   }
 
   useEffect(() => {
-    if (!router.isReady) return undefined;
+    if (getStoredSession('critique')) setLoggedIn(true);
     const bootTimer = setTimeout(() => {
       setListReady(true);
       setLoggedIn((v) => (v == null ? false : v));
     }, 8000);
+    return () => clearTimeout(bootTimer);
+  }, []);
+
+  useEffect(() => {
+    if (!router.isReady) return undefined;
     const packRet = String(router.query.pack || '');
-    const bound = bindMemberToolSession(router.query) || ((packRet === 'ok' || packRet === 'cancelled') && getStoredSession('critique'));
+    const bound = bindMemberToolSession(router.query) || getStoredSession('critique');
     if (!bound) {
       if (isAdminReviewContext() || packRet === 'ok' || packRet === 'cancelled') {
         dropSessionFromRouter(router);
         setLoggedIn(false);
         setListReady(true);
-        return () => clearTimeout(bootTimer);
+        return undefined;
       }
-      if (reloginForCritique(resumeOpts())) return () => clearTimeout(bootTimer);
+      if (reloginForCritique(resumeOpts())) return undefined;
       dropSessionFromRouter(router);
       setLoggedIn(false);
       setListReady(true);
-      return () => clearTimeout(bootTimer);
+      return undefined;
     }
     setLoggedIn(true);
     ensureSession()
@@ -464,7 +469,7 @@ export default function PhotoCritiqueUploadPage() {
         setLoggedIn(false);
         setListReady(true);
       });
-    return () => clearTimeout(bootTimer);
+    return undefined;
   }, [router.isReady]);
 
   useEffect(() => {
