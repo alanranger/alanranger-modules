@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { getDefault } = require('../lib/emailTemplateDefaults.js');
+const { getDefault, renderTemplate } = require('../lib/emailTemplateDefaults.js');
+const { enrichRenderVars } = require('../lib/emailMergeVars.js');
 const { buildMonthlyOfferBlock } = require('../lib/monthly-offer-block.js');
 const { htmlFromMarkdown } = require('../lib/emailHtml.js');
 const { buildPersonalMonthlyUrl } = require('../lib/reengage-link.js');
@@ -17,6 +18,23 @@ const STAGES = [
   'day-plus-60',
   'day-plus-90'
 ];
+
+test('every stage renders £8.99 and a signed plan=monthly link', () => {
+  for (const key of STAGES) {
+    const def = getDefault(key);
+    const vars = enrichRenderVars({
+      stageKey: key,
+      monthlyGbp: '8.99',
+      monthlyCheckoutUrl: 'https://example.com/checkout?t=abc&plan=monthly',
+      upgradeUrl: 'https://example.com/upgrade',
+      modulesOpened: 0,
+      nextModuleLabel: '#01 · Exposure (Foundation)'
+    });
+    const body = renderTemplate(def.body_md, vars);
+    assert.match(body, /£8\.99/, key);
+    assert.match(body, /plan=monthly/, key);
+  }
+});
 
 test('trial and rewind defaults include monthly checkout and critiques', () => {
   for (const key of STAGES) {

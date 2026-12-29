@@ -745,6 +745,8 @@ async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upg
     modulesOpened: snapshot?.modulesOpened ?? 0,
     modulesToNextBadge: snapshot?.modulesToNextBadge ?? 0,
     examsToNextBadge: snapshot?.examsToNextBadge ?? 0,
+    activeDaysToNextBadge: snapshot?.activeDaysToNextBadge ?? 0,
+    badgeGapPhrase: snapshot?.badgeGapPhrase,
     nextBadge: snapshot?.nextBadge || "Foundation",
     nextModuleLabel: snapshot?.nextModuleLabel || fallbackMeta.label,
     dashboardUrl: DASHBOARD_URL,
