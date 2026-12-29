@@ -6,6 +6,7 @@ const Stripe = require('stripe');
 const { createClient } = require('@supabase/supabase-js');
 const { ACADEMY_PAID_PRICE_IDS } = require('../../lib/academyStripeConfig');
 const { kindFromIds, isAnnualPriceId, isMonthlyPriceId, isPaidPriceId } = require('../../lib/academy-pricing');
+const { flagDoublePlan, shouldCancelMonthlyForDoublePlan } = require('../../lib/academy-monthly-offer');
 const { getTrialConfig, trialLengthForStart, addDays: addDaysHelper } = require('../../lib/academyTrialConfig');
 const {
   extractSignupSourceFromStripeObject,
@@ -144,21 +145,32 @@ async function upsertPaidHistory({ eventType, msMemberId, msPriceId, createdAt, 
   }, { onConflict: 'member_id,paid_start_at,plan_type' });
 }
 
-async function cancelMonthlyIfAnnualPaid({ eventType, msPriceId, stripeCustomerId }) {
-  if (eventType !== 'invoice.paid') return;
-  if (!isAnnualPriceId(msPriceId) || !stripeCustomerId) return;
+async function cancelMonthlyIfAnnualPaid({ eventType, msPriceId, stripeCustomerId, msMemberId }) {
+  if (!stripeCustomerId) return;
+  const kind = academyPriceKind(msPriceId);
   const stripe = getStripe();
   const subs = await stripe.subscriptions.list({
     customer: stripeCustomerId,
     status: 'active',
     limit: 20
   });
+  let hasAnnual = false;
+  const monthlyIds = [];
   for (const sub of subs.data || []) {
-    const monthly = (sub.items?.data || []).some((item) => isMonthlyPriceId(item.price?.id));
-    if (!monthly) continue;
-    await stripe.subscriptions.cancel(sub.id);
-    console.log(`[stripe-webhook] cancelled monthly sub ${sub.id} after annual paid`);
+    const items = sub.items?.data || [];
+    if (items.some((item) => isAnnualPriceId(item.price?.id))) hasAnnual = true;
+    if (items.some((item) => isMonthlyPriceId(item.price?.id))) monthlyIds.push(sub.id);
   }
+  if (!shouldCancelMonthlyForDoublePlan(eventType, kind, hasAnnual, monthlyIds.length)) return;
+  for (const id of monthlyIds) {
+    await stripe.subscriptions.cancel(id);
+    console.log(`[stripe-webhook] cancelled monthly sub ${id} (annual already active)`);
+  }
+  await flagDoublePlan(supabaseAdmin, msMemberId, {
+    reason: 'annual_plus_monthly',
+    cancelled_monthly_ids: monthlyIds,
+    trigger: eventType
+  });
 }
 
 /**
@@ -571,7 +583,8 @@ module.exports = async (req, res) => {
       await cancelMonthlyIfAnnualPaid({
         eventType: event.type,
         msPriceId,
-        stripeCustomerId
+        stripeCustomerId,
+        msMemberId
       });
     } catch (historyError) {
       console.warn('[stripe-webhook] Trial history upsert failed:', historyError.message);

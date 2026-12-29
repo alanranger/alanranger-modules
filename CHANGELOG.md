@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-29] - Annual+monthly double plan: prefer annual, cancel extra monthly
+
+**Change:** Dashboard picks annual when both plans are live (Memberstack lists monthly first). Switch-to-annual is hidden on a double plan. Monthly checkout from the dashboard aborts if annual is already active. Stripe webhook cancels the monthly sub immediately if annual is already billing, and writes `academy_plan_alerts`.
+
+**Paste:** Dashboard snippet v2. Landing monthly button is Claude’s (logged-in annual must go to dashboard, not Checkout).
+
+**Tests:** `tests/academy-pricing.test.mjs`
+
+---
+
 ## [2026-12-29] - Retire Cursor landing pricing snippet
 
 **Change:** `academy-landing-pricing-cards-snippet.html` is **do not paste**. Claude owns `/free-online-photography-course` (S9 Choose your access). `GET /api/academy/pricing` JSON shape unchanged.

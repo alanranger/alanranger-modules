@@ -7,11 +7,13 @@ const {
   PRICING,
   kindFromIds,
   classifyConnections,
+  pickPreferredConnection,
   isProtectedAccount,
   isPaidPriceId,
   publicPricingPayload
 } = require('../lib/academy-pricing.js');
 const { classifyPlan, planSummaryFromMember } = require('../lib/photo-critique/credits.js');
+const { shouldCancelMonthlyForDoublePlan } = require('../lib/academy-monthly-offer.js');
 
 test('kindFromIds uses plan and price IDs, not names', () => {
   assert.equal(kindFromIds(PRICING.memberstack.monthlyPlanId, ''), 'monthly');
@@ -77,12 +79,30 @@ test('Ruby and demo never classify as paid', () => {
 });
 
 test('double annual+monthly flags and prefers annual', () => {
-  const result = classifyConnections([
-    { status: 'ACTIVE', planId: PRICING.memberstack.annualPlanId },
-    { status: 'ACTIVE', planId: PRICING.memberstack.monthlyPlanId }
-  ]);
+  const connections = [
+    { status: 'ACTIVE', planId: PRICING.memberstack.monthlyPlanId, planName: 'Monthly' },
+    { status: 'ACTIVE', planId: PRICING.memberstack.annualPlanId, planName: 'Annual' }
+  ];
+  const result = classifyConnections(connections);
   assert.equal(result.plan_type, 'annual');
   assert.equal(result.double_plan, true);
+  const preferred = pickPreferredConnection(connections, result);
+  assert.equal(preferred.planId, PRICING.memberstack.annualPlanId);
+  const summary = planSummaryFromMember({
+    auth: { email: 'info@example.test' },
+    planConnections: connections
+  });
+  assert.equal(summary.plan_type, 'annual');
+  assert.equal(summary.double_plan, true);
+  assert.equal(summary.plan_id, PRICING.memberstack.annualPlanId);
+});
+
+test('webhook cancels monthly when annual already billed', () => {
+  assert.equal(shouldCancelMonthlyForDoublePlan('invoice.paid', 'monthly', true, 1), true);
+  assert.equal(shouldCancelMonthlyForDoublePlan('customer.subscription.created', 'monthly', true, 1), true);
+  assert.equal(shouldCancelMonthlyForDoublePlan('invoice.paid', 'annual', true, 1), true);
+  assert.equal(shouldCancelMonthlyForDoublePlan('invoice.paid', 'monthly', false, 1), false);
+  assert.equal(shouldCancelMonthlyForDoublePlan('customer.updated', 'monthly', true, 1), false);
 });
 
 test('public payload keeps monthly IDs when flag is off', () => {
