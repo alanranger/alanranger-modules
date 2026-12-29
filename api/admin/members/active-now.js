@@ -61,7 +61,7 @@ module.exports = async function handler(req, res) {
         const status = (plan.status || '').toUpperCase();
         
         const isValid = (
-          (planType === 'trial' || planType === 'annual') &&
+          (planType === 'trial' || planType === 'annual' || planType === 'monthly') &&
           (status === 'ACTIVE' || status === 'TRIALING')
         );
         

@@ -115,6 +115,10 @@ async function deleteMemberCascade(supabase, memberId, email) {
     "academy_annual_history",
     supabase.from("academy_annual_history").delete().eq("member_id", memberId)
   );
+  await del(
+    "academy_paid_history",
+    supabase.from("academy_paid_history").delete().eq("member_id", memberId)
+  );
   await del("ms_members_cache", supabase.from("ms_members_cache").delete().eq("member_id", memberId));
 
   const failed = steps.filter((s) => s.error);
