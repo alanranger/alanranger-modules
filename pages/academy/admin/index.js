@@ -595,10 +595,16 @@ export default function AdminDashboard() {
           <div className="ar-admin-kpi-value">£{(critiqueKpis?.cost_this_month_pounds ?? 0).toFixed(2)}</div>
           <div className="ar-admin-kpi-period">API spend</div>
         </Link>
-        <Link href="/academy/admin/credits" className="ar-admin-kpi-tile">
+        <Link
+          href="/academy/admin/credits"
+          className="ar-admin-kpi-tile"
+          title="Unique real members who completed a critique in the last 30 days, plus how many critiques they submitted. Tests excluded."
+        >
           <div className="ar-admin-kpi-label">Members using it</div>
           <div className="ar-admin-kpi-value">{critiqueKpis?.members_using_30d ?? 0}</div>
-          <div className="ar-admin-kpi-period">Last 30 days</div>
+          <div className="ar-admin-kpi-period">
+            {critiqueKpis?.critiques_from_members_30d ?? 0} critiques · Last 30 days
+          </div>
         </Link>
         <Link href="/academy/admin/critiques" className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">&ldquo;Not really&rdquo; waiting</div>
