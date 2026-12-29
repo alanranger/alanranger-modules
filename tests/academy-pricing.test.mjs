@@ -68,6 +68,11 @@ test('annual members are annual even if name says membership', () => {
 test('Ruby and demo never classify as paid', () => {
   assert.equal(isProtectedAccount({ email: 'ruby@alanranger.com' }), true);
   assert.equal(isProtectedAccount({ memberId: 'demo_abc' }), true);
+  assert.equal(isProtectedAccount({ memberId: 'mem_cmjyljfkm0hxg0sntegon6ghi' }), true);
+  assert.equal(
+    isProtectedAccount({ email: 'algenon@hotmail.com', memberId: 'mem_cmjyljfkm0hxg0sntegon6ghi' }),
+    true
+  );
   const ruby = planSummaryFromMember({
     id: 'mem_ruby',
     auth: { email: 'ruby@alanranger.com' },

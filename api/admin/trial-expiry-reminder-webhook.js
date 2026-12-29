@@ -46,6 +46,7 @@ const crypto = require("crypto");
 const { logEmailEvent, stageKeyForTrialReminder } = require("../../lib/emailEvents");
 const { logCronRun, detectTriggerSource } = require("../../lib/emailCronHeartbeat");
 const { sendLifecycleMail, smtpConfig } = require("../../lib/sendLifecycleMail");
+const { isProtectedAccount } = require("../../lib/academy-pricing");
 const { STAGE_KEYS } = require("../../lib/emailTemplateDefaults");
 const { renderStageEmail } = require("../../lib/emailTemplateRenderer");
 const { buildMemberEmailSnapshot } = require("../../lib/member-email-snapshot");
@@ -841,6 +842,10 @@ async function sendTrialExpiryReminder(member, daysUntilExpiry, options) {
     return { sent: false, skipped: true, upgrade_url: checkoutUrl, activity, preview, stage_key: stageKey };
   }
 
+  if (isProtectedAccount({ email: member.email, memberId: member.member_id })) {
+    return { sent: false, skipped: true, reason: "internal_test_account", preview, stage_key: stageKey };
+  }
+
   if (!emailTransporter) {
     console.warn("[trial-expiry-reminder] Email not configured - skipping email send");
     return { sent: false, error: "Email not configured", upgrade_url: checkoutUrl, preview, stage_key: stageKey };
@@ -857,7 +862,11 @@ async function sendTrialExpiryReminder(member, daysUntilExpiry, options) {
       subject: emailSubject,
       bodyMd: emailBody,
       bcc: LIFECYCLE_BCC,
+      memberId: member.member_id,
     });
+    if (info?.suppressed) {
+      return { sent: false, skipped: true, reason: info.reason, preview, stage_key: stageKey };
+    }
 
     console.log(
       `[trial-expiry-reminder] Email sent to ${member.email}: ${info.messageId}`

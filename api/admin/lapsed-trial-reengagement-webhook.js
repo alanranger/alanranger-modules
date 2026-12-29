@@ -516,6 +516,10 @@ async function deliverEmail({ member, content, unsubUrl }) {
   if (!cfg.user || !cfg.pass) {
     return { sent: false, error: "Email not configured" };
   }
+  const { isProtectedAccount } = require("../../lib/academy-pricing");
+  if (isProtectedAccount({ email: member.email, memberId: member.member_id })) {
+    return { sent: false, skipped: true, reason: "internal_test_account" };
+  }
   try {
     // Same path as trial-expiry / triggered: SMTP accept is delivery truth.
     const info = await sendLifecycleMail({
@@ -524,7 +528,11 @@ async function deliverEmail({ member, content, unsubUrl }) {
       bodyMd: content.body,
       bcc: LIFECYCLE_BCC,
       listUnsubscribeUrl: unsubUrl || undefined,
+      memberId: member.member_id,
     });
+    if (info?.suppressed) {
+      return { sent: false, skipped: true, reason: info.reason };
+    }
     return {
       sent: true,
       messageId: info.messageId,
