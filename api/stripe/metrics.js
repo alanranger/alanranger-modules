@@ -11,7 +11,7 @@ const {
   getAcademyAnnualListPrice
 } = require('../../lib/academyStripeConfig');
 const { PRICING } = require('../../lib/academy-pricing');
-const { mrrGbp } = require('../../lib/academy-paid-plan');
+const { mrrGbp, rolling12Start } = require('../../lib/academy-paid-plan');
 const { createClient } = require("@supabase/supabase-js");
 
 let getStripe;
@@ -397,6 +397,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
 
     const nowDate = new Date();
     const thirtyDaysAgo = new Date(nowDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const twelveMonthsAgo = rolling12Start(nowDate);
     const thirtyDaysFromNow = new Date(nowDate.getTime() + 30 * 24 * 60 * 60 * 1000);
     const ninetyDaysAgo = new Date(nowDate.getTime() - 90 * 24 * 60 * 60 * 1000);
 
@@ -592,19 +593,18 @@ async function calculateStripeMetrics(forceRefresh = false) {
     // CRITICAL: Only count conversions from Supabase, not from Stripe trial cohort matching
     // because Stripe doesn't preserve trial_end after conversion
     let conversions30d = 0;
-    let conversionsAllTime = convertedAnnualSubIds.size; // Count from Supabase conversions
+    let conversionsR12 = 0;
+    let conversionsAllTime = convertedAnnualSubIds.size;
     let trialsEnded30d = 0;
     let trialsEndedAllTime = 0;
     
-    // Count Supabase conversions in 30d (based on when annual subscription was created)
+    // Count conversions in 30d and rolling 12 months (annual subscription created)
     for (const subId of convertedAnnualSubIds) {
       const sub = allSubsForAnnualCheck.find(s => s.id === subId);
       if (sub && sub.created) {
         const annualStart = new Date(sub.created * 1000);
-        const annualCreatedInLast30d = annualStart >= thirtyDaysAgo && annualStart <= nowDate;
-        if (annualCreatedInLast30d) {
-          conversions30d++;
-        }
+        if (annualStart >= thirtyDaysAgo && annualStart <= nowDate) conversions30d++;
+        if (annualStart >= twelveMonthsAgo && annualStart <= nowDate) conversionsR12++;
       }
     }
 
@@ -627,8 +627,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
           if (isInLast30d) {
             trialsEnded30d++;
           }
-          // Count all-time trials ended (any trial that has ended)
-          if (trialEnd <= nowDate) {
+          if (trialEnd >= twelveMonthsAgo && trialEnd <= nowDate) {
             trialsEndedAllTime++;
           }
 
@@ -654,7 +653,8 @@ async function calculateStripeMetrics(forceRefresh = false) {
     console.log(`[stripe-metrics] ⚠️  CRITICAL: These subscription IDs must match invoice.subscription.id for revenue classification to work correctly`);
 
     metrics.conversions_trial_to_annual_last_30d = conversions30d;
-    metrics.conversions_trial_to_annual_all_time = conversionsAllTime;
+    metrics.conversions_trial_to_annual_all_time = conversionsR12;
+    metrics.conversions_trial_to_paid_r12 = conversionsR12;
     metrics.trials_ended_last_30d = trialsEnded30d;
     metrics.trials_ended_all_time = trialsEndedAllTime;
     metrics.conversion_rate_last_30d = trialsEnded30d > 0
@@ -710,8 +710,8 @@ async function calculateStripeMetrics(forceRefresh = false) {
       return invoices;
     };
 
-    // Fetch all paid invoices (all-time, capped at 5k for performance)
-    const allPaidInvoices = await fetchAllPaidInvoices();
+    // Paid invoices in the rolling 12 months (same window as GEO revenue)
+    const allPaidInvoices = await fetchAllPaidInvoices(twelveMonthsAgo);
     
     // Filter to Academy invoices only
     const academyInvoices = allPaidInvoices.filter(invoice => isAcademyInvoice(invoice));
@@ -833,6 +833,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
 
       const invoiceCreated = new Date(invoice.created * 1000);
       const isInLast30d = invoiceCreated >= thirtyDaysAgo;
+      const isInLast12m = invoiceCreated >= twelveMonthsAgo;
 
       // All invoices in this loop are Academy invoices, so add to totals
       revenueNetAllTime += invoiceRevenue;
@@ -934,12 +935,16 @@ async function calculateStripeMetrics(forceRefresh = false) {
     console.log(`[stripe-metrics] Academy revenue summary: invoicesFound=${academyInvoices.length}, annualInvoicesMatched=${annualInvoicesMatched}, annualRevenuePenniesSum=${annualRevenuePenniesSum}, annualRevenueNetAllTime=${annualRevenueNetAllTime}`);
 
     metrics.revenue_net_all_time_gbp = Math.round(revenueNetAllTime * 100) / 100;
+    metrics.revenue_net_r12_gbp = metrics.revenue_net_all_time_gbp;
     metrics.revenue_net_last_30d_gbp = Math.round(revenueNet30d * 100) / 100;
     metrics.annual_revenue_net_all_time_gbp = Math.round(annualRevenueNetAllTime * 100) / 100;
+    metrics.annual_revenue_net_r12_gbp = metrics.annual_revenue_net_all_time_gbp;
     metrics.annual_revenue_net_30d_gbp = Math.round(annualRevenueNet30d * 100) / 100;
     metrics.revenue_from_conversions_net_all_time_gbp = Math.round(revenueFromConversionsNetAllTime * 100) / 100;
+    metrics.revenue_from_conversions_net_r12_gbp = metrics.revenue_from_conversions_net_all_time_gbp;
     metrics.revenue_from_conversions_net_30d_gbp = Math.round(revenueFromConversionsNet30d * 100) / 100;
     metrics.revenue_from_direct_annual_net_all_time_gbp = Math.round(revenueFromDirectAnnualNetAllTime * 100) / 100;
+    metrics.revenue_from_direct_annual_net_r12_gbp = metrics.revenue_from_direct_annual_net_all_time_gbp;
     metrics.revenue_from_direct_annual_net_30d_gbp = Math.round(revenueFromDirectAnnualNet30d * 100) / 100;
     metrics.non_gbp_invoices_count = nonGbpInvoicesCount;
     
