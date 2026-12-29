@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-29] - Critique boot spinner no longer blocks the form forever
+
+**Change:** `/tools/photo-critique` shows the upload form as soon as the session is known. The looping bar only covers the wait for login, and the list fetch times out so Previous critiques cannot spin forever.
+
+**Paste:** none (Next.js page).
+
+---
+
 ## [2026-12-29] - Login: no auto-billing applies to the trial only
 
 **Change:** `/academy/login` price strip puts “No auto-billing” next to the trial, not after the membership prices. Reassurance ¶2 now says memberships renew until cancelled.
