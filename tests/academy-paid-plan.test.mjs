@@ -34,6 +34,10 @@ test('internals and £0 test source drop from tiles', () => {
   assert.equal(excludeFromAdminTiles({ email: 'info@alanranger.com', plan_summary: { plan_type: 'annual', status: 'ACTIVE' } }), true);
   assert.equal(excludeFromAdminTiles({ email: 'marketing@alanranger.com', plan_summary: { plan_type: 'annual', status: 'ACTIVE' } }), true);
   assert.equal(excludeFromAdminTiles({ email: 'sam@example.test', source: 'internal_test_£0' }), true);
+  assert.equal(excludeFromAdminTiles({
+    member_id: 'mem_cmjyljfkm0hxg0sntegon6ghi',
+    plan_summary: { plan_type: 'annual', status: 'ACTIVE' }
+  }), true);
   assert.equal(excludeFromAdminTiles({ email: 'sam@example.test', plan_summary: { plan_type: 'annual', status: 'ACTIVE' } }), false);
 });
 

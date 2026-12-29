@@ -11,7 +11,7 @@ const {
   getAcademyInvoicePlanKind,
   getAcademyAnnualListPrice
 } = require('../../lib/academyStripeConfig');
-const { PRICING } = require('../../lib/academy-pricing');
+const { PRICING, isProtectedAccount } = require('../../lib/academy-pricing');
 const { mrrGbp, rolling12Start } = require('../../lib/academy-paid-plan');
 const { createClient } = require("@supabase/supabase-js");
 
@@ -415,9 +415,16 @@ async function calculateStripeMetrics(forceRefresh = false) {
     });
 
     const allActiveSubs = [...activeSubs, ...trialingSubs];
+    const stripeCustomerId = (sub) => {
+      const c = sub?.customer;
+      return typeof c === 'string' ? c : (c && c.id) || '';
+    };
+    const reportingSubs = allActiveSubs.filter((sub) => !isProtectedAccount({
+      stripeCustomerId: stripeCustomerId(sub)
+    }));
 
     // B) Count Academy annual active and trials active (FILTERED TO ACADEMY ONLY)
-    allActiveSubs.forEach(sub => {
+    reportingSubs.forEach(sub => {
       // Note: Trials are tracked via Memberstack, not Stripe (trials are £0 checkouts)
       // This count is for reference only - actual trial count comes from Memberstack
       if (sub.status === 'trialing' && isAcademyAnnualSubscription(sub)) {
@@ -433,7 +440,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
     metrics.paid_active_count = metrics.annual_active_count + metrics.monthly_active_count;
 
     // C) Expiring next 30 days (Academy annual active with current_period_end in window)
-    allActiveSubs.forEach(sub => {
+    reportingSubs.forEach(sub => {
       if (isAcademyAnnualSubscription(sub) && sub.status === 'active' && sub.current_period_end) {
         const periodEnd = new Date(sub.current_period_end * 1000);
         if (periodEnd > nowDate && periodEnd <= thirtyDaysFromNow) {
@@ -445,7 +452,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
     // D) Revenue at risk (paid Academy subs with cancel_at_period_end in next 30d)
     metrics.revenue_at_risk_annual_gbp = 0;
     metrics.revenue_at_risk_monthly_gbp = 0;
-    allActiveSubs.forEach(sub => {
+    reportingSubs.forEach(sub => {
       if (sub.status !== 'active' || !sub.cancel_at_period_end || !sub.current_period_end) return;
       const periodEnd = new Date(sub.current_period_end * 1000);
       if (!(periodEnd > nowDate && periodEnd <= thirtyDaysFromNow)) return;
@@ -995,7 +1002,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
     // I) ARR = annual run-rate + MRR × 12. MRR = active monthly × list price.
     metrics.mrr_gbp = mrrGbp(metrics.monthly_active_count, PRICING.monthlyGbp);
     let annualRunRate = 0;
-    allActiveSubs.forEach(sub => {
+    reportingSubs.forEach(sub => {
       if (isAcademyAnnualSubscription(sub) && sub.status === 'active') {
         annualRunRate += getSubscriptionRevenue(sub);
       }

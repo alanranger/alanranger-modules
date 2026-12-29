@@ -11,6 +11,7 @@ const {
   isAnnualPlanType,
   isMonthlyPlanType,
   isPaidPlanType,
+  excludeFromAdminTiles,
   rolling12Start
 } = require('../../lib/academy-paid-plan');
 
@@ -865,6 +866,7 @@ const filterValidMembers = ({
   now
 }) => {
   return (baseMembers || []).filter(member => {
+    if (excludeFromAdminTiles(member)) return false;
     const plan = member.plan_summary || {};
     const planType = plan.plan_type || '';
     const status = getPlanStatus(plan);
