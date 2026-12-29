@@ -103,7 +103,7 @@ function reeditCreditLine(allowance) {
   const remaining = Math.max(0, allowance.remaining ?? allowance.left ?? 0);
   const total = allowance.allowance ?? 0;
   const period = allowance.period_label || 'this month';
-  if (allowance.plan === 'annual') return `Uses 1 critique (${remaining} of ${total} left in ${period}).`;
+  if (allowance.plan === 'annual' || allowance.plan === 'monthly') return `Uses 1 critique (${remaining} of ${total} left in ${period}).`;
   if (remaining > 0) return `Uses 1 critique (${remaining} left).`;
   return 'Uses 1 critique.';
 }

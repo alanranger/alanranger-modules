@@ -4303,7 +4303,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     var plan = data.allowance && data.allowance.plan ? String(data.allowance.plan) : "";
 
-    return plan === "annual" || plan === "trial" || plan === "unlimited";
+    return plan === "annual" || plan === "monthly" || plan === "trial" || plan === "unlimited";
 
   }
 
@@ -4423,7 +4423,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
     var ann = Number(allowance.annual_allowance);
 
-    if (total <= 0 && plan !== "annual") {
+    if (total <= 0 && plan !== "annual" && plan !== "monthly") {
 
       if (Number.isFinite(ann) && ann > 0) {
 
@@ -4441,7 +4441,7 @@ function buildAcademyBadgeView(normalized, engagement, examProgressData, options
 
       bits.push(free + " free trial " + (free === 1 ? "critique" : "critiques"));
 
-    } else if (plan === "annual") {
+    } else if (plan === "annual" || plan === "monthly") {
 
       bits.push(free + " free this month");
 

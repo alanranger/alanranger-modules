@@ -57,7 +57,7 @@ module.exports = async function handler(req, res) {
       .eq("member_id", memberId)
       .single();
 
-    if (error) {
+    if (error && error.code !== "PGRST116") {
       console.error("[member-data] Supabase error:", error);
       return res.status(500).json({
         error: "Failed to fetch member data",
@@ -66,7 +66,12 @@ module.exports = async function handler(req, res) {
     }
 
     if (!data) {
-      return res.status(404).json({ error: "Member not found" });
+      return res.status(200).json({
+        member_id: memberId,
+        last_logins: [],
+        last_login: null,
+        identity_via: auth.via,
+      });
     }
 
     const { data: loginEvents, error: loginError } = await supabase
@@ -101,9 +106,6 @@ module.exports = async function handler(req, res) {
       }
 
       response.last_logins = pickLatestLoginPerDay(cleanedLogins, 5);
-    } else if (data.updated_at) {
-      response.last_login = data.updated_at;
-      response.last_logins = [data.updated_at];
     } else {
       response.last_logins = [];
     }
