@@ -345,7 +345,7 @@ export default function PhotoCritiqueUploadPage() {
       }
       const res = await fetch(`/api/photo-critique/list?page=${Math.max(1, page)}`, {
         headers,
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(25000)
       });
       if (res.status === 401) {
         if (reloginForCritique(resumeOpts())) return;
@@ -409,9 +409,11 @@ export default function PhotoCritiqueUploadPage() {
   }
 
   useEffect(() => {
-    if (getStoredSession('critique')) setLoggedIn(true);
+    if (getStoredSession('critique')) {
+      setLoggedIn(true);
+      refreshList();
+    }
     const bootTimer = setTimeout(() => {
-      setListReady(true);
       setLoggedIn((v) => (v == null ? false : v));
     }, 8000);
     return () => clearTimeout(bootTimer);
