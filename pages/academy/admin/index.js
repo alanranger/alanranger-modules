@@ -922,7 +922,7 @@ export default function AdminDashboard() {
           <Link
             href="/academy/admin/members?filter=arr_active_paid"
             className="ar-admin-kpi-tile"
-            title="ARR (all paid) = annual run-rate + MRR × 12. Annual chip = yearly subscriptions. Monthly chip = monthly × £8.99 × 12."
+            title="ARR (all paid) = annual run-rate + MRR × 12. Annual run-rate sums each active yearly subscription's recurring amount (discounted prices included). Monthly chip = monthly × £8.99 × 12. Internal accounts excluded."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
