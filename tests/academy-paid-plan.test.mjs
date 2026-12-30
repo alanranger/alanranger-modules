@@ -16,7 +16,8 @@ const {
   rolling12Start,
   inRolling12,
   countPillPair,
-  moneyPillPair
+  moneyPillPair,
+  fetchPaidMembersSummary
 } = require('../lib/academy-paid-plan.js');
 
 test('monthly is a valid live member plan', () => {
@@ -92,6 +93,22 @@ test('kpi pills split the tile figure, not member counts', () => {
 
   const paidMembers = countPillPair(27, 0);
   assert.equal(paidMembers.annual + paidMembers.monthly, 27);
+});
+
+test('paid members summary maps Academy view (complimentary and internals already dropped)', async () => {
+  const sb = {
+    from() {
+      return {
+        select() {
+          return { maybeSingle: async () => ({ data: { annual: 25, monthly: 1, paid_total: 26, as_of: '2026-12-30' }, error: null }) };
+        }
+      };
+    }
+  };
+  const h = await fetchPaidMembersSummary(sb);
+  assert.equal(h.annual, 25);
+  assert.equal(h.monthly, 1);
+  assert.equal(h.paid_total, 26);
 });
 
 test('invoice plan kind follows Stripe price ids', () => {
