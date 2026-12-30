@@ -922,7 +922,7 @@ export default function AdminDashboard() {
           <Link
             href="/academy/admin/members?filter=arr_active_paid"
             className="ar-admin-kpi-tile"
-            title="ARR (all paid) = annual run-rate + MRR × 12. Annual run-rate sums each active yearly subscription's recurring amount (discounted prices included). Monthly chip = monthly × £8.99 × 12. Internal accounts excluded."
+            title="ARR (all paid) = annual run-rate + MRR × 12 for academy_paid_members_current. Annual run-rate sums each paid member's Stripe recurring amount (list price if no sub). Internal / complimentary accounts excluded."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
@@ -939,6 +939,11 @@ export default function AdminDashboard() {
               kpis?.stripe?.arr_annual_gbp,
               kpis?.stripe?.arr_monthly_gbp
             )} />
+            {kpis?.stripe?.arr_mismatch ? (
+              <div className="ar-admin-kpi-mismatch">
+                ARR subs {kpis.stripe.arr_sub_count ?? '—'} ≠ Paid members {kpis.stripe.arr_paid_member_count ?? '—'}
+              </div>
+            ) : null}
           </Link>
           <Link
             href="/academy/admin/members?plan=monthly"

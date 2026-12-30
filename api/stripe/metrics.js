@@ -15,7 +15,11 @@ const { PRICING } = require('../../lib/academy-pricing');
 const { mrrGbp, rolling12Start } = require('../../lib/academy-paid-plan');
 const {
   subscriptionExcludedFromStripeReporting,
-  loadInternalStripeCustomerIds
+  subscriptionInPaidReportingCohort,
+  loadInternalStripeCustomerIds,
+  loadPaidReportingSets,
+  listPriceFallbackMembers,
+  arrCohortMismatch
 } = require('../../lib/stripe-reporting-exclusions');
 const { createClient } = require("@supabase/supabase-js");
 
@@ -423,19 +427,36 @@ async function calculateStripeMetrics(forceRefresh = false) {
     const SUPABASE_URL = process.env.SUPABASE_URL || 'https://dqrtcsvqsfgbqmnonkpt.supabase.co';
     const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
     let excludedInternalStripeCustomers = new Set();
+    let paidMemberIds = new Set();
+    let paidStripeCustomers = new Set();
+    let paidMembers = [];
+    let customerIdByPaidMember = new Map();
     if (SUPABASE_SERVICE_ROLE_KEY) {
       const supabaseForReporting = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
       excludedInternalStripeCustomers = await loadInternalStripeCustomerIds(supabaseForReporting);
+      const paidSets = await loadPaidReportingSets(supabaseForReporting);
+      paidMembers = paidSets.paidMembers;
+      paidMemberIds = paidSets.paidMemberIds;
+      paidStripeCustomers = paidSets.paidStripeCustomers;
+      customerIdByPaidMember = paidSets.customerIdByPaidMember;
       console.log(
-        `[stripe-metrics] Reporting excludes ${excludedInternalStripeCustomers.size} internal Stripe customer(s) from academy_internal_accounts`
+        `[stripe-metrics] ARR cohort: ${paidMemberIds.size} paid members, ${paidStripeCustomers.size} paid Stripe customers, ${excludedInternalStripeCustomers.size} internal customers`
       );
     } else {
-      console.log('[stripe-metrics] SUPABASE_SERVICE_ROLE_KEY not set; internal Stripe exclusions unavailable');
+      console.log('[stripe-metrics] SUPABASE_SERVICE_ROLE_KEY not set; paid-cohort ARR mapping unavailable');
     }
 
-    const reportingSubs = allActiveSubs.filter(
-      (sub) => !subscriptionExcludedFromStripeReporting(sub, excludedInternalStripeCustomers)
-    );
+    const reportingSubs = allActiveSubs.filter((sub) => {
+      if (paidMemberIds.size) {
+        return subscriptionInPaidReportingCohort(
+          sub,
+          paidMemberIds,
+          paidStripeCustomers,
+          excludedInternalStripeCustomers
+        );
+      }
+      return !subscriptionExcludedFromStripeReporting(sub, excludedInternalStripeCustomers);
+    });
 
     // B) Count Academy annual active and trials active (FILTERED TO ACADEMY ONLY)
     reportingSubs.forEach(sub => {
@@ -1013,18 +1034,32 @@ async function calculateStripeMetrics(forceRefresh = false) {
     metrics.debug_annual_invoices_matched = annualInvoicesMatched;
     metrics.debug_annual_revenue_pennies_sum = annualRevenuePenniesSum;
 
-    // I) ARR = annual run-rate + MRR × 12. MRR = active monthly × list price.
-    metrics.mrr_gbp = mrrGbp(metrics.monthly_active_count, PRICING.monthlyGbp);
+    // I) ARR = paid-members cohort Stripe amounts (list price if a paid member has no sub).
+    const fallbackMembers = listPriceFallbackMembers(paidMembers, reportingSubs, customerIdByPaidMember);
+    let monthlyFallback = 0;
+    fallbackMembers.forEach((m) => {
+      if (m.plan_type === 'monthly') monthlyFallback += 1;
+    });
+    metrics.mrr_gbp = mrrGbp(metrics.monthly_active_count + monthlyFallback, PRICING.monthlyGbp);
     let annualRunRate = 0;
     reportingSubs.forEach(sub => {
       if (isAcademyAnnualSubscription(sub) && sub.status === 'active') {
         annualRunRate += getSubscriptionRevenue(sub);
       }
     });
+    fallbackMembers.forEach((m) => {
+      if (m.plan_type === 'annual') annualRunRate += PRICING.annualGbp;
+    });
     metrics.arr_annual_gbp = Number(annualRunRate.toFixed(2));
     metrics.arr_monthly_gbp = Number((metrics.mrr_gbp * 12).toFixed(2));
     metrics.arr_gbp = Number((annualRunRate + metrics.mrr_gbp * 12).toFixed(2));
     metrics.academy_monthly_list_price_gbp = PRICING.monthlyGbp;
+    metrics.arr_sub_count = metrics.annual_active_count + metrics.monthly_active_count;
+    metrics.arr_paid_member_count = paidMemberIds.size;
+    metrics.arr_list_price_fallback_count = fallbackMembers.length;
+    metrics.arr_mismatch = paidMemberIds.size
+      ? arrCohortMismatch(metrics.arr_sub_count, paidMemberIds.size)
+      : false;
 
     // J) Opportunity Revenue (if all trials convert)
     // NOTE: Trial count comes from Memberstack/DB (not Stripe, since trials are £0 checkouts)
