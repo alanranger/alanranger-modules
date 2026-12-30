@@ -13,7 +13,8 @@ const {
   mrrGbp,
   arrGbp,
   rolling12Start,
-  inRolling12
+  inRolling12,
+  fetchPaidMembersSummary
 } = require("../../lib/academy-paid-plan");
 
 const buildOrigin = (req) => {
@@ -1074,18 +1075,20 @@ module.exports = async (req, res) => {
     ).length;
     const netPaidGrowth30d = (newAnnualStarts30d + newMonthlyStarts30d) - (annualChurn30d + monthlyChurn30d);
 
-    // Active paid now = annual + monthly
-    const activePaidNow = annual + monthly;
-    const overviewMrrGbp = mrrGbp(monthly);
-    const overviewArrGbp = arrGbp(annual, monthly);
+    const paidHeadline = await fetchPaidMembersSummary(supabase);
+    const annualLive = paidHeadline.annual;
+    const monthlyLive = paidHeadline.monthly;
+    const activePaidNow = paidHeadline.paid_total;
+    const overviewMrrGbp = mrrGbp(monthlyLive);
+    const overviewArrGbp = arrGbp(annualLive, monthlyLive);
 
     return res.status(200).json({
       // Member counts
       totalMembers: totalMembersAllTime || totalMembers || 0,
       trials: trials,
-      annual: annual,
-      monthly: monthly,
-      paid: annual + monthly,
+      annual: annualLive,
+      monthly: monthlyLive,
+      paid: paidHeadline.paid_total,
       canceled: canceled,
       trialsExpiring30d: trialsExpiring30d,
       annualExpiring30d: annualExpiring30d,
