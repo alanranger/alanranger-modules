@@ -11,8 +11,12 @@ const {
   getAcademyInvoicePlanKind,
   getAcademyAnnualListPrice
 } = require('../../lib/academyStripeConfig');
-const { PRICING, isProtectedAccount } = require('../../lib/academy-pricing');
+const { PRICING } = require('../../lib/academy-pricing');
 const { mrrGbp, rolling12Start } = require('../../lib/academy-paid-plan');
+const {
+  subscriptionExcludedFromStripeReporting,
+  loadInternalStripeCustomerIds
+} = require('../../lib/stripe-reporting-exclusions');
 const { createClient } = require("@supabase/supabase-js");
 
 let getStripe;
@@ -415,13 +419,23 @@ async function calculateStripeMetrics(forceRefresh = false) {
     });
 
     const allActiveSubs = [...activeSubs, ...trialingSubs];
-    const stripeCustomerId = (sub) => {
-      const c = sub?.customer;
-      return typeof c === 'string' ? c : (c && c.id) || '';
-    };
-    const reportingSubs = allActiveSubs.filter((sub) => !isProtectedAccount({
-      stripeCustomerId: stripeCustomerId(sub)
-    }));
+
+    const SUPABASE_URL = process.env.SUPABASE_URL || 'https://dqrtcsvqsfgbqmnonkpt.supabase.co';
+    const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    let excludedInternalStripeCustomers = new Set();
+    if (SUPABASE_SERVICE_ROLE_KEY) {
+      const supabaseForReporting = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      excludedInternalStripeCustomers = await loadInternalStripeCustomerIds(supabaseForReporting);
+      console.log(
+        `[stripe-metrics] Reporting excludes ${excludedInternalStripeCustomers.size} internal Stripe customer(s) from academy_internal_accounts`
+      );
+    } else {
+      console.log('[stripe-metrics] SUPABASE_SERVICE_ROLE_KEY not set; internal Stripe exclusions unavailable');
+    }
+
+    const reportingSubs = allActiveSubs.filter(
+      (sub) => !subscriptionExcludedFromStripeReporting(sub, excludedInternalStripeCustomers)
+    );
 
     // B) Count Academy annual active and trials active (FILTERED TO ACADEMY ONLY)
     reportingSubs.forEach(sub => {
