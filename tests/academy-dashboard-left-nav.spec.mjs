@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dashPath = path.join(root, 'Squarespace Snippets', 'academy-dashboard-snippet-v2-sends-bearer-token.html');
-const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-nav-children';
+const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-nav-round3';
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const ITEMS = [
@@ -42,12 +42,16 @@ function fixtureHtml(opts = {}) {
   const hashBoot = opts.hash
     ? `try { history.replaceState(null, '', '#${opts.hash}'); } catch (e) {}`
     : '';
+  const storeBoot = opts.store
+    ? `try { localStorage.setItem('ar-dash-section-v1', ${JSON.stringify(opts.store)}); } catch (e) {}`
+    : '';
   return `<!doctype html><html class="ar-academy"><head><meta charset="utf-8">${styles.join('\n')}</head>
 <body style="margin:0;background:#0b0f14;color:#f5f5f5;font-family:Arial,Helvetica,sans-serif">
 <div id="ar-do-next-strip" style="padding:12px;background:#111;color:#fff">DO NEXT STRIP UNCHANGED</div>
 ${html}
 <script>
 ${hashBoot}
+${storeBoot}
 (function(){
   var dash = document.querySelector('.ar-academy-dashboard');
   if (dash) dash.classList.add('is-ready');
@@ -68,7 +72,12 @@ ${hashBoot}
   var mods = document.getElementById('ar-modules-mini-grid');
   if (mods) {
     mods.style.display = 'block';
-    mods.innerHTML = '<div class="ar-module-category-row"><div class="ar-module-category-label">camera</div><div class="ar-module-category-cubes"><a class="ar-module-cube status-opened" data-module-category="camera" title="Aperture">01</a></div></div><div class="ar-module-category-row"><div class="ar-module-category-label">assignment</div><div class="ar-module-category-cubes"><a class="ar-module-cube status-not-opened" data-module-category="assignment" title="Assignment 1">46</a></div></div>';
+    mods.innerHTML = '<div class="ar-module-category-row"><div class="ar-module-category-label">camera</div><div class="ar-module-category-cubes" style="display:flex; flex-wrap:wrap; gap:4px;"><a href="https://www.alanranger.com/mod-1" class="ar-module-cube status-opened" data-module-url="/mod-1" data-module-category="camera" title="Aperture">01</a><a href="https://www.alanranger.com/mod-2" class="ar-module-cube status-not-opened" data-module-url="/mod-2" data-module-category="camera" title="Shutter">02</a><a href="https://www.alanranger.com/mod-3" class="ar-module-cube status-not-opened" data-module-url="/mod-3" data-module-category="camera" title="ISO">03</a></div></div><div class="ar-module-category-row"><div class="ar-module-category-label">assignment</div><div class="ar-module-category-cubes"><a href="https://www.alanranger.com/mod-46" class="ar-module-cube status-not-opened" data-module-url="/mod-46" data-module-category="assignment" title="Assignment 1">46</a></div></div>';
+  }
+  var examsGrid = document.getElementById('ar-exams-mini-grid');
+  if (examsGrid) {
+    examsGrid.style.display = 'block';
+    examsGrid.innerHTML = '<div class="ar-exam-track-section"><div class="ar-exam-track-section__label">FOUNDATION</div><div class="ar-exam-track-section__pills"><button type="button" class="ar-exam-module-pill status-passed" data-exam-pill="1" data-module-id="exposure" data-module-name="Exposure" data-module-status="passed">01</button></div></div>';
   }
 })();
 ${navJs}
@@ -90,12 +99,13 @@ test('desktop 1440: Summary active, 12 sections, hash, bookmarks under each', as
   await page.screenshot({ path: path.join(SHOTS, 'desktop-summary.png'), fullPage: true });
 
   for (const [id, label] of ITEMS) {
+    if (id === 'critiques') continue;
     await page.locator(`.ar-dash-nav__btn[data-ar-dash-id="${id}"]`).click();
     await expect(page.locator('#ar-dash-heading')).toHaveText(label);
     await expect(page.locator(`[data-ar-dash-panel="${id}"]`)).toHaveClass(/is-active/);
     await expect(page.locator(`[data-ar-dash-panel="${id}"]`)).toBeVisible();
     for (const [other] of ITEMS) {
-      if (other === id) continue;
+      if (other === id || other === 'critiques') continue;
       await expect(page.locator(`[data-ar-dash-panel="${other}"]`)).toBeHidden();
     }
     await expect(page).toHaveURL(new RegExp('#' + id));
@@ -133,6 +143,7 @@ test('mobile 390: Sections button opens, picks, closes', async ({ page }) => {
   await page.screenshot({ path: path.join(SHOTS, 'mobile-tools.png'), fullPage: true });
 
   for (const [id] of ITEMS) {
+    if (id === 'critiques') continue;
     await btn.click();
     await page.locator(`.ar-dash-nav__btn[data-ar-dash-id="${id}"]`).click();
     await page.screenshot({ path: path.join(SHOTS, `mobile-${id}.png`), fullPage: true });
@@ -153,7 +164,7 @@ test('Light & Logic is its own section; Applied Learning drops that row', async 
   await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="light-and-logic"]').click();
   await expect(page.locator('#ar-dash-heading')).toHaveText('Light & Logic');
-  await expect(page.locator('#ar-light-titled-grid .ar-applied-learning-cube')).toHaveCount(9);
+  await expect(page.locator('#ar-light-titled-grid .ar-fp-mod-btn')).toHaveCount(9);
   await expect(page.locator('#ar-applied-titled-grid')).toBeHidden();
   await page.screenshot({ path: path.join(SHOTS, 'desktop-light-and-logic.png'), fullPage: true });
 
@@ -202,4 +213,61 @@ test('RPS children and #rps/mentoring fresh load', async ({ page }) => {
   await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
   await expect(page.locator('#ar-dash-heading')).toHaveText('Mentoring');
   await expect(page.locator('[data-ar-dash-child="mentoring"]')).toHaveAttribute('aria-current', 'page');
+});
+
+test('titled tiles are real hrefs (no click-forward)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="core-modules"]').click();
+  const core = page.locator('#ar-core-titled-grid a.ar-fp-mod-btn').first();
+  await expect(core).toHaveAttribute('href', 'https://www.alanranger.com/mod-1');
+  const gridDisplay = await page.locator('#ar-core-titled-grid .ar-fp-mod-grid').first().evaluate((el) => getComputedStyle(el).display);
+  expect(gridDisplay).toBe('grid');
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="exams"]').click();
+  const exam = page.locator('#ar-exams-titled-grid a.ar-fp-mod-btn').first();
+  await expect(exam).toHaveAttribute('data-module-id', 'exposure');
+  await expect(exam).toHaveAttribute('href', /photography-exams-certification\?module=exposure/);
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="applied-learning"]').click();
+  const applied = page.locator('#ar-applied-titled-grid a.ar-fp-mod-btn').first();
+  await expect(applied).toHaveAttribute('href', /blog-on-photography/);
+
+  await page.locator('[data-ar-dash-child="close-up-food"]').click();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Close-Up & Food');
+  await expect(page.locator('#ar-applied-titled-grid .ar-fp-mod-btn')).toHaveCount(3);
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
+  const rps = page.locator('#ar-rps-titled-grid a.ar-fp-mod-btn').first();
+  await expect(rps).toHaveAttribute('href', /alanranger\.com/);
+});
+
+test('Photo Critiques nav goes to CRITIQUE_PAGE and never activates a panel', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  const critiques = page.locator('.ar-dash-nav__btn[data-ar-dash-id="critiques"]');
+  await expect(critiques).toBeVisible();
+  await expect(critiques).not.toHaveClass(/is-active/);
+  await Promise.all([
+    page.waitForURL(/\/academy\/photo-critique-review/, { timeout: 15000 }),
+    critiques.click()
+  ]);
+  await page.screenshot({ path: path.join(SHOTS, 'desktop-critiques-nav.png'), fullPage: true });
+});
+
+test('hash #critiques redirects; localStorage critiques falls back to Summary', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await Promise.all([
+    page.waitForURL(/\/academy\/photo-critique-review/, { timeout: 15000 }),
+    page.setContent(fixtureHtml({ hash: 'critiques' }), { waitUntil: 'domcontentloaded' })
+  ]);
+
+  await page.setContent(fixtureHtml({ store: 'critiques' }), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Summary');
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="summary"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="critiques"]')).not.toHaveClass(/is-active/);
 });
