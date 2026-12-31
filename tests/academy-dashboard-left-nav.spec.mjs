@@ -356,6 +356,9 @@ test('RPS 04–06 have number badges; Feedback and Account have no dash pills', 
   await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="feedback"] .ar-dash-nav__pill')).toHaveCount(0);
   await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="account"] .ar-dash-nav__pill')).toHaveCount(0);
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
+  await expect(page.locator('#ar-rps-titled-grid .ar-fp-mod-btn__ttl').first()).toContainText(/[A-Za-z]/);
+  await expect(page.locator('#ar-rps-titled-grid .ar-fp-mod-btn__cnt').first()).toBeVisible();
+  await expect(page.locator('#ar-rps-titled-grid .ar-fp-mod-btn__tile').first()).toContainText('#');
   await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="how-to-plan-an-lrps-panel"]')).toContainText('2');
   await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="how-to-plan-an-arps-panel"]')).toContainText('3');
   await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="building-rps-panel-case-study"]')).toContainText('4');
