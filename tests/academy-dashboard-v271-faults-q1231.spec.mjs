@@ -165,6 +165,12 @@ test.describe('v2.7.1 live fault regressions (fixture)', () => {
     await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
     await page.waitForTimeout(400);
     await expect(page.locator('#ar-light-titled-grid .ar-dash-tile-new')).toHaveCount(1);
+    for (let i = 0; i < 8; i++) {
+      await page.evaluate(() => window.__arDashNavRefresh && window.__arDashNavRefresh());
+    }
+    await expect(page.locator('#ar-light-titled-grid .ar-dash-tile-new')).toHaveCount(1);
+    const judgement = page.locator('#ar-light-titled-grid .ar-fp-mod-btn').filter({ hasText: 'Judgement' }).first();
+    await expect(judgement.locator('.ar-fp-mod-btn__ttl')).toHaveText(/^JudgementNEW$/);
   });
 
   test('0 tiles: spinner then Refresh at 30s, never All opened', async ({ page }) => {
