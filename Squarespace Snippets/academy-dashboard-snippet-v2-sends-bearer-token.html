@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.2.4 — Foundation active days are any three days after join)
+PASTE INSTRUCTIONS (v2.7.1 — v2.7.0 live fault fixes A–G)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -17,7 +17,10 @@ Rollback: paste back Squarespace Snippets/archive/academy-dashboard-squarespace-
   (legacy v1 rollback; live is this v2 file).
 
 How to test after paste:
-1. Hard-refresh /academy/dashboard while logged in — tiles load as before.
+1. Hard-refresh /academy/dashboard while logged in — left nav shows Summary.
+2. Click each nav item: one section, hash updates, Bookmarks + Last 10 stay under it.
+3. Do-next strip above the nav is unchanged.
+4. DevTools → Network: same APIs as before (Bearer only).
 2. DevTools → Network: whoami / progress / member-data / hue show Authorization
    Bearer only (no X-Memberstack-Id, no ?memberId= on those APIs).
 3. Log out in another tab, return to dashboard: within ~30s exam tile shows
@@ -25,7 +28,20 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.2.4 / based on v1.3.54) — Photo Critique live for members
+Academy Dashboard UI (v2.7.1 / based on v1.3.54) — left nav, one section at a time
+v2.7.1: Light & Logic from mini-grid; RPS data-rps-num + never wipe titled; Advice never parks Gear box; sticky overflow-x clip; 30s spinner clock persists across refresh; no All opened at 0 tiles; Continue #nn padded; NEW 2026-11-15 / 2026-12-10.
+v2.7.0: Continue + All/Not-opened filters; nav search + trial countdown; sticky nav; child-section tile load + centred spinner; access from planConnections only; RPS per-group numbering; advice dedupe; Help chat launcher; title 2-line clamp; NEW badges (30-day).
+v2.6.9: Catalog rebuild no longer wipes every titled tab; remount after source grids fill; spinner while a tab has no tiles yet.
+v2.6.8: Titled tiles on every tab use Applied Learning opened (green) / unopened (dark + orange number). Practice pack + checklist Summary orange stays on the mini-grid only.
+v2.6.7: Exam titled tiles read data-module-name + leading digits only (live labels are "01" glued as 1Exposure#01); compact 24px pill CSS scoped to Summary mini-grid; restyle repairs mashed spans; exam API no longer wipes titled grid.
+v2.6.6: Locked nav/titled tiles for expired+lapsed; honour ?ar-test-lapsed=; no mixed trial copy; account status + Rejoin; hide stuck badge strip; pack credits unlock critiques only; copy “Your access now”; exam titled tiles — no restyle growth on poll (stable textContent).
+v2.6.5: Lapsed monthly/annual/past-due members stay on dashboard in locked mode (no logout); variant copy + compare table monthly column; 30 exams copy; ?ar-test-lapsed= annual|monthly|past-due.
+v2.6.3: Titled grids built once — in-place class/count sync only (no timer remounts); pushState + hashchange + popstate; critiques launcher ?go=1; RPS tile badge numbers; hide nav pills without counts.
+v2.6.0: 3-col titled grids on Core/Practise (override inline flex); case-insensitive Applied children; nav 260px + nowrap pills; scroll h1 below header; re-wire titled tile clicks each mount; Photo Critiques nav → CRITIQUE_PAGE.
+v2.5.1: Titled tiles keep original classes/hrefs and click the Summary source cube (navigate + track).
+v2.5.0: Summary is the full v2.2.4 dashboard; Foundation titled tiles; park Account tile (no clone); exam pills from track rows.
+v2.4.0: Light & Logic nav item; Applied Learning and RPS child sections.
+v2.3.0: Left nav + one section in the main area; titled tiles; hash + localStorage.
 v2.2.4: Badge requirements — active days are any three days after join, not the trial fortnight.
 v2.2.3: Applied Learning Light & Logic issue 8 Judgement (tile 08) live — honest-photography-judgement.
 v2.2.2: Membership Status Photo Critiques line splits free vs pack credits (no 6 of 1).
@@ -1490,10 +1506,13 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
-  html.ar-academy .ar-rps-cubes {
+  html.ar-academy .ar-rps-mini-grid .ar-rps-cubes {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+  }
+  html.ar-academy .ar-dash-titled .ar-rps-cubes {
+    display: grid !important;
   }
   html.ar-academy .ar-rps-cube.status-coming-soon {
     background: #fef3c7;
@@ -1656,7 +1675,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     letter-spacing: 0.5px;
     text-align: left;
   }
-  html.ar-academy .ar-exam-module-pill {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill {
     width: 24px;
     height: 24px;
     border-radius: 4px;
@@ -1699,22 +1718,22 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   html.ar-academy #ar-exams-details-btn:active {
     transform: translateY(0);
   }
-  html.ar-academy .ar-exam-module-pill.status-passed {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-passed {
     background: #10b981;
     color: #fff;
     border-color: rgba(16,185,129,0.3);
   }
-  html.ar-academy .ar-exam-module-pill.status-failed {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-failed {
     background: #ef4444;
     color: #fff;
     border-color: rgba(239,68,68,0.3);
   }
-  html.ar-academy .ar-exam-module-pill.status-not_taken {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-not_taken {
     background: var(--ar-border);
     color: var(--ar-text-muted);
     border-color: var(--ar-border);
   }
-  html.ar-academy .ar-exam-module-pill.status-coming-soon {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-coming-soon {
     width: 24px !important;
     height: 24px !important;
     flex-shrink: 0 !important;
@@ -1733,11 +1752,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     align-items: center !important;
     justify-content: center !important;
   }
-  html.ar-academy .ar-exam-module-pill.status-coming-soon:hover {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-coming-soon:hover {
     transform: none;
     box-shadow: none;
   }
-  html.ar-academy .ar-exam-module-pill.status-coming-soon::after {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-coming-soon::after {
     content: '';
     position: absolute;
     top: 0;
@@ -1879,12 +1898,12 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     transform: translateY(-1px);
     box-shadow: 0 2px 6px rgba(0,0,0,0.2);
   }
-  html.ar-academy .ar-practice-pack-cube.status-opened {
+  html.ar-academy #ar-practice-packs-mini-grid .ar-practice-pack-cube.status-opened {
     background: var(--ar-orange, #E57200) !important;
     color: #fff !important;
     border-color: rgba(229, 114, 0, 0.3) !important;
   }
-  html.ar-academy .ar-practice-pack-cube.status-not-opened {
+  html.ar-academy #ar-practice-packs-mini-grid .ar-practice-pack-cube.status-not-opened {
     background: var(--ar-border);
     color: var(--ar-text-muted);
     border-color: var(--ar-border);
@@ -1937,17 +1956,490 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     transform: translateY(-1px);
     box-shadow: 0 2px 6px rgba(0,0,0,0.2);
   }
-  html.ar-academy .ar-checklist-cube.status-opened {
+  html.ar-academy #ar-checklists-mini-grid .ar-checklist-cube.status-opened {
     background: var(--ar-orange, #E57200) !important;
     color: #fff !important;
     border-color: rgba(229, 114, 0, 0.3) !important;
   }
-  html.ar-academy .ar-checklist-cube.status-not-opened {
+  html.ar-academy #ar-checklists-mini-grid .ar-checklist-cube.status-not-opened {
     background: var(--ar-border);
     color: var(--ar-text-muted);
     border-color: var(--ar-border);
   }
   
+  
+  html.ar-academy .ar-academy-tiles { overflow: hidden; }
+  html.ar-academy .ar-tile { overflow: hidden; }
+  html.ar-academy .ar-academy-dashboard__tiles-help {
+    position: relative;
+    z-index: 5;
+    isolation: isolate;
+  }
+  html.ar-academy .ar-dash-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+  }
+  html.ar-academy .ar-dash-nav {
+    width: 260px;
+    flex: 0 0 260px;
+    background: #14171c;
+    border: 1px solid #262a31;
+    border-radius: 14px;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+  html.ar-academy .ar-dash-nav__kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #8a9099;
+    margin: 0 0 8px 2px;
+  }
+  html.ar-academy .ar-dash-nav__btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #c9cdd2;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-align: left;
+    box-sizing: border-box;
+  }
+  html.ar-academy .ar-dash-nav__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3a3f47;
+    flex: 0 0 8px;
+  }
+  html.ar-academy .ar-dash-nav__label { flex: 1 1 auto; min-width: 0; }
+  html.ar-academy .ar-dash-nav__pill {
+    font-size: 11px;
+    font-weight: 700;
+    background: #0b0d10;
+    border: 1px solid #2a2e35;
+    border-radius: 999px;
+    padding: 2px 8px;
+    color: #c9cdd2;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-width: 2.75rem;
+    line-height: 1.35;
+    align-self: center;
+  }
+  html.ar-academy .ar-dash-nav__lock { font-size: 12px; opacity: 0.85; }
+  html.ar-academy .ar-dash-nav__btn:hover { background: #1c2128; }
+  html.ar-academy .ar-dash-nav__btn.is-active {
+    background: #2a1a08;
+    border: 1px solid #E57200;
+    box-shadow: inset 3px 0 0 #E57200;
+    color: #fff;
+    font-weight: 700;
+  }
+  html.ar-academy .ar-dash-nav__btn.is-active .ar-dash-nav__dot { background: #E57200; }
+  html.ar-academy .ar-dash-stage { flex: 1 1 auto; min-width: 0; }
+  html.ar-academy .ar-dash-heading {
+    margin: 0 0 14px;
+    font-size: 24px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+  html.ar-academy .ar-dash-intro {
+    margin: 0 0 22px;
+    max-width: 68ch;
+    font-size: 14px;
+    line-height: 1.55;
+    font-weight: 400;
+    color: rgba(226, 232, 240, 0.72);
+  }
+  html.ar-academy .ar-dash-intro[hidden] { display: none !important; }
+  html.ar-academy .ar-dash-panel { min-height: 24px; }
+  html.ar-academy .ar-dash-panel:not(.is-active) { display: none !important; }
+  html.ar-academy .ar-dash-footer { margin-top: 56px; padding-top: 8px; }
+  html.ar-academy .ar-dash-titled .ar-dash-cat-desc {
+    margin: 4px 0 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(226, 232, 240, 0.62);
+  }
+  html.ar-academy .ar-dash-titled .ar-module-category-label,
+  html.ar-academy .ar-dash-titled .ar-applied-learning-category-label,
+  html.ar-academy .ar-dash-titled .ar-practice-pack-category-label,
+  html.ar-academy .ar-dash-titled .ar-checklist-category-label,
+  html.ar-academy .ar-dash-titled .ar-exam-track-section__label {
+    font-size: 16px;
+  }
+  html.ar-academy .ar-dash-sections-btn { display: none; }
+  html.ar-academy .ar-dash-titled {
+    --ar-fp-orange: #E57200;
+    --ar-fp-gold: #c79a3b;
+    --ar-fp-gold-l: #e6c067;
+    --ar-fp-panel: #161310;
+    --ar-fp-border: #3a3328;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: var(--ar-fp-panel);
+    border: 1px solid var(--ar-fp-border);
+    border-radius: 9px;
+    padding: 10px 13px !important;
+    margin: 0 !important;
+    text-decoration: none;
+    color: inherit;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 44px;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transform: none;
+    flex-shrink: 1;
+    overflow: hidden;
+    pointer-events: auto !important;
+    background: var(--ar-fp-panel) !important;
+    border-color: var(--ar-fp-border) !important;
+    color: inherit !important;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn:hover { border-color: var(--ar-fp-orange) !important; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__cnt {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: #0e0e0e !important;
+    border: 1px solid var(--ar-fp-orange) !important;
+    color: var(--ar-fp-orange) !important;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__body { flex: 1; min-width: 0; overflow: hidden; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__ttl {
+    color: #e8e8e8;
+    font-size: 13px;
+    line-height: 1.35;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    word-break: break-word;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn {
+    align-items: center;
+    min-height: 52px;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__tile {
+    flex-shrink: 0;
+    color: var(--ar-fp-gold-l);
+    font-size: 15px;
+    font-weight: 800;
+    background: #1a1610;
+    border: 1px solid var(--ar-fp-gold);
+    border-radius: 6px;
+    padding: 4px 9px;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    overflow: hidden;
+    max-width: 4.8em;
+    white-space: nowrap;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-opened,
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-passed {
+    background: #142819 !important;
+    border-color: #2f6b46 !important;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-opened .ar-fp-mod-btn__cnt,
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-passed .ar-fp-mod-btn__cnt {
+    background: #1f7a45 !important;
+    border-color: #7fd0a0 !important;
+    color: #fff !important;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-opened .ar-fp-mod-btn__ttl,
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-passed .ar-fp-mod-btn__ttl { color: #cfe8d6 !important; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-failed {
+    background: #2a1212 !important;
+    border-color: #7a3b3b !important;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-failed .ar-fp-mod-btn__cnt {
+    background: #7a2020 !important;
+    border-color: #f0a0a0;
+    color: #fff;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-failed .ar-fp-mod-btn__ttl { color: #f0c0c0; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.ar-fp-mod-btn--soon { opacity: 0.65; cursor: default; }
+  html.ar-academy .ar-dash-grid-spin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 88px;
+    width: 100%;
+    color: rgba(226, 232, 240, 0.85);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+  html.ar-academy .ar-dash-grid-spin.is-stale a {
+    color: #9fd3ff;
+    margin-left: 6px;
+    font-weight: 800;
+  }
+  html.ar-academy #ar-advice-mount.ar-advice-intro-only {
+    display: none !important;
+  }
+  @media (min-width: 980px) {
+    html.ar-academy,
+    html.ar-academy body {
+      overflow-x: clip;
+    }
+    html.ar-academy #page,
+    html.ar-academy main,
+    html.ar-academy .page-section,
+    html.ar-academy .content-wrapper,
+    html.ar-academy .sqs-layout,
+    html.ar-academy .sqs-row,
+    html.ar-academy .sqs-col,
+    html.ar-academy .sqs-block,
+    html.ar-academy .sqs-block-content,
+    html.ar-academy .ar-academy-dashboard,
+    html.ar-academy .ar-academy-dashboard__inner,
+    html.ar-academy .ar-academy-dashboard__main,
+    html.ar-academy .ar-dash-layout,
+    html.ar-academy .ar-dash-stage {
+      overflow: visible !important;
+    }
+    html.ar-academy .ar-dash-layout {
+      align-items: flex-start;
+    }
+    html.ar-academy .ar-dash-nav {
+      position: sticky;
+      top: var(--ar-dash-nav-sticky-top, 16px);
+      align-self: flex-start;
+      flex: 0 0 260px;
+      height: fit-content;
+      max-height: calc(100vh - var(--ar-dash-nav-sticky-top, 16px) - 16px);
+      overflow-y: auto;
+      z-index: 12;
+    }
+  }
+  html.ar-academy .ar-dash-nav-search-wrap { position: relative; margin: 0 0 10px; }
+  html.ar-academy .ar-dash-nav-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: #12161c;
+    color: #f1f5f9;
+    font-size: 13px;
+  }
+  html.ar-academy .ar-dash-nav-search-results {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    background: #0f141a;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    z-index: 20;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  html.ar-academy .ar-dash-nav-search-results button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border: 0;
+    background: transparent;
+    color: #e2e8f0;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  html.ar-academy .ar-dash-nav-search-results button.is-active { background: #1c2128; }
+  html.ar-academy .ar-dash-search-meta { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; }
+  html.ar-academy .ar-dash-trial-banner {
+    margin: 0 0 10px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(159,211,255,0.35);
+    background: #0f1a24;
+    font-size: 12px;
+  }
+  html.ar-academy .ar-dash-trial-banner__row { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 6px; }
+  html.ar-academy .ar-dash-trial-banner__bar { height: 6px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; margin-bottom: 8px; }
+  html.ar-academy .ar-dash-trial-banner__bar > span { display: block; height: 100%; background: linear-gradient(90deg,#2e6b34,#4caf50); }
+  html.ar-academy .ar-dash-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-bottom: 4px;
+  }
+  html.ar-academy .ar-dash-section-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  html.ar-academy .ar-dash-filter-switch {
+    display: inline-flex;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  html.ar-academy .ar-dash-filter-switch button {
+    border: 0;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  html.ar-academy .ar-dash-filter-switch button.is-on { background: #1c2128; color: #fff; }
+  html.ar-academy .ar-dash-continue-btn {
+    border: 1px solid #4caf50;
+    background: #2e6b34;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    border-radius: 9px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  html.ar-academy .ar-dash-continue-btn:hover { filter: brightness(1.06); }
+  html.ar-academy .ar-dash-continue-btn.is-done { opacity: 0.85; cursor: default; }
+  html.ar-academy .ar-dash-tile-new {
+    margin-left: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #0b0d10;
+    background: #9fd3ff;
+    border-radius: 6px;
+    padding: 2px 6px;
+    vertical-align: middle;
+  }
+  html.ar-academy .ar-dash-nav__new {
+    margin-left: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #0b0d10;
+    background: #9fd3ff;
+    border-radius: 6px;
+    padding: 1px 5px;
+  }
+  @media (max-width: 700px) {
+    html.ar-academy #ar-academy-header-container {
+      min-height: 52px;
+      height: 52px;
+      padding: 6px 10px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 8px;
+    }
+    html.ar-academy #ar-academy-header-subtitle { display: none !important; }
+    html.ar-academy #ar-academy-header-title { font-size: 13px; font-weight: 700; line-height: 1.15; }
+    html.ar-academy #ar-academy-header-welcome-text { font-size: 11px; }
+    html.ar-academy #ar-academy-header-logout-btn { font-size: 12px; padding: 6px 10px; }
+    html.ar-academy #ar-do-next-banner-stage .ar-do-next-banner-stage__circle,
+    html.ar-academy #ar-academy-header-welcome #ar-do-next-banner-stage .ar-do-next-banner-stage__circle {
+      width: 30px;
+      height: 30px;
+    }
+  }
+  html.ar-academy .ar-dash-grid-spin::before {
+    content: '';
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(229, 114, 0, 0.25);
+    border-top-color: #E57200;
+    border-radius: 50%;
+    animation: ar-dash-spin 0.7s linear infinite;
+  }
+  @keyframes ar-dash-spin { to { transform: rotate(360deg); } }
+  @media (max-width: 1199px) {
+    html.ar-academy .ar-dash-titled .ar-fp-mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 899px) {
+    html.ar-academy .ar-dash-titled .ar-fp-mod-grid { grid-template-columns: 1fr; }
+  }
+  html.ar-academy .ar-dash-ebook-card {
+    margin-top: 16px;
+  }
+  html.ar-academy .ar-dash-crumb {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #8a9099;
+  }
+  html.ar-academy .ar-dash-crumb[hidden] { display: none !important; }
+  html.ar-academy .ar-dash-nav__btn.is-parent-current {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: #fff;
+    font-weight: 700;
+  }
+  html.ar-academy .ar-dash-nav__child {
+    margin-left: 18px;
+    width: calc(100% - 18px);
+    min-height: 36px;
+    font-size: 13px;
+    color: #a9aeb5;
+    font-weight: 500;
+  }
+  html.ar-academy .ar-dash-nav__child.is-active {
+    background: #2a1a08;
+    box-shadow: inset 2px 0 0 #E57200;
+    color: #fff;
+    font-weight: 700;
+  }
+  html.ar-academy .ar-dash-rps-group.is-dim { opacity: 0.55; }
+  @media (max-width: 899px) {
+    html.ar-academy .ar-dash-layout { flex-direction: column; gap: 12px; }
+    html.ar-academy .ar-dash-nav { display: none; width: 100%; flex: none; }
+    html.ar-academy .ar-dash-nav.is-open { display: block; }
+    html.ar-academy .ar-dash-sections-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 44px;
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid #262a31;
+      background: #14171c;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  }
+
   </style>
 
   <style>
@@ -1981,10 +2473,20 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   }
   body[data-ar-academy-state="expired-trial"] #ar-upgrade-banner,
   body[data-ar-academy-state="expired-trial"] #ar-upgrade-modal,
-  body[data-ar-academy-state="expired-trial"] .ar-expired-allow {
+  body[data-ar-academy-state="expired-trial"] .ar-expired-allow,
+  body[data-ar-academy-state="expired-trial"] [data-ar-pc-card].is-pack-live {
     pointer-events: auto !important;
     opacity: 1 !important;
     filter: none !important;
+  }
+  body[data-ar-academy-state="expired-trial"] #ar-dashboard-badge-progress {
+    display: none !important;
+  }
+  body[data-ar-academy-state="expired-trial"] .ar-dash-panel:not([data-ar-dash-panel="summary"]):not([data-ar-dash-panel="account"]):not([data-ar-dash-panel="help"]) a[href] {
+    pointer-events: none !important;
+  }
+  body[data-ar-academy-state="expired-trial"] .ar-dash-nav__btn[data-ar-locked-nav="1"] {
+    opacity: 0.72;
   }
 
   #ar-upgrade-banner {
@@ -2408,7 +2910,12 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   #ar-upgrade-modal .ar-upgrade-modal__compare thead th.ar-col-annual {
     color: #86efac;
     text-align: center;
-    width: 160px;
+    width: 120px;
+  }
+  #ar-upgrade-modal .ar-upgrade-modal__compare thead th.ar-col-monthly {
+    color: #86efac;
+    text-align: center;
+    width: 110px;
   }
   #ar-upgrade-modal .ar-upgrade-modal__compare tbody td {
     padding: 9px 10px;
@@ -2434,7 +2941,8 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     margin-top: 2px;
   }
   #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-trial,
-  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-annual {
+  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-annual,
+  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-monthly {
     text-align: center;
     white-space: nowrap;
   }
@@ -2442,11 +2950,13 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     color: #94a3b8;
     font-size: 15px;
   }
-  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-annual {
+  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-annual,
+  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-monthly {
     color: #86efac;
     font-weight: 600;
   }
-  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-annual .ar-tick {
+  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-annual .ar-tick,
+  #ar-upgrade-modal .ar-upgrade-modal__compare .ar-cell-monthly .ar-tick {
     display: inline-block;
     width: 18px;
     height: 18px;
@@ -2523,7 +3033,27 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         Editor preview mode detected — access redirects are disabled so you can edit this page safely.
         (<code>/config</code> or <code>?nochrome</code>)
       </div>
-  
+
+      <button type="button" class="ar-dash-sections-btn" id="ar-dash-sections-btn" aria-expanded="false">Sections: Summary ▾</button>
+      <div class="ar-dash-layout">
+        <nav class="ar-dash-nav" id="ar-dash-nav" aria-label="Your Academy">
+          <div class="ar-dash-nav__kicker">YOUR ACADEMY</div>
+          <div id="ar-dash-trial-banner" class="ar-dash-trial-banner" hidden></div>
+          <div class="ar-dash-nav-search-wrap">
+            <input type="search" id="ar-dash-nav-search" class="ar-dash-nav-search" placeholder="Search modules, guides, checklists" autocomplete="off" aria-label="Search modules, guides, checklists" />
+            <div id="ar-dash-nav-search-results" class="ar-dash-nav-search-results" hidden></div>
+          </div>
+          <div class="ar-dash-nav__items" id="ar-dash-nav-items"></div>
+        </nav>
+        <div class="ar-dash-stage" id="ar-dash-stage">
+          <p class="ar-dash-crumb" id="ar-dash-crumb" hidden></p>
+          <div class="ar-dash-section-head">
+            <h1 class="ar-dash-heading" id="ar-dash-heading">Summary</h1>
+            <div class="ar-dash-section-tools" id="ar-dash-section-tools" hidden></div>
+          </div>
+          <p class="ar-dash-intro" id="ar-dash-intro" hidden></p>
+          <section class="ar-dash-panel is-active" data-ar-dash-panel="summary" id="ar-dash-panel-summary">
+
       <div class="ar-academy-dashboard__tiles-help" role="region" aria-label="Dashboard tips">
         <div class="ar-academy-dashboard__tiles-help-lead">
           <p class="ar-academy-dashboard__tiles-help-intro" role="note">
@@ -2811,8 +3341,8 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
                     <a href="https://www.alanranger.com/blog-on-photography/the-art-of-slow-photography" class="ar-module-cube ar-applied-learning-cube status-not-opened" data-applied-id="light-logic-stillness" title="Stillness" aria-label="Stillness">04</a>
                     <a href="https://www.alanranger.com/blog-on-photography/what-a-good-photograph-looks-like" class="ar-module-cube ar-applied-learning-cube status-not-opened" data-applied-id="light-logic-standards" title="Standards" aria-label="Standards">05</a>
                     <a href="https://www.alanranger.com/blog-on-photography/photography-gear-isnt-the-problem" class="ar-module-cube ar-applied-learning-cube status-not-opened" data-applied-id="light-logic-gear" title="Gear" aria-label="Gear">06</a>
-                    <a href="https://www.alanranger.com/blog-on-photography/return-to-your-photography-locations" class="ar-module-cube ar-applied-learning-cube status-not-opened" data-applied-id="light-logic-places" title="Your best photography locations are the ones you return to" aria-label="Your best photography locations are the ones you return to">07</a>
-                    <a href="https://www.alanranger.com/blog-on-photography/honest-photography-judgement" class="ar-module-cube ar-applied-learning-cube status-not-opened" data-applied-id="light-logic-judgement" title="Judgement" aria-label="Judgement">08</a>
+                    <a href="https://www.alanranger.com/blog-on-photography/return-to-your-photography-locations" class="ar-module-cube ar-applied-learning-cube status-not-opened" data-applied-id="light-logic-places" data-added="2026-11-15" title="Your best photography locations are the ones you return to" aria-label="Your best photography locations are the ones you return to">07</a>
+                    <a href="https://www.alanranger.com/blog-on-photography/honest-photography-judgement" class="ar-module-cube ar-applied-learning-cube status-not-opened" data-applied-id="light-logic-judgement" data-added="2026-12-10" title="Judgement" aria-label="Judgement">08</a>
                   </div>
                 </div>
               </div>
@@ -2834,9 +3364,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
                   <a href="https://www.alanranger.com/photography-news-blog/?tag=rps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="successful-panels" title="Successful Panels">01</a>
                   <a href="https://www.alanranger.com/rps-courses-mentoring-distinctions" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="rps-mentoring-signup" title="How to sign up for RPS Mentoring">02</a>
                   <a href="https://www.alanranger.com/photography-mentoring-online-assignments" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="monthly-assignment-mentoring" title="Monthly Assignment Mentoring">03</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-lrps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-lrps-panel" title="How to Plan an LRPS Panel" aria-label="How to Plan an LRPS Panel">04</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-arps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-arps-panel" title="How to Plan an ARPS Panel" aria-label="How to Plan an ARPS Panel">05</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/building-rps-panel-case-study" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="building-rps-panel-case-study" title="Building a Successful RPS Panel: An ARPS Case Study" aria-label="Building a Successful RPS Panel: An ARPS Case Study">06</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-lrps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-lrps-panel" data-module-number="4" title="How to Plan an LRPS Panel" aria-label="How to Plan an LRPS Panel">04</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-arps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-arps-panel" data-module-number="5" title="How to Plan an ARPS Panel" aria-label="How to Plan an ARPS Panel">05</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/building-rps-panel-case-study" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="building-rps-panel-case-study" data-module-number="6" title="Building a Successful RPS Panel: An ARPS Case Study" aria-label="Building a Successful RPS Panel: An ARPS Case Study">06</a>
                   <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">07</button>
                   <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">08</button>
                   <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">09</button>
@@ -3009,7 +3539,55 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         </div>
 
       </div>
-      </div>
+          
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="core-modules" id="ar-dash-panel-core-modules" hidden>
+            <div id="ar-core-titled-grid" class="ar-dash-titled"></div>
+            <div class="ar-dash-ebook-card" id="ar-core-ebook-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="exams" id="ar-dash-panel-exams" hidden>
+            <div id="ar-exams-titled-grid" class="ar-dash-titled"></div>
+            <div id="ar-exams-section-actions"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="practise" id="ar-dash-panel-practise" hidden>
+            <div id="ar-practise-assign-grid" class="ar-dash-titled"></div>
+            <div id="ar-practise-packs-grid" class="ar-dash-titled"></div>
+            <div id="ar-practise-checklists-grid" class="ar-dash-titled"></div>
+            <a class="ar-tile" href="#applied-learning" data-ar-dash-goto="applied-learning">
+              <div class="ar-tile__title">Applied Learning</div>
+              <div class="ar-tile__desc">Open the 50 member-only practical guides.</div>
+            </a>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="critiques" id="ar-dash-panel-critiques" hidden>
+            <div id="ar-critiques-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="feedback" id="ar-dash-panel-feedback" hidden>
+            <div id="ar-feedback-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="applied-learning" id="ar-dash-panel-applied-learning" hidden>
+            <div id="ar-applied-titled-grid" class="ar-dash-titled"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="light-and-logic" id="ar-dash-panel-light-and-logic" hidden>
+            <div id="ar-light-titled-grid" class="ar-dash-titled"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="rps" id="ar-dash-panel-rps" hidden>
+            <div id="ar-rps-titled-grid" class="ar-dash-titled"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="advice" id="ar-dash-panel-advice" hidden>
+            <div id="ar-advice-titled-grid" class="ar-dash-titled"></div>
+            <div id="ar-advice-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="help" id="ar-dash-panel-help" hidden>
+            <div id="ar-help-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="tools" id="ar-dash-panel-tools" hidden>
+            <div id="ar-tools-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="account" id="ar-dash-panel-account" hidden>
+            <div id="ar-account-mount"></div>
+          </section>
+          <div class="ar-dash-footer" id="ar-dash-footer">
+
       
     <!-- ===========================
     AR | DASHBOARD: RECENT ACTIVITY + BOOKMARKS (DISPLAY)
@@ -3024,8 +3602,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     - Styled for your dark dashboard with orange/yellow accents.
     =========================== -->
 
-    <div id="academy-activity" style="margin-top:18px;color:#fff;font-family:sans-serif;">
-      <div class="ar-academy-dashboard__inner">
+    <div id="academy-activity" style="margin-top:0;color:#fff;font-family:sans-serif;">
         <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;max-width:none;margin:0;">
           <div data-academy-activity-grid style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
           <!-- Left Column: Recent Activity -->
@@ -3047,7 +3624,6 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
           </div>
           </div>
         </div>
-      </div>
     </div>
     <style>
       @media (max-width: 768px) {
@@ -3056,10 +3632,1501 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         }
       }
     </style>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
 
     <!-- ===========================
     END: AR | DASHBOARD: RECENT ACTIVITY + BOOKMARKS (DISPLAY)
     =========================== -->
+
+<script>
+(function initArDashNav() {
+  var ITEMS = [
+    { id: 'summary', label: 'Summary', lock: false },
+    { id: 'core-modules', label: 'Core Modules', lock: false },
+    { id: 'exams', label: 'Exams & Certificates', lock: false },
+    { id: 'practise', label: 'Practise', lock: true },
+    { id: 'critiques', label: 'Photo Critiques', lock: false },
+    { id: 'feedback', label: 'Feedback & 1-2-1', lock: false },
+    { id: 'applied-learning', label: 'Applied Learning', lock: true },
+    { id: 'light-and-logic', label: 'Light & Logic', lock: true },
+    { id: 'rps', label: 'RPS Accreditation', lock: true },
+    { id: 'advice', label: 'Advice', lock: true },
+    { id: 'help', label: 'Help', lock: false },
+    { id: 'tools', label: 'Tools', lock: false },
+    { id: 'account', label: 'My Account', lock: false }
+  ];
+  var STORE = 'ar-dash-section-v1';
+  var APPLIED_CATS = [
+    ['portraits-headshots', 'Portraits & Headshots'],
+    ['product-commercial', 'Product & Commercial'],
+    ['property-interiors', 'Property & Interiors'],
+    ['night-astro-natural-light', 'Night, Astro & Natural Light'],
+    ['close-up-food', 'Close-up & Food'],
+    ['wildlife-nature-seasons', 'Wildlife, Nature & Seasons'],
+    ['landscape-travel-street-sport', 'Landscape, Travel, Street & Sport'],
+    ['editing-workflow', 'Editing & Workflow']
+  ];
+  var RPS_PANEL = ['successful-panels', 'how-to-plan-an-lrps-panel', 'how-to-plan-an-arps-panel', 'building-rps-panel-case-study'];
+  var RPS_MENTOR = ['rps-mentoring-signup', 'monthly-assignment-mentoring'];
+  var AR_DASH_NEW_DAYS = 30;
+  var AR_DASH_CORE_LAND_THRESHOLD = 5;
+  var TILE_FILTER_KEY = 'ar-dash-tile-filter-v1';
+  var tileFilterState = {};
+  var gridLoadTimer = 0;
+  var gridLoadWatchAt = 0;
+  var gridLoadWatchId = '';
+  var currentId = 'summary';
+  var currentChild = '';
+  var navItems = document.getElementById('ar-dash-nav-items');
+  var heading = document.getElementById('ar-dash-heading');
+  var introEl = document.getElementById('ar-dash-intro');
+  var crumb = document.getElementById('ar-dash-crumb');
+  var navBoot = Date.now();
+  var btn = document.getElementById('ar-dash-sections-btn');
+  var nav = document.getElementById('ar-dash-nav');
+  if (!navItems || !heading) return;
+
+  function critiquePageUrl() {
+    var site = globalThis.AR_SITE || {};
+    var path = site.CRITIQUE_PAGE || '/academy/photo-critique-review';
+    var origin = site.ORIGIN || 'https://www.alanranger.com';
+    var base = path.indexOf('http') === 0 ? path : (origin.replace(/\/$/, '') + path);
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'go=1';
+  }
+
+  function rowLabel(row) {
+    var el = row.querySelector('.ar-applied-learning-category-label');
+    return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  }
+  function normCatLabel(label) {
+    return String(label || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function slugForLabel(label) {
+    var want = normCatLabel(label);
+    var hit = '';
+    APPLIED_CATS.forEach(function(p) { if (normCatLabel(p[1]) === want) hit = p[0]; });
+    return hit;
+  }
+  function labelForSlug(slug) {
+    var hit = '';
+    APPLIED_CATS.forEach(function(p) { if (p[0] === slug) hit = p[1]; });
+    return hit;
+  }
+
+  function paidLocked() {
+    var el = document.getElementById('arp-practice-packs-tile');
+    return !!(el && (el.classList.contains('is-disabled') || el.getAttribute('aria-disabled') === 'true'));
+  }
+
+  function membershipLocked() {
+    return document.body.getAttribute('data-ar-academy-state') === 'expired-trial';
+  }
+
+  function packCreditsLive() {
+    return document.body.getAttribute('data-ar-pack-credits') === '1';
+  }
+
+  function sectionLocked(id) {
+    if (id === 'summary' || id === 'account' || id === 'help') return false;
+    if (membershipLocked()) {
+      if (id === 'critiques' && packCreditsLive()) return false;
+      return true;
+    }
+    var it = null;
+    ITEMS.forEach(function(x) { if (x.id === id) it = x; });
+    return !!(it && it.lock && paidLocked());
+  }
+
+  var SECTION_INTRO = {
+    'core-modules': 'The 45 taught Foundation modules: camera, gear, composition and genre. These are the knowledge lessons. Opening them counts toward 60 (Composition Framework #00 is a lead-in and is not counted).',
+    'exams': 'Thirty exams in two tracks — Foundation (15) and Composition & Creative (15). They check you understood the modules, save your score, and unlock result PDFs and certificates.',
+    'practise': 'Three different tools, not three versions of the same thing. The 15 PDF assignments are the course briefs that count toward 60. The 30 Practice Packs are longer structured field assignments (objectives, numbered tasks, stretch work, a downloadable PDF). The 35 checklists are one-page cards for before or during a shoot — not longer assignment-style work.',
+    'feedback': 'Book a 30-minute image critique or a 1-hour Zoom with Alan, or send course feedback. Zoom sessions are paid bookings, separate from membership.',
+    'applied-learning': 'Fifty member-only practical guides for real jobs and subjects — portraits, product, property, night, food, wildlife, landscape and editing. Scenario-based support, not the Foundation lesson list.',
+    'light-and-logic': 'Nine articles on how Alan teaches: judgement, gear, returning to places, emptiness, stillness, and what a good photograph looks like. The thinking behind the technique modules.',
+    'rps': 'Royal Photographic Society distinction resources: how to plan an LRPS or ARPS panel, a case study, successful panels, plus mentoring routes.',
+    'advice': 'Five practical articles: backing up photos, sensor cleaning, camera care, UK photographers’ rights, and copyright for digital images.',
+    'help': 'Ask a course question, see what is still unanswered, or use Robo-Ranger for a quick answer.',
+    'tools': 'Four working tools: Exposure Calculator, Print Size Calculator, Photography Style Quiz, and Colour IQ / Hue Test.',
+    'account': 'Your membership status, plan and subscription management.'
+  };
+  var CHILD_INTRO = {
+    'portraits-headshots': 'LinkedIn and corporate headshots, portrait lighting, 15 portrait tips, and a DIY home setup.',
+    'product-commercial': 'Product ideas, DIY home setups, jewellery, lighting, Etsy seller rules, iPhone product shots, and photographing artwork.',
+    'property-interiors': 'UK real estate photography, seven shooting strategies, and Airbnb / holiday-let photography.',
+    'night-astro-natural-light': 'Night camera settings, fireworks, natural light, the Northern Lights, and photographing a solar eclipse in the UK.',
+    'close-up-food': 'Macro for beginners, food photography tips, and shooting food at home with window light.',
+    'wildlife-nature-seasons': 'Birds, UK woodland through the year, garden wildlife, dogs, bluebells, and autumn arboretum photography.',
+    'landscape-travel-street-sport': 'Long-exposure seascapes, the 30-50-10-10 landscape framework, architecture exteriors, street ethics, black-and-white conversion, travel, waterfalls and sport.',
+    'editing-workflow': 'A UK editing workflow, choosing software, removing Lightroom duplicates, and Nik Collection 7.',
+    'rps/panel-guides': 'Successful panels, how to plan an LRPS panel, how to plan an ARPS panel, and an ARPS case study.',
+    'rps/mentoring': 'How to sign up for RPS mentoring, and monthly assignment mentoring.'
+  };
+  var CAT_DESC = {
+    'ar-core-titled-grid': {
+      'camera': 'Exposure, aperture, shutter, ISO, metering, focus, white balance and the other camera-control lessons.',
+      '15 key camera setting modules': 'Exposure, aperture, shutter, ISO, metering, focus, white balance and the other camera-control lessons.'
+    }
+  };
+
+  function catKey(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function setDashIntro(id, childSlug) {
+    if (!introEl) return;
+    var text = '';
+    if (id && id !== 'summary' && id !== 'critiques') {
+      if (id === 'applied-learning' && childSlug) text = CHILD_INTRO[childSlug] || SECTION_INTRO[id] || '';
+      else if (id === 'rps' && childSlug) text = CHILD_INTRO['rps/' + childSlug] || SECTION_INTRO.rps || '';
+      else text = SECTION_INTRO[id] || '';
+    }
+    introEl.textContent = text;
+    if (text) introEl.removeAttribute('hidden');
+    else introEl.setAttribute('hidden', 'hidden');
+  }
+  function paintCatDescs() {
+    Object.keys(CAT_DESC).forEach(function(gridId) {
+      var root = document.getElementById(gridId);
+      var dict = CAT_DESC[gridId];
+      if (!root || !dict) return;
+      root.querySelectorAll('.ar-module-category-label, .ar-applied-learning-category-label, .ar-practice-pack-category-label, .ar-checklist-category-label, .ar-exam-track-section__label').forEach(function(lab) {
+        var desc = dict[catKey(lab.textContent)];
+        if (!desc) return;
+        var next = lab.nextElementSibling;
+        if (next && next.classList.contains('ar-dash-cat-desc')) {
+          next.textContent = desc;
+          return;
+        }
+        var p = document.createElement('p');
+        p.className = 'ar-dash-cat-desc';
+        p.textContent = desc;
+        lab.parentNode.insertBefore(p, lab.nextSibling);
+      });
+    });
+  }
+  function hideEmptyPill(id, val) {
+    if (val && val !== '–') return false;
+    if (id === 'feedback' || id === 'account' || id === 'help') return true;
+    return (Date.now() - navBoot) > 10000;
+  }
+  function pillSpan(attr, id, val) {
+    if (hideEmptyPill(id, val)) return '';
+    return '<span class="ar-dash-nav__pill" ' + attr + '="' + id + '">' + val + '</span>';
+  }
+
+  function countFor(id) {
+    function txt(elId) {
+      var el = document.getElementById(elId);
+      return el ? String(el.textContent || '').trim() : '';
+    }
+    if (id === 'summary') {
+      var t = txt('ar-dashboard-catalog-summary');
+      var m = t.match(/(\d+)\s*%/);
+      return m ? m[1] + '%' : '–';
+    }
+    if (id === 'core-modules') {
+      var n = 0;
+      document.querySelectorAll('#ar-modules-mini-grid [data-module-category].status-opened').forEach(function(c) {
+        if (c.getAttribute('data-exclude-progress') === '1') return;
+        var cat = c.getAttribute('data-module-category');
+        if (cat && cat !== 'assignment') n += 1;
+      });
+      return n + ' / 45';
+    }
+    if (id === 'exams') {
+      var rows = document.getElementById('ar-exams-track-rows');
+      if (rows && rows.getAttribute('data-exams-passed') != null) {
+        return (rows.getAttribute('data-exams-passed') || '0') + ' / 30';
+      }
+      var e = txt('ar-exams-progress-title');
+      var em = e.match(/(\d+)\s*\/\s*(\d+)/);
+      return em ? em[1] + ' / 30' : '–';
+    }
+    if (id === 'practise') {
+      var a = document.querySelectorAll('#ar-modules-mini-grid [data-module-category="assignment"].status-opened').length;
+      var p = document.querySelectorAll('#ar-practice-packs-mini-grid .status-opened').length;
+      var c = document.querySelectorAll('#ar-checklists-mini-grid .status-opened').length;
+      return (a + p + c) + ' / 80';
+    }
+    if (id === 'critiques') {
+      var rem = txt('arp-pc-remaining-count');
+      if (!rem || rem === '—') return '–';
+      if (/unlim|∞/i.test(rem)) return '∞';
+      return rem;
+    }
+    if (id === 'applied-learning') {
+      var ap = txt('ar-applied-learning-progress-title');
+      var am = ap.match(/(\d+)\s*\/\s*50/);
+      return am ? am[1] + ' / 50' : '–';
+    }
+    if (id === 'light-and-logic') {
+      var ln = 0;
+      document.querySelectorAll('#ar-applied-learning-mini-grid .ar-applied-learning-category-row').forEach(function(row) {
+        if (!/light\s*&\s*logic/i.test(rowLabel(row))) return;
+        ln += row.querySelectorAll('.ar-applied-learning-cube.status-opened').length;
+      });
+      return ln + ' / 9';
+    }
+    if (id === 'rps') {
+      var rp = txt('ar-rps-progress-title');
+      var rm = rp.match(/(\d+)\s*\/\s*10/);
+      return rm ? rm[1] + ' / 10' : '–';
+    }
+    if (id === 'advice') {
+      var an = 0;
+      document.querySelectorAll('#ar-advice-titled-grid a.ar-fp-mod-btn.is-opened, #ar-advice-titled-grid a.ar-fp-mod-btn.is-exam-passed').forEach(function() { an += 1; });
+      var at = document.querySelectorAll('#ar-advice-titled-grid a.ar-fp-mod-btn').length;
+      if (!at && document.getElementById('arp-asset-care-tile')) at = document.querySelectorAll('#arp-asset-care-tile a[data-asset-link]').length;
+      return at ? (an + ' / ' + at) : '–';
+    }
+    if (id === 'help') {
+      var o = txt('qa-outstanding-count');
+      var on = parseInt(o, 10);
+      if (Number.isFinite(on) && on > 0) return String(on);
+      return null;
+    }
+    if (id === 'tools') return '4';
+    if (id === 'feedback' || id === 'account') return null;
+    return '–';
+  }
+
+  var pillLoadStarted = Date.now();
+  function applyPillText(el, val) {
+    if (!el) return;
+    if (val === null || val === '') {
+      el.textContent = '';
+      el.setAttribute('hidden', 'hidden');
+      el.classList.add('is-empty');
+      return;
+    }
+    var staleDash = val === '–' && (Date.now() - pillLoadStarted > 10000);
+    if (staleDash) {
+      el.textContent = '';
+      el.setAttribute('hidden', 'hidden');
+      el.classList.add('is-empty');
+      return;
+    }
+    el.textContent = val;
+    if (val === '–') {
+      el.removeAttribute('hidden');
+      el.classList.remove('is-empty');
+    } else {
+      el.removeAttribute('hidden');
+      el.classList.remove('is-empty');
+    }
+  }
+
+  function leadingTileIndex(s) {
+    var m = String(s || '').match(/^#?(\d{1,2})(?!\d)/);
+    return m ? m[1] : '';
+  }
+
+  function tileIndexRaw(el) {
+    var fromRps = leadingTileIndex(el.getAttribute('data-rps-num'));
+    if (fromRps) return fromRps;
+    var fromMeta = leadingTileIndex(el.getAttribute('data-exam-label'))
+      || leadingTileIndex(el.getAttribute('data-module-number'));
+    if (fromMeta) return fromMeta;
+    if (el.getAttribute('data-ar-fp') === '1') {
+      var cntSpan = el.querySelector('.ar-fp-mod-btn__cnt');
+      var fromCnt = leadingTileIndex(cntSpan && cntSpan.textContent);
+      if (fromCnt) return fromCnt;
+    }
+    var fromText = leadingTileIndex(el.textContent);
+    if (fromText) return fromText;
+    var label = el.getAttribute('title') || el.getAttribute('aria-label') || el.getAttribute('data-title') || '';
+    var hashed = String(label).match(/#(\d{1,2})(?!\d)/);
+    if (hashed) return hashed[1];
+    var all = RPS_PANEL.concat(RPS_MENTOR);
+    var link = el.getAttribute('data-rps-link');
+    if (link) {
+      var ri = all.indexOf(link);
+      if (ri >= 0) return String(ri + 1);
+    }
+    return '';
+  }
+
+  function syncTitledOpenedState(tile) {
+    var src = sourceFor(tile);
+    if (!src || src === tile) return;
+    syncTileLinkFromSource(tile, src);
+    var opened = src.classList.contains('status-opened') || src.classList.contains('is-exam-passed');
+    var passed = src.classList.contains('is-exam-passed') || src.classList.contains('status-passed');
+    var failed = src.classList.contains('is-exam-failed') || src.classList.contains('status-failed');
+    tile.classList.remove('is-opened', 'is-exam-passed', 'is-exam-failed', 'status-not-opened');
+    if (passed) {
+      tile.classList.add('is-exam-passed');
+    } else if (failed) {
+      tile.classList.add('is-exam-failed');
+    } else if (opened) {
+      tile.classList.add('is-opened');
+    }
+  }
+
+  function syncTitledGrid(destId) {
+    var dest = document.getElementById(destId);
+    if (!dest || dest.getAttribute('data-ar-titled-built') !== '1') return;
+    dest.querySelectorAll('a.ar-fp-mod-btn, button.ar-fp-mod-btn, a.ar-exam-module-pill').forEach(syncTitledOpenedState);
+  }
+
+  var TITLED_GRID_IDS = ['ar-core-titled-grid', 'ar-practise-assign-grid', 'ar-practise-packs-grid', 'ar-practise-checklists-grid',
+    'ar-exams-titled-grid', 'ar-applied-titled-grid', 'ar-light-titled-grid', 'ar-rps-titled-grid'];
+
+  window.__arDashInvalidateTitled = function(onlyIds) {
+    var ids = Array.isArray(onlyIds) && onlyIds.length ? onlyIds : TITLED_GRID_IDS;
+    ids.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.removeAttribute('data-ar-titled-built');
+      el.innerHTML = '';
+    });
+    if (!onlyIds || onlyIds.length === TITLED_GRID_IDS.length) {
+      lastAppliedFilterChild = null;
+    }
+    document.querySelectorAll('[data-ar-rps-layout]').forEach(function(el) { el.removeAttribute('data-ar-rps-layout'); });
+  };
+
+  function refreshExamsTitledGridOnly() {
+    var dest = document.getElementById('ar-exams-titled-grid');
+    if (!dest) return;
+    if (dest.getAttribute('data-ar-titled-built') === '1' && dest.querySelector('[data-exam-pill]')) {
+      restyleTitled(dest);
+      syncTitledGrid('ar-exams-titled-grid');
+      return;
+    }
+    dest.removeAttribute('data-ar-titled-built');
+    dest.innerHTML = '';
+    copyTitled('#ar-exams-mini-grid', 'ar-exams-titled-grid');
+    restyleTitled(dest);
+  }
+  window.__arDashRefreshExamsTitled = refreshExamsTitledGridOnly;
+
+  var lastAppliedFilterChild = null;
+
+  var TITLED_TILE_SEL = '.ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-applied-learning-cube, .ar-rps-cube, .ar-exam-module-pill, .ar-fp-mod-btn';
+
+  function titledGridHasTiles(el) {
+    return !!(el && el.querySelector(TITLED_TILE_SEL));
+  }
+
+  function setGridBusy(el, on, stale) {
+    if (!el) return;
+    var spin = el.querySelector('.ar-dash-grid-spin');
+    if (on) {
+      if (titledGridHasTiles(el) && !stale) {
+        if (spin) spin.remove();
+        return;
+      }
+      if (!spin) {
+        spin = document.createElement('div');
+        spin.className = 'ar-dash-grid-spin';
+        spin.setAttribute('aria-live', 'polite');
+        el.insertBefore(spin, el.firstChild);
+      }
+      spin.classList.toggle('is-stale', !!stale);
+      spin.innerHTML = stale
+        ? 'Still loading — <a href="#" data-ar-dash-reload-section="1">Refresh</a>'
+        : 'Loading your tiles…';
+      return;
+    }
+    if (spin) spin.remove();
+  }
+
+  function sectionGridIds(id) {
+    var map = {
+      'core-modules': ['ar-core-titled-grid'],
+      exams: ['ar-exams-titled-grid'],
+      practise: ['ar-practise-assign-grid', 'ar-practise-packs-grid', 'ar-practise-checklists-grid'],
+      'applied-learning': ['ar-applied-titled-grid'],
+      'light-and-logic': ['ar-light-titled-grid'],
+      rps: ['ar-rps-titled-grid'],
+      advice: ['ar-advice-titled-grid']
+    };
+    return map[id] || [];
+  }
+
+  function stopGridLoadWatch() {
+    if (gridLoadTimer) {
+      clearTimeout(gridLoadTimer);
+      gridLoadTimer = 0;
+    }
+    gridLoadWatchAt = 0;
+    gridLoadWatchId = '';
+  }
+
+  function startGridLoadWatch(sectionId, resetClock) {
+    var ids = sectionGridIds(sectionId);
+    if (!ids.length) {
+      stopGridLoadWatch();
+      return;
+    }
+    if (resetClock || gridLoadWatchId !== sectionId) {
+      gridLoadWatchAt = Date.now();
+      gridLoadWatchId = sectionId;
+    }
+    if (gridLoadTimer) {
+      clearTimeout(gridLoadTimer);
+      gridLoadTimer = 0;
+    }
+    function tick() {
+      var started = gridLoadWatchAt || Date.now();
+      var ready = ids.every(function(gid) {
+        var el = document.getElementById(gid);
+        return el && titledGridHasTiles(el);
+      });
+      if (ready) {
+        ids.forEach(function(gid) { setGridBusy(document.getElementById(gid), false); });
+        return;
+      }
+      ids.forEach(function(gid) { setGridBusy(document.getElementById(gid), true, Date.now() - started > 30000); });
+      if (Date.now() - started > 30000) return;
+      gridLoadTimer = setTimeout(tick, 250);
+    }
+    tick();
+  }
+
+  function stampRpsNum(el, n) {
+    if (!el) return;
+    var pad = String(n).padStart(2, '0');
+    el.setAttribute('data-rps-num', pad);
+    el.setAttribute('data-module-number', String(n));
+    if (el.getAttribute('data-ar-fp') === '1') {
+      var cnt = el.querySelector('.ar-fp-mod-btn__cnt');
+      var chip = el.querySelector('.ar-fp-mod-btn__tile');
+      if (cnt) cnt.textContent = String(n);
+      if (chip) chip.textContent = '#' + pad;
+      return;
+    }
+    el.textContent = pad;
+  }
+
+  function renumberTileList(list, start) {
+    list.forEach(function(el, i) {
+      stampRpsNum(el, start + i);
+    });
+  }
+
+  function syncRpsMiniNumbers() {
+    var root = document.querySelector('#arp-rps-accreditation-tile .ar-rps-mini-grid');
+    if (!root) return;
+    RPS_PANEL.forEach(function(id, i) {
+      stampRpsNum(root.querySelector('.ar-rps-cube[data-rps-link="' + id + '"]'), i + 1);
+    });
+    RPS_MENTOR.forEach(function(id, i) {
+      stampRpsNum(root.querySelector('.ar-rps-cube[data-rps-link="' + id + '"]'), i + 1);
+    });
+    var soonN = RPS_MENTOR.length + 1;
+    root.querySelectorAll('.ar-rps-cube').forEach(function(el) {
+      var link = el.getAttribute('data-rps-link') || '';
+      if (RPS_PANEL.indexOf(link) >= 0 || RPS_MENTOR.indexOf(link) >= 0) return;
+      stampRpsNum(el, soonN);
+      soonN += 1;
+    });
+  }
+
+  function copyTitled(srcSel, destId, filterCat) {
+    var src = document.querySelector(srcSel);
+    var dest = document.getElementById(destId);
+    if (!src || !dest) return;
+    if (dest.getAttribute('data-ar-titled-built') === '1' && titledGridHasTiles(dest)) {
+      syncTitledGrid(destId);
+      return;
+    }
+    dest.innerHTML = src.innerHTML;
+    dest.removeAttribute('data-ar-fp-wired');
+    dest.removeAttribute('data-ar-rps-layout');
+    if (filterCat) {
+      dest.querySelectorAll('.ar-module-category-row').forEach(function(row) {
+        var keep = false;
+        row.querySelectorAll('[data-module-category]').forEach(function(cube) {
+          var cat = cube.getAttribute('data-module-category');
+          if (filterCat.indexOf(cat) >= 0) keep = true;
+        });
+        if (!keep) row.remove();
+      });
+    }
+    dest.querySelectorAll('[title]').forEach(function(el) {
+      el.setAttribute('data-title', el.getAttribute('title') || '');
+      el.removeAttribute('title');
+    });
+    if (!titledGridHasTiles(dest)) {
+      dest.removeAttribute('data-ar-titled-built');
+      return;
+    }
+    dest.setAttribute('data-ar-titled-built', '1');
+  }
+
+  var nodeHome = {};
+  function park(srcId, destId, on) {
+    var src = document.getElementById(srcId);
+    if (!src) return;
+    if (!nodeHome[srcId]) nodeHome[srcId] = { parent: src.parentNode, next: src.nextSibling };
+    if (on) {
+      var dest = document.getElementById(destId);
+      if (dest && src.parentNode !== dest) dest.appendChild(src);
+      return;
+    }
+    var h = nodeHome[srcId];
+    if (!h || !h.parent || src.parentNode === h.parent) return;
+    if (h.next && h.next.parentNode === h.parent) h.parent.insertBefore(src, h.next);
+    else h.parent.appendChild(src);
+  }
+
+  function titledName(el) {
+    var named = el.getAttribute('data-module-name');
+    if (named && String(named).trim()) return String(named).trim();
+    if (el.getAttribute('data-ar-fp') === '1') {
+      var ttlSpan = el.querySelector('.ar-fp-mod-btn__ttl');
+      var ttl = ttlSpan ? String(ttlSpan.textContent || '').trim() : '';
+      if (ttl && !/^\d/.test(ttl) && !/#\d/.test(ttl)) return ttl;
+    }
+    var n = el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('data-title') || '';
+    n = String(n).split('\n')[0];
+    n = n.replace(/\s*[·•].*$/, '');
+    n = n.replace(/^\s*#?\d+\s+/, '');
+    return n.trim();
+  }
+
+  function attrEq(name, val) {
+    return '[' + name + '="' + String(val || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]';
+  }
+
+  function sourceFor(tile) {
+    var v;
+    v = tile.getAttribute('data-module-id');
+    if (v && tile.getAttribute('data-exam-pill')) {
+      return document.querySelector('#ar-exams-mini-grid [data-exam-pill]' + attrEq('data-module-id', v));
+    }
+    v = tile.getAttribute('data-module-url');
+    if (v) return document.querySelector('#ar-modules-mini-grid ' + attrEq('data-module-url', v));
+    v = tile.getAttribute('data-pack-url');
+    if (v) return document.querySelector('#ar-practice-packs-mini-grid ' + attrEq('data-pack-url', v));
+    v = tile.getAttribute('data-checklist-url');
+    if (v) return document.querySelector('#ar-checklists-mini-grid ' + attrEq('data-checklist-url', v));
+    v = tile.getAttribute('data-applied-id');
+    if (v) return document.querySelector('#ar-applied-learning-mini-grid ' + attrEq('data-applied-id', v));
+    v = tile.getAttribute('data-rps-link');
+    if (v) return document.querySelector('#arp-rps-accreditation-tile ' + attrEq('data-rps-link', v));
+    return null;
+  }
+
+  function syncTileLinkFromSource(tile, src) {
+    if (!tile || !src || tile === src) return;
+    var href = src.getAttribute('href');
+    if (href) tile.setAttribute('href', href);
+    if (src.target) tile.target = src.target;
+    else tile.removeAttribute('target');
+    if (src.rel) tile.rel = src.rel;
+    else tile.removeAttribute('rel');
+    if (src.getAttribute('download')) tile.setAttribute('download', src.getAttribute('download'));
+    else tile.removeAttribute('download');
+  }
+
+  function wireTitledClicks(root) {
+    if (!root) return;
+    root.querySelectorAll('a.ar-fp-mod-btn, button.ar-fp-mod-btn, a.ar-exam-module-pill').forEach(function(tile) {
+      if (tile.getAttribute('data-ar-tile-wired') === '1') return;
+      var src = sourceFor(tile);
+      if (src && src !== tile) syncTileLinkFromSource(tile, src);
+      tile.setAttribute('data-ar-tile-wired', '1');
+      tile.addEventListener('click', function(e) {
+        if (tile.classList.contains('ar-fp-mod-btn--soon') || tile.disabled) {
+          if (e && e.preventDefault) e.preventDefault();
+          return;
+        }
+        var liveSrc = sourceFor(tile);
+        if (liveSrc && liveSrc !== tile) {
+          if (e && e.preventDefault) e.preventDefault();
+          if (e && e.stopPropagation) e.stopPropagation();
+          liveSrc.dispatchEvent(new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+            ctrlKey: !!(e && e.ctrlKey),
+            metaKey: !!(e && e.metaKey),
+            shiftKey: !!(e && e.shiftKey),
+            button: e && typeof e.button === 'number' ? e.button : 0
+          }));
+          if (liveSrc.classList.contains('status-opened') || liveSrc.classList.contains('is-exam-passed')) {
+            tile.classList.add(liveSrc.classList.contains('is-exam-passed') ? 'is-exam-passed' : 'is-opened');
+            tile.classList.remove('status-not-opened', 'is-exam-failed');
+          }
+          return;
+        }
+        var examHref = tile.getAttribute('data-exam-href');
+        if (examHref && e && e.preventDefault) {
+          e.preventDefault();
+          window.location.href = examHref;
+        }
+      });
+    });
+  }
+
+  function restyleTitled(root) {
+    if (!root) return;
+    root.querySelectorAll('.ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-applied-learning-cube, .ar-rps-cube, .ar-exam-module-pill').forEach(function(el) {
+      var title = titledName(el);
+      var status = el.getAttribute('data-module-status') || '';
+      var extra = 'ar-fp-mod-btn';
+      if (status === 'passed' || el.classList.contains('status-passed')) extra += ' is-exam-passed';
+      else if (status === 'failed' || el.classList.contains('status-failed')) extra += ' is-exam-failed';
+      else if (el.classList.contains('status-opened')) extra += ' is-opened';
+      if (el.classList.contains('status-coming-soon') || el.disabled) extra += ' ar-fp-mod-btn--soon';
+      var cntRaw = tileIndexRaw(el);
+      var digit = String(cntRaw || '').replace(/^#/, '').match(/^\d{1,2}/);
+      var cnt = digit ? digit[0] : String(cntRaw || '').replace(/^#/, '');
+      var pillNum = /^\d+$/.test(cnt) ? String(parseInt(cnt, 10)) : cnt;
+      var pill = /^\d+$/.test(cnt)
+        ? ('#' + (cnt.length >= 2 ? cnt : ('0' + cnt).slice(-2)))
+        : String(cntRaw || '');
+      if (el.getAttribute('data-ar-fp') === '1') {
+        var cntEl = el.querySelector('.ar-fp-mod-btn__cnt');
+        var ttlEl = el.querySelector('.ar-fp-mod-btn__ttl');
+        var tileEl = el.querySelector('.ar-fp-mod-btn__tile');
+        if (cntEl && ttlEl && tileEl) {
+          if (!title) title = el.getAttribute('data-title') || el.getAttribute('aria-label') || '';
+          cntEl.textContent = pillNum;
+          ttlEl.textContent = title;
+          tileEl.textContent = pill;
+          return;
+        }
+      }
+      el.className = (el.className + ' ' + extra).replace(/\s+/g, ' ').trim();
+      el.setAttribute('data-ar-fp', '1');
+      el.removeAttribute('title');
+      if (el.getAttribute('data-exam-pill') && el.getAttribute('data-module-id')) {
+        el.setAttribute('data-exam-href', '/academy/photography-exams-certification?module=' + encodeURIComponent(el.getAttribute('data-module-id')));
+      }
+      el.innerHTML = '<span class="ar-fp-mod-btn__cnt"></span><span class="ar-fp-mod-btn__body"><span class="ar-fp-mod-btn__ttl"></span></span><span class="ar-fp-mod-btn__tile"></span>';
+      el.querySelector('.ar-fp-mod-btn__cnt').textContent = pillNum;
+      el.querySelector('.ar-fp-mod-btn__ttl').textContent = title;
+      el.querySelector('.ar-fp-mod-btn__tile').textContent = pill;
+      el.setAttribute('aria-label', title);
+    });
+    root.querySelectorAll('.ar-module-category-cubes, .ar-practice-pack-category-cubes, .ar-checklist-category-cubes, .ar-applied-learning-category-cubes, .ar-rps-cubes, .ar-exam-track-section__pills').forEach(function(g) {
+      g.classList.add('ar-fp-mod-grid');
+      g.style.display = 'grid';
+      g.style.flexWrap = '';
+      g.style.gap = '';
+    });
+    wireTitledClicks(root);
+  }
+
+  function stripLightLogicRows(root) {
+    if (!root) return;
+    root.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
+      if (/light\s*&\s*logic/i.test(rowLabel(row))) row.remove();
+    });
+  }
+
+  function buildLightLogicGrid() {
+    var dest = document.getElementById('ar-light-titled-grid');
+    var mini = document.getElementById('ar-applied-learning-mini-grid');
+    if (!dest || !mini) return;
+    if (dest.getAttribute('data-ar-titled-built') === '1' && titledGridHasTiles(dest)) {
+      syncTitledGrid('ar-light-titled-grid');
+      return;
+    }
+    dest.innerHTML = '';
+    dest.removeAttribute('data-ar-titled-built');
+    mini.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
+      if (!/light\s*&\s*logic/i.test(rowLabel(row))) return;
+      dest.appendChild(row.cloneNode(true));
+    });
+    dest.querySelectorAll('[title]').forEach(function(el) {
+      el.setAttribute('data-title', el.getAttribute('title') || '');
+      el.removeAttribute('title');
+    });
+    if (!titledGridHasTiles(dest)) {
+      dest.innerHTML = '';
+      return;
+    }
+    dest.setAttribute('data-ar-titled-built', '1');
+  }
+
+  function childViewNeedsRemount(childSlug) {
+    var applied = document.getElementById('ar-applied-titled-grid');
+    if (!applied || !childSlug) return false;
+    if (!titledGridHasTiles(applied)) return true;
+    var rows = applied.querySelectorAll('.ar-applied-learning-category-row');
+    if (rows.length !== 1) return true;
+    return slugForLabel(rowLabel(rows[0])) !== childSlug;
+  }
+
+  function filterApplied(childSlug, force) {
+    if (!childSlug) return;
+    if (!force && lastAppliedFilterChild === childSlug && !childViewNeedsRemount(childSlug)) return;
+    lastAppliedFilterChild = childSlug;
+    var applied = document.getElementById('ar-applied-titled-grid');
+    if (!applied) return;
+    applied.removeAttribute('data-ar-titled-built');
+    applied.innerHTML = '';
+    copyTitled('#ar-applied-learning-mini-grid', 'ar-applied-titled-grid');
+    stripLightLogicRows(applied);
+    restyleTitled(applied);
+    applied.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
+      if (slugForLabel(rowLabel(row)) !== childSlug) row.remove();
+    });
+    if (applied.children.length === 0) {
+      var empty = document.createElement('p');
+      empty.className = 'ar-dash-empty';
+      empty.textContent = 'No guides in this category yet.';
+      applied.appendChild(empty);
+    }
+  }
+
+  function layoutRps(childSlug, force) {
+    var dest = document.getElementById('ar-rps-titled-grid');
+    if (!dest) return;
+    var layoutKey = childSlug || '__all__';
+    if (!force && dest.getAttribute('data-ar-rps-layout') === layoutKey && titledGridHasTiles(dest)) {
+      if (childSlug) {
+        var groups = dest.querySelectorAll('.ar-dash-rps-group');
+        if (groups.length === 1) return;
+      } else if (dest.querySelectorAll('.ar-dash-rps-group').length >= 2) return;
+    }
+    dest.removeAttribute('data-ar-titled-built');
+    dest.removeAttribute('data-ar-rps-layout');
+    dest.innerHTML = '';
+    copyTitled('.ar-rps-mini-grid', 'ar-rps-titled-grid');
+    var cubes = Array.prototype.slice.call(dest.querySelectorAll('.ar-rps-cube, a.ar-fp-mod-btn[data-rps-link], a[data-rps-link]'));
+    if (!cubes.length) {
+      dest.removeAttribute('data-ar-rps-layout');
+      return;
+    }
+    dest.setAttribute('data-ar-rps-layout', layoutKey);
+    dest.innerHTML = '';
+    var panel = [];
+    var ment = [];
+    var soon = [];
+    cubes.forEach(function(c) {
+      var link = c.getAttribute('data-rps-link') || '';
+      if (c.classList.contains('status-coming-soon') || c.classList.contains('ar-fp-mod-btn--soon') || !link) soon.push(c);
+      else if (RPS_MENTOR.indexOf(link) >= 0) ment.push(c);
+      else panel.push(c);
+    });
+    function group(title, list, dim) {
+      if (!list.length) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'ar-dash-rps-group' + (dim ? ' is-dim' : '');
+      wrap.innerHTML = '<div class="ar-applied-learning-category-label"></div>';
+      wrap.firstChild.textContent = title;
+      var box = document.createElement('div');
+      box.className = 'ar-rps-cubes ar-fp-mod-grid';
+      list.forEach(function(c) { box.appendChild(c); });
+      wrap.appendChild(box);
+      dest.appendChild(wrap);
+    }
+    if (!childSlug) {
+      group('Panel Guides', panel);
+      group('Mentoring', ment);
+      group('Coming soon', soon, true);
+    } else if (childSlug === 'panel-guides') group('Panel Guides', panel);
+    else if (childSlug === 'mentoring') group('Mentoring', ment);
+    restyleTitled(dest);
+    renumberTileList(panel, 1);
+    renumberTileList(ment, 1);
+    renumberTileList(soon, ment.length + 1);
+  }
+
+  function appliedChildCount(label) {
+    var n = 0;
+    var t = 0;
+    var want = normCatLabel(label);
+    document.querySelectorAll('#ar-applied-learning-mini-grid .ar-applied-learning-category-row').forEach(function(row) {
+      if (normCatLabel(rowLabel(row)) !== want) return;
+      row.querySelectorAll('.ar-applied-learning-cube').forEach(function(c) {
+        t += 1;
+        if (c.classList.contains('status-opened')) n += 1;
+      });
+    });
+    return t ? (n + ' / ' + t) : '–';
+  }
+
+  function rpsChildCount(links) {
+    var n = 0;
+    var t = 0;
+    links.forEach(function(id) {
+      var el = document.querySelector('#arp-rps-accreditation-tile .ar-rps-cube[data-rps-link="' + id + '"]');
+      if (!el) return;
+      t += 1;
+      if (el.classList.contains('status-opened')) n += 1;
+    });
+    return t ? (n + ' / ' + t) : '–';
+  }
+
+  function copyAdvice() {
+    var dest = document.getElementById('ar-advice-titled-grid');
+    var src = document.getElementById('arp-asset-care-tile');
+    if (!dest || !src) return;
+    if (dest.getAttribute('data-ar-titled-built') === '1' && dest.querySelector('a.ar-fp-mod-btn, a.ar-module-cube')) return;
+    dest.innerHTML = '';
+    var row = document.createElement('div');
+    row.className = 'ar-module-category-row';
+    var lab = document.createElement('div');
+    lab.className = 'ar-applied-learning-category-label';
+    var titleEl = src.querySelector('.ar-tile__title');
+    lab.textContent = titleEl ? String(titleEl.textContent || '').replace(/\s+/g, ' ').trim() : 'Your Gear, Files & Rights';
+    row.appendChild(lab);
+    var box = document.createElement('div');
+    box.className = 'ar-module-category-cubes';
+    src.querySelectorAll('a[data-asset-link]').forEach(function(link, i) {
+      var n = String(i + 1).padStart(2, '0');
+      var a = document.createElement('a');
+      a.className = 'ar-module-cube ar-asset-cube';
+      a.href = link.getAttribute('href') || '#';
+      a.setAttribute('data-asset-link', link.getAttribute('data-asset-link') || '');
+      a.setAttribute('data-title', String(link.textContent || '').replace(/\s+/g, ' ').trim());
+      a.setAttribute('data-module-name', String(link.textContent || '').replace(/\s+/g, ' ').trim());
+      if (link.getAttribute('target')) a.setAttribute('target', link.getAttribute('target'));
+      if (link.getAttribute('rel')) a.setAttribute('rel', link.getAttribute('rel'));
+      a.textContent = n;
+      box.appendChild(a);
+    });
+    row.appendChild(box);
+    dest.appendChild(row);
+    dest.setAttribute('data-ar-titled-built', '1');
+  }
+
+  function refreshMounts() {
+    copyTitled('#ar-modules-mini-grid', 'ar-core-titled-grid', ['camera', 'gear', 'composition', 'genre']);
+    copyTitled('#ar-modules-mini-grid', 'ar-practise-assign-grid', ['assignment']);
+    copyTitled('#ar-practice-packs-mini-grid', 'ar-practise-packs-grid');
+    copyTitled('#ar-checklists-mini-grid', 'ar-practise-checklists-grid');
+    copyTitled('#ar-exams-mini-grid', 'ar-exams-titled-grid');
+    var actions = document.getElementById('ar-exams-section-actions');
+    if (actions && actions.getAttribute('data-ar-mounted') !== '1') {
+      var details = document.getElementById('ar-exams-details-btn');
+      var refresh = document.getElementById('ar-exams-refresh');
+      if (details) {
+        var d = details.cloneNode(true);
+        d.id = 'ar-exams-details-btn-section';
+        d.addEventListener('click', function(e) {
+          e.preventDefault();
+          if (window.openExamDrawer) window.openExamDrawer();
+        });
+        actions.appendChild(d);
+      }
+      if (refresh) {
+        var r = refresh.cloneNode(true);
+        r.id = 'ar-exams-refresh-section';
+        r.addEventListener('click', function() {
+          if (window.refreshExamProgress) window.refreshExamProgress();
+        });
+        actions.appendChild(r);
+      }
+      actions.setAttribute('data-ar-mounted', '1');
+    }
+    copyTitled('#ar-applied-learning-mini-grid', 'ar-applied-titled-grid');
+    stripLightLogicRows(document.getElementById('ar-applied-titled-grid'));
+    buildLightLogicGrid();
+    copyTitled('.ar-rps-mini-grid', 'ar-rps-titled-grid');
+    syncRpsMiniNumbers();
+    if (currentId === 'applied-learning' && currentChild) filterApplied(currentChild, true);
+    restyleTitled(document.getElementById('ar-core-titled-grid'));
+    restyleTitled(document.getElementById('ar-practise-assign-grid'));
+    restyleTitled(document.getElementById('ar-practise-packs-grid'));
+    restyleTitled(document.getElementById('ar-practise-checklists-grid'));
+    restyleTitled(document.getElementById('ar-exams-titled-grid'));
+    restyleTitled(document.getElementById('ar-applied-titled-grid'));
+    restyleTitled(document.getElementById('ar-light-titled-grid'));
+    restyleTitled(document.getElementById('ar-rps-titled-grid'));
+    if (currentId === 'rps') layoutRps(currentChild, true);
+    copyAdvice();
+    restyleTitled(document.getElementById('ar-advice-titled-grid'));
+    park('arp-ebook-tile', 'ar-core-ebook-mount', currentId === 'core-modules');
+    park('arp-asset-care-tile', 'ar-advice-mount', false);
+    var adviceMount = document.getElementById('ar-advice-mount');
+    if (adviceMount) adviceMount.classList.toggle('ar-advice-intro-only', true);
+    park('arp-ms-tile', 'ar-account-mount', currentId === 'account');
+    park('arp-tools-tile', 'ar-tools-mount', currentId === 'tools');
+    park('qa-tile', 'ar-help-mount', currentId === 'help');
+    var fb = document.getElementById('ar-feedback-mount');
+    if (fb && fb.getAttribute('data-ar-mounted') !== '1') {
+      document.querySelectorAll('.ar-ref-live-item--always, a.ar-tile[href*="photography-course-feedback"]').forEach(function(n) {
+        var c = n.cloneNode(true);
+        c.querySelectorAll('[id]').forEach(function(el) { el.removeAttribute('id'); });
+        if (c.id) c.removeAttribute('id');
+        fb.appendChild(c);
+      });
+      var tip = document.querySelector('#arp-reference-feedback-tile .ar-tile__tip');
+      if (tip) fb.appendChild(tip.cloneNode(true));
+      fb.setAttribute('data-ar-mounted', '1');
+    }
+    var help = document.getElementById('ar-help-mount');
+    if (help && help.getAttribute('data-ar-robo-wired') !== '1') {
+      var robo = document.querySelector('a.ar-tile[href="/academy-robo-ranger"], a.ar-tile[href*="academy-robo-ranger"]');
+      if (robo) {
+        var wrap = document.createElement('div');
+        wrap.className = 'ar-tile ar-span-4';
+        var title = robo.querySelector('.ar-tile__title');
+        var desc = robo.querySelector('.ar-tile__desc');
+        if (title) wrap.appendChild(title.cloneNode(true));
+        if (desc) wrap.appendChild(desc.cloneNode(true));
+        var openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'ar-dash-continue-btn';
+        openBtn.textContent = 'Open Robo-Ranger Chat →';
+        openBtn.addEventListener('click', function() {
+          var launcher = document.getElementById('alan-chat-launcher');
+          if (launcher) launcher.click();
+          else window.open('https://www.alanranger.com/academy-robo-ranger', '_blank', 'noopener');
+        });
+        wrap.appendChild(openBtn);
+        help.appendChild(wrap);
+      }
+      help.setAttribute('data-ar-robo-wired', '1');
+    }
+    applySectionTileFilters();
+    paintSectionTools();
+    stampNewLabels();
+    buildSearchIndex();
+  }
+
+  var suppressHistoryPush = false;
+
+  function sectionHash(itemId, childSlug) {
+    return childSlug ? (itemId + '/' + childSlug) : itemId;
+  }
+
+  function show(id, childSlug, opts) {
+    opts = opts || {};
+    if (membershipLocked() && sectionLocked(id)) {
+      if (typeof window.__arOpenLockedUpgrade === 'function') window.__arOpenLockedUpgrade();
+      if (currentId && !sectionLocked(currentId)) {
+        paintNav();
+        return;
+      }
+      id = 'summary';
+      childSlug = '';
+    }
+    var item = null;
+    ITEMS.forEach(function(it) { if (it.id === id) item = it; });
+    if (!item) item = ITEMS[0];
+    childSlug = childSlug || '';
+    if (item.id === 'applied-learning' && childSlug && !labelForSlug(childSlug)) childSlug = '';
+    if (item.id === 'rps' && childSlug && childSlug !== 'panel-guides' && childSlug !== 'mentoring') childSlug = '';
+    if (item.id !== 'applied-learning' && item.id !== 'rps') childSlug = '';
+    currentId = item.id;
+    currentChild = childSlug;
+    document.querySelectorAll('.ar-dash-panel').forEach(function(p) {
+      var on = p.getAttribute('data-ar-dash-panel') === item.id;
+      p.classList.toggle('is-active', on);
+      if (on) p.removeAttribute('hidden');
+      else p.setAttribute('hidden', 'hidden');
+    });
+    var head = item.label;
+    if (item.id === 'applied-learning' && childSlug) head = labelForSlug(childSlug);
+    if (item.id === 'rps' && childSlug === 'panel-guides') head = 'Panel Guides';
+    if (item.id === 'rps' && childSlug === 'mentoring') head = 'Mentoring';
+    heading.textContent = head;
+    setDashIntro(item.id, childSlug);
+    if (crumb) {
+      if (childSlug && item.id === 'applied-learning') {
+        crumb.hidden = false;
+        crumb.textContent = 'Applied Learning ›';
+      } else if (childSlug && item.id === 'rps') {
+        crumb.hidden = false;
+        crumb.textContent = 'RPS Accreditation ›';
+      } else {
+        crumb.hidden = true;
+        crumb.textContent = '';
+      }
+    }
+    if (btn) {
+      btn.textContent = 'Sections: ' + head + ' ▾';
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    if (nav) nav.classList.remove('is-open');
+    var hash = sectionHash(item.id, childSlug);
+    if (!opts.skipHistory) {
+      try {
+        if (opts.replaceHistory) {
+          history.replaceState({ arDash: hash }, '', '#' + hash);
+        } else {
+          history.pushState({ arDash: hash }, '', '#' + hash);
+        }
+      } catch (e) {}
+    }
+    try { localStorage.setItem(STORE, hash); } catch (e2) {}
+    refreshMounts();
+    startGridLoadWatch(item.id);
+    paintSectionTools();
+    paintCatDescs();
+    paintNav();
+    updateDashNavStickyTop();
+    scrollSectionHeading();
+  }
+
+  function updateDashNavStickyTop() {
+    var headerH = 72;
+    var fixed = document.querySelector('#header, header[data-section-theme], .header-announcement-bar-wrapper, .site-header');
+    if (fixed) {
+      var r = fixed.getBoundingClientRect();
+      if (r.height > 0) headerH = Math.ceil(r.height);
+    }
+    document.documentElement.style.setProperty('--ar-dash-nav-sticky-top', (headerH + 12) + 'px');
+  }
+
+  function scrollSectionHeading() {
+    var h = document.getElementById('ar-dash-heading');
+    if (!h) return;
+    var headerH = 72;
+    var fixed = document.querySelector('#header, header[data-section-theme], .header-announcement-bar-wrapper, .site-header');
+    if (fixed) {
+      var r = fixed.getBoundingClientRect();
+      if (r.height > 0) headerH = Math.ceil(r.height);
+    }
+    var rect = h.getBoundingClientRect();
+    var minTop = headerH + 16;
+    if (rect.top >= minTop && rect.top <= window.innerHeight * 0.45) return;
+    var y = window.scrollY + rect.top - minTop;
+    try { window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); } catch (e) {
+      window.scrollTo(0, Math.max(0, y));
+    }
+  }
+
+  function childButtons(parentId) {
+    if (parentId === 'applied-learning') {
+      return APPLIED_CATS.map(function(p) {
+        return '<button type="button" class="ar-dash-nav__btn ar-dash-nav__child" data-ar-dash-parent="applied-learning" data-ar-dash-child="' + p[0] + '">' +
+          '<span class="ar-dash-nav__label">' + p[1] + '</span>' +
+          '<span class="ar-dash-nav__pill" data-ar-dash-child-pill="applied-learning/' + p[0] + '">' + appliedChildCount(p[1]) + '</span>' +
+          '</button>';
+      }).join('');
+    }
+    if (parentId === 'rps') {
+      return '<button type="button" class="ar-dash-nav__btn ar-dash-nav__child" data-ar-dash-parent="rps" data-ar-dash-child="panel-guides">' +
+        '<span class="ar-dash-nav__label">Panel Guides</span>' +
+        '<span class="ar-dash-nav__pill" data-ar-dash-child-pill="rps/panel-guides">' + rpsChildCount(RPS_PANEL) + '</span></button>' +
+        '<button type="button" class="ar-dash-nav__btn ar-dash-nav__child" data-ar-dash-parent="rps" data-ar-dash-child="mentoring">' +
+        '<span class="ar-dash-nav__label">Mentoring</span>' +
+        '<span class="ar-dash-nav__pill" data-ar-dash-child-pill="rps/mentoring">' + rpsChildCount(RPS_MENTOR) + '</span></button>';
+    }
+    return '';
+  }
+
+  function filterKeyForSection(id, child) {
+    return child ? (id + '/' + child) : id;
+  }
+
+  function getTileFilterMode(id, child) {
+    return tileFilterState[filterKeyForSection(id, child)] || 'all';
+  }
+
+  function setTileFilterMode(id, child, mode) {
+    tileFilterState[filterKeyForSection(id, child)] = mode === 'unopened' ? 'unopened' : 'all';
+  }
+
+  function tileIsOpenedForFilter(el) {
+    return el.classList.contains('is-opened') || el.classList.contains('is-exam-passed') || el.classList.contains('status-opened');
+  }
+
+  function applySectionTileFilters() {
+    var ids = sectionGridIds(currentId);
+    var mode = getTileFilterMode(currentId, currentChild);
+    ids.forEach(function(gid) {
+      var root = document.getElementById(gid);
+      if (!root) return;
+      var tiles = root.querySelectorAll(TITLED_TILE_SEL);
+      var shown = 0;
+      tiles.forEach(function(t) {
+        var hide = mode === 'unopened' && tileIsOpenedForFilter(t);
+        t.style.display = hide ? 'none' : '';
+        if (!hide) shown += 1;
+      });
+      var msg = root.querySelector('.ar-dash-filter-empty');
+      if (mode === 'unopened' && shown === 0 && tiles.length) {
+        if (!msg) {
+          msg = document.createElement('p');
+          msg.className = 'ar-dash-filter-empty';
+          root.appendChild(msg);
+        }
+        msg.innerHTML = 'You\'ve opened everything in this section. <a href="#" data-ar-dash-filter-all="1">Show all</a>';
+      } else if (msg) msg.remove();
+    });
+  }
+
+  function firstUnopenedTile(root, examsMode) {
+    var tiles = root.querySelectorAll(TITLED_TILE_SEL);
+    for (var i = 0; i < tiles.length; i++) {
+      var t = tiles[i];
+      if (t.style.display === 'none') continue;
+      if (examsMode) {
+        if (!t.classList.contains('is-exam-passed')) return t;
+      } else if (!tileIsOpenedForFilter(t) && !t.classList.contains('ar-fp-mod-btn--soon')) return t;
+    }
+    return null;
+  }
+
+  function paintSectionTools() {
+    var tools = document.getElementById('ar-dash-section-tools');
+    if (!tools) return;
+    var gridIds = sectionGridIds(currentId);
+    if (!gridIds.length || currentId === 'summary' || currentId === 'account' || currentId === 'help' || currentId === 'tools' || currentId === 'feedback' || currentId === 'critiques') {
+      tools.hidden = true;
+      tools.innerHTML = '';
+      return;
+    }
+    tools.hidden = false;
+    var mode = getTileFilterMode(currentId, currentChild);
+    tools.innerHTML = '<div class="ar-dash-filter-switch" role="group" aria-label="Tile filter">' +
+      '<button type="button" data-ar-dash-filter="all"' + (mode === 'all' ? ' class="is-on"' : '') + '>All</button>' +
+      '<button type="button" data-ar-dash-filter="unopened"' + (mode === 'unopened' ? ' class="is-on"' : '') + '>Not opened yet</button>' +
+      '</div><button type="button" class="ar-dash-continue-btn" id="ar-dash-continue-btn">Continue</button>';
+    var root = document.getElementById(gridIds[0]);
+    var tiles = root ? root.querySelectorAll(TITLED_TILE_SEL) : [];
+    var filterSw = tools.querySelector('.ar-dash-filter-switch');
+    var cont = document.getElementById('ar-dash-continue-btn');
+    if (!tiles.length) {
+      if (filterSw) filterSw.hidden = true;
+      if (cont) {
+        cont.hidden = true;
+        cont.disabled = true;
+        cont.classList.remove('is-done');
+      }
+    } else if (cont) {
+      cont.hidden = false;
+      if (filterSw) filterSw.hidden = false;
+      var next = firstUnopenedTile(root, currentId === 'exams');
+      if (!next) {
+        cont.textContent = 'All opened ✓';
+        cont.classList.add('is-done');
+        cont.disabled = true;
+        cont.onclick = null;
+      } else {
+        var title = titledName(next);
+        var chip = next.querySelector('.ar-fp-mod-btn__tile');
+        var num = chip ? String(chip.textContent || '').replace(/^#/, '').trim() : '';
+        if (!num) {
+          var numEl = next.querySelector('.ar-fp-mod-btn__cnt');
+          num = numEl ? String(numEl.textContent || '').trim() : '';
+        }
+        if (/^\d+$/.test(num)) num = num.padStart(2, '0');
+        cont.textContent = 'Continue: ' + (num ? (num + ' ') : '') + title + ' →';
+        cont.classList.remove('is-done');
+        cont.disabled = false;
+        cont.onclick = function() { next.click(); };
+      }
+    }
+    tools.querySelectorAll('[data-ar-dash-filter]').forEach(function(btn) {
+      btn.onclick = function() {
+        setTileFilterMode(currentId, currentChild, btn.getAttribute('data-ar-dash-filter'));
+        applySectionTileFilters();
+        paintSectionTools();
+      };
+    });
+  }
+
+  function tileAddedRecently(el) {
+    var d = el.getAttribute('data-added');
+    if (!d) return false;
+    var dt = new Date(d + 'T12:00:00Z');
+    if (Number.isNaN(dt.getTime())) return false;
+    return (Date.now() - dt.getTime()) <= AR_DASH_NEW_DAYS * 86400000;
+  }
+
+  function stampNewLabels() {
+    document.querySelectorAll(TITLED_TILE_SEL).forEach(function(t) {
+      if (!tileAddedRecently(t)) return;
+      var ttl = t.querySelector('.ar-fp-mod-btn__ttl');
+      if (!ttl || ttl.querySelector('.ar-dash-tile-new')) return;
+      var span = document.createElement('span');
+      span.className = 'ar-dash-tile-new';
+      span.textContent = 'NEW';
+      ttl.appendChild(span);
+    });
+  }
+
+  var searchIndex = [];
+  var SEARCH_GRID_SECTIONS = [
+    ['core-modules', 'ar-core-titled-grid'],
+    ['exams', 'ar-exams-titled-grid'],
+    ['practise', 'ar-practise-assign-grid'],
+    ['practise', 'ar-practise-packs-grid'],
+    ['practise', 'ar-practise-checklists-grid'],
+    ['applied-learning', 'ar-applied-titled-grid'],
+    ['light-and-logic', 'ar-light-titled-grid'],
+    ['rps', 'ar-rps-titled-grid'],
+    ['advice', 'ar-advice-titled-grid'],
+    ['tools', 'ar-tools-mount']
+  ];
+  function buildSearchIndex() {
+    searchIndex = [];
+    SEARCH_GRID_SECTIONS.forEach(function(pair) {
+      var root = document.getElementById(pair[1]);
+      if (!root) return;
+      root.querySelectorAll(TITLED_TILE_SEL).forEach(function(t) {
+        var title = titledName(t);
+        if (!title) return;
+        searchIndex.push({ title: title, el: t, section: pair[0] });
+      });
+    });
+  }
+
+  function openedProgressTotal() {
+    return document.querySelectorAll('#ar-modules-mini-grid .status-opened, #ar-applied-learning-mini-grid .status-opened, #ar-exams-mini-grid .status-passed, .ar-rps-cube.status-opened').length;
+  }
+
+  function newCountFor(id) {
+    var n = 0;
+    function countIn(root, filterRow) {
+      if (!root) return;
+      root.querySelectorAll('[data-added]').forEach(function(el) {
+        if (filterRow) {
+          var row = el.closest('.ar-applied-learning-category-row');
+          if (!row || !filterRow(row)) return;
+        }
+        if (tileAddedRecently(el)) n += 1;
+      });
+    }
+    if (id === 'light-and-logic') {
+      countIn(document.getElementById('ar-applied-learning-mini-grid'), function(row) {
+        return /light\s*&\s*logic/i.test(rowLabel(row));
+      });
+    } else if (id === 'applied-learning') {
+      countIn(document.getElementById('ar-applied-learning-mini-grid'), function(row) {
+        return !/light\s*&\s*logic/i.test(rowLabel(row));
+      });
+    } else {
+      sectionGridIds(id).forEach(function(gid) { countIn(document.getElementById(gid)); });
+    }
+    return n;
+  }
+
+  function paintNav() {
+    navItems.innerHTML = ITEMS.map(function(it) {
+      var lock = sectionLocked(it.id);
+      var isOn = currentId === it.id;
+      var childOn = isOn && currentChild;
+      var activeNav = isOn && !childOn && it.id !== 'critiques';
+      var cls = 'ar-dash-nav__btn' + (activeNav ? ' is-active' : '') + (childOn ? ' is-parent-current' : '');
+      var aria = activeNav ? ' aria-current="page"' : '';
+      var lockAttr = lock ? ' data-ar-locked-nav="1"' : '';
+      var news = newCountFor(it.id);
+      var newHtml = news > 0 ? '<span class="ar-dash-nav__new">' + news + ' new</span>' : '';
+      var html = '<button type="button" class="' + cls + '" data-ar-dash-id="' + it.id + '"' + aria + lockAttr + '>' +
+        '<span class="ar-dash-nav__dot"></span>' +
+        '<span class="ar-dash-nav__label">' + it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '') + '</span>' +
+        newHtml +
+        pillSpan('data-ar-dash-pill', it.id, countFor(it.id)) +
+        '</button>';
+      if (isOn) html += childButtons(it.id);
+      return html;
+    }).join('');
+    navItems.querySelectorAll('[data-ar-dash-pill]').forEach(function(el) {
+      applyPillText(el, countFor(el.getAttribute('data-ar-dash-pill')));
+    });
+    navItems.querySelectorAll('[data-ar-dash-child]').forEach(function(b) {
+      var on = b.getAttribute('data-ar-dash-child') === currentChild;
+      b.classList.toggle('is-active', on);
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+  }
+
+  function parseSection(raw) {
+    var hash = String(raw || '').replace('#', '');
+    var parts = hash.split('/');
+    var id = parts[0] || '';
+    var child = parts[1] || '';
+    var hit = null;
+    ITEMS.forEach(function(it) { if (it.id === id) hit = it.id; });
+    if (!hit) return null;
+    return { id: hit, child: child };
+  }
+
+  function initialSection() {
+    var fromHash = parseSection(location.hash);
+    if (fromHash && fromHash.id === 'critiques') return { id: '__critiques_redirect__', child: '' };
+    if (fromHash) return fromHash;
+    try {
+      var fromStore = parseSection(localStorage.getItem(STORE) || '');
+      if (fromStore && fromStore.id === 'critiques') return { id: 'summary', child: '' };
+      if (fromStore) return fromStore;
+    } catch (e) {}
+    if (!location.hash && openedProgressTotal() < AR_DASH_CORE_LAND_THRESHOLD) return { id: 'core-modules', child: '' };
+    return { id: 'summary', child: '' };
+  }
+
+  updateDashNavStickyTop();
+  paintNav();
+  navItems.addEventListener('click', function(ev) {
+    var childBtn = ev.target.closest('[data-ar-dash-child]');
+    if (childBtn) {
+      show(childBtn.getAttribute('data-ar-dash-parent'), childBtn.getAttribute('data-ar-dash-child'));
+      return;
+    }
+    var b = ev.target.closest('[data-ar-dash-id]');
+    if (!b) return;
+    var navId = b.getAttribute('data-ar-dash-id');
+    if (membershipLocked() && sectionLocked(navId)) {
+      if (typeof window.__arOpenLockedUpgrade === 'function') window.__arOpenLockedUpgrade();
+      return;
+    }
+    if (navId === 'critiques') {
+      window.location.href = critiquePageUrl();
+      return;
+    }
+    show(navId);
+  });
+  if (btn) {
+    btn.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var open = nav.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+  document.addEventListener('click', function(ev) {
+    var go = ev.target.closest('[data-ar-dash-goto]');
+    if (!go) return;
+    ev.preventDefault();
+    show(go.getAttribute('data-ar-dash-goto'));
+  });
+  window.addEventListener('hashchange', function() {
+    var p = parseSection(location.hash);
+    if (p && p.id === 'critiques') {
+      if (membershipLocked() && sectionLocked('critiques')) {
+        if (typeof window.__arOpenLockedUpgrade === 'function') window.__arOpenLockedUpgrade();
+        return;
+      }
+      window.location.replace(critiquePageUrl());
+      return;
+    }
+    if (p) show(p.id, p.child, { skipHistory: true });
+  });
+  window.addEventListener('popstate', function() {
+    var p = parseSection(location.hash);
+    if (p && p.id === 'critiques') {
+      if (membershipLocked() && sectionLocked('critiques')) {
+        if (typeof window.__arOpenLockedUpgrade === 'function') window.__arOpenLockedUpgrade();
+        return;
+      }
+      window.location.replace(critiquePageUrl());
+      return;
+    }
+    if (p) show(p.id, p.child, { skipHistory: true });
+  });
+  var boot = initialSection();
+  if (boot.id === '__critiques_redirect__') {
+    window.location.replace(critiquePageUrl());
+    return;
+  }
+  show(boot.id, boot.child, { replaceHistory: true });
+  window.__arDashNavShow = show;
+  window.__arDashNavLock = function() {
+    if (sectionLocked(currentId)) show('summary', '', { replaceHistory: true });
+    else paintNav();
+  };
+  function paintPills() {
+    navItems.querySelectorAll('[data-ar-dash-pill]').forEach(function(el) {
+      applyPillText(el, countFor(el.getAttribute('data-ar-dash-pill')));
+    });
+    navItems.querySelectorAll('[data-ar-dash-child-pill]').forEach(function(el) {
+      var key = el.getAttribute('data-ar-dash-child-pill') || '';
+      var val = '–';
+      if (key.indexOf('applied-learning/') === 0) {
+        val = appliedChildCount(labelForSlug(key.split('/')[1]));
+      } else if (key === 'rps/panel-guides') val = rpsChildCount(RPS_PANEL);
+      else if (key === 'rps/mentoring') val = rpsChildCount(RPS_MENTOR);
+      applyPillText(el, val);
+    });
+  }
+  window.__arDashNavPills = paintPills;
+  window.__arDashNavSyncTitled = function() {
+    ['ar-core-titled-grid', 'ar-practise-assign-grid', 'ar-practise-packs-grid', 'ar-practise-checklists-grid',
+      'ar-exams-titled-grid', 'ar-applied-titled-grid', 'ar-light-titled-grid', 'ar-rps-titled-grid'].forEach(syncTitledGrid);
+  };
+  window.__arDashNavRemount = refreshMounts;
+  window.__arDashNavRefresh = function() {
+    refreshMounts();
+    if (window.__arDashNavSyncTitled) window.__arDashNavSyncTitled();
+    if (currentChild && currentId === 'applied-learning') filterApplied(currentChild, true);
+    if (currentId === 'rps') layoutRps(currentChild, true);
+    startGridLoadWatch(currentId);
+    paintSectionTools();
+    stampNewLabels();
+    buildSearchIndex();
+    paintPills();
+    ITEMS.forEach(function(it) {
+      var b = navItems.querySelector('.ar-dash-nav__btn[data-ar-dash-id="' + it.id + '"]');
+      if (!b) return;
+      var lab = b.querySelector('.ar-dash-nav__label');
+      if (!lab) return;
+      var lock = sectionLocked(it.id);
+      lab.innerHTML = it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '');
+      if (lock) b.setAttribute('data-ar-locked-nav', '1');
+      else b.removeAttribute('data-ar-locked-nav');
+    });
+  };
+  setTimeout(function() { if (window.__arDashNavPills) window.__arDashNavPills(); }, 1500);
+  setTimeout(function() { if (window.__arDashNavPills) window.__arDashNavPills(); }, 4000);
+  setTimeout(function() { if (window.__arDashNavPills) window.__arDashNavPills(); }, 10500);
+
+  document.addEventListener('click', function(ev) {
+    if (ev.target.closest('[data-ar-dash-reload-section]')) {
+      ev.preventDefault();
+      lastAppliedFilterChild = null;
+      document.querySelectorAll('[data-ar-rps-layout]').forEach(function(el) { el.removeAttribute('data-ar-rps-layout'); });
+      refreshMounts();
+      startGridLoadWatch(currentId, true);
+      return;
+    }
+    if (ev.target.closest('[data-ar-dash-filter-all]')) {
+      ev.preventDefault();
+      setTileFilterMode(currentId, currentChild, 'all');
+      applySectionTileFilters();
+      paintSectionTools();
+    }
+  });
+
+  (function wireDashSearch() {
+    var input = document.getElementById('ar-dash-nav-search');
+    var results = document.getElementById('ar-dash-nav-search-results');
+    if (!input || !results) return;
+    var highlight = -1;
+    function renderSearch(q) {
+      q = String(q || '').trim().toLowerCase();
+      if (!q) { results.hidden = true; results.innerHTML = ''; return; }
+      buildSearchIndex();
+      var hits = searchIndex.filter(function(row) { return row.title.toLowerCase().indexOf(q) >= 0; }).slice(0, 6);
+      if (!hits.length) {
+        results.innerHTML = '<button type="button" disabled>Nothing found. Try another word.</button>';
+        results.hidden = false;
+        return;
+      }
+      results.innerHTML = hits.map(function(row, idx) {
+        return '<button type="button" data-ar-search-idx="' + idx + '"><span class="ar-dash-search-meta">' + (row.section || '') + '</span><br>' + row.title + '</button>';
+      }).join('') + '<button type="button" disabled>Showing ' + hits.length + ' of ' + hits.length + '</button>';
+      results.hidden = false;
+      highlight = -1;
+      results._hits = hits;
+    }
+    input.addEventListener('input', function() { renderSearch(input.value); });
+    input.addEventListener('keydown', function(ev) {
+      var buttons = results.querySelectorAll('button[data-ar-search-idx]');
+      if (ev.key === 'Escape') { input.value = ''; results.hidden = true; return; }
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); highlight = Math.min(buttons.length - 1, highlight + 1); }
+      if (ev.key === 'ArrowUp') { ev.preventDefault(); highlight = Math.max(0, highlight - 1); }
+      buttons.forEach(function(b, i) { b.classList.toggle('is-active', i === highlight); });
+      if (ev.key === 'Enter' && highlight >= 0 && buttons[highlight]) buttons[highlight].click();
+    });
+    results.addEventListener('click', function(ev) {
+      var btn = ev.target.closest('button[data-ar-search-idx]');
+      if (!btn || !results._hits) return;
+      var hit = results._hits[parseInt(btn.getAttribute('data-ar-search-idx'), 10)];
+      if (hit && hit.el) hit.el.click();
+      results.hidden = true;
+    });
+  })();
+})();
+</script>
+
 
     <!-- ===========================
     AR | DASHBOARD: DEBUG PANEL (Module Progress Diagnostics)
@@ -3087,7 +5154,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   Sits OUTSIDE .ar-academy-dashboard so the lockdown CSS never dims it.
   =========================== -->
   <div id="ar-upgrade-banner" role="status" aria-live="polite">
-    <span id="ar-upgrade-banner-text">Your Academy trial has ended. Upgrade to keep your dashboard and all content.</span>
+    <span id="ar-upgrade-banner-text">Your Academy access has ended. Upgrade to keep your dashboard and all content.</span>
     <button type="button" class="ar-upgrade-banner__cta" id="ar-upgrade-banner-cta">Upgrade now</button>
   </div>
 
@@ -3095,22 +5162,23 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     <div class="ar-upgrade-modal__card">
       <button type="button" class="ar-upgrade-modal__close" id="ar-upgrade-modal-close" aria-label="Dismiss">&times;</button>
       <h2 id="ar-upgrade-modal-title">Don&rsquo;t lose everything you&rsquo;ve started</h2>
-      <p class="ar-upgrade-modal__sub" id="ar-upgrade-modal-sub">Your trial has ended. Upgrade to Academy Annual to keep every module, bookmark and piece of progress you&rsquo;ve already built &mdash; plus 12 months of full Academy access, tools and direct Q&amp;A with Alan.</p>
+      <p class="ar-upgrade-modal__sub" id="ar-upgrade-modal-sub">Keep every module, bookmark and piece of progress you&rsquo;ve already built &mdash; plus full Academy access, tools and direct Q&amp;A with Alan.</p>
       <div class="ar-upgrade-modal__price" id="ar-upgrade-modal-price">&pound;79<span style="font-size:14px;color:#94a3b8;font-weight:500;">/year</span></div>
       <div class="ar-upgrade-modal__coupon" id="ar-upgrade-modal-coupon">Discount auto-applied at checkout</div>
       <div class="ar-upgrade-modal__value-strip">
-        <strong>60 modules &middot; 35 checklists &middot; 30 practice packs &middot; 15 exams &middot; 50 scenario guides &middot; 741-page eBook &middot; Q&amp;A with Alan</strong> <span id="ar-upgrade-modal-value-line">&mdash; all together for &pound;59 a year.</span>
-        <span class="ar-vs-pill" id="ar-upgrade-modal-value-pill">Less than &pound;5 a month</span>
+        <strong>60 modules &middot; 35 checklists &middot; 30 practice packs &middot; 30 exams &middot; 50 scenario guides &middot; 741-page eBook &middot; Q&amp;A with Alan</strong> <span id="ar-upgrade-modal-value-line">&mdash; all together for &pound;79 a year or &pound;8.99 a month.</span>
+        <span class="ar-vs-pill" id="ar-upgrade-modal-value-pill">Less than &pound;7 a month</span>
       </div>
 
       <button type="button" class="ar-upgrade-modal__cta ar-upgrade-modal__cta--top" id="ar-upgrade-modal-cta-top">Upgrade to Academy Annual &mdash; keep my progress</button>
 
-      <table class="ar-upgrade-modal__compare" role="table" aria-label="Trial vs Academy Annual comparison">
+      <table class="ar-upgrade-modal__compare" role="table" aria-label="Locked membership vs paid plans">
         <thead>
           <tr>
             <th scope="col">What you get</th>
-            <th scope="col" class="ar-col-trial">Trial (expired)</th>
+            <th scope="col" class="ar-col-trial" id="ar-compare-col-status">Your access now</th>
             <th scope="col" class="ar-col-annual">Academy Annual</th>
+            <th scope="col" class="ar-col-monthly">Monthly &pound;8.99</th>
           </tr>
         </thead>
         <tbody>
@@ -3118,61 +5186,101 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
             <td class="ar-feature">60 training modules<small>Articles with practical examples, graphics and example images &mdash; camera craft to advanced post-processing</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>All 60</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>All 60</td>
           </tr>
           <tr>
             <td class="ar-feature">35 one-page field checklists<small>Phone-ready PDFs for every shoot scenario</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Download all</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>Download all</td>
           </tr>
           <tr>
-            <td class="ar-feature">30 practice packs + 15 exams<small>Self-paced, RPS-aligned assignments built around Alan&rsquo;s frameworks and guidance</small></td>
+            <td class="ar-feature">30 practice packs + 30 exams<small>Self-paced, RPS-aligned assignments built around Alan&rsquo;s frameworks and guidance</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Unlimited</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>Unlimited</td>
           </tr>
           <tr>
             <td class="ar-feature">741-page searchable eBook<small>Every module in a printable PDF, yours for life</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Included</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>Included</td>
           </tr>
           <tr>
             <td class="ar-feature">Applied Learning Library<small>50 scenario guides &mdash; portraits, landscape, products, close-up, interiors, wildlife, sport, editing, and Light &amp; Logic</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Expanding monthly</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>Expanding monthly</td>
           </tr>
           <tr>
             <td class="ar-feature">Pro photographer toolkit<small>Exposure &amp; print-size calculators, style quiz, colour IQ / hue test</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Unlimited use</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>Unlimited use</td>
           </tr>
           <tr>
             <td class="ar-feature">Robo-Ranger AI assistant<small>On-demand answers on technique, gear and Academy content</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>24/7 access</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>24/7 access</td>
           </tr>
           <tr>
-            <td class="ar-feature">Direct messaging &amp; Q&amp;A with Alan<small>Message Alan with questions and join the live Q&amp;A sessions</small></td>
+            <td class="ar-feature">Direct messaging &amp; Q&amp;A with Alan<small>Message Alan with your questions and get personal answers.</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>All year</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>Included</td>
+          </tr>
+          <tr>
+            <td class="ar-feature">Photo critiques<small>Monthly mentor-style critiques of your photos</small></td>
+            <td class="ar-cell-trial">&times; locked</td>
+            <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>2 a month</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>1 a month</td>
           </tr>
           <tr>
             <td class="ar-feature">Progress, notes &amp; bookmarks<small>Module progress, quiz scores, exam attempts and personal notes</small></td>
             <td class="ar-cell-trial">frozen</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Restored instantly</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>Restored instantly</td>
           </tr>
           <tr>
             <td class="ar-feature">Downloadable certificates<small>Printable certificates with pass-rate details, plus a master certificate for completing the Academy</small></td>
             <td class="ar-cell-trial">&times;</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Included</td>
+            <td class="ar-cell-monthly"><span class="ar-tick">&#10003;</span>Included</td>
           </tr>
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="3" id="ar-upgrade-modal-footer-line">Everything above &mdash; just <strong>&pound;59 for the whole year</strong> (less than a single coffee a week)</td>
+            <td colspan="4" id="ar-upgrade-modal-footer-line">Everything above &mdash; <strong>&pound;79 a year or &pound;8.99 a month</strong></td>
           </tr>
         </tfoot>
       </table>
-      <p class="ar-upgrade-modal__reassure">Cancel any time. 12-month access. No hidden charges.</p>
+      <p class="ar-upgrade-modal__reassure">Cancel any time. Annual gives 12 months&rsquo; access; Monthly renews each month. No hidden charges.</p>
       <button type="button" class="ar-upgrade-modal__cta" id="ar-upgrade-modal-cta">Upgrade to Academy Annual</button>
+      <div id="ar-upgrade-past-due-actions" class="ar-upgrade-modal__past-due" hidden>
+        <p id="ar-upgrade-past-due-text">Your last payment didn&rsquo;t go through.</p>
+        <button type="button" class="ar-upgrade-modal__cta ar-upgrade-modal__cta--top" id="ar-upgrade-past-due-portal" data-ms-action="customer-portal">Update payment</button>
+      </div>
+      <div id="ar-monthly-plan-cards" hidden>
+        <p style="margin:16px 0 12px;font-size:18px"><b>Choose a plan</b> — keep your progress, badges and exam results.</p>
+        <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">
+          <div style="border:2px solid #5aa04f;border-radius:12px;padding:20px;position:relative">
+            <span style="position:absolute;top:-12px;right:14px;background:#5aa04f;color:#08130a;font-weight:700;font-size:13px;padding:3px 10px;border-radius:20px">Best value · save 27%</span>
+            <div style="font-weight:700">Annual</div>
+            <div style="font-size:34px;font-weight:700">£79 <small style="font-size:15px;color:#9aa4aa;font-weight:400">/ year</small></div>
+            <div style="color:#5aa04f;font-weight:600">Just £6.58 a month</div>
+            <ul><li>All modules, exams, packs &amp; assignments</li><li><b>2 photo critiques a month</b></li><li>Badges &amp; certificates</li></ul>
+            <button type="button" class="ar-upgrade-modal__cta" id="ar-join-annual-cta">Join annual — £79</button>
+          </div>
+          <div style="border:1px solid #2a3034;border-radius:12px;padding:20px">
+            <div style="font-weight:700">Monthly</div>
+            <div style="font-size:34px;font-weight:700">£8.99 <small style="font-size:15px;color:#9aa4aa;font-weight:400">/ month</small></div>
+            <div style="color:#9aa4aa">Cancel anytime</div>
+            <ul><li>All modules, exams, packs &amp; assignments</li><li><b>1 photo critique a month</b> · buy packs for more</li><li>Badges &amp; certificates</li></ul>
+            <button type="button" class="ar-upgrade-modal__cta" id="ar-join-monthly-cta" style="background:transparent;border:1px solid #2a3034;color:inherit">Start monthly — £8.99</button>
+          </div>
+        </div>
+      </div>
       <div class="ar-upgrade-modal__err" id="ar-upgrade-modal-err"></div>
     </div>
   </div>
@@ -3203,6 +5311,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       CRITIQUE_TOOL: "/tools/photo-critique"
     };
     // END SITE PATHS
+    globalThis.AR_SITE = AR_SITE;
     var LOGIN_URL = AR_SITE.ACADEMY_LOGIN;
     var DASHBOARD_URL = AR_SITE.ACADEMY_DASHBOARD;
     // Trial expiry no longer bounces to /academy/trial-expired — expired members
@@ -3365,10 +5474,25 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
 
   
     var TRIAL_PLAN_ID = "pln_academy-trial-30-days--wb7v0hbh";
+    var ANNUAL_PLAN_ID = "pln_academy-annual-membership-h57x0h8g";
+    var MONTHLY_PLAN_ID = "pln_academy-monthly-membership-m45qt0c1z";
+    var MONTHLY_PRICE_ID = "prc_monthly-membership-pdb5q02bj";
     var TRIAL_LENGTH_DAYS = 14;
     // Keep the old annual price id for legacy members, but also support the new annual-with-trial price id.
     var ANNUAL_PRICE_ID = "prc_annual-membership-jj7y0h89";
     var ANNUAL_WITH_TRIAL_PRICE_ID = "prc_annual-membership-with-30-day-trial-881h0iui";
+    var PRICING_ENDPOINT = API_BASE + "/api/academy/pricing";
+    var academyPricing = { monthly_offer_enabled: false };
+    function loadAcademyPricing() {
+      return fetch(PRICING_ENDPOINT, { credentials: "omit" }).then(function(res) {
+        if (!res.ok) return academyPricing;
+        return res.json();
+      }).then(function(data) {
+        if (data && typeof data === "object") academyPricing = data;
+        return academyPricing;
+      }).catch(function() { return academyPricing; });
+    }
+    loadAcademyPricing();
     
     // === Upgrade Membership constants ===
     var UPGRADE_ANNUAL_PRICE_ID = "prc_annual-membership-jj7y0h89";
@@ -3954,8 +6078,23 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       if (!pc) return false;
       if (pc.active === false) return false;
       var status = String(pc.status || "").toUpperCase();
+      if (status === "PAST_DUE" || status === "UNPAID") return false;
+      var pst = String((pc.payment && pc.payment.status) || "").toUpperCase();
+      if (pst === "PAST_DUE" || pst === "UNPAID") return false;
       if (status === "CANCELED" || status === "CANCELLED" || status === "EXPIRED" || status === "ENDED") return false;
       return true;
+    }
+
+    function planConnectionInPaidGrace(pc) {
+      if (!pc) return false;
+      var status = String(pc.status || "").toUpperCase();
+      if (status !== "CANCELED" && status !== "CANCELLED") return false;
+      var end = planConnectionEndedAt(pc);
+      return !!(end && end.getTime() > Date.now());
+    }
+
+    function isUsablePlanConnection(pc) {
+      return isActivePlanConnection(pc) || planConnectionInPaidGrace(pc);
     }
 
     function hasTrialAccess(member){
@@ -3965,25 +6104,14 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
   
     function hasAnnualAccess(member){
-      var data = member && member.data ? member.data : null;
-      if (!data) return false;
-      for (var k in data) {
-        if (!Object.prototype.hasOwnProperty.call(data, k)) continue;
-        var v = data[k];
-        if (!Array.isArray(v)) continue;
-        for (var i = 0; i < v.length; i++) {
-          var item = v[i];
-          if (!item || typeof item !== "object") continue;
-          if (item.priceId === ANNUAL_PRICE_ID) return true;
-          if (item.priceId === ANNUAL_WITH_TRIAL_PRICE_ID) return true;
-        }
-      }
-      return false;
+      return getPlanConnections(member).some(function(pc) {
+        return planKindFromConnection(pc) === "annual" && isUsablePlanConnection(pc);
+      });
     }
   
     function hasAnyNonTrialPlan(member){
       return getPlanConnections(member).some(function(pc){
-        return pc && pc.planId && pc.planId !== TRIAL_PLAN_ID && isActivePlanConnection(pc);
+        return pc && pc.planId && pc.planId !== TRIAL_PLAN_ID && isUsablePlanConnection(pc);
       });
     }
   
@@ -4154,6 +6282,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     // Helper functions for membership state derivation
     function parseDate(d) {
       if (!d) return null;
+      if (typeof d === "string" && /^\d{9,12}$/.test(String(d).trim())) d = Number(d);
       // Memberstack sometimes returns epoch seconds (e.g. 1769726078)
       if (typeof d === "number" && d > 0 && d < 100000000000) d = d * 1000;
       var x = d instanceof Date ? d : new Date(d);
@@ -4177,46 +6306,90 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       return Math.abs(days);
     }
   
+    function planKindFromConnection(pc) {
+      if (!pc) return null;
+      var payment = pc.payment || {};
+      if (pc.planId === TRIAL_PLAN_ID) return "trial";
+      if (pc.planId === ANNUAL_PLAN_ID || payment.priceId === ANNUAL_PRICE_ID || payment.priceId === ANNUAL_WITH_TRIAL_PRICE_ID) return "annual";
+      if (pc.planId === MONTHLY_PLAN_ID || payment.priceId === MONTHLY_PRICE_ID) return "monthly";
+      return null;
+    }
+
+    function memberHasLiveKind(member, kind) {
+      var pcs = getPlanConnections(member);
+      for (var i = 0; i < pcs.length; i++) {
+        if (!isActivePlanConnection(pcs[i])) continue;
+        if (planKindFromConnection(pcs[i]) === kind) return true;
+      }
+      return false;
+    }
+
+    function planConnectionEndedAt(pc) {
+      if (!pc) return null;
+      var payment = pc.payment || {};
+      return parseDate(
+        pc.currentPeriodEnd || pc.current_period_end ||
+        payment.currentPeriodEnd || payment.current_period_end ||
+        payment.nextBillingDate || payment.next_billing_date ||
+        pc.nextBillingDate || pc.next_billing_date ||
+        pc.cancelAt || pc.cancelAtDate ||
+        payment.cancelAtDate || payment.cancel_at
+      );
+    }
+
+    function isPastDuePlanConnection(pc) {
+      if (!pc) return false;
+      var st = String(pc.status || "").toUpperCase();
+      if (st === "PAST_DUE" || st === "UNPAID") return true;
+      var pst = String((pc.payment && pc.payment.status) || "").toUpperCase();
+      return pst === "PAST_DUE" || pst === "UNPAID";
+    }
+
+    function isLapsedPaidPlanConnection(pc) {
+      if (!pc || isActivePlanConnection(pc) || isPastDuePlanConnection(pc) || planConnectionInPaidGrace(pc)) return false;
+      var kind = planKindFromConnection(pc);
+      if (kind === "trial") return false;
+      if (kind === "annual" || kind === "monthly") return true;
+      var pid = String(pc.planId || "");
+      return pid.length > 0 && pid !== TRIAL_PLAN_ID;
+    }
+
+    function resolveLapsedMembership(member) {
+      var pcs = getPlanConnections(member);
+      for (var i = 0; i < pcs.length; i++) {
+        if (isPastDuePlanConnection(pcs[i])) {
+          var pk = planKindFromConnection(pcs[i]) || "annual";
+          return { variant: "past-due", planKind: pk, endedAt: null, pc: pcs[i] };
+        }
+      }
+      for (var j = 0; j < pcs.length; j++) {
+        if (!isLapsedPaidPlanConnection(pcs[j])) continue;
+        var kind = planKindFromConnection(pcs[j]);
+        return {
+          variant: kind === "monthly" ? "monthly" : "annual",
+          endedAt: planConnectionEndedAt(pcs[j]),
+          pc: pcs[j]
+        };
+      }
+      return null;
+    }
+
     function getAcademyPlanConnection(member) {
       var pcs = getPlanConnections(member);
       if (pcs.length === 0) return null;
-      
-      // First, check for trial plan ID (ONETIME trial plans)
-      for (var i = 0; i < pcs.length; i++) {
-        var pc = pcs[i] || {};
-        if (pc.planId === TRIAL_PLAN_ID) {
-          return pc;
+      function firstKind(kind, mode) {
+        for (var i = 0; i < pcs.length; i++) {
+          var pc = pcs[i] || {};
+          if (planKindFromConnection(pc) !== kind) continue;
+          if (mode === "active" && isActivePlanConnection(pc)) return pc;
+          if (mode === "grace" && planConnectionInPaidGrace(pc)) return pc;
+          if (mode === "any") return pc;
         }
+        return null;
       }
-      
-      // Second, try to find a plan with matching price IDs (most reliable)
-      for (var j = 0; j < pcs.length; j++) {
-        var pc2 = pcs[j] || {};
-        var payment = pc2.payment || {};
-        if (payment.priceId === ANNUAL_PRICE_ID || payment.priceId === ANNUAL_WITH_TRIAL_PRICE_ID) {
-          return pc2;
-        }
-      }
-      
-      // Third, check planId for academy/annual keywords
-      for (var k = 0; k < pcs.length; k++) {
-        var pc3 = pcs[k] || {};
-        var planId = String(pc3.planId || "").toLowerCase();
-        if (planId.indexOf("academy") !== -1 || planId.indexOf("annual") !== -1) {
-          return pc3;
-        }
-      }
-      
-      // Fallback: return first active/trialing plan, or first plan if none match
-      for (var l = 0; l < pcs.length; l++) {
-        var pc4 = pcs[l] || {};
-        var status = String(pc4.status || "").toLowerCase();
-        if (status === "active" || status === "trialing") {
-          return pc4;
-        }
-      }
-      
-      return pcs[0] || null;
+      return firstKind("annual", "active") || firstKind("monthly", "active") || firstKind("trial", "active")
+        || firstKind("monthly", "grace") || firstKind("annual", "grace")
+        || firstKind("monthly", "any") || firstKind("annual", "any") || pcs[0] || null;
     }
 
     function deriveMembershipState(p) {
@@ -4294,25 +6467,38 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         }
 
         var d = renewAt || periodEnd;
+        var isMonthly = p.planId === MONTHLY_PLAN_ID || (p.payment && p.payment.priceId === MONTHLY_PRICE_ID);
         return {
-          label: "Annual member",
-          dateLine: d ? ("Next renewal: " + fmtDate(d) + " (" + daysUntil(d) + " days)") : "",
+          label: isMonthly ? "Monthly member" : "Annual member",
+          dateLine: d
+            ? (isMonthly
+              ? ("Next payment £8.99 on " + fmtDate(d))
+              : ("Next renewal: " + fmtDate(d) + " (" + daysUntil(d) + " days)"))
+            : "",
           ctaText: "Manage subscription",
           ctaMode: "portal",
-          severity: "ok"
+          severity: "ok",
+          isMonthly: isMonthly
         };
       }
 
       // Canceled/Ended
-      if (status === "canceled" || status === "incomplete_expired") {
-        // If still within access window, treat as "Cancels on …"
+      if (status === "canceled" || status === "cancelled" || status === "incomplete_expired") {
         if (periodEnd && periodEnd.getTime() > Date.now()) {
+          var monthlyGrace = p.planId === MONTHLY_PLAN_ID || (p.payment && p.payment.priceId === MONTHLY_PRICE_ID);
+          var annualGrace = p.planId === ANNUAL_PLAN_ID || (p.payment && (p.payment.priceId === ANNUAL_PRICE_ID || p.payment.priceId === ANNUAL_WITH_TRIAL_PRICE_ID));
+          var graceLabel = monthlyGrace
+            ? ("Monthly membership — cancelled, access until " + fmtDate(periodEnd))
+            : (annualGrace
+              ? ("Annual membership — cancelled, access until " + fmtDate(periodEnd))
+              : ("Cancels on " + fmtDate(periodEnd)));
           return {
-            label: "Cancels on " + fmtDate(periodEnd),
+            label: graceLabel,
             dateLine: "",
             ctaText: "Manage subscription",
             ctaMode: "portal",
-            severity: "warn"
+            severity: "warn",
+            isMonthly: !!monthlyGrace
           };
         }
 
@@ -4403,12 +6589,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var list = [];
       if (!memberData || typeof memberData !== "object") return list;
 
-      // New API shape (preferred)
-      if (Array.isArray(memberData.last_logins) && memberData.last_logins.length) {
-        list = list.concat(memberData.last_logins);
+      if (Array.isArray(memberData.last_logins)) {
+        if (memberData.last_logins.length) list = list.concat(memberData.last_logins);
+        return pickLatestLoginPerDay(list, 5);
       }
 
-      // Backward compatible fields seen in production payloads
       if (memberData.last_login) list.push(memberData.last_login);
       if (memberData.updated_at) list.push(memberData.updated_at);
       if (memberData.raw && typeof memberData.raw === "object") {
@@ -4601,6 +6786,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         '<div class="ar-catalog-foot">Your account only. Modules, exams, packs, checklists, published applied guides &amp; RPS.</div>' +
         "</div>" +
         "</div>";
+      if (window.__arDashNavPills) window.__arDashNavPills();
     }
     function scheduleDashboardCatalogSummary() {
       for (var i = 0; i < dashboardCatalogTimers.length; i++) clearTimeout(dashboardCatalogTimers[i]);
@@ -5131,6 +7317,12 @@ function computeTrackFillPct(badges, progressPct) {
     function renderBadgeProgressStrip() {
       var mount = document.getElementById("ar-dashboard-badge-progress");
       if (!mount) return;
+      if (document.body.getAttribute("data-ar-academy-state") === "expired-trial") {
+        mount.innerHTML = "";
+        mount.hidden = true;
+        return;
+      }
+      mount.hidden = false;
       var view = getDoNextBadgeView();
       if (!view) {
         mount.innerHTML = '<div class="ar-badge-progress__loading">Badge progress loading…</div>';
@@ -5485,6 +7677,7 @@ function computeTrackFillPct(badges, progressPct) {
 
     function startMembershipCountdown(targetDate, stateLabel) {
       clearMembershipCountdownTimer();
+      if (document.body.getAttribute("data-ar-academy-state") === "expired-trial") return;
       var labelEl = document.getElementById("arp-ms-countdown-label");
       var valueEl = document.getElementById("arp-ms-countdown-value");
       var metaEl = document.getElementById("arp-ms-countdown-meta");
@@ -5543,12 +7736,18 @@ function computeTrackFillPct(badges, progressPct) {
           }
           return;
         }
-        if (!response.ok) throw new Error("Failed to load member data");
+        if (!response.ok) {
+          if (loginListEl && (response.status === 404 || response.status === 204)) {
+            loginListEl.innerHTML = '<li class="ms-muted">No logins recorded yet.</li>';
+            return;
+          }
+          throw new Error("Failed to load member data");
+        }
         var memberData = await response.json();
         var logins = extractFallbackLoginsFromMemberData(memberData);
         if (loginListEl) {
           if (logins.length === 0) {
-            loginListEl.innerHTML = '<li class="ms-muted">No login data yet.</li>';
+            loginListEl.innerHTML = '<li class="ms-muted">No logins recorded yet.</li>';
           } else {
             loginListEl.innerHTML = logins.map(function(item) {
               return "<li>" + escapeHtml(formatLoginDateTime(item)) + "</li>";
@@ -5749,7 +7948,7 @@ function computeTrackFillPct(badges, progressPct) {
       var tooltipText = buildExamPillTooltip(module);
       var safeTooltip = (typeof escapeHtml === "function") ? escapeHtml(tooltipText) : tooltipText.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
       var safeAria = safeTooltip;
-      return '<button type="button" class="ar-exam-module-pill ' + statusClass + '" data-exam-pill="1" data-module-id="' + escapeHtml(module.moduleId) + '" data-module-name="' + escapeHtml(module.name) + '" data-module-status="' + escapeHtml(module.status) + '" data-module-score="' + (module.bestScore != null ? module.bestScore : "") + '" data-module-attempts="' + (module.attempts || 0) + '" title="' + safeTooltip + '" aria-label="' + safeAria + '">' + module.label + "</button>";
+      return '<button type="button" class="ar-exam-module-pill ' + statusClass + '" data-exam-pill="1" data-module-id="' + escapeHtml(module.moduleId) + '" data-module-name="' + escapeHtml(module.name) + '" data-exam-label="' + escapeHtml(module.label) + '" data-module-number="' + escapeHtml(String(module.order != null ? module.order : module.label || '')) + '" data-module-status="' + escapeHtml(module.status) + '" data-module-score="' + (module.bestScore != null ? module.bestScore : "") + '" data-module-attempts="' + (module.attempts || 0) + '" title="' + safeTooltip + '" aria-label="' + safeAria + '">' + module.label + "</button>";
     }
 
     function renderExamTrackRows(tracks, trackRowsEl, progressTitleEl) {
@@ -5813,6 +8012,7 @@ function computeTrackFillPct(badges, progressPct) {
       miniGridEl.innerHTML = gridHtml;
       miniGridEl.style.display = gridHtml ? "block" : "none";
       miniGridEl.setAttribute("data-ar-rendered-by", "exam-progress-api");
+      if (window.__arDashRefreshExamsTitled) window.__arDashRefreshExamsTitled();
       miniGridEl.setAttribute("data-ar-grid", "exams");
     }
 
@@ -5965,10 +8165,12 @@ function computeTrackFillPct(badges, progressPct) {
             miniGridEl.setAttribute("data-ar-rendered-by", "exam-progress-api-legacy");
           }
           wireExamMiniGridClicks(miniGridEl);
+          if (window.__arDashRefreshExamsTitled) window.__arDashRefreshExamsTitled();
           var detailsBtn = document.getElementById("ar-exams-details-btn");
           if (detailsBtn) detailsBtn.style.display = "block";
         }
         scheduleDashboardCatalogSummary();
+        if (window.__arDashNavRefresh) window.__arDashNavRefresh();
       })
       .catch(function(err) {
         if (err && err.expired) return;
@@ -5992,16 +8194,33 @@ function computeTrackFillPct(badges, progressPct) {
       return origin + page;
     }
 
+    function critiqueLaunchUrl() {
+      var url = critiqueToolUrl();
+      return url + (url.indexOf("?") >= 0 ? "&" : "?") + "go=1";
+    }
+
     function critiqueBuyUrl() {
       var tool = (AR_SITE && AR_SITE.CRITIQUE_TOOL) ? AR_SITE.CRITIQUE_TOOL : "/tools/photo-critique";
       return critiqueToolUrl() + "?return=" + encodeURIComponent(API_BASE + tool + "?buy=1");
+    }
+
+    function critiquePackBuyPageUrl() {
+      var origin = (AR_SITE && AR_SITE.ORIGIN) ? AR_SITE.ORIGIN : "https://www.alanranger.com";
+      var page = (AR_SITE && AR_SITE.PHOTO_CRITIQUE_ONLINE) ? AR_SITE.PHOTO_CRITIQUE_ONLINE : "/photo-critique-online";
+      return origin + page;
+    }
+
+    function packCreditsLeft(allowance) {
+      var n = Number(allowance && allowance.purchased_left);
+      return Number.isFinite(n) && n > 0 ? n : 0;
     }
 
     function planCanUseCritique(allowance) {
       if (!allowance) return false;
       if (allowance.unlimited) return true;
       var plan = String(allowance.plan || "");
-      return plan === "annual" || plan === "trial";
+      if (plan === "annual" || plan === "monthly" || plan === "trial") return true;
+      return packCreditsLeft(allowance) > 0;
     }
 
     function upgradeCritiqueCardToLink(el, url) {
@@ -6026,30 +8245,69 @@ function computeTrackFillPct(badges, progressPct) {
       return a;
     }
 
+    function setPackCreditLine(el, packs, expiresLabel) {
+      if (!el) return;
+      var line = el.querySelector("[data-ar-pc-pack-line]");
+      if (!line) {
+        line = document.createElement("div");
+        line.setAttribute("data-ar-pc-pack-line", "1");
+        line.style.marginTop = "6px";
+        line.style.fontSize = "12px";
+        el.appendChild(line);
+      }
+      if (packs > 0) {
+        line.textContent = packs + " pack critique" + (packs === 1 ? "" : "s") + " left"
+          + (expiresLabel ? (" (use by " + expiresLabel + ")") : "");
+        return;
+      }
+      line.innerHTML = "";
+      var a = document.createElement("a");
+      a.href = critiquePackBuyPageUrl();
+      a.textContent = "Buy a critique pack \u2014 no membership needed";
+      a.style.color = "inherit";
+      a.style.fontWeight = "700";
+      line.appendChild(a);
+    }
+
     function wirePhotoCritiqueLive(allowance) {
+      var packs = packCreditsLeft(allowance);
+      var locked = document.body.getAttribute("data-ar-academy-state") === "expired-trial";
+      if (locked && packs > 0) document.body.setAttribute("data-ar-pack-credits", "1");
+      else document.body.removeAttribute("data-ar-pack-credits");
       var live = planCanUseCritique(allowance);
-      var url = critiqueToolUrl();
+      var url = critiqueLaunchUrl();
       var ref = document.getElementById("arp-photo-critiques-tile");
       var help = document.getElementById("arp-photo-critiques-help-tile");
-      if (!live) return;
-      if (ref) {
-        ref = upgradeCritiqueCardToLink(ref, url);
-        ref.classList.remove("ar-ref-live-item--soon");
-        var cta = ref.querySelector(".ar-ref-live-item__cta");
-        if (cta) {
-          cta.textContent = "Open Photo Critique \u2192";
-          cta.classList.remove("ar-ref-live-item__cta--soon");
+      if (live) {
+        if (ref) {
+          ref = upgradeCritiqueCardToLink(ref, url);
+          ref.classList.remove("ar-ref-live-item--soon");
+          ref.classList.add("is-pack-live");
+          ref.removeAttribute("aria-disabled");
+          var cta = ref.querySelector(".ar-ref-live-item__cta");
+          if (cta) {
+            cta.textContent = "Open Photo Critique \u2192";
+            cta.classList.remove("ar-ref-live-item__cta--soon");
+          }
+          if (locked) setPackCreditLine(ref, packs, allowance && allowance.pack_expires_label);
         }
-      }
-      if (help) {
-        help = upgradeCritiqueCardToLink(help, url);
-        help.classList.remove("ar-tile--soon");
-        var soon = help.querySelector(".ar-tile__soon");
-        if (soon) {
-          soon.textContent = "Open Photo Critique \u2192";
-          soon.classList.remove("ar-tile__soon");
+        if (help) {
+          help = upgradeCritiqueCardToLink(help, url);
+          help.classList.remove("ar-tile--soon");
+          help.classList.add("is-pack-live");
+          help.removeAttribute("aria-disabled");
+          var soon = help.querySelector(".ar-tile__soon");
+          if (soon) {
+            soon.textContent = "Open Photo Critique \u2192";
+            soon.classList.remove("ar-tile__soon");
+          }
+          if (locked) setPackCreditLine(help, packs, allowance && allowance.pack_expires_label);
         }
+      } else if (locked) {
+        if (ref) setPackCreditLine(ref, 0, "");
+        if (help) setPackCreditLine(help, 0, "");
       }
+      if (window.__arDashNavRefresh) window.__arDashNavRefresh();
     }
 
     window.__arWirePhotoCritiqueLive = wirePhotoCritiqueLive;
@@ -6100,6 +8358,9 @@ function computeTrackFillPct(badges, progressPct) {
         return { text: total + " left from your packs" + by };
       }
       if (plan === "trial") return { text: free + " of " + quota + " left in your trial" };
+      if (plan === "monthly" && free > 0) {
+        return { text: free + " critique left this month · annual members get 2" };
+      }
       if (free > 0) return { text: free + " of " + quota + " left this month" };
       return { text: total + " left" };
     }
@@ -6811,6 +9072,33 @@ function computeTrackFillPct(badges, progressPct) {
       syncRpsProgress();
     }
 
+    function paintTrialNavBanner(member) {
+      var box = document.getElementById("ar-dash-trial-banner");
+      if (!box) return;
+      var locked = document.body.getAttribute("data-ar-academy-state") === "expired-trial";
+      if (!member || locked || !hasTrialAccess(member) || hasAnyNonTrialPlan(member) || hasAnnualAccess(member)) {
+        box.hidden = true;
+        box.innerHTML = "";
+        return;
+      }
+      var ends = getTrialEndsAt(member);
+      var days = ends ? Math.max(0, Math.ceil((ends.getTime() - Date.now()) / 86400000)) : null;
+      var dayLabel = days === 1 ? "1 day left" : (days === 0 ? "Ends today" : ((days != null ? days : "—") + " days left"));
+      var usedPct = days != null ? Math.min(100, Math.max(0, ((TRIAL_LENGTH_DAYS - days) / TRIAL_LENGTH_DAYS) * 100)) : 50;
+      box.hidden = false;
+      var cta = document.getElementById("arp-academy-course-cta");
+      var planHref = (cta && cta.getAttribute("href")) || "https://www.alanranger.com/academy/online-photography-course/";
+      var annualGbp = academyPricing && academyPricing.annual && academyPricing.annual.gbp;
+      var monthlyGbp = academyPricing && academyPricing.monthly && academyPricing.monthly.gbp;
+      var priceLine = (annualGbp && monthlyGbp)
+        ? ("£" + annualGbp + " a year or £" + monthlyGbp + " a month")
+        : "£79 a year or £8.99 a month";
+      box.innerHTML = '<div class="ar-dash-trial-banner__row"><span>Free trial</span><span>' + dayLabel + '</span></div>' +
+        '<div class="ar-dash-trial-banner__bar"><span style="width:' + usedPct.toFixed(1) + '%"></span></div>' +
+        '<a class="ar-dash-continue-btn" style="display:inline-block;text-decoration:none;width:100%;text-align:center;box-sizing:border-box" href="' + planHref + '">Choose a plan →</a>' +
+        '<div style="margin-top:6px;opacity:0.85">' + priceLine + '</div>';
+    }
+
     function renderMemberStatus(member, ms){
       var statusEl = document.getElementById("arp-ms-status");
       var manageBtn = document.getElementById("arp-ms-manage");
@@ -6818,6 +9106,10 @@ function computeTrackFillPct(badges, progressPct) {
       setOpenedProgressStorageScope(member);
       setOpenedProgressMemberContext(member, ms);
       if (!statusEl) return;
+
+      var lockedMembership = (document.body.getAttribute("data-ar-academy-state") === "expired-trial")
+        ? (globalThis.__arLockedMembershipStatus || null)
+        : null;
   
       if (!member || !member.data) {
         clearMembershipCountdownTimer();
@@ -6837,27 +9129,73 @@ function computeTrackFillPct(badges, progressPct) {
       var fullName = (firstName && lastName) ? (firstName + " " + lastName) : (firstName || lastName || "");
 
       // Get the Academy plan connection
-      var academyPlan = getAcademyPlanConnection(member);
+      var academyPlan = lockedMembership && lockedMembership.lapsedPlan
+        ? lockedMembership.lapsedPlan
+        : getAcademyPlanConnection(member);
       
       // Derive membership state from the plan
       var state = deriveMembershipState(academyPlan);
+      if (lockedMembership && lockedMembership.lockedVariant) {
+        var endedLocked = null;
+        if (lockedMembership.membershipEndedAt) {
+          var endedDt = new Date(lockedMembership.membershipEndedAt);
+          if (!Number.isNaN(endedDt.getTime())) endedLocked = fmtDate(endedDt);
+        }
+        var variant = lockedMembership.lockedVariant;
+        if (variant === "past-due") {
+          state = { label: "Payment failed", dateLine: "", ctaText: "Rejoin", ctaMode: "rejoin", severity: "bad" };
+        } else if (variant === "monthly") {
+          state = {
+            label: endedLocked ? ("Monthly membership ended (" + endedLocked + ")") : "Monthly membership ended",
+            dateLine: "",
+            ctaText: "Rejoin",
+            ctaMode: "rejoin",
+            severity: "warn"
+          };
+        } else if (variant === "annual") {
+          state = {
+            label: endedLocked ? ("Annual membership ended (" + endedLocked + ")") : "Annual membership ended",
+            dateLine: "",
+            ctaText: "Rejoin",
+            ctaMode: "rejoin",
+            severity: "warn"
+          };
+        } else if (variant === "expired-trial" || lockedMembership.isExpiredTrial) {
+          state = {
+            label: endedLocked ? ("Trial ended (" + endedLocked + ")") : "Trial ended",
+            dateLine: "",
+            ctaText: "Rejoin",
+            ctaMode: "rejoin",
+            severity: "warn"
+          };
+        }
+      }
       
       // Update tile classes based on state
       var isTrial = state.label === "Trial member";
-      var isAnnual = state.label === "Annual member";
+      var planKind = academyPlan ? planKindFromConnection(academyPlan) : null;
+      var isAnnual = state.label.indexOf("Annual") === 0 || planKind === "annual";
+      var isMonthly = state.label.indexOf("Monthly") === 0 || !!state.isMonthly || planKind === "monthly";
+      if (isAnnual && isMonthly && planKind === "monthly") isAnnual = false;
+      if (lockedMembership) {
+        isTrial = false;
+        isAnnual = false;
+        isMonthly = false;
+      }
       if (tileEl) {
         tileEl.classList.toggle("is-trial", isTrial);
         tileEl.classList.toggle("is-annual", isAnnual);
+        tileEl.classList.toggle("is-monthly", isMonthly);
       }
 
-      // Disable paid resource tiles for trial members
-      updatePaidResourceTiles(isTrial);
+      // Disable paid resource tiles for trial members and locked/lapsed
+      updatePaidResourceTiles(isTrial || !!lockedMembership);
       hydrateOpenedProgressFromMemberJson();
 
       // Update upgrade button visibility (only show for trial members, not annual)
       var upgradeBtn = document.getElementById("arp-upgrade-membership");
       if (upgradeBtn) {
-        upgradeBtn.style.display = (isTrial && !isAnnual) ? "inline-flex" : "none";
+        upgradeBtn.style.display = (isTrial && !isAnnual && !isMonthly) ? "inline-flex" : "none";
         // Wire up click handler (only once) - use capture phase to prevent bubbling
         if (!upgradeBtn.hasAttribute("data-upgrade-wired")) {
           upgradeBtn.addEventListener("click", handleUpgradeMembership, true);
@@ -6871,6 +9209,10 @@ function computeTrackFillPct(badges, progressPct) {
 
       // Update CTA button
       if (manageBtn) {
+        if (lockedMembership) {
+          manageBtn.style.display = "none";
+          manageBtn.removeAttribute("data-ms-action");
+        } else {
         manageBtn.style.display = "";
         manageBtn.textContent = state.ctaText;
         
@@ -6894,6 +9236,7 @@ function computeTrackFillPct(badges, progressPct) {
           // none mode - hide button
           manageBtn.style.display = "none";
         }
+        }
       }
   
       // Render status rows
@@ -6906,6 +9249,8 @@ function computeTrackFillPct(badges, progressPct) {
         '<div class="ms-row"><span class="ms-label">Member ID:</span> <span class="ms-value">' + escapeHtml(memberId || "—") + '</span></div>' +
         '<div class="ms-row"><span class="ms-label">Status:</span> <span class="ms-value ms-value--accent">' + escapeHtml(state.label) + '</span></div>' +
         (state.dateLine ? '<div class="ms-row"><span class="ms-label">' + escapeHtml(dateLabel) + '</span> <span class="ms-value">' + escapeHtml(dateValue || "—") + '</span></div>' : '') +
+        (isMonthly ? '<div class="ms-row"><button type="button" class="ar-upgrade-banner__cta" id="arp-switch-to-annual">Switch to annual — save 27%</button></div>' : '') +
+        (lockedMembership ? '<div class="ms-row"><button type="button" class="ar-upgrade-banner__cta" id="arp-ms-rejoin">Rejoin</button></div>' : '') +
         '<div class="ms-countdown-wrap">' +
           '<div id="arp-ms-countdown-label" class="ms-countdown-label">Renewal in</div>' +
           '<div id="arp-ms-countdown-value" class="ms-countdown-value">—</div>' +
@@ -6923,11 +9268,26 @@ function computeTrackFillPct(badges, progressPct) {
 
       loadMembershipTileEnhancements(memberId, ms, academyPlan, state.label);
       loadPhotoCritiqueCounts(memberId);
+      var rejoinBtn = document.getElementById("arp-ms-rejoin");
+      if (rejoinBtn) {
+        rejoinBtn.onclick = function() {
+          if (typeof window.__arOpenLockedUpgrade === "function") window.__arOpenLockedUpgrade();
+        };
+      }
+      var switchBtn = document.getElementById("arp-switch-to-annual");
+      if (switchBtn && !switchBtn.getAttribute("data-wired")) {
+        switchBtn.setAttribute("data-wired", "1");
+        switchBtn.addEventListener("click", function() {
+          if (!window.confirm("Switch to annual for £79 today? Your monthly plan stops now.")) return;
+          handleUpgradeMembership();
+        });
+      }
       
       // Load and display photography style quiz result
       if (memberId) {
         loadPhotographyStyle(memberId);
       }
+      paintTrialNavBanner(member);
     }
 
     // Function to load and display photography style quiz result
@@ -7484,17 +9844,37 @@ function computeTrackFillPct(badges, progressPct) {
           couponEl.classList.remove("is-visible");
         }
         if (valueLineEl) {
-          valueLineEl.innerHTML = "&mdash; all together for " + priceStr + " a year.";
+          var showDualGold = !!(academyPricing && academyPricing.monthly_offer_enabled);
+          valueLineEl.innerHTML = showDualGold
+            ? "&mdash; all together for &pound;79 a year or &pound;8.99 a month."
+            : ("&mdash; all together for " + priceStr + " a year.");
         }
         if (valuePillEl) {
-          valuePillEl.innerHTML = "Less than &pound;" + monthlyApprox + " a month";
+          valuePillEl.innerHTML = "Less than &pound;7 a month";
         }
         if (footerLineEl) {
-          var coffeeTail = (status && status.couponEligible)
-            ? " (less than a single coffee a week)"
-            : " &mdash; cancel any time";
-          footerLineEl.innerHTML = "Everything above &mdash; just <strong>" + priceStr + " for the whole year</strong>" + coffeeTail;
+          var showDual = !!(academyPricing && academyPricing.monthly_offer_enabled);
+          if (showDual) {
+            footerLineEl.innerHTML = "Everything above &mdash; <strong>&pound;79 a year or &pound;8.99 a month</strong>";
+          } else {
+            var coffeeTail = (status && status.couponEligible)
+              ? " (less than a single coffee a week)"
+              : " &mdash; cancel any time";
+            footerLineEl.innerHTML = "Everything above &mdash; just <strong>" + priceStr + " for the whole year</strong>" + coffeeTail;
+          }
         }
+      }
+
+      function lockedStatusColumnLabel(variant) {
+        return "Your access now";
+      }
+
+      function applyLockedCompareHeaders(status) {
+        var col = document.getElementById("ar-compare-col-status");
+        if (!col) return;
+        var variant = (status && status.lockedVariant) ||
+          (status && status.isExpiredTrial ? "expired-trial" : "expired-trial");
+        col.textContent = lockedStatusColumnLabel(variant);
       }
 
       function daysSinceTrialExpiry(status) {
@@ -7522,19 +9902,39 @@ function computeTrackFillPct(badges, progressPct) {
         return "Your trial ended " + ago + ", but " + windowText + ". Everything\u2019s still here.";
       }
 
+      function membershipEndedLabel(status) {
+        if (!status) return null;
+        var iso = status.membershipEndedAt || status.trialEndedAt;
+        return iso ? formatUpgradeDate(iso) : null;
+      }
+
       function populateUpgradeModal(status) {
         var headingEl = document.getElementById("ar-upgrade-modal-title");
         var subEl = document.getElementById("ar-upgrade-modal-sub");
         var bannerText = document.getElementById("ar-upgrade-banner-text");
-        var endedStr = status && status.trialEndedAt ? formatUpgradeDate(status.trialEndedAt) : null;
+        var endedStr = membershipEndedLabel(status);
+        var variant = (status && status.lockedVariant) ||
+          (status && status.isExpiredTrial ? "expired-trial" : null);
         var isRewind = !!(status && status.couponCode === "REWIND20" && status.couponEligible);
+        var pastDueEl = document.getElementById("ar-upgrade-past-due-actions");
+        if (pastDueEl) pastDueEl.hidden = variant !== "past-due";
         if (headingEl) {
-          headingEl.textContent = isRewind
-            ? "Welcome back \u2014 your \u00a320 off is ready"
-            : "Don\u2019t lose everything you\u2019ve started";
+          if (variant === "past-due") {
+            headingEl.textContent = "Your payment needs attention";
+          } else {
+            headingEl.textContent = isRewind
+              ? "Welcome back \u2014 your \u00a320 off is ready"
+              : "Don\u2019t lose everything you\u2019ve started";
+          }
         }
         if (subEl) {
-          if (isRewind) {
+          if (variant === "past-due") {
+            subEl.textContent = "Your last payment didn\u2019t go through. Update your card in the subscription portal, or choose a plan below to rejoin.";
+          } else if (variant === "monthly" && endedStr) {
+            subEl.textContent = "Your monthly membership ended on " + endedStr + ". Keep everything you\u2019ve built \u2014 rejoin below.";
+          } else if (variant === "annual" && endedStr) {
+            subEl.textContent = "Your annual membership ended on " + endedStr + ". Keep every module, practice pack, quiz score and note you\u2019ve already built \u2014 rejoin below.";
+          } else if (isRewind) {
             subEl.textContent = buildRewindSubtitle(status);
           } else if (endedStr) {
             subEl.textContent = "Your trial ended on " + endedStr + ". Keep every module, practice pack, quiz score and note you\u2019ve already built \u2014 plus 12 months of full Academy access, tools and direct Q&A with Alan.";
@@ -7542,12 +9942,90 @@ function computeTrackFillPct(badges, progressPct) {
             subEl.textContent = "Keep every module, practice pack, quiz score and note you\u2019ve already built \u2014 plus 12 months of full Academy access, tools and direct Q&A with Alan.";
           }
         }
-        if (bannerText && endedStr) {
-          bannerText.textContent = isRewind
-            ? ("Your \u00a320-off win-back offer is open \u2014 upgrade to restore full access.")
-            : ("Your Academy trial ended on " + endedStr + ". Upgrade to restore full access.");
+        if (bannerText) {
+          if (variant === "past-due") {
+            bannerText.textContent = "Your last payment didn\u2019t go through. Update payment or rejoin to restore access.";
+          } else if (variant === "monthly" && endedStr) {
+            bannerText.textContent = "Your monthly membership ended on " + endedStr + ". Rejoin to restore full access.";
+          } else if (variant === "annual" && endedStr) {
+            bannerText.textContent = "Your annual membership ended on " + endedStr + ". Rejoin to restore full access.";
+          } else if (endedStr) {
+            bannerText.textContent = isRewind
+              ? ("Your \u00a320-off win-back offer is open \u2014 upgrade to restore full access.")
+              : ("Your Academy trial ended on " + endedStr + ". Upgrade to restore full access.");
+          }
         }
         applyModalCoupon(status);
+        applyLockedCompareHeaders(status);
+        var cards = document.getElementById("ar-monthly-plan-cards");
+        var cardsIntro = cards ? cards.querySelector("p") : null;
+        var showMonthly = !!(academyPricing && academyPricing.monthly_offer_enabled);
+        if (cards) cards.hidden = !showMonthly;
+        if (cardsIntro && showMonthly) {
+          if (variant === "past-due") {
+            cardsIntro.innerHTML = "<b>Payment didn\u2019t go through</b> \u2014 update your card above or pick a plan to keep your progress.";
+          } else if (variant === "monthly" && endedStr) {
+            cardsIntro.innerHTML = "<b>Your monthly membership ended on " + endedStr + "</b> \u2014 keep your progress by choosing a plan.";
+          } else if (variant === "annual" && endedStr) {
+            cardsIntro.innerHTML = "<b>Your annual membership ended on " + endedStr + "</b> \u2014 keep your progress by choosing a plan.";
+          } else if (endedStr) {
+            cardsIntro.innerHTML = "<b>Your trial ended on " + endedStr + "</b> \u2014 keep your progress, badges and exam results by choosing a plan.";
+          }
+        }
+        var annualPriceEl = document.getElementById("ar-join-annual-cta");
+        if (annualPriceEl && variant === "annual" && isRewind) {
+          annualPriceEl.textContent = "Join annual \u2014 \u00a359 with REWIND20";
+        } else if (annualPriceEl) {
+          annualPriceEl.textContent = "Join annual \u2014 \u00a379";
+        }
+        var legacyBits = [
+          document.getElementById("ar-upgrade-modal-price"),
+          document.getElementById("ar-upgrade-modal-cta"),
+          document.getElementById("ar-upgrade-modal-cta-top")
+        ];
+        for (var bi = 0; bi < legacyBits.length; bi++) {
+          if (legacyBits[bi]) legacyBits[bi].style.display = showMonthly ? "none" : "";
+        }
+        var annualCta = document.getElementById("ar-join-annual-cta");
+        var monthlyCta = document.getElementById("ar-join-monthly-cta");
+        if (annualCta && !annualCta.getAttribute("data-wired")) {
+          annualCta.setAttribute("data-wired", "1");
+          annualCta.addEventListener("click", function() {
+            var locked = globalThis.__arLockedMembershipStatus || {};
+            if (locked.couponEligible && locked.couponCode) {
+              var id = collectMemberIdentity(member);
+              triggerUpgradeCheckout({ memberId: id.memberId, email: id.email, name: id.name });
+              return;
+            }
+            handleUpgradeMembership();
+          });
+        }
+        if (monthlyCta && !monthlyCta.getAttribute("data-wired")) {
+          monthlyCta.setAttribute("data-wired", "1");
+          monthlyCta.addEventListener("click", function() {
+            var ms = getMemberstackDom();
+            if (!ms || typeof ms.purchasePlansWithCheckout !== "function") return;
+            var startMonthly = function() {
+              return ms.purchasePlansWithCheckout({
+                priceId: MONTHLY_PRICE_ID,
+                successUrl: dashboardUrl() + "?upgrade=success",
+                cancelUrl: dashboardUrl() + "?upgrade=cancel"
+              }).then(function(result) {
+                var url = result && result.data && result.data.url;
+                if (url) globalThis.location.assign(url);
+              });
+            };
+            if (typeof ms.getCurrentMember !== "function") {
+              startMonthly();
+              return;
+            }
+            ms.getCurrentMember().then(function(res) {
+              var wrapped = (res && res.data) ? res : { data: res };
+              if (memberHasLiveKind(wrapped, "annual")) return;
+              return startMonthly();
+            });
+          });
+        }
       }
 
       function openUpgradeModal(){
@@ -7680,24 +10158,68 @@ function computeTrackFillPct(badges, progressPct) {
         var valueEl = document.getElementById("arp-ms-countdown-value");
         var metaEl = document.getElementById("arp-ms-countdown-meta");
         if (!labelEl || !valueEl || !metaEl) return;
-        var endedAt = status.trialEndedAt ? new Date(status.trialEndedAt) : null;
+        var variant = status.lockedVariant || (status.isExpiredTrial ? "expired-trial" : null);
+        var endedIso = status.membershipEndedAt || status.trialEndedAt;
+        var endedAt = endedIso ? new Date(endedIso) : null;
         if (!endedAt || Number.isNaN(endedAt.getTime())) return;
-        labelEl.textContent = "Trial ended";
+        if (variant === "past-due") {
+          labelEl.textContent = "Payment status";
+          valueEl.textContent = "Past due";
+          metaEl.textContent = "Use Update payment above, or pick a plan below to restore access.";
+          return;
+        }
+        if (variant === "monthly") labelEl.textContent = "Monthly ended";
+        else if (variant === "annual") labelEl.textContent = "Annual ended";
+        else labelEl.textContent = "Trial ended";
         valueEl.textContent = fmtDate(endedAt);
-        metaEl.textContent = timelineMetaFor(status);
+        metaEl.textContent = (variant === "monthly" || variant === "annual")
+          ? "Your progress is frozen until you rejoin."
+          : timelineMetaFor(status);
+      }
+
+      function enrichLockedStatus(status, lapsed, member) {
+        var merged = Object.assign({}, status || {});
+        if (lapsed && lapsed.variant) {
+          merged.lockedVariant = lapsed.variant;
+          merged.isExpiredTrial = lapsed.variant === "expired-trial";
+          if (lapsed.endedAt) merged.membershipEndedAt = lapsed.endedAt.toISOString();
+          if (lapsed.pc) merged.lapsedPlan = lapsed.pc;
+        } else if (!merged.lockedVariant && merged.isExpiredTrial) {
+          merged.lockedVariant = "expired-trial";
+          if (merged.trialEndedAt && !merged.membershipEndedAt) merged.membershipEndedAt = merged.trialEndedAt;
+        }
+        if (merged.lockedVariant === "annual" && merged.couponCode === "REWIND20" && merged.couponEligible) {
+          merged.couponEligible = true;
+        }
+        globalThis.__arLockedMembershipStatus = merged;
+        return merged;
       }
 
       function enterExpiredTrialMode(member, ms, status) {
-        console.log("[expired-trial] entering locked dashboard mode", status);
+        var enriched = enrichLockedStatus(status, null, member);
+        console.log("[locked-membership] entering locked dashboard mode", enriched);
         document.body.setAttribute("data-ar-academy-state", "expired-trial");
-        if (dashboardEl) dashboardEl.classList.add("is-ready");
         var modal = document.getElementById("ar-upgrade-modal");
         if (modal) modal.setAttribute("data-ar-locked", "true");
-        populateUpgradeModal(status);
+        populateUpgradeModal(enriched);
         wireUpgradeUI(member);
-        try { renderMemberStatus(member, ms); } catch(e) { console.warn("renderMemberStatus failed in expired mode", e); }
-        populateExpiredTrialTimeline(status);
+        window.__arOpenLockedUpgrade = openUpgradeModal;
+        if (!__arDashboardBooted) {
+          bootDashboardAfterAccess(member, ms, "locked-membership");
+        } else {
+          if (dashboardEl) dashboardEl.classList.add("is-ready");
+          try { renderMemberStatus(member, ms); } catch(e) { console.warn("renderMemberStatus failed in locked mode", e); }
+        }
+        populateExpiredTrialTimeline(enriched);
+        handleUpgradeReturn(ms);
+        if (window.__arDashNavLock) window.__arDashNavLock();
+        try { renderBadgeProgressStrip(); } catch (eBadge) {}
         setTimeout(openUpgradeModal, 400);
+      }
+
+      function enterLapsedMembershipMode(member, ms, trialStatus, lapsed) {
+        var enriched = enrichLockedStatus(trialStatus, lapsed, member);
+        enterExpiredTrialMode(member, ms, enriched);
       }
 
       // Active-trial members keep full dashboard access but get a one-per-
@@ -7786,16 +10308,38 @@ function computeTrackFillPct(badges, progressPct) {
           return /ar-test-expired\s*=\s*1/i.test(probe);
         } catch (e) { return false; }
       }
+
+      function detectForceLapsedTest(){
+        try {
+          var loc = (typeof window !== "undefined" && window.location) ? window.location : null;
+          if (!loc) return null;
+          var probe = String(loc.search || "") + " " + String(loc.hash || "") + " " + String(loc.href || "");
+          var m = probe.match(/ar-test-lapsed\s*=\s*([a-z_-]+)/i);
+          if (!m) return null;
+          var v = String(m[1] || "").toLowerCase();
+          if (v === "pastdue" || v === "past_due") return "past-due";
+          if (v === "annual" || v === "monthly" || v === "past-due") return v;
+          return null;
+        } catch (e) { return null; }
+      }
+
       var forceExpiredTest = detectForceExpiredTest();
-      if (forceExpiredTest) {
+      var forceLapsedTest = detectForceLapsedTest();
+      if (forceExpiredTest || forceLapsedTest) {
         // Set the locked-state data attribute IMMEDIATELY so the CSS lock
         // kicks in even before Memberstack finishes loading. If the real
         // access guard later determines the member is genuinely active, it
         // would normally re-render — but because hasAccess+forceExpiredTest
         // is handled in the guard below, the attribute stays set.
         try { document.body.setAttribute("data-ar-academy-state", "expired-trial"); } catch(e) {}
-        console.warn("%c[ar-test-expired] TEST MODE: forcing expired-trial locked dashboard (URL flag active)",
-          "background:#b45309;color:#fff;padding:2px 6px;border-radius:3px;font-weight:700;");
+        if (forceExpiredTest) {
+          console.warn("%c[ar-test-expired] TEST MODE: forcing expired-trial locked dashboard (URL flag active)",
+            "background:#b45309;color:#fff;padding:2px 6px;border-radius:3px;font-weight:700;");
+        }
+        if (forceLapsedTest) {
+          console.warn("%c[ar-test-lapsed] TEST MODE: forcing lapsed " + forceLapsedTest + " locked dashboard",
+            "background:#b45309;color:#fff;padding:2px 6px;border-radius:3px;font-weight:700;");
+        }
       }
 
       function synthesizeExpiredStatus(){
@@ -8037,9 +10581,7 @@ function computeTrackFillPct(badges, progressPct) {
 
       function runDashboardAccessGuard(ms, preloadedMember) {
         logAuthRedirect("guard-entry", "runDashboardAccessGuard", preloadedMember || null, null);
-        if (!preloadedMember && tryBootFromSessionCache(ms, "guard-entry")) {
-          return Promise.resolve();
-        }
+        if (!preloadedMember) tryBootFromSessionCache(ms, "guard-entry");
         var memberPromise = preloadedMember
           ? Promise.resolve(preloadedMember)
           : resolveDashboardMember(ms);
@@ -8065,7 +10607,7 @@ function computeTrackFillPct(badges, progressPct) {
           var hasAnyPlan = pcs.length > 0;
           var activePlans = pcs.filter(isActivePlanConnection);
 
-          if ((hasAccess(m) || activePlans.length > 0) && !forceExpiredTest) {
+          if ((hasAccess(m) || activePlans.length > 0) && !forceExpiredTest && !forceLapsedTest) {
             bootDashboardAfterAccess(m, ms, "guard-main");
             return;
           }
@@ -8085,7 +10627,14 @@ function computeTrackFillPct(badges, progressPct) {
           if (!mId && !forceExpiredTest) { bounceAsUnactivated(); return; }
           if (!mId && forceExpiredTest) {
             enterExpiredTrialMode(m, ms, synthesizeExpiredStatus());
-            handleUpgradeReturn(ms);
+            return;
+          }
+          if (!mId && forceLapsedTest) {
+            enterLapsedMembershipMode(m, ms, synthesizeExpiredStatus(), {
+              variant: forceLapsedTest,
+              endedAt: new Date(Date.now() - 86400000),
+              test: true
+            });
             return;
           }
           return fetchTrialStatus(mId).then(function(status){
@@ -8093,9 +10642,29 @@ function computeTrackFillPct(badges, progressPct) {
             if (forceExpiredTest && (!finalStatus || !finalStatus.isExpiredTrial)) {
               finalStatus = synthesizeExpiredStatus();
             }
+            if (forceLapsedTest) {
+              var forcedStatus = Object.assign({}, finalStatus || {}, { isExpiredTrial: false });
+              if (forceLapsedTest === "annual") {
+                forcedStatus = Object.assign({}, forcedStatus, {
+                  couponEligible: true,
+                  couponCode: "REWIND20",
+                  couponExpiresAt: new Date(Date.now() + 5 * 86400000).toISOString()
+                });
+              }
+              enterLapsedMembershipMode(m, ms, forcedStatus, {
+                variant: forceLapsedTest,
+                endedAt: new Date(Date.now() - 86400000),
+                test: true
+              });
+              return;
+            }
+            var lapsed = resolveLapsedMembership(m);
+            if (lapsed) {
+              enterLapsedMembershipMode(m, ms, finalStatus || {}, lapsed);
+              return;
+            }
             if (finalStatus && finalStatus.isExpiredTrial) {
               enterExpiredTrialMode(m, ms, finalStatus);
-              handleUpgradeReturn(ms);
               return;
             }
             if (!hasAnyPlan) { bounceAsUnactivated(); return; }
@@ -8104,7 +10673,13 @@ function computeTrackFillPct(badges, progressPct) {
             console.warn("[expired-trial] status check failed:", err && err.message);
             if (forceExpiredTest) {
               enterExpiredTrialMode(m, ms, synthesizeExpiredStatus());
-              handleUpgradeReturn(ms);
+              return;
+            }
+            if (forceLapsedTest || resolveLapsedMembership(m)) {
+              var lap = forceLapsedTest
+                ? { variant: forceLapsedTest, endedAt: new Date(Date.now() - 86400000) }
+                : resolveLapsedMembership(m);
+              enterLapsedMembershipMode(m, ms, synthesizeExpiredStatus(), lap);
               return;
             }
             if (hasAccess(m) || activePlans.length > 0) {
@@ -8960,8 +11535,11 @@ function computeTrackFillPct(badges, progressPct) {
           gridHtml += '</div>'; // Close category row
         });
         
+        if (window.__arDashInvalidateTitled) window.__arDashInvalidateTitled(['ar-core-titled-grid', 'ar-practise-assign-grid']);
         miniGridEl.innerHTML = gridHtml;
         miniGridEl.style.display = 'block';
+        if (window.__arDashNavRemount) window.__arDashNavRemount();
+        else if (window.__arDashNavRefresh) window.__arDashNavRefresh();
         
         // Add click handlers to track module opens (especially for PDFs)
         var moduleCubes = miniGridEl.querySelectorAll('.ar-module-cube');
@@ -9178,6 +11756,7 @@ function computeTrackFillPct(badges, progressPct) {
         
         practicePacksMiniGridEl.innerHTML = practicePacksGridHtml;
         practicePacksMiniGridEl.style.display = 'block';
+        if (window.__arDashNavRemount) window.__arDashNavRemount();
         
         // Add click handlers to track practice pack opens (exactly like modules)
         var practicePackCubes = practicePacksMiniGridEl.querySelectorAll('.ar-practice-pack-cube');
@@ -9401,6 +11980,7 @@ function computeTrackFillPct(badges, progressPct) {
           
           checklistsMiniGridEl.innerHTML = checklistsGridHtml;
           checklistsMiniGridEl.style.display = 'block';
+          if (window.__arDashNavRemount) window.__arDashNavRemount();
           
           // Add click handlers to track checklist opens (open PDFs in new tab)
           var checklistCubes = checklistsMiniGridEl.querySelectorAll('.ar-checklist-cube');
@@ -9670,6 +12250,7 @@ function computeTrackFillPct(badges, progressPct) {
       
       miniGridEl.innerHTML = gridHtml;
       miniGridEl.style.display = 'block';
+      if (window.__arDashNavRemount) window.__arDashNavRemount();
       
       // Add click handlers to track practice pack opens (exactly like modules)
       var practicePackCubes = miniGridEl.querySelectorAll('.ar-practice-pack-cube');
