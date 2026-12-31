@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.7.2 — stop NEW badge duplicating on refresh)
+PASTE INSTRUCTIONS (v2.7.3 — nav NEW pill, sticky under header, phone header, track opens)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.7.2 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.7.3 / based on v1.3.54) — left nav, one section at a time
+v2.7.3: NEW nav pill nowrap; sticky top = live header height; compact 52px phone header in flow; always POST track-tile-open; ?ar-test-trial-days=N.
 v2.7.2: titledName strips NEW so refresh does not mash JudgementNEWNEW…
 v2.7.1: Light & Logic from mini-grid; RPS data-rps-num + never wipe titled; Advice never parks Gear box; sticky overflow-x clip; 30s spinner clock persists across refresh; no All opened at 0 tiles; Continue #nn padded; NEW 2026-11-15 / 2026-12-10.
 v2.7.0: Continue + All/Not-opened filters; nav search + trial countdown; sticky nav; child-section tile load + centred spinner; access from planConnections only; RPS per-group numbering; advice dedupe; Help chat launcher; title 2-line clamp; NEW badges (30-day).
@@ -2021,7 +2022,13 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     background: #3a3f47;
     flex: 0 0 8px;
   }
-  html.ar-academy .ar-dash-nav__label { flex: 1 1 auto; min-width: 0; }
+  html.ar-academy .ar-dash-nav__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   html.ar-academy .ar-dash-nav__pill {
     font-size: 11px;
     font-weight: 700;
@@ -2349,21 +2356,73 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     color: #0b0d10;
     background: #9fd3ff;
     border-radius: 6px;
-    padding: 1px 5px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    line-height: 1.2;
   }
   @media (max-width: 700px) {
-    html.ar-academy #ar-academy-header-container {
-      min-height: 52px;
-      height: 52px;
-      padding: 6px 10px;
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
-      column-gap: 8px;
+    html.ar-academy #ar-academy-header-container,
+    html.ar-academy.ar-dashboard-pin-stack #ar-academy-header-container {
+      position: relative !important;
+      top: auto !important;
+      left: auto !important;
+      right: auto !important;
+      width: 100% !important;
+      min-height: 52px !important;
+      height: 52px !important;
+      max-height: 52px !important;
+      padding: 6px 10px !important;
+      box-sizing: border-box !important;
+      display: grid !important;
+      grid-template-columns: auto minmax(0, 1fr) auto !important;
+      grid-template-rows: 40px !important;
+      align-items: center !important;
+      column-gap: 8px !important;
+      row-gap: 0 !important;
+      overflow: hidden !important;
     }
-    html.ar-academy #ar-academy-header-subtitle { display: none !important; }
-    html.ar-academy #ar-academy-header-title { font-size: 13px; font-weight: 700; line-height: 1.15; }
-    html.ar-academy #ar-academy-header-welcome-text { font-size: 11px; }
+    html.ar-academy #ar-academy-header-welcome {
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 8px !important;
+      grid-column: 1 !important;
+      width: auto !important;
+    }
+    html.ar-academy #ar-academy-header-welcome-copy,
+    html.ar-academy #ar-academy-header-subtitle,
+    html.ar-academy #ar-academy-header-logo-icon,
+    html.ar-academy #ar-academy-header-brand,
+    html.ar-academy #ar-academy-header-snippet-version,
+    html.ar-academy #ar-academy-header-last-login { display: none !important; }
+    html.ar-academy #ar-academy-header-center {
+      grid-column: 2 !important;
+      justify-self: start !important;
+      width: auto !important;
+      max-width: 100%;
+    }
+    html.ar-academy #ar-academy-header-title {
+      font-size: 0 !important;
+      line-height: 1.15;
+      position: relative;
+      height: 1.15em;
+      margin: 0;
+    }
+    html.ar-academy #ar-academy-header-title::after {
+      content: "Academy Dashboard";
+      font-size: 13px !important;
+      font-weight: 700;
+      line-height: 1.15;
+      position: absolute;
+      left: 0;
+      top: 0;
+      white-space: nowrap;
+    }
+    html.ar-academy #ar-academy-header-right {
+      grid-column: 3 !important;
+      width: auto !important;
+      justify-content: flex-end !important;
+    }
     html.ar-academy #ar-academy-header-logout-btn { font-size: 12px; padding: 6px 10px; }
     html.ar-academy #ar-do-next-banner-stage .ar-do-next-banner-stage__circle,
     html.ar-academy #ar-academy-header-welcome #ar-do-next-banner-stage .ar-do-next-banner-stage__circle {
@@ -4665,26 +4724,27 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   }
 
   function updateDashNavStickyTop() {
-    var headerH = 72;
-    var fixed = document.querySelector('#header, header[data-section-theme], .header-announcement-bar-wrapper, .site-header');
-    if (fixed) {
-      var r = fixed.getBoundingClientRect();
-      if (r.height > 0) headerH = Math.ceil(r.height);
-    }
-    document.documentElement.style.setProperty('--ar-dash-nav-sticky-top', (headerH + 12) + 'px');
+    var h = 16;
+    var sels = ['#ar-academy-header-container', '#header', 'header[data-section-theme]', '.header-announcement-bar-wrapper', '.site-header'];
+    sels.forEach(function(sel) {
+      var el = document.querySelector(sel);
+      if (!el) return;
+      var pos = getComputedStyle(el).position;
+      var r = el.getBoundingClientRect();
+      if ((pos === 'fixed' || pos === 'sticky') && r.bottom > 0) {
+        h = Math.max(h, Math.ceil(r.bottom) + 16);
+      }
+    });
+    document.documentElement.style.setProperty('--ar-dash-nav-sticky-top', h + 'px');
   }
 
   function scrollSectionHeading() {
     var h = document.getElementById('ar-dash-heading');
     if (!h) return;
-    var headerH = 72;
-    var fixed = document.querySelector('#header, header[data-section-theme], .header-announcement-bar-wrapper, .site-header');
-    if (fixed) {
-      var r = fixed.getBoundingClientRect();
-      if (r.height > 0) headerH = Math.ceil(r.height);
-    }
+    updateDashNavStickyTop();
+    var stickyTop = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--ar-dash-nav-sticky-top'), 10) || 88;
     var rect = h.getBoundingClientRect();
-    var minTop = headerH + 16;
+    var minTop = stickyTop;
     if (rect.top >= minTop && rect.top <= window.innerHeight * 0.45) return;
     var y = window.scrollY + rect.top - minTop;
     try { window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); } catch (e) {
@@ -4910,7 +4970,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var aria = activeNav ? ' aria-current="page"' : '';
       var lockAttr = lock ? ' data-ar-locked-nav="1"' : '';
       var news = newCountFor(it.id);
-      var newHtml = news > 0 ? '<span class="ar-dash-nav__new">' + news + ' new</span>' : '';
+      var navW = navItems ? navItems.clientWidth : 260;
+      var newLabel = navW < 280 ? 'NEW' : (news + ' new');
+      var newHtml = news > 0 ? '<span class="ar-dash-nav__new">' + newLabel + '</span>' : '';
       var html = '<button type="button" class="' + cls + '" data-ar-dash-id="' + it.id + '"' + aria + lockAttr + '>' +
         '<span class="ar-dash-nav__dot"></span>' +
         '<span class="ar-dash-nav__label">' + it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '') + '</span>' +
@@ -4956,6 +5018,33 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   }
 
   updateDashNavStickyTop();
+  if (window.ResizeObserver) {
+    var stickyObs = new ResizeObserver(function() { updateDashNavStickyTop(); });
+    var stickyWatch = document.getElementById('ar-academy-header-container');
+    if (stickyWatch) stickyObs.observe(stickyWatch);
+    stickyObs.observe(document.documentElement);
+  }
+  window.addEventListener('resize', updateDashNavStickyTop);
+  window.addEventListener('scroll', updateDashNavStickyTop, { passive: true });
+
+  function applyPhoneHeaderInFlow() {
+    var header = document.getElementById('ar-academy-header-container');
+    if (!header) return;
+    if (!window.matchMedia('(max-width: 700px)').matches) return;
+    header.style.setProperty('position', 'relative', 'important');
+    header.style.setProperty('top', 'auto', 'important');
+    header.style.setProperty('left', 'auto', 'important');
+    header.style.setProperty('right', 'auto', 'important');
+    header.style.setProperty('height', '52px', 'important');
+    header.style.setProperty('min-height', '52px', 'important');
+    header.style.setProperty('max-height', '52px', 'important');
+    header.style.setProperty('box-sizing', 'border-box', 'important');
+    document.documentElement.style.setProperty('--ar-academy-header-height', '0px');
+  }
+  applyPhoneHeaderInFlow();
+  window.addEventListener('resize', applyPhoneHeaderInFlow);
+  document.addEventListener('ar-academy-layout-sync', applyPhoneHeaderInFlow);
+
   paintNav();
   navItems.addEventListener('click', function(ev) {
     var childBtn = ev.target.closest('[data-ar-dash-child]');
@@ -8865,7 +8954,7 @@ function computeTrackFillPct(badges, progressPct) {
         };
         fetch("https://alanranger-modules.vercel.app/api/academy/track-tile-open", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain" },
           body: JSON.stringify(payload),
           keepalive: true,
           credentials: "omit",
@@ -9074,17 +9163,35 @@ function computeTrackFillPct(badges, progressPct) {
       syncRpsProgress();
     }
 
+    function testTrialDaysOverride(member) {
+      var m = String(location.search || "").match(/[?&]ar-test-trial-days=(\d+)/);
+      if (!m) return null;
+      var email = "";
+      try {
+        email = String(
+          (member && member.auth && member.auth.email)
+          || (member && member.data && member.data.auth && member.data.auth.email)
+          || ""
+        ).toLowerCase();
+      } catch (e) {}
+      if (!email) return null;
+      var allow = /@alanranger\.com$/.test(email) || email.indexOf("ruby@") === 0 || email.indexOf("algenon") === 0 || email.indexOf("alanranger1968") === 0;
+      if (!allow) return null;
+      return Math.max(0, parseInt(m[1], 10));
+    }
+
     function paintTrialNavBanner(member) {
       var box = document.getElementById("ar-dash-trial-banner");
       if (!box) return;
       var locked = document.body.getAttribute("data-ar-academy-state") === "expired-trial";
-      if (!member || locked || !hasTrialAccess(member) || hasAnyNonTrialPlan(member) || hasAnnualAccess(member)) {
+      var overrideDays = testTrialDaysOverride(member);
+      if (overrideDays == null && (!member || locked || !hasTrialAccess(member) || hasAnyNonTrialPlan(member) || hasAnnualAccess(member))) {
         box.hidden = true;
         box.innerHTML = "";
         return;
       }
       var ends = getTrialEndsAt(member);
-      var days = ends ? Math.max(0, Math.ceil((ends.getTime() - Date.now()) / 86400000)) : null;
+      var days = overrideDays != null ? overrideDays : (ends ? Math.max(0, Math.ceil((ends.getTime() - Date.now()) / 86400000)) : null);
       var dayLabel = days === 1 ? "1 day left" : (days === 0 ? "Ends today" : ((days != null ? days : "—") + " days left"));
       var usedPct = days != null ? Math.min(100, Math.max(0, ((TRIAL_LENGTH_DAYS - days) / TRIAL_LENGTH_DAYS) * 100)) : 50;
       box.hidden = false;
@@ -10765,7 +10872,7 @@ function computeTrackFillPct(badges, progressPct) {
         if (typeof fetch !== "function") return;
         fetch("https://alanranger-modules.vercel.app/api/academy/track-tile-open", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({
             member_id: moduleProgressBeaconMemberId,
             section: section,
@@ -10788,12 +10895,11 @@ function computeTrackFillPct(badges, progressPct) {
       var section = opts.section || "modules";
       var beaconKey = opts.beaconKey;
       var linkEl = opts.linkEl;
+      sendModuleProgressBeacon(section, beaconKey, linkEl);
       if (openInNewTab) {
         window.open(navigateUrl, "_blank", "noopener,noreferrer");
-        if (!alreadyOpened) sendModuleProgressBeacon(section, beaconKey, linkEl);
         return;
       }
-      if (!alreadyOpened) sendModuleProgressBeacon(section, beaconKey, linkEl);
       window.location.href = navigateUrl;
     }
 

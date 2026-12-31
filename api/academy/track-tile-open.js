@@ -27,8 +27,11 @@ const MAX_URL_LENGTH = 512;
 
 function parseBody(req) {
   try {
-    if (!req.body) return null;
-    return typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    var raw = req.body;
+    if (raw == null) return null;
+    if (Buffer.isBuffer(raw)) raw = raw.toString("utf8");
+    if (typeof raw === "string") return JSON.parse(raw);
+    return raw;
   } catch (err) {
     console.warn("[track-tile-open] parseBody failed:", err?.message || err);
     return null;
@@ -96,7 +99,7 @@ function buildMergedJson(currentJson, payload) {
 }
 
 async function upsertModuleOpenEvent(parsed) {
-  if (parsed.section !== "modules") return;
+  if (!VALID_SECTIONS.has(parsed.section)) return;
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return;
@@ -141,8 +144,10 @@ async function handler(req, res) {
 
   const parsed = validatePayload(parseBody(req));
   if (parsed.error) {
+    console.warn("[track-tile-open] bad payload:", parsed.error);
     return res.status(400).json({ error: parsed.error });
   }
+  console.log("[track-tile-open] POST member=" + parsed.member_id + " section=" + parsed.section + " key=" + parsed.key);
 
   try {
     const memberstack = memberstackAdmin.init(secret);
