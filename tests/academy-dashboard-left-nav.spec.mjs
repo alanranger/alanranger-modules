@@ -389,6 +389,37 @@ test('Practise packs use Applied Learning opened/unopened colours', async ({ pag
   expect(unopenedCnt).toMatch(/229,\s*114,\s*0/);
 });
 
+test('every titled tab still has tiles after a catalog wipe', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+
+  const tabs = [
+    ['core-modules', '#ar-core-titled-grid .ar-fp-mod-btn'],
+    ['exams', '#ar-exams-titled-grid .ar-fp-mod-btn'],
+    ['practise', '#ar-practise-assign-grid .ar-fp-mod-btn'],
+    ['applied-learning', '#ar-applied-titled-grid .ar-fp-mod-btn'],
+    ['light-and-logic', '#ar-light-titled-grid .ar-fp-mod-btn'],
+    ['rps', '#ar-rps-titled-grid .ar-fp-mod-btn'],
+    ['advice', '#ar-advice-titled-grid .ar-fp-mod-btn']
+  ];
+  for (const [id, sel] of tabs) {
+    await page.locator('.ar-dash-nav__btn[data-ar-dash-id="' + id + '"]').click();
+    await expect(page.locator(sel).first()).toBeVisible();
+  }
+
+  await page.evaluate(() => {
+    if (window.__arDashInvalidateTitled) window.__arDashInvalidateTitled();
+    if (window.__arDashNavRefresh) window.__arDashNavRefresh();
+  });
+  await expect(page.locator('#ar-advice-titled-grid .ar-fp-mod-btn').first()).toBeVisible();
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
+  await expect(page.locator('#ar-rps-titled-grid .ar-fp-mod-btn').first()).toBeVisible();
+  await expect(page.locator('#ar-rps-titled-grid')).toContainText('Panel Guides');
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="core-modules"]').click();
+  await expect(page.locator('#ar-core-titled-grid .ar-fp-mod-btn').first()).toBeVisible();
+});
+
 test('launcher ?go=1 auto-opens the critique app', async ({ page }) => {
   const launch = fs.readFileSync(launcherPath, 'utf8');
   await page.route('https://alanranger-modules.vercel.app/api/photo-critique/create-session', async (route) => {

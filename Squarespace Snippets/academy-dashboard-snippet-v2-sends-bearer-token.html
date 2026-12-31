@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.6.8 — titled opened/unopened match Applied Learning)
+PASTE INSTRUCTIONS (v2.6.9 — remount titled tabs after catalog load; tab spinner)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.6.8 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.6.9 / based on v1.3.54) — left nav, one section at a time
+v2.6.9: Catalog rebuild no longer wipes every titled tab; remount after source grids fill; spinner while a tab has no tiles yet.
 v2.6.8: Titled tiles on every tab use Applied Learning opened (green) / unopened (dark + orange number). Practice pack + checklist Summary orange stays on the mini-grid only.
 v2.6.7: Exam titled tiles read data-module-name + leading digits only (live labels are "01" glued as 1Exposure#01); compact 24px pill CSS scoped to Summary mini-grid; restyle repairs mashed spans; exam API no longer wipes titled grid.
 v2.6.6: Locked nav/titled tiles for expired+lapsed; honour ?ar-test-lapsed=; no mixed trial copy; account status + Rejoin; hide stuck badge strip; pack credits unlock critiques only; copy “Your access now”; exam titled tiles — no restyle growth on poll (stable textContent).
@@ -2176,6 +2177,25 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-failed .ar-fp-mod-btn__ttl { color: #f0c0c0; }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn.ar-fp-mod-btn--soon { opacity: 0.65; cursor: default; }
+  html.ar-academy .ar-dash-grid-spin {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    color: rgba(226, 232, 240, 0.7);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  html.ar-academy .ar-dash-grid-spin::before {
+    content: '';
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(229, 114, 0, 0.25);
+    border-top-color: #E57200;
+    border-radius: 50%;
+    animation: ar-dash-spin 0.7s linear infinite;
+  }
+  @keyframes ar-dash-spin { to { transform: rotate(360deg); } }
   @media (max-width: 1199px) {
     html.ar-academy .ar-dash-titled .ar-fp-mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
@@ -3779,17 +3799,43 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
 
   var lastAppliedFilterChild = null;
 
+  var TITLED_TILE_SEL = '.ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-applied-learning-cube, .ar-rps-cube, .ar-exam-module-pill, .ar-fp-mod-btn';
+
+  function titledGridHasTiles(el) {
+    return !!(el && el.querySelector(TITLED_TILE_SEL));
+  }
+
+  function setGridBusy(el, on) {
+    if (!el) return;
+    var spin = el.querySelector('.ar-dash-grid-spin');
+    if (on) {
+      if (titledGridHasTiles(el)) {
+        if (spin) spin.remove();
+        return;
+      }
+      if (!spin) {
+        spin = document.createElement('div');
+        spin.className = 'ar-dash-grid-spin';
+        spin.setAttribute('aria-live', 'polite');
+        spin.textContent = 'Loading…';
+        el.insertBefore(spin, el.firstChild);
+      }
+      return;
+    }
+    if (spin) spin.remove();
+  }
+
   function copyTitled(srcSel, destId, filterCat) {
     var src = document.querySelector(srcSel);
     var dest = document.getElementById(destId);
     if (!src || !dest) return;
-    if (dest.getAttribute('data-ar-titled-built') === '1') {
+    if (dest.getAttribute('data-ar-titled-built') === '1' && titledGridHasTiles(dest)) {
       syncTitledGrid(destId);
       return;
     }
     dest.innerHTML = src.innerHTML;
-    dest.setAttribute('data-ar-titled-built', '1');
     dest.removeAttribute('data-ar-fp-wired');
+    dest.removeAttribute('data-ar-rps-layout');
     if (filterCat) {
       dest.querySelectorAll('.ar-module-category-row').forEach(function(row) {
         var keep = false;
@@ -3804,6 +3850,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       el.setAttribute('data-title', el.getAttribute('title') || '');
       el.removeAttribute('title');
     });
+    if (!titledGridHasTiles(dest)) {
+      dest.removeAttribute('data-ar-titled-built');
+      return;
+    }
+    dest.setAttribute('data-ar-titled-built', '1');
   }
 
   var nodeHome = {};
@@ -4003,10 +4054,13 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     var dest = document.getElementById('ar-rps-titled-grid');
     if (!dest) return;
     var layoutKey = childSlug || '__all__';
-    if (dest.getAttribute('data-ar-rps-layout') === layoutKey) return;
-    dest.setAttribute('data-ar-rps-layout', layoutKey);
+    if (dest.getAttribute('data-ar-rps-layout') === layoutKey && titledGridHasTiles(dest)) return;
     var cubes = Array.prototype.slice.call(dest.querySelectorAll('.ar-rps-cube'));
-    if (!cubes.length) return;
+    if (!cubes.length) {
+      dest.removeAttribute('data-ar-rps-layout');
+      return;
+    }
+    dest.setAttribute('data-ar-rps-layout', layoutKey);
     dest.innerHTML = '';
     var panel = [];
     var ment = [];
@@ -4235,7 +4289,18 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       } catch (e) {}
     }
     try { localStorage.setItem(STORE, hash); } catch (e2) {}
+    var busyIds = {
+      'core-modules': ['ar-core-titled-grid'],
+      exams: ['ar-exams-titled-grid'],
+      practise: ['ar-practise-assign-grid', 'ar-practise-packs-grid', 'ar-practise-checklists-grid'],
+      'applied-learning': ['ar-applied-titled-grid'],
+      'light-and-logic': ['ar-light-titled-grid'],
+      rps: ['ar-rps-titled-grid'],
+      advice: ['ar-advice-titled-grid']
+    };
+    (busyIds[item.id] || []).forEach(function(gid) { setGridBusy(document.getElementById(gid), true); });
     refreshMounts();
+    (busyIds[item.id] || []).forEach(function(gid) { setGridBusy(document.getElementById(gid), false); });
     paintCatDescs();
     paintNav();
     scrollSectionHeading();
@@ -4418,7 +4483,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     ['ar-core-titled-grid', 'ar-practise-assign-grid', 'ar-practise-packs-grid', 'ar-practise-checklists-grid',
       'ar-exams-titled-grid', 'ar-applied-titled-grid', 'ar-light-titled-grid', 'ar-rps-titled-grid'].forEach(syncTitledGrid);
   };
+  window.__arDashNavRemount = refreshMounts;
   window.__arDashNavRefresh = function() {
+    refreshMounts();
     if (window.__arDashNavSyncTitled) window.__arDashNavSyncTitled();
     paintPills();
     ITEMS.forEach(function(it) {
@@ -10803,10 +10870,11 @@ function computeTrackFillPct(badges, progressPct) {
           gridHtml += '</div>'; // Close category row
         });
         
-        if (window.__arDashInvalidateTitled) window.__arDashInvalidateTitled();
+        if (window.__arDashInvalidateTitled) window.__arDashInvalidateTitled(['ar-core-titled-grid', 'ar-practise-assign-grid']);
         miniGridEl.innerHTML = gridHtml;
         miniGridEl.style.display = 'block';
-        if (window.__arDashNavRefresh) window.__arDashNavRefresh();
+        if (window.__arDashNavRemount) window.__arDashNavRemount();
+        else if (window.__arDashNavRefresh) window.__arDashNavRefresh();
         
         // Add click handlers to track module opens (especially for PDFs)
         var moduleCubes = miniGridEl.querySelectorAll('.ar-module-cube');
@@ -11023,6 +11091,7 @@ function computeTrackFillPct(badges, progressPct) {
         
         practicePacksMiniGridEl.innerHTML = practicePacksGridHtml;
         practicePacksMiniGridEl.style.display = 'block';
+        if (window.__arDashNavRemount) window.__arDashNavRemount();
         
         // Add click handlers to track practice pack opens (exactly like modules)
         var practicePackCubes = practicePacksMiniGridEl.querySelectorAll('.ar-practice-pack-cube');
@@ -11246,6 +11315,7 @@ function computeTrackFillPct(badges, progressPct) {
           
           checklistsMiniGridEl.innerHTML = checklistsGridHtml;
           checklistsMiniGridEl.style.display = 'block';
+          if (window.__arDashNavRemount) window.__arDashNavRemount();
           
           // Add click handlers to track checklist opens (open PDFs in new tab)
           var checklistCubes = checklistsMiniGridEl.querySelectorAll('.ar-checklist-cube');
@@ -11515,6 +11585,7 @@ function computeTrackFillPct(badges, progressPct) {
       
       miniGridEl.innerHTML = gridHtml;
       miniGridEl.style.display = 'block';
+      if (window.__arDashNavRemount) window.__arDashNavRemount();
       
       // Add click handlers to track practice pack opens (exactly like modules)
       var practicePackCubes = miniGridEl.querySelectorAll('.ar-practice-pack-cube');
