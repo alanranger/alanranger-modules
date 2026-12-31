@@ -1257,7 +1257,7 @@ ${rpsZoneHtml}
     return n;
   }
   function applyOpenedPills(openedSet){
-    document.querySelectorAll("#ar-foundation-hub [data-fp-tracked='1'],#ar-foundation-hub [data-fp-resource='1']").forEach(function(el){
+    document.querySelectorAll("#ar-foundation-hub [data-fp-tracked='1'],#ar-foundation-hub [data-fp-resource='1'],#ar-foundation-hub [data-fp-exclude-progress='1'][data-fp-path]").forEach(function(el){
       var p = el.getAttribute("data-fp-path");
       if (p && openedSet.has(normalizePath(p))) el.classList.add("is-opened");
     });
