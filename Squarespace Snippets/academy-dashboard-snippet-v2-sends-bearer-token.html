@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.3.0 — left nav, one section at a time)
+PASTE INSTRUCTIONS (v2.4.0 — left nav, Light & Logic, child sections)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.3.0 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.4.0 / based on v1.3.54) — left nav, one section at a time
+v2.4.0: Light & Logic nav item; Applied Learning and RPS child sections.
 v2.3.0: Left nav + one section in the main area; titled tiles; hash + localStorage.
 v2.2.4: Badge requirements — active days are any three days after join, not the trial fortnight.
 v2.2.3: Applied Learning Light & Logic issue 8 Judgement (tile 08) live — honest-photography-judgement.
@@ -2095,6 +2096,35 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   html.ar-academy .ar-dash-ebook-card {
     margin-top: 16px;
   }
+  html.ar-academy .ar-dash-crumb {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #8a9099;
+  }
+  html.ar-academy .ar-dash-crumb[hidden] { display: none !important; }
+  html.ar-academy .ar-dash-nav__btn.is-parent-current {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: #fff;
+    font-weight: 700;
+  }
+  html.ar-academy .ar-dash-nav__child {
+    margin-left: 18px;
+    width: calc(100% - 18px);
+    min-height: 36px;
+    font-size: 13px;
+    color: #a9aeb5;
+    font-weight: 500;
+  }
+  html.ar-academy .ar-dash-nav__child.is-active {
+    background: #2a1a08;
+    box-shadow: inset 2px 0 0 #E57200;
+    color: #fff;
+    font-weight: 700;
+  }
+  html.ar-academy .ar-dash-rps-group.is-dim { opacity: 0.55; }
   @media (max-width: 899px) {
     html.ar-academy .ar-dash-layout { flex-direction: column; gap: 12px; }
     html.ar-academy .ar-dash-nav { display: none; width: 100%; flex: none; }
@@ -2700,6 +2730,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
           <div class="ar-dash-nav__items" id="ar-dash-nav-items"></div>
         </nav>
         <div class="ar-dash-stage" id="ar-dash-stage">
+          <p class="ar-dash-crumb" id="ar-dash-crumb" hidden></p>
           <h1 class="ar-dash-heading" id="ar-dash-heading">Summary</h1>
           <section class="ar-dash-panel is-active" data-ar-dash-panel="summary" id="ar-dash-panel-summary">
 
@@ -3216,6 +3247,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
           <section class="ar-dash-panel" data-ar-dash-panel="applied-learning" id="ar-dash-panel-applied-learning" hidden>
             <div id="ar-applied-titled-grid" class="ar-dash-titled"></div>
           </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="light-and-logic" id="ar-dash-panel-light-and-logic" hidden>
+            <div id="ar-light-titled-grid" class="ar-dash-titled"></div>
+          </section>
           <section class="ar-dash-panel" data-ar-dash-panel="rps" id="ar-dash-panel-rps" hidden>
             <div id="ar-rps-titled-grid" class="ar-dash-titled"></div>
           </section>
@@ -3297,6 +3331,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     { id: 'critiques', label: 'Photo Critiques', lock: false },
     { id: 'feedback', label: 'Feedback & 1-2-1', lock: false },
     { id: 'applied-learning', label: 'Applied Learning', lock: true },
+    { id: 'light-and-logic', label: 'Light & Logic', lock: true },
     { id: 'rps', label: 'RPS Accreditation', lock: true },
     { id: 'advice', label: 'Advice', lock: true },
     { id: 'help', label: 'Help', lock: false },
@@ -3304,11 +3339,41 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     { id: 'account', label: 'My Account', lock: false }
   ];
   var STORE = 'ar-dash-section-v1';
+  var APPLIED_CATS = [
+    ['portraits-headshots', 'Portraits & Headshots'],
+    ['product-commercial', 'Product & Commercial'],
+    ['property-interiors', 'Property & Interiors'],
+    ['night-astro-natural-light', 'Night, Astro & Natural Light'],
+    ['close-up-food', 'Close-up & Food'],
+    ['wildlife-nature-seasons', 'Wildlife, Nature & Seasons'],
+    ['landscape-travel-street-sport', 'Landscape, Travel, Street & Sport'],
+    ['editing-workflow', 'Editing & Workflow']
+  ];
+  var RPS_PANEL = ['successful-panels', 'how-to-plan-an-lrps-panel', 'how-to-plan-an-arps-panel', 'building-rps-panel-case-study'];
+  var RPS_MENTOR = ['rps-mentoring-signup', 'monthly-assignment-mentoring'];
+  var currentId = 'summary';
+  var currentChild = '';
   var navItems = document.getElementById('ar-dash-nav-items');
   var heading = document.getElementById('ar-dash-heading');
+  var crumb = document.getElementById('ar-dash-crumb');
   var btn = document.getElementById('ar-dash-sections-btn');
   var nav = document.getElementById('ar-dash-nav');
   if (!navItems || !heading) return;
+
+  function rowLabel(row) {
+    var el = row.querySelector('.ar-applied-learning-category-label');
+    return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  }
+  function slugForLabel(label) {
+    var hit = '';
+    APPLIED_CATS.forEach(function(p) { if (p[1] === label) hit = p[0]; });
+    return hit;
+  }
+  function labelForSlug(slug) {
+    var hit = '';
+    APPLIED_CATS.forEach(function(p) { if (p[0] === slug) hit = p[1]; });
+    return hit;
+  }
 
   function paidLocked() {
     var el = document.getElementById('arp-practice-packs-tile');
@@ -3355,6 +3420,14 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var am = ap.match(/(\d+)\s*\/\s*50/);
       return am ? am[1] + ' / 50' : '–';
     }
+    if (id === 'light-and-logic') {
+      var ln = 0;
+      document.querySelectorAll('#ar-applied-learning-mini-grid .ar-applied-learning-category-row').forEach(function(row) {
+        if (!/light\s*&\s*logic/i.test(rowLabel(row))) return;
+        ln += row.querySelectorAll('.ar-applied-learning-cube.status-opened').length;
+      });
+      return ln + ' / 9';
+    }
     if (id === 'rps') {
       var rp = txt('ar-rps-progress-title');
       var rm = rp.match(/(\d+)\s*\/\s*10/);
@@ -3399,6 +3472,85 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     dest.setAttribute('data-ar-mounted', '1');
   }
 
+  function splitLightLogic() {
+    var applied = document.getElementById('ar-applied-titled-grid');
+    var light = document.getElementById('ar-light-titled-grid');
+    if (!applied || !light) return;
+    light.innerHTML = '';
+    applied.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
+      if (/light\s*&\s*logic/i.test(rowLabel(row))) light.appendChild(row);
+    });
+  }
+
+  function filterApplied(childSlug) {
+    if (!childSlug) return;
+    var applied = document.getElementById('ar-applied-titled-grid');
+    if (!applied) return;
+    applied.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
+      if (slugForLabel(rowLabel(row)) !== childSlug) row.remove();
+    });
+  }
+
+  function layoutRps(childSlug) {
+    var dest = document.getElementById('ar-rps-titled-grid');
+    if (!dest) return;
+    var cubes = Array.prototype.slice.call(dest.querySelectorAll('.ar-rps-cube'));
+    if (!cubes.length) return;
+    dest.innerHTML = '';
+    var panel = [];
+    var ment = [];
+    var soon = [];
+    cubes.forEach(function(c) {
+      var link = c.getAttribute('data-rps-link') || '';
+      if (c.classList.contains('status-coming-soon') || !link) soon.push(c);
+      else if (RPS_MENTOR.indexOf(link) >= 0) ment.push(c);
+      else panel.push(c);
+    });
+    function group(title, list, dim) {
+      if (!list.length) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'ar-dash-rps-group' + (dim ? ' is-dim' : '');
+      wrap.innerHTML = '<div class="ar-applied-learning-category-label"></div>';
+      wrap.firstChild.textContent = title;
+      var box = document.createElement('div');
+      box.className = 'ar-rps-cubes';
+      list.forEach(function(c) { box.appendChild(c); });
+      wrap.appendChild(box);
+      dest.appendChild(wrap);
+    }
+    if (!childSlug) {
+      group('Panel Guides', panel);
+      group('Mentoring', ment);
+      group('Coming soon', soon, true);
+    } else if (childSlug === 'panel-guides') group('Panel Guides', panel);
+    else if (childSlug === 'mentoring') group('Mentoring', ment);
+  }
+
+  function appliedChildCount(label) {
+    var n = 0;
+    var t = 0;
+    document.querySelectorAll('#ar-applied-learning-mini-grid .ar-applied-learning-category-row').forEach(function(row) {
+      if (rowLabel(row) !== label) return;
+      row.querySelectorAll('.ar-applied-learning-cube').forEach(function(c) {
+        t += 1;
+        if (c.classList.contains('status-opened')) n += 1;
+      });
+    });
+    return t ? (n + ' / ' + t) : '–';
+  }
+
+  function rpsChildCount(links) {
+    var n = 0;
+    var t = 0;
+    links.forEach(function(id) {
+      var el = document.querySelector('#arp-rps-accreditation-tile .ar-rps-cube[data-rps-link="' + id + '"]');
+      if (!el) return;
+      t += 1;
+      if (el.classList.contains('status-opened')) n += 1;
+    });
+    return t ? (n + ' / ' + t) : '–';
+  }
+
   function refreshMounts() {
     copyTitled('#ar-modules-mini-grid', 'ar-core-titled-grid', ['camera', 'gear', 'composition', 'genre']);
     copyTitled('#ar-modules-mini-grid', 'ar-practise-assign-grid', ['assignment']);
@@ -3430,6 +3582,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
     copyTitled('#ar-applied-learning-mini-grid', 'ar-applied-titled-grid');
     copyTitled('.ar-rps-mini-grid', 'ar-rps-titled-grid');
+    splitLightLogic();
+    if (currentId === 'applied-learning') filterApplied(currentChild);
+    if (currentId === 'rps') layoutRps(currentChild);
     mountOnce('arp-ebook-tile', 'ar-core-ebook-mount');
     mountOnce('arp-photo-critiques-help-tile', 'ar-critiques-mount');
     mountOnce('arp-photo-critiques-tile', 'ar-critiques-mount');
@@ -3455,68 +3610,128 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
   }
 
-  function show(id) {
+  function show(id, childSlug) {
     var item = null;
     ITEMS.forEach(function(it) { if (it.id === id) item = it; });
     if (!item) item = ITEMS[0];
+    childSlug = childSlug || '';
+    if (item.id === 'applied-learning' && childSlug && !labelForSlug(childSlug)) childSlug = '';
+    if (item.id === 'rps' && childSlug && childSlug !== 'panel-guides' && childSlug !== 'mentoring') childSlug = '';
+    if (item.id !== 'applied-learning' && item.id !== 'rps') childSlug = '';
+    currentId = item.id;
+    currentChild = childSlug;
     document.querySelectorAll('.ar-dash-panel').forEach(function(p) {
       var on = p.getAttribute('data-ar-dash-panel') === item.id;
       p.classList.toggle('is-active', on);
       if (on) p.removeAttribute('hidden');
       else p.setAttribute('hidden', 'hidden');
     });
-    navItems.querySelectorAll('.ar-dash-nav__btn').forEach(function(b) {
-      var on = b.getAttribute('data-ar-dash-id') === item.id;
-      b.classList.toggle('is-active', on);
-      if (on) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
-    });
-    heading.textContent = item.label;
+    var head = item.label;
+    if (item.id === 'applied-learning' && childSlug) head = labelForSlug(childSlug);
+    if (item.id === 'rps' && childSlug === 'panel-guides') head = 'Panel Guides';
+    if (item.id === 'rps' && childSlug === 'mentoring') head = 'Mentoring';
+    heading.textContent = head;
+    if (crumb) {
+      if (childSlug && item.id === 'applied-learning') {
+        crumb.hidden = false;
+        crumb.textContent = 'Applied Learning ›';
+      } else if (childSlug && item.id === 'rps') {
+        crumb.hidden = false;
+        crumb.textContent = 'RPS Accreditation ›';
+      } else {
+        crumb.hidden = true;
+        crumb.textContent = '';
+      }
+    }
     if (btn) {
-      btn.textContent = 'Sections: ' + item.label + ' ▾';
+      btn.textContent = 'Sections: ' + head + ' ▾';
       btn.setAttribute('aria-expanded', 'false');
     }
     if (nav) nav.classList.remove('is-open');
-    try { history.replaceState(null, '', '#' + item.id); } catch (e) {}
-    try { localStorage.setItem(STORE, item.id); } catch (e) {}
+    var hash = childSlug ? (item.id + '/' + childSlug) : item.id;
+    try { history.replaceState(null, '', '#' + hash); } catch (e) {}
+    try { localStorage.setItem(STORE, hash); } catch (e2) {}
     var stage = document.getElementById('ar-dash-stage');
     if (stage && stage.getBoundingClientRect().top < 0) {
-      try { stage.scrollIntoView({ block: 'start' }); } catch (e2) {}
+      try { stage.scrollIntoView({ block: 'start' }); } catch (e3) {}
     }
     refreshMounts();
+    paintNav();
+  }
+
+  function childButtons(parentId) {
+    if (parentId === 'applied-learning') {
+      return APPLIED_CATS.map(function(p) {
+        return '<button type="button" class="ar-dash-nav__btn ar-dash-nav__child" data-ar-dash-parent="applied-learning" data-ar-dash-child="' + p[0] + '">' +
+          '<span class="ar-dash-nav__label">' + p[1] + '</span>' +
+          '<span class="ar-dash-nav__pill" data-ar-dash-child-pill="applied-learning/' + p[0] + '">' + appliedChildCount(p[1]) + '</span>' +
+          '</button>';
+      }).join('');
+    }
+    if (parentId === 'rps') {
+      return '<button type="button" class="ar-dash-nav__btn ar-dash-nav__child" data-ar-dash-parent="rps" data-ar-dash-child="panel-guides">' +
+        '<span class="ar-dash-nav__label">Panel Guides</span>' +
+        '<span class="ar-dash-nav__pill" data-ar-dash-child-pill="rps/panel-guides">' + rpsChildCount(RPS_PANEL) + '</span></button>' +
+        '<button type="button" class="ar-dash-nav__btn ar-dash-nav__child" data-ar-dash-parent="rps" data-ar-dash-child="mentoring">' +
+        '<span class="ar-dash-nav__label">Mentoring</span>' +
+        '<span class="ar-dash-nav__pill" data-ar-dash-child-pill="rps/mentoring">' + rpsChildCount(RPS_MENTOR) + '</span></button>';
+    }
+    return '';
   }
 
   function paintNav() {
     var locked = paidLocked();
     navItems.innerHTML = ITEMS.map(function(it) {
       var lock = it.lock && locked;
-      return '<button type="button" class="ar-dash-nav__btn" data-ar-dash-id="' + it.id + '">' +
+      var isOn = currentId === it.id;
+      var childOn = isOn && currentChild;
+      var cls = 'ar-dash-nav__btn' + (isOn && !childOn ? ' is-active' : '') + (childOn ? ' is-parent-current' : '');
+      var aria = (isOn && !childOn) ? ' aria-current="page"' : '';
+      var html = '<button type="button" class="' + cls + '" data-ar-dash-id="' + it.id + '"' + aria + '>' +
         '<span class="ar-dash-nav__dot"></span>' +
         '<span class="ar-dash-nav__label">' + it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '') + '</span>' +
         '<span class="ar-dash-nav__pill" data-ar-dash-pill="' + it.id + '">' + countFor(it.id) + '</span>' +
         '</button>';
+      if (isOn) html += childButtons(it.id);
+      return html;
     }).join('');
+    navItems.querySelectorAll('[data-ar-dash-child]').forEach(function(b) {
+      var on = b.getAttribute('data-ar-dash-child') === currentChild;
+      b.classList.toggle('is-active', on);
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
   }
 
-  function initialId() {
-    var hash = String(location.hash || '').replace('#', '');
-    if (hash) {
-      var hit = null;
-      ITEMS.forEach(function(it) { if (it.id === hash) hit = it.id; });
-      if (hit) return hit;
-    }
+  function parseSection(raw) {
+    var hash = String(raw || '').replace('#', '');
+    var parts = hash.split('/');
+    var id = parts[0] || '';
+    var child = parts[1] || '';
+    var hit = null;
+    ITEMS.forEach(function(it) { if (it.id === id) hit = it.id; });
+    if (!hit) return null;
+    return { id: hit, child: child };
+  }
+
+  function initialSection() {
+    var fromHash = parseSection(location.hash);
+    if (fromHash) return fromHash;
     try {
-      var saved = localStorage.getItem(STORE);
-      var ok = null;
-      ITEMS.forEach(function(it) { if (it.id === saved) ok = saved; });
-      if (ok) return ok;
+      var fromStore = parseSection(localStorage.getItem(STORE) || '');
+      if (fromStore) return fromStore;
     } catch (e) {}
-    return 'summary';
+    return { id: 'summary', child: '' };
   }
 
   paintNav();
   navItems.addEventListener('click', function(ev) {
-    var b = ev.target.closest('.ar-dash-nav__btn');
+    var childBtn = ev.target.closest('[data-ar-dash-child]');
+    if (childBtn) {
+      show(childBtn.getAttribute('data-ar-dash-parent'), childBtn.getAttribute('data-ar-dash-child'));
+      return;
+    }
+    var b = ev.target.closest('[data-ar-dash-id]');
     if (b) show(b.getAttribute('data-ar-dash-id'));
   });
   if (btn) {
@@ -3533,12 +3748,20 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     ev.preventDefault();
     show(go.getAttribute('data-ar-dash-goto'));
   });
-  show(initialId());
+  var boot = initialSection();
+  show(boot.id, boot.child);
   window.__arDashNavShow = show;
   window.__arDashNavRefresh = function() {
     refreshMounts();
     navItems.querySelectorAll('[data-ar-dash-pill]').forEach(function(el) {
       el.textContent = countFor(el.getAttribute('data-ar-dash-pill'));
+    });
+    navItems.querySelectorAll('[data-ar-dash-child-pill]').forEach(function(el) {
+      var key = el.getAttribute('data-ar-dash-child-pill') || '';
+      if (key.indexOf('applied-learning/') === 0) {
+        el.textContent = appliedChildCount(labelForSlug(key.split('/')[1]));
+      } else if (key === 'rps/panel-guides') el.textContent = rpsChildCount(RPS_PANEL);
+      else if (key === 'rps/mentoring') el.textContent = rpsChildCount(RPS_MENTOR);
     });
     var locked = paidLocked();
     ITEMS.forEach(function(it) {

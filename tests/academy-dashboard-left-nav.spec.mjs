@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dashPath = path.join(root, 'Squarespace Snippets', 'academy-dashboard-snippet-v2-sends-bearer-token.html');
-const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-dashboard-left-nav';
+const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-nav-children';
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const ITEMS = [
@@ -16,6 +16,7 @@ const ITEMS = [
   ['critiques', 'Photo Critiques'],
   ['feedback', 'Feedback & 1-2-1'],
   ['applied-learning', 'Applied Learning'],
+  ['light-and-logic', 'Light & Logic'],
   ['rps', 'RPS Accreditation'],
   ['advice', 'Advice'],
   ['help', 'Help'],
@@ -79,7 +80,7 @@ test('desktop 1440: Summary active, 12 sections, hash, bookmarks under each', as
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
-  await expect(page.locator('.ar-dash-nav__btn')).toHaveCount(12);
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id]')).toHaveCount(13);
 
   const summaryBtn = page.locator('.ar-dash-nav__btn[data-ar-dash-id="summary"]');
   await expect(summaryBtn).toHaveAttribute('aria-current', 'page');
@@ -110,6 +111,7 @@ test('trial locks paid nav items and still opens the section', async ({ page }) 
   await page.setContent(fixtureHtml({ trial: true }), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
   await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="practise"]')).toContainText('🔒');
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="light-and-logic"]')).toContainText('🔒');
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="practise"]').click();
   await expect(page.locator('#ar-dash-heading')).toHaveText('Practise');
   await expect(page.locator('[data-ar-dash-panel="practise"]')).toBeVisible();
@@ -143,4 +145,61 @@ test('hash #exams opens Exams on fresh load', async ({ page }) => {
   await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
   await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="exams"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#ar-dash-heading')).toHaveText('Exams & Certificates');
+});
+
+test('Light & Logic is its own section; Applied Learning drops that row', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="light-and-logic"]').click();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Light & Logic');
+  await expect(page.locator('#ar-light-titled-grid .ar-applied-learning-cube')).toHaveCount(9);
+  await expect(page.locator('#ar-applied-titled-grid')).toBeHidden();
+  await page.screenshot({ path: path.join(SHOTS, 'desktop-light-and-logic.png'), fullPage: true });
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="applied-learning"]').click();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Applied Learning');
+  await expect(page.locator('#ar-applied-titled-grid')).toContainText('Portraits & Headshots');
+  await expect(page.locator('#ar-applied-titled-grid')).not.toContainText('Light & Logic');
+  await expect(page.locator('[data-ar-dash-child]')).toHaveCount(8);
+  await page.screenshot({ path: path.join(SHOTS, 'desktop-applied-parent.png'), fullPage: true });
+
+  await page.locator('[data-ar-dash-child="portraits-headshots"]').click();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Portraits & Headshots');
+  await expect(page.locator('#ar-dash-crumb')).toHaveText('Applied Learning ›');
+  await expect(page).toHaveURL(/#applied-learning\/portraits-headshots/);
+  await expect(page.locator('#ar-applied-titled-grid .ar-applied-learning-category-row')).toHaveCount(1);
+  await expect(page.locator('#ar-applied-titled-grid')).toContainText('Portraits & Headshots');
+  await expect(page.locator('#ar-applied-titled-grid')).not.toContainText('Product & Commercial');
+  await page.screenshot({ path: path.join(SHOTS, 'desktop-applied-child.png'), fullPage: true });
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="summary"]').click();
+  await expect(page.locator('[data-ar-dash-child]')).toHaveCount(0);
+});
+
+test('RPS children and #rps/mentoring fresh load', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('RPS Accreditation');
+  await expect(page.locator('#ar-rps-titled-grid')).toContainText('Panel Guides');
+  await expect(page.locator('#ar-rps-titled-grid')).toContainText('Mentoring');
+  await expect(page.locator('#ar-rps-titled-grid')).toContainText('Coming soon');
+  await expect(page.locator('[data-ar-dash-child]')).toHaveCount(2);
+  await page.screenshot({ path: path.join(SHOTS, 'desktop-rps-parent.png'), fullPage: true });
+
+  await page.locator('[data-ar-dash-child="mentoring"]').click();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Mentoring');
+  await expect(page.locator('#ar-dash-crumb')).toHaveText('RPS Accreditation ›');
+  await expect(page).toHaveURL(/#rps\/mentoring/);
+  await expect(page.locator('#ar-rps-titled-grid')).toContainText('Mentoring');
+  await expect(page.locator('#ar-rps-titled-grid')).not.toContainText('Coming soon');
+  await expect(page.locator('#ar-rps-titled-grid')).not.toContainText('Panel Guides');
+  await page.screenshot({ path: path.join(SHOTS, 'desktop-rps-child.png'), fullPage: true });
+
+  await page.setContent(fixtureHtml({ hash: 'rps/mentoring' }), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Mentoring');
+  await expect(page.locator('[data-ar-dash-child="mentoring"]')).toHaveAttribute('aria-current', 'page');
 });
