@@ -242,6 +242,12 @@ test('titled tiles are real hrefs (no click-forward)', async ({ page }) => {
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
   const rps = page.locator('#ar-rps-titled-grid a.ar-fp-mod-btn').first();
   await expect(rps).toHaveAttribute('href', /alanranger\.com/);
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="advice"]').click();
+  const advice = page.locator('#ar-advice-titled-grid a.ar-fp-mod-btn');
+  await expect(advice).toHaveCount(5);
+  await expect(advice.first()).toHaveAttribute('href', /how-to-back-up-photos/);
+  await expect(advice.first()).toContainText(/Backing up photos/i);
 });
 
 test('Photo Critiques nav goes to CRITIQUE_PAGE and never activates a panel', async ({ page }) => {
