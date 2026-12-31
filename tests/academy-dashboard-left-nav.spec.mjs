@@ -362,6 +362,33 @@ test('RPS 04–06 have number badges; Feedback and Account have no dash pills', 
   await page.screenshot({ path: path.join(SHOTS, 'desktop-rps-badges.png'), fullPage: true });
 });
 
+test('Practise packs use Applied Learning opened/unopened colours', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await page.evaluate(() => {
+    var src = document.getElementById('ar-practice-packs-mini-grid');
+    src.innerHTML = '<div class="ar-practice-pack-category-row"><div class="ar-practice-pack-category-cubes">'
+      + '<a class="ar-practice-pack-cube status-opened" data-pack-url="/p1" title="Pack One">01</a>'
+      + '<a class="ar-practice-pack-cube status-not-opened" data-pack-url="/p2" title="Pack Two">02</a>'
+      + '</div></div>';
+    src.style.display = 'block';
+    if (window.__arDashInvalidateTitled) window.__arDashInvalidateTitled(['ar-practise-packs-grid']);
+    window.__arDashNavShow('practise', '', { skipHistory: true });
+  });
+  await page.waitForSelector('#ar-practise-packs-grid .ar-fp-mod-btn');
+  const opened = page.locator('#ar-practise-packs-grid .ar-fp-mod-btn.is-opened').first();
+  const unopened = page.locator('#ar-practise-packs-grid .ar-fp-mod-btn:not(.is-opened)').first();
+  await expect(opened).toBeVisible();
+  await expect(unopened).toBeVisible();
+  const openedBg = await opened.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const unopenedBg = await unopened.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(openedBg).toBe('rgb(20, 40, 25)');
+  expect(unopenedBg).not.toMatch(/229,\s*114,\s*0/);
+  const unopenedCnt = await unopened.locator('.ar-fp-mod-btn__cnt').evaluate((el) => getComputedStyle(el).color);
+  expect(unopenedCnt).toMatch(/229,\s*114,\s*0/);
+});
+
 test('launcher ?go=1 auto-opens the critique app', async ({ page }) => {
   const launch = fs.readFileSync(launcherPath, 'utf8');
   await page.route('https://alanranger-modules.vercel.app/api/photo-critique/create-session', async (route) => {
