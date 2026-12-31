@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.6.1 — Advice titled tiles, left nav grids, critiques → member page)
+PASTE INSTRUCTIONS (v2.6.2 — Composition Framework #00 opened colour + tracking)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.6.1 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.6.2 / based on v1.3.54) — left nav, one section at a time
+v2.6.2: Composition Framework #00 is tracked and paints opened (still excluded from 10/60 and Core 45).
 v2.6.1: Advice Gear/Files/Rights links use the same Foundation titled tiles as Core Modules.
 v2.6.0: 3-col titled grids (inline flex override); case-insensitive Applied children; nav 260px nowrap pills; scroll h1 below header; titled tiles are real hrefs + shared tracking (no click-forward); Photo Critiques nav goes to CRITIQUE_PAGE.
 v2.5.1: Titled tiles keep original classes/hrefs and click the Summary source cube (navigate + track).
@@ -1836,6 +1837,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     color: #f5e3b0;
     box-shadow: 0 2px 8px rgba(198, 155, 84, 0.25);
   }
+  html.ar-academy .ar-module-cube.ar-module-cube--framework.status-opened {
+    background: var(--ar-orange, #E57200);
+    color: #fff;
+    border-color: rgba(229, 114, 0, 0.3);
+  }
   html.ar-academy .ar-module-cube.ar-module-cube--framework.is-pending {
     opacity: 0.75;
     cursor: default;
@@ -3450,6 +3456,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     if (id === 'core-modules') {
       var n = 0;
       document.querySelectorAll('#ar-modules-mini-grid [data-module-category].status-opened').forEach(function(c) {
+        if (c.getAttribute('data-exclude-progress') === '1') return;
         var cat = c.getAttribute('data-module-category');
         if (cat && cat !== 'assignment') n += 1;
       });
@@ -9270,6 +9277,8 @@ function computeTrackFillPct(badges, progressPct) {
       return path;
     }
 
+    var COMPOSITION_FRAMEWORK_PATH = '/blog-on-photography/photography-composition-framework';
+
     function persistCubeOpen(normalizedUrl, category, title, navigateUrl, cubeEl) {
       var opened = window.__arDashOpened;
       var ms = window.__arDashMs;
@@ -9281,6 +9290,7 @@ function computeTrackFillPct(badges, progressPct) {
         if (u === normalizedUrl) {
           el.classList.remove('status-not-opened');
           el.classList.add('status-opened');
+          el.classList.add('is-opened');
         }
       });
       if (globalThis.__arDashboardGhostMode || !ms || !globalThis.__arMsReader) return;
@@ -9302,6 +9312,7 @@ function computeTrackFillPct(badges, progressPct) {
           if (globalThis.__arMsReader.patchJson) globalThis.__arMsReader.patchJson(memberJson, persistBundle.rawJson);
         } catch (err) {
           cubeEl.classList.remove('status-opened');
+          cubeEl.classList.remove('is-opened');
           cubeEl.classList.add('status-not-opened');
           delete opened[normalizedUrl];
         }
@@ -9319,8 +9330,8 @@ function computeTrackFillPct(badges, progressPct) {
           e.preventDefault();
           return;
         }
-        if (cube.getAttribute('data-exclude-progress') === '1') {
-          if (!cube.getAttribute('href') || cube.classList.contains('is-pending')) e.preventDefault();
+        if (cube.getAttribute('data-exclude-progress') === '1' && (!cube.getAttribute('href') || cube.classList.contains('is-pending'))) {
+          e.preventDefault();
           return;
         }
         var isPack = cube.classList.contains('ar-practice-pack-cube');
@@ -9667,7 +9678,7 @@ function computeTrackFillPct(badges, progressPct) {
       const normalizedKeysBeforeFallback = new Set();
       Object.keys(opened).forEach(function(key) {
         const normalizedKey = normalizePath(key);
-        if (DEFINITIVE_MODULE_URLS.includes(normalizedKey)) {
+        if (DEFINITIVE_MODULE_URLS.includes(normalizedKey) || normalizedKey === COMPOSITION_FRAMEWORK_PATH) {
           normalizedKeysBeforeFallback.add(normalizedKey);
         }
       });
@@ -9755,15 +9766,15 @@ function computeTrackFillPct(badges, progressPct) {
         const path = normalizePath(item.url);
         updateDebugPanel('Checking URL: ' + item.url + ' → normalized: ' + path, null);
         
-        // Only process if it's in the definitive module list (using normalized path)
-        if (DEFINITIVE_MODULE_URLS.includes(path)) {
+        // Track 60 modules + Composition Framework #00 (framework is painted, not counted)
+        if (DEFINITIVE_MODULE_URLS.includes(path) || path === COMPOSITION_FRAMEWORK_PATH) {
           if (opened[path]) {
             updateDebugPanel('✓ Already tracked: ' + path, null);
             // Do NOT update lastAt here - that should only happen on the module page script
             // Dashboard only creates missing entries, never updates existing ones
           } else {
             // Get category from the definitive mapping
-            const category = MODULE_CATEGORY_MAP[path];
+            const category = MODULE_CATEGORY_MAP[path] || (path === COMPOSITION_FRAMEWORK_PATH ? 'composition' : null);
             
             if (category) {
               const nowIso = item.date || new Date().toISOString();
@@ -9866,8 +9877,9 @@ function computeTrackFillPct(badges, progressPct) {
         const isModule = DEFINITIVE_MODULE_URLS.includes(normalizedKey);
         const isPracticePack = PRACTICE_PACK_URLS_FOR_FILTER.includes(normalizedKey);
         const isChecklist = CHECKLIST_URLS_FOR_FILTER.includes(normalizedKey);
+        const isFramework = normalizedKey === COMPOSITION_FRAMEWORK_PATH;
         
-        if (isModule || isPracticePack || isChecklist) {
+        if (isModule || isPracticePack || isChecklist || isFramework) {
           // Use normalized key (this migrates legacy keys to normalized format)
           // If normalized key already exists, prefer the one with earlier 'at' timestamp
           if (!filteredOpenedForSave[normalizedKey] || 
@@ -10052,16 +10064,21 @@ function computeTrackFillPct(badges, progressPct) {
           gridHtml += '<div class="ar-module-category-label" style="font-size:11px; font-weight:600; color:rgba(255,255,255,0.5); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;">' + group.label + '</div>';
           gridHtml += '<div class="ar-module-category-cubes" style="display:flex; flex-wrap:wrap; gap:4px;">';
 
-          // Composition Framework tile 0 (left of #26) — excluded from progress / 60-module count
+          // Composition Framework tile 0 (left of #26) — tracked/painted, excluded from 60/10
           if (group.name === 'composition') {
             var fwTitle = 'Composition Framework — SEE → FEEL → TECHNIQUE. How Intention, Restraint, Observation & Judgement connect the 10 lessons';
             var fwUrl = (typeof window !== 'undefined' && window.__AR_COMPOSITION_FRAMEWORK_URL)
               ? String(window.__AR_COMPOSITION_FRAMEWORK_URL)
-              : 'https://www.alanranger.com/blog-on-photography/photography-composition-framework';
+              : 'https://www.alanranger.com' + COMPOSITION_FRAMEWORK_PATH;
+            var fwPath = dashNormPath(fwUrl);
+            if (!fwPath || fwPath === '/') fwPath = COMPOSITION_FRAMEWORK_PATH;
+            var fwOpened = !!(opened[fwPath] || opened[COMPOSITION_FRAMEWORK_PATH] || opened[fwUrl]);
+            var fwStatus = fwOpened ? ' status-opened' : ' status-not-opened';
             var safeFwTitle = (typeof escapeHtml === 'function') ? escapeHtml(fwTitle) : fwTitle.replace(/"/g, '&quot;');
+            var safeFwPath = (typeof escapeHtml === 'function') ? escapeHtml(fwPath) : fwPath.replace(/"/g, '&quot;');
             if (fwUrl) {
               var safeFwHref = (typeof escapeHtml === 'function') ? escapeHtml(fwUrl) : fwUrl.replace(/"/g, '&quot;');
-              gridHtml += '<a href="' + safeFwHref + '" class="ar-module-cube ar-module-cube--framework" data-exclude-progress="1" data-module-number="0" data-module-category="composition" title="' + safeFwTitle + '">0</a>';
+              gridHtml += '<a href="' + safeFwHref + '" class="ar-module-cube ar-module-cube--framework' + fwStatus + '" data-exclude-progress="1" data-module-url="' + safeFwPath + '" data-module-number="0" data-module-category="composition" title="' + safeFwTitle + '">0</a>';
             } else {
               gridHtml += '<span class="ar-module-cube ar-module-cube--framework is-pending" data-exclude-progress="1" data-module-number="0" data-module-category="composition" title="' + safeFwTitle + ' (link coming soon)">0</span>';
             }

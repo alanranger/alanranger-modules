@@ -72,7 +72,7 @@ ${storeBoot}
   var mods = document.getElementById('ar-modules-mini-grid');
   if (mods) {
     mods.style.display = 'block';
-    mods.innerHTML = '<div class="ar-module-category-row"><div class="ar-module-category-label">camera</div><div class="ar-module-category-cubes" style="display:flex; flex-wrap:wrap; gap:4px;"><a href="https://www.alanranger.com/mod-1" class="ar-module-cube status-opened" data-module-url="/mod-1" data-module-category="camera" title="Aperture">01</a><a href="https://www.alanranger.com/mod-2" class="ar-module-cube status-not-opened" data-module-url="/mod-2" data-module-category="camera" title="Shutter">02</a><a href="https://www.alanranger.com/mod-3" class="ar-module-cube status-not-opened" data-module-url="/mod-3" data-module-category="camera" title="ISO">03</a></div></div><div class="ar-module-category-row"><div class="ar-module-category-label">assignment</div><div class="ar-module-category-cubes"><a href="https://www.alanranger.com/mod-46" class="ar-module-cube status-not-opened" data-module-url="/mod-46" data-module-category="assignment" title="Assignment 1">46</a></div></div>';
+    mods.innerHTML = '<div class="ar-module-category-row"><div class="ar-module-category-label">camera</div><div class="ar-module-category-cubes" style="display:flex; flex-wrap:wrap; gap:4px;"><a href="https://www.alanranger.com/mod-1" class="ar-module-cube status-opened" data-module-url="/mod-1" data-module-category="camera" title="Aperture">01</a><a href="https://www.alanranger.com/mod-2" class="ar-module-cube status-not-opened" data-module-url="/mod-2" data-module-category="camera" title="Shutter">02</a><a href="https://www.alanranger.com/mod-3" class="ar-module-cube status-not-opened" data-module-url="/mod-3" data-module-category="camera" title="ISO">03</a></div></div><div class="ar-module-category-row"><div class="ar-module-category-label">10 Composition Guide Modules</div><div class="ar-module-category-cubes"><a href="https://www.alanranger.com/blog-on-photography/photography-composition-framework" class="ar-module-cube ar-module-cube--framework status-opened" data-exclude-progress="1" data-module-url="/blog-on-photography/photography-composition-framework" data-module-number="0" data-module-category="composition" title="Composition Framework — SEE → FEEL → TECHNIQUE. How Intention, Restraint, Observation & Judgement connect the 10 lessons">0</a></div></div><div class="ar-module-category-row"><div class="ar-module-category-label">assignment</div><div class="ar-module-category-cubes"><a href="https://www.alanranger.com/mod-46" class="ar-module-cube status-not-opened" data-module-url="/mod-46" data-module-category="assignment" title="Assignment 1">46</a></div></div>';
   }
   var examsGrid = document.getElementById('ar-exams-mini-grid');
   if (examsGrid) {
@@ -213,6 +213,18 @@ test('RPS children and #rps/mentoring fresh load', async ({ page }) => {
   await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
   await expect(page.locator('#ar-dash-heading')).toHaveText('Mentoring');
   await expect(page.locator('[data-ar-dash-child="mentoring"]')).toHaveAttribute('aria-current', 'page');
+});
+
+test('Composition Framework #00 paints opened and stays out of Core 45', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="core-modules"] .ar-dash-nav__pill')).toHaveText('1 / 45');
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="core-modules"]').click();
+  const fw = page.locator('#ar-core-titled-grid a[data-module-number="0"]');
+  await expect(fw).toHaveAttribute('href', /photography-composition-framework/);
+  await expect(fw).toHaveClass(/is-opened/);
+  await expect(fw).toHaveAttribute('data-exclude-progress', '1');
 });
 
 test('titled tiles are real hrefs (no click-forward)', async ({ page }) => {
