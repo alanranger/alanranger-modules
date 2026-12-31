@@ -215,6 +215,30 @@ test('RPS children and #rps/mentoring fresh load', async ({ page }) => {
   await expect(page.locator('[data-ar-dash-child="mentoring"]')).toHaveAttribute('aria-current', 'page');
 });
 
+test('section intros, larger subheads, spacer; Summary has no intro', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await expect(page.locator('#ar-dash-intro')).toBeHidden();
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="core-modules"]').click();
+  await expect(page.locator('#ar-dash-intro')).toBeVisible();
+  await expect(page.locator('#ar-dash-intro')).toContainText('45 taught Foundation modules');
+  const coreLabel = page.locator('#ar-core-titled-grid .ar-module-category-label').first();
+  await expect(coreLabel).toBeVisible();
+  const labelSize = await coreLabel.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(labelSize).toBeGreaterThanOrEqual(14);
+  await expect(page.locator('#ar-core-titled-grid .ar-dash-cat-desc').first()).toContainText('Exposure, aperture');
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="practise"]').click();
+  await expect(page.locator('#ar-dash-intro')).toContainText('Practice Packs');
+  const footerGap = await page.locator('#ar-dash-footer').evaluate((el) => parseFloat(getComputedStyle(el).marginTop));
+  expect(footerGap).toBeGreaterThanOrEqual(48);
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="summary"]').click();
+  await expect(page.locator('#ar-dash-intro')).toBeHidden();
+});
+
 test('Composition Framework #00 paints opened and stays out of Core 45', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });

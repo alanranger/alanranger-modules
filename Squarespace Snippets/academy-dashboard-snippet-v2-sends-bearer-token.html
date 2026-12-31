@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.6.2 — Composition Framework #00 opened colour + tracking)
+PASTE INSTRUCTIONS (v2.6.3 — section intros under titles, larger subheads, activity spacer)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.6.2 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.6.3 / based on v1.3.54) — left nav, one section at a time
+v2.6.3: Intro copy under each nav title (not Summary); subheading notes from live pack/checklist/module lists; larger category labels; spacer above Last 10 / Bookmarks.
 v2.6.2: Composition Framework #00 is tracked and paints opened (still excluded from 10/60 and Core 45).
 v2.6.1: Advice Gear/Files/Rights links use the same Foundation titled tiles as Core Modules.
 v2.6.0: 3-col titled grids (inline flex override); case-insensitive Applied children; nav 260px nowrap pills; scroll h1 below header; titled tiles are real hrefs + shared tracking (no click-forward); Photo Critiques nav goes to CRITIQUE_PAGE.
@@ -2042,15 +2043,24 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   html.ar-academy .ar-dash-nav__btn.is-active .ar-dash-nav__dot { background: #E57200; }
   html.ar-academy .ar-dash-stage { flex: 1 1 auto; min-width: 0; }
   html.ar-academy .ar-dash-heading {
-    margin: 0 0 14px;
+    margin: 0 0 8px;
     font-size: 24px;
     font-weight: 800;
     color: #fff;
     letter-spacing: -0.02em;
   }
+  html.ar-academy .ar-dash-intro {
+    margin: 0 0 22px;
+    max-width: 68ch;
+    font-size: 14px;
+    line-height: 1.55;
+    font-weight: 400;
+    color: rgba(226, 232, 240, 0.72);
+  }
+  html.ar-academy .ar-dash-intro[hidden] { display: none !important; }
   html.ar-academy .ar-dash-panel { min-height: 24px; }
   html.ar-academy .ar-dash-panel:not(.is-active) { display: none !important; }
-  html.ar-academy .ar-dash-footer { margin-top: 18px; }
+  html.ar-academy .ar-dash-footer { margin-top: 56px; padding-top: 8px; }
   html.ar-academy .ar-dash-sections-btn { display: none; }
   html.ar-academy .ar-dash-titled {
     --ar-fp-orange: #E57200;
@@ -2141,6 +2151,28 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-failed .ar-fp-mod-btn__ttl { color: #f0c0c0; }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn.ar-fp-mod-btn--soon { opacity: 0.65; cursor: default; }
+  html.ar-academy .ar-dash-titled .ar-module-category-label,
+  html.ar-academy .ar-dash-titled .ar-practice-pack-category-label,
+  html.ar-academy .ar-dash-titled .ar-checklist-category-label,
+  html.ar-academy .ar-dash-titled .ar-applied-learning-category-label,
+  html.ar-academy .ar-dash-titled .ar-exam-track-section__label {
+    font-size: 15px !important;
+    font-weight: 700;
+    color: rgba(232, 232, 232, 0.88);
+    letter-spacing: 0.04em;
+    margin: 16px 0 6px;
+    line-height: 1.3;
+  }
+  html.ar-academy .ar-dash-titled .ar-dash-cat-desc {
+    margin: 0 0 10px;
+    max-width: 68ch;
+    font-size: 13px;
+    line-height: 1.45;
+    font-weight: 400;
+    color: rgba(226, 232, 240, 0.58);
+    text-transform: none;
+    letter-spacing: 0;
+  }
   @media (max-width: 1199px) {
     html.ar-academy .ar-dash-titled .ar-fp-mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
@@ -2786,6 +2818,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         <div class="ar-dash-stage" id="ar-dash-stage">
           <p class="ar-dash-crumb" id="ar-dash-crumb" hidden></p>
           <h1 class="ar-dash-heading" id="ar-dash-heading">Summary</h1>
+          <p class="ar-dash-intro" id="ar-dash-intro" hidden></p>
           <section class="ar-dash-panel is-active" data-ar-dash-panel="summary" id="ar-dash-panel-summary">
 
       <div class="ar-academy-dashboard__tiles-help" role="region" aria-label="Dashboard tips">
@@ -3410,10 +3443,121 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   var currentChild = '';
   var navItems = document.getElementById('ar-dash-nav-items');
   var heading = document.getElementById('ar-dash-heading');
+  var introEl = document.getElementById('ar-dash-intro');
   var crumb = document.getElementById('ar-dash-crumb');
   var btn = document.getElementById('ar-dash-sections-btn');
   var nav = document.getElementById('ar-dash-nav');
   if (!navItems || !heading) return;
+
+  var SECTION_INTRO = {
+    'core-modules': 'The 45 taught Foundation modules: camera, gear, composition and genre. These are the knowledge lessons. Opening them counts toward 60 (Composition Framework #00 is a lead-in and is not counted).',
+    'exams': 'Thirty exams in two tracks — Foundation (15) and Composition & Creative (15). They check you understood the modules, save your score, and unlock result PDFs and certificates.',
+    'practise': 'Three different tools, not three versions of the same thing. The 15 PDF assignments are the course briefs that count toward 60. The 30 Practice Packs are longer structured field assignments (objectives, numbered tasks, stretch work, a downloadable PDF). The 35 checklists are one-page cards for before or during a shoot — not longer assignment-style work.',
+    'feedback': 'Book a 30-minute image critique or a 1-hour Zoom with Alan, or send course feedback. Zoom sessions are paid bookings, separate from membership.',
+    'applied-learning': 'Fifty member-only practical guides for real jobs and subjects — portraits, product, property, night, food, wildlife, landscape and editing. Scenario-based support, not the Foundation lesson list.',
+    'light-and-logic': 'Nine articles on how Alan teaches: judgement, gear, returning to places, emptiness, stillness, and what a good photograph looks like. The thinking behind the technique modules.',
+    'rps': 'Royal Photographic Society distinction resources: how to plan an LRPS or ARPS panel, a case study, successful panels, plus mentoring routes.',
+    'advice': 'Five practical articles: backing up photos, sensor cleaning, camera care, UK photographers’ rights, and copyright for digital images.',
+    'help': 'Ask a course question, see what is still unanswered, or use Robo-Ranger for a quick answer.',
+    'tools': 'Four working tools: Exposure Calculator, Print Size Calculator, Photography Style Quiz, and Colour IQ / Hue Test.',
+    'account': 'Your membership status, plan and subscription management.'
+  };
+  var CHILD_INTRO = {
+    'portraits-headshots': 'LinkedIn and corporate headshots, portrait lighting, 15 portrait tips, and a DIY home setup. Use these when you are photographing people for work or a paid headshot.',
+    'product-commercial': 'Product ideas, DIY home setups, jewellery, lighting, Etsy seller rules, iPhone product shots, and photographing artwork. For showing or selling objects clearly.',
+    'property-interiors': 'UK real estate photography, seven shooting strategies, and Airbnb / holiday-let photography.',
+    'night-astro-natural-light': 'Night camera settings, fireworks, natural light, the Northern Lights, and photographing a solar eclipse in the UK.',
+    'close-up-food': 'Macro for beginners, food photography tips, and shooting food at home with window light.',
+    'wildlife-nature-seasons': 'Birds, UK woodland through the year, garden wildlife, dogs, bluebells, and autumn arboretum photography.',
+    'landscape-travel-street-sport': 'Long-exposure seascapes, the 30-50-10-10 landscape framework, architecture exteriors, street ethics, black-and-white conversion, travel, waterfalls and sport.',
+    'editing-workflow': 'A UK editing workflow, choosing software, removing Lightroom duplicates, and Nik Collection 7.',
+    'rps/panel-guides': 'Successful panels, how to plan an LRPS panel, how to plan an ARPS panel, and an ARPS case study.',
+    'rps/mentoring': 'How to sign up for RPS mentoring, and monthly assignment mentoring.'
+  };
+  var CAT_DESC = {
+    'ar-core-titled-grid': {
+      'camera': 'Exposure, aperture, shutter, ISO, metering, focus, white balance and the other camera-control lessons.',
+      '15 key camera setting modules': 'Exposure, aperture, shutter, ISO, metering, focus, white balance and the other camera-control lessons.',
+      'gear': 'Tripods, filters, bags, lenses, sensor care and the kit choices that affect how you shoot.',
+      '10 essential gear and accessory guides': 'Tripods, filters, bags, lenses, sensor care and the kit choices that affect how you shoot.',
+      '10 composition guide modules': 'Framing, leading lines, negative space, balance, observation and style — plus Composition Framework #00 as the lead-in.',
+      '10 photography genre topic guides': 'Macro, landscape, product, still life, long exposure, architecture, portrait, black-and-white and street.'
+    },
+    'ar-practise-assign-grid': {
+      '15 practical photography assignments': 'The 15 course PDF briefs (modules 46–60). Open in a new tab, shoot on location, and they count toward your 60. Depth of field, movement, triptych, portraits, landscapes, street, seasons and the rest.'
+    },
+    'ar-practise-packs-grid': {
+      'technical foundations': 'Ten camera-control field assignments: handheld vs tripod, filters, histogram, white balance, focus, metering, ISO, shutter, aperture/depth of field, and the exposure triangle. Each has numbered tasks, stretch work and a PDF.',
+      'composition & creative': 'Ten seeing-and-design field assignments: intentional blur, dice-roll serendipity, geometry, pattern, colour, storytelling, shadows, abstract, minimalism and visual weight. Structured tasks, not a one-page card.',
+      'genre-specific': 'Ten subject field assignments: wildlife, triptych, landscapes, close-up/macro, seasons, architecture, still life, street, portrait and black-and-white. Apply technique to a type of photography.'
+    },
+    'ar-practise-checklists-grid': {
+      'composition guides': 'One-page cards for framing, balance, observation, contrast, leading lines, negative space and storytelling. Keep on your phone or print — not a longer assignment.',
+      'genre guides': 'One-page cards for landscape, portrait, architecture, macro, still life, street, product, long exposure, minimalist and black-and-white.',
+      'camera settings guides': 'One-page cards for aperture, shutter, ISO, metering, white balance, focus, RAW/JPEG, dynamic range and the other camera settings.'
+    },
+    'ar-exams-titled-grid': {
+      'foundation': 'Fifteen exams on the camera, gear and Foundation modules. Pass these for the first exam track.',
+      'composition & creative': 'Fifteen exams on the composition and creative modules. Pass these for the second exam track.'
+    },
+    'ar-applied-titled-grid': {
+      'portraits & headshots': 'LinkedIn, corporate, lighting, portrait tips, and shooting headshots at home.',
+      'product & commercial': 'Product ideas, jewellery, lighting, Etsy, iPhone product shots, and artwork.',
+      'property & interiors': 'UK real estate, shooting strategies, and Airbnb / holiday-let photography.',
+      'night, astro & natural light': 'Night settings, fireworks, natural light, aurora, and a UK solar eclipse.',
+      'close-up & food': 'Macro for beginners, food tips, and window-light food at home.',
+      'wildlife, nature & seasons': 'Birds, woodland, garden wildlife, dogs, bluebells and autumn gardens.',
+      'landscape, travel, street & sport': 'Seascapes, the 30-50-10-10 framework, architecture, street ethics, travel, waterfalls and sport.',
+      'editing & workflow': 'Editing workflow, choosing software, Lightroom duplicates, and Nik Collection 7.'
+    },
+    'ar-light-titled-grid': {
+      'light & logic articles': 'History of photography, teaching, YouTube, emptiness, stillness, standards, gear, returning to places, and judgement.'
+    },
+    'ar-rps-titled-grid': {
+      'panel guides': 'Successful panels, planning LRPS, planning ARPS, and an ARPS case study.',
+      'mentoring': 'RPS mentoring sign-up and monthly assignment mentoring.',
+      'coming soon': 'Further RPS resources still to be published.'
+    },
+    'ar-advice-titled-grid': {
+      'your gear, files & rights': 'Backup, sensor cleaning, camera care, digital copyright, and photographers’ rights in the UK.'
+    }
+  };
+
+  function catKey(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function setDashIntro(id, childSlug) {
+    if (!introEl) return;
+    var text = '';
+    if (id && id !== 'summary' && id !== 'critiques') {
+      if (id === 'applied-learning' && childSlug) text = CHILD_INTRO[childSlug] || SECTION_INTRO[id] || '';
+      else if (id === 'rps' && childSlug) text = CHILD_INTRO['rps/' + childSlug] || SECTION_INTRO.rps || '';
+      else text = SECTION_INTRO[id] || '';
+    }
+    introEl.textContent = text;
+    if (text) introEl.removeAttribute('hidden');
+    else introEl.setAttribute('hidden', 'hidden');
+  }
+  function paintCatDescs() {
+    Object.keys(CAT_DESC).forEach(function(gridId) {
+      var root = document.getElementById(gridId);
+      var dict = CAT_DESC[gridId];
+      if (!root || !dict) return;
+      root.querySelectorAll('.ar-module-category-label, .ar-applied-learning-category-label, .ar-practice-pack-category-label, .ar-checklist-category-label, .ar-exam-track-section__label').forEach(function(lab) {
+        var desc = dict[catKey(lab.textContent)];
+        if (!desc) return;
+        var next = lab.nextElementSibling;
+        if (next && next.classList.contains('ar-dash-cat-desc')) {
+          next.textContent = desc;
+          return;
+        }
+        var p = document.createElement('p');
+        p.className = 'ar-dash-cat-desc';
+        p.textContent = desc;
+        lab.parentNode.insertBefore(p, lab.nextSibling);
+      });
+    });
+  }
 
   function rowLabel(row) {
     var el = row.querySelector('.ar-applied-learning-category-label');
@@ -3757,6 +3901,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     restyleTitled(document.getElementById('ar-rps-titled-grid'));
     copyAdvice();
     restyleTitled(document.getElementById('ar-advice-titled-grid'));
+    paintCatDescs();
     park('arp-ebook-tile', 'ar-core-ebook-mount', currentId === 'core-modules');
     park('arp-photo-critiques-help-tile', 'ar-critiques-mount', currentId === 'critiques');
     park('arp-photo-critiques-tile', 'ar-critiques-mount', currentId === 'critiques');
@@ -3826,6 +3971,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     if (item.id === 'rps' && childSlug === 'panel-guides') head = 'Panel Guides';
     if (item.id === 'rps' && childSlug === 'mentoring') head = 'Mentoring';
     heading.textContent = head;
+    setDashIntro(item.id, childSlug);
     if (crumb) {
       if (childSlug && item.id === 'applied-learning') {
         crumb.hidden = false;
