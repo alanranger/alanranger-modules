@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.4.0 — left nav, Light & Logic, child sections)
+PASTE INSTRUCTIONS (v2.6.4 — titled tiles built once, hash Back/Forward, critiques ?go=1)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,14 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.4.0 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.6.4 / based on v1.3.54) — left nav, one section at a time
+v2.6.4: Titled tiles built once (in-place opened/status); hashchange + pushState Back/Forward; Photo Critiques ?go=1 auto-handoff; RPS 04–06 number badges; hide empty nav pills.
+v2.6.3: Intro copy under each nav title (not Summary); subheading notes from live pack/checklist/module lists; larger category labels; spacer above Last 10 / Bookmarks.
+v2.6.2: Composition Framework #00 is tracked and paints opened (still excluded from 10/60 and Core 45).
+v2.6.1: Advice Gear/Files/Rights links use the same Foundation titled tiles as Core Modules.
+v2.6.0: 3-col titled grids (inline flex override); case-insensitive Applied children; nav 260px nowrap pills; scroll h1 below header; titled tiles are real hrefs + shared tracking (no click-forward); Photo Critiques nav goes to CRITIQUE_PAGE.
+v2.5.1: Titled tiles keep original classes/hrefs and click the Summary source cube (navigate + track).
+v2.5.0: Summary is the full v2.2.4 dashboard; Foundation titled tiles; park Account tile (no clone); exam pills from track rows.
 v2.4.0: Light & Logic nav item; Applied Learning and RPS child sections.
 v2.3.0: Left nav + one section in the main area; titled tiles; hash + localStorage.
 v2.2.4: Badge requirements — active days are any three days after join, not the trial fortnight.
@@ -1832,6 +1839,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     color: #f5e3b0;
     box-shadow: 0 2px 8px rgba(198, 155, 84, 0.25);
   }
+  html.ar-academy .ar-module-cube.ar-module-cube--framework.status-opened {
+    background: var(--ar-orange, #E57200);
+    color: #fff;
+    border-color: rgba(229, 114, 0, 0.3);
+  }
   html.ar-academy .ar-module-cube.ar-module-cube--framework.is-pending {
     opacity: 0.75;
     cursor: default;
@@ -1967,8 +1979,8 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     gap: 24px;
   }
   html.ar-academy .ar-dash-nav {
-    width: 240px;
-    flex: 0 0 240px;
+    width: 260px;
+    flex: 0 0 260px;
     background: #14171c;
     border: 1px solid #262a31;
     border-radius: 14px;
@@ -2015,7 +2027,12 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     border-radius: 999px;
     padding: 2px 8px;
     color: #c9cdd2;
+    white-space: nowrap;
+    min-width: 3.25em;
+    text-align: center;
+    flex: 0 0 auto;
   }
+  html.ar-academy .ar-dash-nav__pill[hidden] { display: none !important; }
   html.ar-academy .ar-dash-nav__lock { font-size: 12px; opacity: 0.85; }
   html.ar-academy .ar-dash-nav__btn:hover { background: #1c2128; }
   html.ar-academy .ar-dash-nav__btn.is-active {
@@ -2028,70 +2045,143 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   html.ar-academy .ar-dash-nav__btn.is-active .ar-dash-nav__dot { background: #E57200; }
   html.ar-academy .ar-dash-stage { flex: 1 1 auto; min-width: 0; }
   html.ar-academy .ar-dash-heading {
-    margin: 0 0 14px;
+    margin: 0 0 8px;
     font-size: 24px;
     font-weight: 800;
     color: #fff;
     letter-spacing: -0.02em;
   }
+  html.ar-academy .ar-dash-intro {
+    margin: 0 0 22px;
+    max-width: 68ch;
+    font-size: 14px;
+    line-height: 1.55;
+    font-weight: 400;
+    color: rgba(226, 232, 240, 0.72);
+  }
+  html.ar-academy .ar-dash-intro[hidden] { display: none !important; }
   html.ar-academy .ar-dash-panel { min-height: 24px; }
   html.ar-academy .ar-dash-panel:not(.is-active) { display: none !important; }
-  html.ar-academy .ar-dash-footer { margin-top: 18px; }
-  html.ar-academy #ar-dash-panel-summary #ar-applied-learning-mini-grid,
-  html.ar-academy #ar-dash-panel-summary .ar-applied-library__legend,
-  html.ar-academy #ar-dash-panel-summary .ar-rps-mini-grid,
-  html.ar-academy #arp-bookmarks-tile { display: none !important; }
+  html.ar-academy .ar-dash-footer { margin-top: 56px; padding-top: 8px; }
   html.ar-academy .ar-dash-sections-btn { display: none; }
-  html.ar-academy .ar-dash-titled .ar-module-category-cubes,
-  html.ar-academy .ar-dash-titled .ar-practice-pack-category-cubes,
-  html.ar-academy .ar-dash-titled .ar-checklist-category-cubes,
-  html.ar-academy .ar-dash-titled .ar-applied-learning-category-cubes,
-  html.ar-academy .ar-dash-titled .ar-rps-cubes,
-  html.ar-academy .ar-dash-titled .ar-exam-track-rows {
+  html.ar-academy .ar-dash-titled {
+    --ar-fp-orange: #E57200;
+    --ar-fp-gold: #c79a3b;
+    --ar-fp-gold-l: #e6c067;
+    --ar-fp-panel: #161310;
+    --ar-fp-border: #3a3328;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-grid {
     display: grid !important;
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  html.ar-academy .ar-dash-titled .ar-module-cube,
-  html.ar-academy .ar-dash-titled .ar-practice-pack-cube,
-  html.ar-academy .ar-dash-titled .ar-checklist-cube,
-  html.ar-academy .ar-dash-titled .ar-applied-learning-cube,
-  html.ar-academy .ar-dash-titled .ar-rps-cube,
-  html.ar-academy .ar-dash-titled .ar-exam-module-pill {
-    width: 100%;
-    height: auto;
-    min-height: 44px;
-    justify-content: flex-start;
-    padding: 8px 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+    flex-wrap: unset;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: var(--ar-fp-panel);
+    border: 1px solid var(--ar-fp-border);
     border-radius: 9px;
-    font-size: 14px;
+    padding: 10px 13px !important;
+    margin: 0 !important;
+    text-decoration: none;
+    color: inherit;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 44px;
     box-sizing: border-box;
-    transform: none;
-  }
-  html.ar-academy .ar-dash-titled .ar-module-cube:hover,
-  html.ar-academy .ar-dash-titled .ar-practice-pack-cube:hover,
-  html.ar-academy .ar-dash-titled .ar-checklist-cube:hover,
-  html.ar-academy .ar-dash-titled .ar-applied-learning-cube:hover,
-  html.ar-academy .ar-dash-titled .ar-rps-cube:hover {
-    transform: none;
-  }
-  html.ar-academy .ar-dash-titled .ar-module-cube::after,
-  html.ar-academy .ar-dash-titled .ar-practice-pack-cube::after,
-  html.ar-academy .ar-dash-titled .ar-checklist-cube::after,
-  html.ar-academy .ar-dash-titled .ar-applied-learning-cube::after,
-  html.ar-academy .ar-dash-titled .ar-rps-cube::after {
-    content: attr(data-title);
-    font-weight: 650;
     text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transform: none;
+    flex-shrink: 1;
+    pointer-events: auto !important;
+    overflow: visible;
+    font-size: inherit;
   }
-  html.ar-academy .ar-dash-titled .ar-module-cube.status-opened,
-  html.ar-academy .ar-dash-titled .ar-practice-pack-cube.status-opened,
-  html.ar-academy .ar-dash-titled .ar-checklist-cube.status-opened,
-  html.ar-academy .ar-dash-titled .ar-applied-learning-cube.status-opened,
-  html.ar-academy .ar-dash-titled .ar-rps-cube.status-opened {
-    background: #166534;
-    border-color: #22c55e;
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn:hover { border-color: var(--ar-fp-orange); }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__cnt {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: #0e0e0e;
+    border: 1px solid var(--ar-fp-orange);
+    color: var(--ar-fp-orange);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__body { flex: 1; min-width: 0; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__ttl { color: #e8e8e8; font-size: 13px; line-height: 1.3; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__tile {
+    flex-shrink: 0;
+    color: var(--ar-fp-gold-l);
+    font-size: 15px;
+    font-weight: 800;
+    background: #1a1610;
+    border: 1px solid var(--ar-fp-gold);
+    border-radius: 6px;
+    padding: 4px 9px;
+    letter-spacing: 0.03em;
+    line-height: 1;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-opened,
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-passed {
+    background: #142819;
+    border-color: #2f6b46;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-opened .ar-fp-mod-btn__cnt,
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-passed .ar-fp-mod-btn__cnt {
+    background: #1f7a45;
+    border-color: #7fd0a0;
+    color: #fff;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-opened .ar-fp-mod-btn__ttl,
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-passed .ar-fp-mod-btn__ttl { color: #cfe8d6; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-failed {
+    background: #2a1212;
+    border-color: #7a3b3b;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-failed .ar-fp-mod-btn__cnt {
+    background: #7a2020;
+    border-color: #f0a0a0;
+    color: #fff;
+  }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-failed .ar-fp-mod-btn__ttl { color: #f0c0c0; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn.ar-fp-mod-btn--soon { opacity: 0.65; cursor: default; }
+  html.ar-academy .ar-dash-titled .ar-module-category-label,
+  html.ar-academy .ar-dash-titled .ar-practice-pack-category-label,
+  html.ar-academy .ar-dash-titled .ar-checklist-category-label,
+  html.ar-academy .ar-dash-titled .ar-applied-learning-category-label,
+  html.ar-academy .ar-dash-titled .ar-exam-track-section__label {
+    font-size: 15px !important;
+    font-weight: 700;
+    color: rgba(232, 232, 232, 0.88);
+    letter-spacing: 0.04em;
+    margin: 16px 0 6px;
+    line-height: 1.3;
+  }
+  html.ar-academy .ar-dash-titled .ar-dash-cat-desc {
+    margin: 0 0 10px;
+    max-width: 68ch;
+    font-size: 13px;
+    line-height: 1.45;
+    font-weight: 400;
+    color: rgba(226, 232, 240, 0.58);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  @media (max-width: 1199px) {
+    html.ar-academy .ar-dash-titled .ar-fp-mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 899px) {
+    html.ar-academy .ar-dash-titled .ar-fp-mod-grid { grid-template-columns: 1fr; }
   }
   html.ar-academy .ar-dash-ebook-card {
     margin-top: 16px;
@@ -2732,6 +2822,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         <div class="ar-dash-stage" id="ar-dash-stage">
           <p class="ar-dash-crumb" id="ar-dash-crumb" hidden></p>
           <h1 class="ar-dash-heading" id="ar-dash-heading">Summary</h1>
+          <p class="ar-dash-intro" id="ar-dash-intro" hidden></p>
           <section class="ar-dash-panel is-active" data-ar-dash-panel="summary" id="ar-dash-panel-summary">
 
       <div class="ar-academy-dashboard__tiles-help" role="region" aria-label="Dashboard tips">
@@ -3041,16 +3132,16 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
               <div class="ar-rps-mini-grid">
                 <div class="ar-rps-row-label">RPS Resources</div>
                 <div class="ar-rps-cubes">
-                  <a href="https://www.alanranger.com/photography-news-blog/?tag=rps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="successful-panels" title="Successful Panels">01</a>
-                  <a href="https://www.alanranger.com/rps-courses-mentoring-distinctions" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="rps-mentoring-signup" title="How to sign up for RPS Mentoring">02</a>
-                  <a href="https://www.alanranger.com/photography-mentoring-online-assignments" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="monthly-assignment-mentoring" title="Monthly Assignment Mentoring">03</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-lrps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-lrps-panel" title="How to Plan an LRPS Panel" aria-label="How to Plan an LRPS Panel">04</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-arps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-arps-panel" title="How to Plan an ARPS Panel" aria-label="How to Plan an ARPS Panel">05</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/building-rps-panel-case-study" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="building-rps-panel-case-study" title="Building a Successful RPS Panel: An ARPS Case Study" aria-label="Building a Successful RPS Panel: An ARPS Case Study">06</a>
-                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">07</button>
-                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">08</button>
-                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">09</button>
-                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">10</button>
+                  <a href="https://www.alanranger.com/photography-news-blog/?tag=rps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="successful-panels" data-module-number="1" title="Successful Panels">01</a>
+                  <a href="https://www.alanranger.com/rps-courses-mentoring-distinctions" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="rps-mentoring-signup" data-module-number="2" title="How to sign up for RPS Mentoring">02</a>
+                  <a href="https://www.alanranger.com/photography-mentoring-online-assignments" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="monthly-assignment-mentoring" data-module-number="3" title="Monthly Assignment Mentoring">03</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-lrps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-lrps-panel" data-module-number="4" title="How to Plan an LRPS Panel" aria-label="How to Plan an LRPS Panel">04</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-arps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-arps-panel" data-module-number="5" title="How to Plan an ARPS Panel" aria-label="How to Plan an ARPS Panel">05</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/building-rps-panel-case-study" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="building-rps-panel-case-study" data-module-number="6" title="Building a Successful RPS Panel: An ARPS Case Study" aria-label="Building a Successful RPS Panel: An ARPS Case Study">06</a>
+                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" data-module-number="7" aria-label="Coming soon">07</button>
+                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" data-module-number="8" aria-label="Coming soon">08</button>
+                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" data-module-number="9" aria-label="Coming soon">09</button>
+                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" data-module-number="10" aria-label="Coming soon">10</button>
                 </div>
               </div>
             </div>
@@ -3254,6 +3345,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
             <div id="ar-rps-titled-grid" class="ar-dash-titled"></div>
           </section>
           <section class="ar-dash-panel" data-ar-dash-panel="advice" id="ar-dash-panel-advice" hidden>
+            <div id="ar-advice-titled-grid" class="ar-dash-titled"></div>
             <div id="ar-advice-mount"></div>
           </section>
           <section class="ar-dash-panel" data-ar-dash-panel="help" id="ar-dash-panel-help" hidden>
@@ -3344,7 +3436,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     ['product-commercial', 'Product & Commercial'],
     ['property-interiors', 'Property & Interiors'],
     ['night-astro-natural-light', 'Night, Astro & Natural Light'],
-    ['close-up-food', 'Close-up & Food'],
+    ['close-up-food', 'Close-Up & Food'],
     ['wildlife-nature-seasons', 'Wildlife, Nature & Seasons'],
     ['landscape-travel-street-sport', 'Landscape, Travel, Street & Sport'],
     ['editing-workflow', 'Editing & Workflow']
@@ -3353,26 +3445,148 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   var RPS_MENTOR = ['rps-mentoring-signup', 'monthly-assignment-mentoring'];
   var currentId = 'summary';
   var currentChild = '';
+  var navBoot = Date.now();
+  var hashNavLock = false;
   var navItems = document.getElementById('ar-dash-nav-items');
   var heading = document.getElementById('ar-dash-heading');
+  var introEl = document.getElementById('ar-dash-intro');
   var crumb = document.getElementById('ar-dash-crumb');
   var btn = document.getElementById('ar-dash-sections-btn');
   var nav = document.getElementById('ar-dash-nav');
   if (!navItems || !heading) return;
 
+  var SECTION_INTRO = {
+    'core-modules': 'The 45 taught Foundation modules: camera, gear, composition and genre. These are the knowledge lessons. Opening them counts toward 60 (Composition Framework #00 is a lead-in and is not counted).',
+    'exams': 'Thirty exams in two tracks — Foundation (15) and Composition & Creative (15). They check you understood the modules, save your score, and unlock result PDFs and certificates.',
+    'practise': 'Three different tools, not three versions of the same thing. The 15 PDF assignments are the course briefs that count toward 60. The 30 Practice Packs are longer structured field assignments (objectives, numbered tasks, stretch work, a downloadable PDF). The 35 checklists are one-page cards for before or during a shoot — not longer assignment-style work.',
+    'feedback': 'Book a 30-minute image critique or a 1-hour Zoom with Alan, or send course feedback. Zoom sessions are paid bookings, separate from membership.',
+    'applied-learning': 'Fifty member-only practical guides for real jobs and subjects — portraits, product, property, night, food, wildlife, landscape and editing. Scenario-based support, not the Foundation lesson list.',
+    'light-and-logic': 'Nine articles on how Alan teaches: judgement, gear, returning to places, emptiness, stillness, and what a good photograph looks like. The thinking behind the technique modules.',
+    'rps': 'Royal Photographic Society distinction resources: how to plan an LRPS or ARPS panel, a case study, successful panels, plus mentoring routes.',
+    'advice': 'Five practical articles: backing up photos, sensor cleaning, camera care, UK photographers’ rights, and copyright for digital images.',
+    'help': 'Ask a course question, see what is still unanswered, or use Robo-Ranger for a quick answer.',
+    'tools': 'Four working tools: Exposure Calculator, Print Size Calculator, Photography Style Quiz, and Colour IQ / Hue Test.',
+    'account': 'Your membership status, plan and subscription management.'
+  };
+  var CHILD_INTRO = {
+    'portraits-headshots': 'LinkedIn and corporate headshots, portrait lighting, 15 portrait tips, and a DIY home setup. Use these when you are photographing people for work or a paid headshot.',
+    'product-commercial': 'Product ideas, DIY home setups, jewellery, lighting, Etsy seller rules, iPhone product shots, and photographing artwork. For showing or selling objects clearly.',
+    'property-interiors': 'UK real estate photography, seven shooting strategies, and Airbnb / holiday-let photography.',
+    'night-astro-natural-light': 'Night camera settings, fireworks, natural light, the Northern Lights, and photographing a solar eclipse in the UK.',
+    'close-up-food': 'Macro for beginners, food photography tips, and shooting food at home with window light.',
+    'wildlife-nature-seasons': 'Birds, UK woodland through the year, garden wildlife, dogs, bluebells, and autumn arboretum photography.',
+    'landscape-travel-street-sport': 'Long-exposure seascapes, the 30-50-10-10 landscape framework, architecture exteriors, street ethics, black-and-white conversion, travel, waterfalls and sport.',
+    'editing-workflow': 'A UK editing workflow, choosing software, removing Lightroom duplicates, and Nik Collection 7.',
+    'rps/panel-guides': 'Successful panels, how to plan an LRPS panel, how to plan an ARPS panel, and an ARPS case study.',
+    'rps/mentoring': 'How to sign up for RPS mentoring, and monthly assignment mentoring.'
+  };
+  var CAT_DESC = {
+    'ar-core-titled-grid': {
+      'camera': 'Exposure, aperture, shutter, ISO, metering, focus, white balance and the other camera-control lessons.',
+      '15 key camera setting modules': 'Exposure, aperture, shutter, ISO, metering, focus, white balance and the other camera-control lessons.',
+      'gear': 'Tripods, filters, bags, lenses, sensor care and the kit choices that affect how you shoot.',
+      '10 essential gear and accessory guides': 'Tripods, filters, bags, lenses, sensor care and the kit choices that affect how you shoot.',
+      '10 composition guide modules': 'Framing, leading lines, negative space, balance, observation and style — plus Composition Framework #00 as the lead-in.',
+      '10 photography genre topic guides': 'Macro, landscape, product, still life, long exposure, architecture, portrait, black-and-white and street.'
+    },
+    'ar-practise-assign-grid': {
+      '15 practical photography assignments': 'The 15 course PDF briefs (modules 46–60). Open in a new tab, shoot on location, and they count toward your 60. Depth of field, movement, triptych, portraits, landscapes, street, seasons and the rest.'
+    },
+    'ar-practise-packs-grid': {
+      'technical foundations': 'Ten camera-control field assignments: handheld vs tripod, filters, histogram, white balance, focus, metering, ISO, shutter, aperture/depth of field, and the exposure triangle. Each has numbered tasks, stretch work and a PDF.',
+      'composition & creative': 'Ten seeing-and-design field assignments: intentional blur, dice-roll serendipity, geometry, pattern, colour, storytelling, shadows, abstract, minimalism and visual weight. Structured tasks, not a one-page card.',
+      'genre-specific': 'Ten subject field assignments: wildlife, triptych, landscapes, close-up/macro, seasons, architecture, still life, street, portrait and black-and-white. Apply technique to a type of photography.'
+    },
+    'ar-practise-checklists-grid': {
+      'composition guides': 'One-page cards for framing, balance, observation, contrast, leading lines, negative space and storytelling. Keep on your phone or print — not a longer assignment.',
+      'genre guides': 'One-page cards for landscape, portrait, architecture, macro, still life, street, product, long exposure, minimalist and black-and-white.',
+      'camera settings guides': 'One-page cards for aperture, shutter, ISO, metering, white balance, focus, RAW/JPEG, dynamic range and the other camera settings.'
+    },
+    'ar-exams-titled-grid': {
+      'foundation': 'Fifteen exams on the camera, gear and Foundation modules. Pass these for the first exam track.',
+      'composition & creative': 'Fifteen exams on the composition and creative modules. Pass these for the second exam track.'
+    },
+    'ar-applied-titled-grid': {
+      'portraits & headshots': 'LinkedIn, corporate, lighting, portrait tips, and shooting headshots at home.',
+      'product & commercial': 'Product ideas, jewellery, lighting, Etsy, iPhone product shots, and artwork.',
+      'property & interiors': 'UK real estate, shooting strategies, and Airbnb / holiday-let photography.',
+      'night, astro & natural light': 'Night settings, fireworks, natural light, aurora, and a UK solar eclipse.',
+      'close-up & food': 'Macro for beginners, food tips, and window-light food at home.',
+      'wildlife, nature & seasons': 'Birds, woodland, garden wildlife, dogs, bluebells and autumn gardens.',
+      'landscape, travel, street & sport': 'Seascapes, the 30-50-10-10 framework, architecture, street ethics, travel, waterfalls and sport.',
+      'editing & workflow': 'Editing workflow, choosing software, Lightroom duplicates, and Nik Collection 7.'
+    },
+    'ar-light-titled-grid': {
+      'light & logic articles': 'History of photography, teaching, YouTube, emptiness, stillness, standards, gear, returning to places, and judgement.'
+    },
+    'ar-rps-titled-grid': {
+      'panel guides': 'Successful panels, planning LRPS, planning ARPS, and an ARPS case study.',
+      'mentoring': 'RPS mentoring sign-up and monthly assignment mentoring.',
+      'coming soon': 'Further RPS resources still to be published.'
+    },
+    'ar-advice-titled-grid': {
+      'your gear, files & rights': 'Backup, sensor cleaning, camera care, digital copyright, and photographers’ rights in the UK.'
+    }
+  };
+
+  function catKey(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function setDashIntro(id, childSlug) {
+    if (!introEl) return;
+    var text = '';
+    if (id && id !== 'summary' && id !== 'critiques') {
+      if (id === 'applied-learning' && childSlug) text = CHILD_INTRO[childSlug] || SECTION_INTRO[id] || '';
+      else if (id === 'rps' && childSlug) text = CHILD_INTRO['rps/' + childSlug] || SECTION_INTRO.rps || '';
+      else text = SECTION_INTRO[id] || '';
+    }
+    introEl.textContent = text;
+    if (text) introEl.removeAttribute('hidden');
+    else introEl.setAttribute('hidden', 'hidden');
+  }
+  function paintCatDescs() {
+    Object.keys(CAT_DESC).forEach(function(gridId) {
+      var root = document.getElementById(gridId);
+      var dict = CAT_DESC[gridId];
+      if (!root || !dict) return;
+      root.querySelectorAll('.ar-module-category-label, .ar-applied-learning-category-label, .ar-practice-pack-category-label, .ar-checklist-category-label, .ar-exam-track-section__label').forEach(function(lab) {
+        var desc = dict[catKey(lab.textContent)];
+        if (!desc) return;
+        var next = lab.nextElementSibling;
+        if (next && next.classList.contains('ar-dash-cat-desc')) {
+          next.textContent = desc;
+          return;
+        }
+        var p = document.createElement('p');
+        p.className = 'ar-dash-cat-desc';
+        p.textContent = desc;
+        lab.parentNode.insertBefore(p, lab.nextSibling);
+      });
+    });
+  }
+
   function rowLabel(row) {
     var el = row.querySelector('.ar-applied-learning-category-label');
     return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
   }
+  function normLabel(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
   function slugForLabel(label) {
+    var n = normLabel(label);
     var hit = '';
-    APPLIED_CATS.forEach(function(p) { if (p[1] === label) hit = p[0]; });
+    APPLIED_CATS.forEach(function(p) { if (normLabel(p[1]) === n) hit = p[0]; });
     return hit;
   }
   function labelForSlug(slug) {
     var hit = '';
     APPLIED_CATS.forEach(function(p) { if (p[0] === slug) hit = p[1]; });
     return hit;
+  }
+  function critiquePageUrl() {
+    var site = window.AR_SITE || {};
+    var url = (site.ORIGIN || 'https://www.alanranger.com') + (site.CRITIQUE_PAGE || '/academy/photo-critique-review');
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'go=1';
   }
 
   function paidLocked() {
@@ -3393,12 +3607,17 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     if (id === 'core-modules') {
       var n = 0;
       document.querySelectorAll('#ar-modules-mini-grid [data-module-category].status-opened').forEach(function(c) {
+        if (c.getAttribute('data-exclude-progress') === '1') return;
         var cat = c.getAttribute('data-module-category');
         if (cat && cat !== 'assignment') n += 1;
       });
       return n + ' / 45';
     }
     if (id === 'exams') {
+      var rows = document.getElementById('ar-exams-track-rows');
+      if (rows && rows.getAttribute('data-exams-passed') != null) {
+        return (rows.getAttribute('data-exams-passed') || '0') + ' / 30';
+      }
       var e = txt('ar-exams-progress-title');
       var em = e.match(/(\d+)\s*\/\s*(\d+)/);
       return em ? em[1] + ' / 30' : '–';
@@ -3442,10 +3661,43 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     return '–';
   }
 
+  function titledKey(el) {
+    return el.getAttribute('data-module-url')
+      || el.getAttribute('data-rps-link')
+      || el.getAttribute('data-applied-id')
+      || el.getAttribute('data-module-id')
+      || el.getAttribute('href')
+      || '';
+  }
+  function syncTitledOpened(src, dest) {
+    var map = {};
+    src.querySelectorAll('a, button').forEach(function(el) {
+      var k = titledKey(el);
+      if (k) map[k] = el;
+    });
+    dest.querySelectorAll('a, button').forEach(function(el) {
+      var s = map[titledKey(el)];
+      if (!s) return;
+      var opened = s.classList.contains('status-opened');
+      var passed = s.classList.contains('status-passed') || s.getAttribute('data-module-status') === 'passed';
+      var failed = s.classList.contains('status-failed') || s.getAttribute('data-module-status') === 'failed';
+      el.classList.toggle('status-opened', opened);
+      el.classList.toggle('is-opened', opened);
+      el.classList.toggle('status-passed', passed);
+      el.classList.toggle('is-exam-passed', passed);
+      el.classList.toggle('status-failed', failed);
+      el.classList.toggle('is-exam-failed', failed);
+    });
+  }
   function copyTitled(srcSel, destId, filterCat) {
     var src = document.querySelector(srcSel);
     var dest = document.getElementById(destId);
     if (!src || !dest) return;
+    var has = dest.querySelector('a[href], .ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-rps-cube, .ar-exam-module-pill');
+    if (dest.getAttribute('data-ar-titled-built') === '1' && has) {
+      syncTitledOpened(src, dest);
+      return;
+    }
     dest.innerHTML = src.innerHTML;
     if (filterCat) {
       dest.querySelectorAll('.ar-module-category-row').forEach(function(row) {
@@ -3461,39 +3713,155 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       el.setAttribute('data-title', el.getAttribute('title') || '');
       el.removeAttribute('title');
     });
+    dest.querySelectorAll('[data-applied-wired], [data-rps-wired]').forEach(function(el) {
+      el.removeAttribute('data-applied-wired');
+      el.removeAttribute('data-rps-wired');
+    });
+    if (dest.querySelector('a[href], .ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-rps-cube, .ar-exam-module-pill')) {
+      dest.setAttribute('data-ar-titled-built', '1');
+    }
   }
 
-  function mountOnce(srcId, destId) {
-    var dest = document.getElementById(destId);
+  var nodeHome = {};
+  function park(srcId, destId, on) {
     var src = document.getElementById(srcId);
+    if (!src) return;
+    if (!nodeHome[srcId]) nodeHome[srcId] = { parent: src.parentNode, next: src.nextSibling };
+    if (on) {
+      var dest = document.getElementById(destId);
+      if (dest && src.parentNode !== dest) dest.appendChild(src);
+      return;
+    }
+    var h = nodeHome[srcId];
+    if (!h || !h.parent || src.parentNode === h.parent) return;
+    if (h.next && h.next.parentNode === h.parent) h.parent.insertBefore(src, h.next);
+    else h.parent.appendChild(src);
+  }
+
+  function titledName(el) {
+    var n = el.getAttribute('data-module-name') || el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('data-title') || '';
+    n = String(n).split('\n')[0];
+    n = n.replace(/\s*[·•].*$/, '');
+    n = n.replace(/^\s*#?\d+\s+/, '');
+    return n.trim();
+  }
+
+  function copyAdvice() {
+    var dest = document.getElementById('ar-advice-titled-grid');
+    var src = document.getElementById('arp-asset-care-tile');
     if (!dest || !src) return;
-    if (dest.getAttribute('data-ar-mounted') === '1') return;
-    dest.appendChild(src.cloneNode(true));
-    dest.setAttribute('data-ar-mounted', '1');
+    if (dest.getAttribute('data-ar-titled-built') === '1' && dest.querySelector('a.ar-fp-mod-btn')) return;
+    dest.innerHTML = '';
+    var row = document.createElement('div');
+    row.className = 'ar-module-category-row';
+    var lab = document.createElement('div');
+    lab.className = 'ar-applied-learning-category-label';
+    var titleEl = src.querySelector('.ar-tile__title');
+    lab.textContent = titleEl ? String(titleEl.textContent || '').replace(/\s+/g, ' ').trim() : 'Your Gear, Files & Rights';
+    row.appendChild(lab);
+    var box = document.createElement('div');
+    box.className = 'ar-module-category-cubes';
+    var locked = src.classList.contains('is-disabled') || src.getAttribute('aria-disabled') === 'true';
+    src.querySelectorAll('a[data-asset-link]').forEach(function(link, i) {
+      var n = String(i + 1).padStart(2, '0');
+      var a = document.createElement('a');
+      a.className = 'ar-module-cube ar-asset-cube' + (locked ? ' ar-fp-mod-btn--soon' : '');
+      a.href = link.getAttribute('href') || '#';
+      a.setAttribute('data-asset-link', link.getAttribute('data-asset-link') || '');
+      a.setAttribute('data-title', String(link.textContent || '').replace(/\s+/g, ' ').trim());
+      a.setAttribute('data-module-name', String(link.textContent || '').replace(/\s+/g, ' ').trim());
+      if (link.getAttribute('target')) a.setAttribute('target', link.getAttribute('target'));
+      if (link.getAttribute('rel')) a.setAttribute('rel', link.getAttribute('rel'));
+      if (locked) a.setAttribute('aria-disabled', 'true');
+      a.textContent = n;
+      box.appendChild(a);
+    });
+    row.appendChild(box);
+    dest.appendChild(row);
+    var tip = src.querySelector('.ar-tile__tip');
+    if (tip) dest.appendChild(tip.cloneNode(true));
+    dest.setAttribute('data-ar-titled-built', '1');
+  }
+
+  function restyleTitled(root) {
+    if (!root) return;
+    root.querySelectorAll('.ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-applied-learning-cube, .ar-rps-cube, .ar-exam-module-pill').forEach(function(el) {
+      if (el.getAttribute('data-ar-fp') === '1') return;
+      var dataNum = String(el.getAttribute('data-module-number') || el.getAttribute('data-pack-number') || '').trim();
+      var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      var fromText = (text.match(/#(\d+)/) || text.match(/\b(\d{1,2})\b/) || [])[1] || '';
+      var raw = dataNum || fromText || text.split(' ')[0] || '';
+      var title = titledName(el);
+      var status = el.getAttribute('data-module-status') || '';
+      var extra = 'ar-fp-mod-btn';
+      if (status === 'passed' || el.classList.contains('status-passed')) extra += ' is-exam-passed';
+      else if (status === 'failed' || el.classList.contains('status-failed')) extra += ' is-exam-failed';
+      else if (el.classList.contains('status-opened')) extra += ' is-opened';
+      if (el.classList.contains('status-coming-soon') || el.disabled) extra += ' ar-fp-mod-btn--soon';
+      var cnt = String(raw).replace(/^#/, '');
+      if (!/^\d+$/.test(cnt)) cnt = dataNum || fromText || cnt;
+      var pill = /^[A-Za-z]/.test(cnt) && !/^\d+$/.test(cnt) ? cnt : ('#' + (cnt.length >= 2 ? cnt : ('0' + cnt).slice(-2)));
+      if (el.getAttribute('data-exam-pill') && el.getAttribute('data-module-id') && el.tagName === 'BUTTON') {
+        var a = document.createElement('a');
+        a.href = '/academy/photography-exams-certification?module=' + encodeURIComponent(el.getAttribute('data-module-id'));
+        Array.prototype.slice.call(el.attributes).forEach(function(attr) {
+          if (attr.name !== 'type' && attr.name !== 'disabled') a.setAttribute(attr.name, attr.value);
+        });
+        el.parentNode.replaceChild(a, el);
+        el = a;
+      }
+      el.className = (el.className + ' ' + extra).replace(/\s+/g, ' ').trim();
+      el.setAttribute('data-ar-fp', '1');
+      if (!el.getAttribute('data-title') && el.getAttribute('title')) {
+        el.setAttribute('data-title', el.getAttribute('title'));
+      }
+      el.removeAttribute('title');
+      el.innerHTML = '<span class="ar-fp-mod-btn__cnt"></span><span class="ar-fp-mod-btn__body"><span class="ar-fp-mod-btn__ttl"></span></span><span class="ar-fp-mod-btn__tile"></span>';
+      el.querySelector('.ar-fp-mod-btn__cnt').textContent = cnt.replace(/^0+(?=\d)/, '') || cnt;
+      el.querySelector('.ar-fp-mod-btn__ttl').textContent = title;
+      el.querySelector('.ar-fp-mod-btn__tile').textContent = pill;
+    });
+    root.querySelectorAll('.ar-module-category-cubes, .ar-practice-pack-category-cubes, .ar-checklist-category-cubes, .ar-applied-learning-category-cubes, .ar-rps-cubes, .ar-exam-track-section__pills').forEach(function(g) {
+      g.classList.add('ar-fp-mod-grid');
+      g.style.display = 'grid';
+    });
   }
 
   function splitLightLogic() {
     var applied = document.getElementById('ar-applied-titled-grid');
     var light = document.getElementById('ar-light-titled-grid');
     if (!applied || !light) return;
+    if (light.getAttribute('data-ar-titled-built') === '1' && light.querySelector('.ar-applied-learning-category-row')) return;
     light.innerHTML = '';
     applied.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
       if (/light\s*&\s*logic/i.test(rowLabel(row))) light.appendChild(row);
     });
+    if (light.querySelector('.ar-applied-learning-category-row')) light.setAttribute('data-ar-titled-built', '1');
   }
 
   function filterApplied(childSlug) {
-    if (!childSlug) return;
     var applied = document.getElementById('ar-applied-titled-grid');
     if (!applied) return;
     applied.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
-      if (slugForLabel(rowLabel(row)) !== childSlug) row.remove();
+      var match = !childSlug || slugForLabel(rowLabel(row)) === childSlug;
+      row.hidden = !match;
     });
   }
 
   function layoutRps(childSlug) {
     var dest = document.getElementById('ar-rps-titled-grid');
     if (!dest) return;
+    if (dest.getAttribute('data-ar-rps-grouped') === '1') {
+      dest.querySelectorAll('.ar-dash-rps-group').forEach(function(g) {
+        var lab = g.querySelector('.ar-applied-learning-category-label');
+        var name = lab ? String(lab.textContent || '').trim() : '';
+        var show = !childSlug
+          || (childSlug === 'panel-guides' && name === 'Panel Guides')
+          || (childSlug === 'mentoring' && name === 'Mentoring');
+        g.hidden = !show;
+      });
+      return;
+    }
     var cubes = Array.prototype.slice.call(dest.querySelectorAll('.ar-rps-cube'));
     if (!cubes.length) return;
     dest.innerHTML = '';
@@ -3518,19 +3886,25 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       wrap.appendChild(box);
       dest.appendChild(wrap);
     }
-    if (!childSlug) {
-      group('Panel Guides', panel);
-      group('Mentoring', ment);
-      group('Coming soon', soon, true);
-    } else if (childSlug === 'panel-guides') group('Panel Guides', panel);
-    else if (childSlug === 'mentoring') group('Mentoring', ment);
+    group('Panel Guides', panel);
+    group('Mentoring', ment);
+    group('Coming soon', soon, true);
+    dest.setAttribute('data-ar-rps-grouped', '1');
+    dest.querySelectorAll('.ar-dash-rps-group').forEach(function(g) {
+      var lab = g.querySelector('.ar-applied-learning-category-label');
+      var name = lab ? String(lab.textContent || '').trim() : '';
+      var show = !childSlug
+        || (childSlug === 'panel-guides' && name === 'Panel Guides')
+        || (childSlug === 'mentoring' && name === 'Mentoring');
+      g.hidden = !show;
+    });
   }
 
   function appliedChildCount(label) {
     var n = 0;
     var t = 0;
     document.querySelectorAll('#ar-applied-learning-mini-grid .ar-applied-learning-category-row').forEach(function(row) {
-      if (rowLabel(row) !== label) return;
+      if (normLabel(rowLabel(row)) !== normLabel(label)) return;
       row.querySelectorAll('.ar-applied-learning-cube').forEach(function(c) {
         t += 1;
         if (c.classList.contains('status-opened')) n += 1;
@@ -3585,16 +3959,30 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     splitLightLogic();
     if (currentId === 'applied-learning') filterApplied(currentChild);
     if (currentId === 'rps') layoutRps(currentChild);
-    mountOnce('arp-ebook-tile', 'ar-core-ebook-mount');
-    mountOnce('arp-photo-critiques-help-tile', 'ar-critiques-mount');
-    mountOnce('arp-photo-critiques-tile', 'ar-critiques-mount');
-    mountOnce('arp-asset-care-tile', 'ar-advice-mount');
-    mountOnce('arp-ms-tile', 'ar-account-mount');
-    mountOnce('arp-tools-tile', 'ar-tools-mount');
+    restyleTitled(document.getElementById('ar-core-titled-grid'));
+    restyleTitled(document.getElementById('ar-practise-assign-grid'));
+    restyleTitled(document.getElementById('ar-practise-packs-grid'));
+    restyleTitled(document.getElementById('ar-practise-checklists-grid'));
+    restyleTitled(document.getElementById('ar-exams-titled-grid'));
+    restyleTitled(document.getElementById('ar-applied-titled-grid'));
+    restyleTitled(document.getElementById('ar-light-titled-grid'));
+    restyleTitled(document.getElementById('ar-rps-titled-grid'));
+    copyAdvice();
+    restyleTitled(document.getElementById('ar-advice-titled-grid'));
+    paintCatDescs();
+    park('arp-ebook-tile', 'ar-core-ebook-mount', currentId === 'core-modules');
+    park('arp-photo-critiques-help-tile', 'ar-critiques-mount', currentId === 'critiques');
+    park('arp-photo-critiques-tile', 'ar-critiques-mount', currentId === 'critiques');
+    park('arp-ms-tile', 'ar-account-mount', currentId === 'account');
+    park('arp-tools-tile', 'ar-tools-mount', currentId === 'tools');
+    park('qa-tile', 'ar-help-mount', currentId === 'help');
     var fb = document.getElementById('ar-feedback-mount');
     if (fb && fb.getAttribute('data-ar-mounted') !== '1') {
       document.querySelectorAll('.ar-ref-live-item--always, a.ar-tile[href*="photography-course-feedback"]').forEach(function(n) {
-        fb.appendChild(n.cloneNode(true));
+        var c = n.cloneNode(true);
+        c.querySelectorAll('[id]').forEach(function(el) { el.removeAttribute('id'); });
+        if (c.id) c.removeAttribute('id');
+        fb.appendChild(c);
       });
       var tip = document.querySelector('#arp-reference-feedback-tile .ar-tile__tip');
       if (tip) fb.appendChild(tip.cloneNode(true));
@@ -3602,18 +3990,39 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
     var help = document.getElementById('ar-help-mount');
     if (help && help.getAttribute('data-ar-mounted') !== '1') {
-      var qa = document.getElementById('qa-tile');
       var robo = document.querySelector('a.ar-tile[href="/academy-robo-ranger"]');
-      if (qa) help.appendChild(qa.cloneNode(true));
-      if (robo) help.appendChild(robo.cloneNode(true));
+      if (robo) {
+        var rc = robo.cloneNode(true);
+        if (rc.id) rc.removeAttribute('id');
+        help.appendChild(rc);
+      }
       help.setAttribute('data-ar-mounted', '1');
     }
   }
 
-  function show(id, childSlug) {
+  function scrollDashHeading() {
+    if (!heading) return;
+    var sticky = document.querySelector('.Header, header');
+    var offset = 16 + (sticky ? sticky.getBoundingClientRect().height : 0);
+    var r = heading.getBoundingClientRect();
+    if (r.top >= offset && r.bottom <= (window.innerHeight || 0)) return;
+    var y = (window.pageYOffset || 0) + r.top - offset;
+    window.scrollTo(0, y < 0 ? 0 : y);
+  }
+
+  function show(id, childSlug, opts) {
+    opts = opts || {};
+    if (id === 'critiques') {
+      window.location.href = critiquePageUrl();
+      return;
+    }
     var item = null;
     ITEMS.forEach(function(it) { if (it.id === id) item = it; });
     if (!item) item = ITEMS[0];
+    if (item.id === 'critiques') {
+      window.location.href = critiquePageUrl();
+      return;
+    }
     childSlug = childSlug || '';
     if (item.id === 'applied-learning' && childSlug && !labelForSlug(childSlug)) childSlug = '';
     if (item.id === 'rps' && childSlug && childSlug !== 'panel-guides' && childSlug !== 'mentoring') childSlug = '';
@@ -3631,6 +4040,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     if (item.id === 'rps' && childSlug === 'panel-guides') head = 'Panel Guides';
     if (item.id === 'rps' && childSlug === 'mentoring') head = 'Mentoring';
     heading.textContent = head;
+    setDashIntro(item.id, childSlug);
     if (crumb) {
       if (childSlug && item.id === 'applied-learning') {
         crumb.hidden = false;
@@ -3649,14 +4059,18 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
     if (nav) nav.classList.remove('is-open');
     var hash = childSlug ? (item.id + '/' + childSlug) : item.id;
-    try { history.replaceState(null, '', '#' + hash); } catch (e) {}
-    try { localStorage.setItem(STORE, hash); } catch (e2) {}
-    var stage = document.getElementById('ar-dash-stage');
-    if (stage && stage.getBoundingClientRect().top < 0) {
-      try { stage.scrollIntoView({ block: 'start' }); } catch (e3) {}
+    if (!opts.skipHash) {
+      hashNavLock = true;
+      try {
+        if (opts.replace || !window.__arDashNavReady) history.replaceState(null, '', '#' + hash);
+        else history.pushState(null, '', '#' + hash);
+      } catch (e) {}
+      hashNavLock = false;
     }
+    try { localStorage.setItem(STORE, hash); } catch (e2) {}
     refreshMounts();
     paintNav();
+    scrollDashHeading();
   }
 
   function childButtons(parentId) {
@@ -3679,18 +4093,28 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     return '';
   }
 
+  function hideEmptyPill(id, val) {
+    if (val && val !== '–') return false;
+    if (id === 'feedback' || id === 'account') return true;
+    return (Date.now() - navBoot) > 10000;
+  }
+  function pillSpan(attr, id, val) {
+    if (hideEmptyPill(id, val)) return '';
+    return '<span class="ar-dash-nav__pill" ' + attr + '="' + id + '">' + val + '</span>';
+  }
+
   function paintNav() {
     var locked = paidLocked();
     navItems.innerHTML = ITEMS.map(function(it) {
       var lock = it.lock && locked;
-      var isOn = currentId === it.id;
+      var isOn = currentId === it.id && it.id !== 'critiques';
       var childOn = isOn && currentChild;
       var cls = 'ar-dash-nav__btn' + (isOn && !childOn ? ' is-active' : '') + (childOn ? ' is-parent-current' : '');
       var aria = (isOn && !childOn) ? ' aria-current="page"' : '';
       var html = '<button type="button" class="' + cls + '" data-ar-dash-id="' + it.id + '"' + aria + '>' +
         '<span class="ar-dash-nav__dot"></span>' +
         '<span class="ar-dash-nav__label">' + it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '') + '</span>' +
-        '<span class="ar-dash-nav__pill" data-ar-dash-pill="' + it.id + '">' + countFor(it.id) + '</span>' +
+        pillSpan('data-ar-dash-pill', it.id, countFor(it.id)) +
         '</button>';
       if (isOn) html += childButtons(it.id);
       return html;
@@ -3716,9 +4140,14 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
 
   function initialSection() {
     var fromHash = parseSection(location.hash);
+    if (fromHash && fromHash.id === 'critiques') {
+      try { window.location.replace(critiquePageUrl()); } catch (e0) { window.location.href = critiquePageUrl(); }
+      return { id: 'summary', child: '' };
+    }
     if (fromHash) return fromHash;
     try {
       var fromStore = parseSection(localStorage.getItem(STORE) || '');
+      if (fromStore && fromStore.id === 'critiques') return { id: 'summary', child: '' };
       if (fromStore) return fromStore;
     } catch (e) {}
     return { id: 'summary', child: '' };
@@ -3732,7 +4161,14 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       return;
     }
     var b = ev.target.closest('[data-ar-dash-id]');
-    if (b) show(b.getAttribute('data-ar-dash-id'));
+    if (b) {
+      var nid = b.getAttribute('data-ar-dash-id');
+      if (nid === 'critiques') {
+        window.location.href = critiquePageUrl();
+        return;
+      }
+      show(nid);
+    }
   });
   if (btn) {
     btn.addEventListener('click', function(ev) {
@@ -3743,18 +4179,50 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     });
   }
   document.addEventListener('click', function(ev) {
+    var locked = ev.target.closest('.ar-dash-titled .ar-fp-mod-btn--soon, .ar-dash-titled [aria-disabled="true"]');
+    if (locked) {
+      ev.preventDefault();
+      return;
+    }
     var go = ev.target.closest('[data-ar-dash-goto]');
     if (!go) return;
     ev.preventDefault();
-    show(go.getAttribute('data-ar-dash-goto'));
+    var gid = go.getAttribute('data-ar-dash-goto');
+    if (gid === 'critiques') {
+      window.location.href = critiquePageUrl();
+      return;
+    }
+    show(gid);
   });
+  function onHashNav() {
+    if (hashNavLock) return;
+    var parsed = parseSection(location.hash);
+    if (!parsed) return;
+    if (parsed.id === 'critiques') {
+      window.location.href = critiquePageUrl();
+      return;
+    }
+    if (parsed.id === currentId && (parsed.child || '') === currentChild) return;
+    show(parsed.id, parsed.child, { skipHash: true });
+  }
+  window.addEventListener('hashchange', onHashNav);
+  window.addEventListener('popstate', onHashNav);
+
   var boot = initialSection();
-  show(boot.id, boot.child);
+  show(boot.id, boot.child, { replace: true });
+  window.__arDashNavReady = true;
   window.__arDashNavShow = show;
-  window.__arDashNavRefresh = function() {
-    refreshMounts();
+  function paintPills() {
     navItems.querySelectorAll('[data-ar-dash-pill]').forEach(function(el) {
-      el.textContent = countFor(el.getAttribute('data-ar-dash-pill'));
+      var id = el.getAttribute('data-ar-dash-pill');
+      var val = countFor(id);
+      if (hideEmptyPill(id, val)) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+      }
+      el.hidden = false;
+      el.textContent = val;
     });
     navItems.querySelectorAll('[data-ar-dash-child-pill]').forEach(function(el) {
       var key = el.getAttribute('data-ar-dash-child-pill') || '';
@@ -3763,6 +4231,18 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       } else if (key === 'rps/panel-guides') el.textContent = rpsChildCount(RPS_PANEL);
       else if (key === 'rps/mentoring') el.textContent = rpsChildCount(RPS_MENTOR);
     });
+    ITEMS.forEach(function(it) {
+      if (!hideEmptyPill(it.id, countFor(it.id))) return;
+      var b = navItems.querySelector('.ar-dash-nav__btn[data-ar-dash-id="' + it.id + '"]');
+      if (!b) return;
+      var pill = b.querySelector('[data-ar-dash-pill]');
+      if (pill) pill.hidden = true;
+    });
+  }
+  window.__arDashNavPills = paintPills;
+  window.__arDashNavRefresh = function() {
+    refreshMounts();
+    paintPills();
     var locked = paidLocked();
     ITEMS.forEach(function(it) {
       var b = navItems.querySelector('.ar-dash-nav__btn[data-ar-dash-id="' + it.id + '"]');
@@ -3772,9 +4252,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var lock = it.lock && locked;
       lab.innerHTML = it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '');
     });
+    if (window.__arDashWirePaidLinks) window.__arDashWirePaidLinks();
   };
   setTimeout(function() { if (window.__arDashNavRefresh) window.__arDashNavRefresh(); }, 1500);
   setTimeout(function() { if (window.__arDashNavRefresh) window.__arDashNavRefresh(); }, 4000);
+  setTimeout(function() { if (window.__arDashNavPills) window.__arDashNavPills(); }, 10000);
 })();
 </script>
 
@@ -3941,6 +4423,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       CRITIQUE_TOOL: "/tools/photo-critique"
     };
     // END SITE PATHS
+    window.AR_SITE = AR_SITE;
     var LOGIN_URL = AR_SITE.ACADEMY_LOGIN;
     var DASHBOARD_URL = AR_SITE.ACADEMY_DASHBOARD;
     // Trial expiry no longer bounces to /academy/trial-expired — expired members
@@ -5351,6 +5834,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         '<div class="ar-catalog-foot">Your account only. Modules, exams, packs, checklists, published applied guides &amp; RPS.</div>' +
         "</div>" +
         "</div>";
+      if (window.__arDashNavPills) window.__arDashNavPills();
     }
     function scheduleDashboardCatalogSummary() {
       for (var i = 0; i < dashboardCatalogTimers.length; i++) clearTimeout(dashboardCatalogTimers[i]);
@@ -6725,6 +7209,7 @@ function computeTrackFillPct(badges, progressPct) {
           if (detailsBtn) detailsBtn.style.display = "block";
         }
         scheduleDashboardCatalogSummary();
+        if (window.__arDashNavRefresh) window.__arDashNavRefresh();
       })
       .catch(function(err) {
         if (err && err.expired) return;
@@ -6745,7 +7230,8 @@ function computeTrackFillPct(badges, progressPct) {
     function critiqueToolUrl() {
       var origin = (AR_SITE && AR_SITE.ORIGIN) ? AR_SITE.ORIGIN : "https://www.alanranger.com";
       var page = (AR_SITE && AR_SITE.CRITIQUE_PAGE) ? AR_SITE.CRITIQUE_PAGE : "/academy/photo-critique-review";
-      return origin + page;
+      var url = origin + page;
+      return url + (url.indexOf("?") >= 0 ? "&" : "?") + "go=1";
     }
 
     function critiqueBuyUrl() {
@@ -7355,7 +7841,7 @@ function computeTrackFillPct(badges, progressPct) {
           member_id: openedProgressMemberId,
           section: section,
           key: key,
-          title: linkEl ? (linkEl.getAttribute("title") || "") : "",
+          title: linkEl ? (linkEl.getAttribute("data-title") || linkEl.getAttribute("title") || linkEl.getAttribute("data-module-name") || "") : "",
           url: linkEl ? (linkEl.getAttribute("href") || "") : "",
           category: linkEl ? (linkEl.getAttribute("data-module-category") || linkEl.getAttribute("data-pack-category") || "") : ""
         };
@@ -7423,7 +7909,7 @@ function computeTrackFillPct(badges, progressPct) {
     }
 
     function syncAppliedLearningProgress() {
-      var links = document.querySelectorAll('#ar-applied-learning-mini-grid a.ar-applied-learning-cube[data-applied-id]');
+      var links = document.querySelectorAll('#ar-applied-learning-mini-grid a.ar-applied-learning-cube[data-applied-id], .ar-dash-titled a.ar-applied-learning-cube[data-applied-id]');
       var progressEl = document.getElementById("ar-applied-learning-progress-title");
       var total = progressEl ? parseInt(progressEl.getAttribute("data-total") || "50", 10) : 40;
       var openedSet = getAppliedLearningOpenedSet();
@@ -7433,13 +7919,13 @@ function computeTrackFillPct(badges, progressPct) {
         var isOpened = appliedId ? openedSet.has(appliedId) : false;
         linkEl.classList.toggle("status-opened", isOpened);
         linkEl.classList.toggle("status-not-opened", !isOpened);
-        if (isOpened) openedCount += 1;
+        if (isOpened && linkEl.closest('#ar-applied-learning-mini-grid')) openedCount += 1;
       });
       if (progressEl) progressEl.textContent = openedCount + "/" + total + " opened";
     }
 
     function wireAppliedLearningLinks() {
-      var links = document.querySelectorAll('#ar-applied-learning-mini-grid a.ar-applied-learning-cube[data-applied-id]');
+      var links = document.querySelectorAll('#ar-applied-learning-mini-grid a.ar-applied-learning-cube[data-applied-id], .ar-dash-titled a.ar-applied-learning-cube[data-applied-id]');
       links.forEach(function(linkEl) {
         if (linkEl.getAttribute("data-applied-wired") === "true") return;
         linkEl.addEventListener("click", function(event) {
@@ -7505,7 +7991,7 @@ function computeTrackFillPct(badges, progressPct) {
     }
 
     function syncRpsProgress() {
-      var links = document.querySelectorAll('#arp-rps-accreditation-tile a.ar-rps-cube[data-rps-link]');
+      var links = document.querySelectorAll('#arp-rps-accreditation-tile a.ar-rps-cube[data-rps-link], .ar-dash-titled a.ar-rps-cube[data-rps-link]');
       var progressEl = document.getElementById("ar-rps-progress-title");
       var total = progressEl ? parseInt(progressEl.getAttribute("data-total") || "10", 10) : 10;
       var openedSet = getRpsOpenedSet();
@@ -7515,13 +8001,13 @@ function computeTrackFillPct(badges, progressPct) {
         var isOpened = key ? openedSet.has(key) : false;
         linkEl.classList.toggle("status-opened", isOpened);
         linkEl.classList.toggle("status-not-opened", !isOpened);
-        if (isOpened) openedCount += 1;
+        if (isOpened && linkEl.closest('#arp-rps-accreditation-tile')) openedCount += 1;
       });
       if (progressEl) progressEl.textContent = openedCount + "/" + total + " opened";
     }
 
     function wireRpsLinks() {
-      var links = document.querySelectorAll('#arp-rps-accreditation-tile a.ar-rps-cube[data-rps-link]');
+      var links = document.querySelectorAll('#arp-rps-accreditation-tile a.ar-rps-cube[data-rps-link], .ar-dash-titled a.ar-rps-cube[data-rps-link]');
       links.forEach(function(linkEl) {
         if (linkEl.getAttribute("data-rps-wired") === "true") return;
         linkEl.addEventListener("click", function(event) {
@@ -7569,6 +8055,10 @@ function computeTrackFillPct(badges, progressPct) {
       wireRpsLinks();
       syncRpsProgress();
     }
+    window.__arDashWirePaidLinks = function() {
+      wireAppliedLearningLinks();
+      wireRpsLinks();
+    };
 
     function renderMemberStatus(member, ms){
       var statusEl = document.getElementById("arp-ms-status");
@@ -9006,7 +9496,7 @@ function computeTrackFillPct(badges, progressPct) {
             member_id: moduleProgressBeaconMemberId,
             section: section,
             key: key,
-            title: linkEl ? (linkEl.getAttribute("title") || "") : "",
+            title: linkEl ? (linkEl.getAttribute("data-title") || linkEl.getAttribute("title") || linkEl.getAttribute("data-module-name") || "") : "",
             url: linkEl ? (linkEl.getAttribute("href") || "") : "",
             category: linkEl ? (linkEl.getAttribute("data-module-category") || linkEl.getAttribute("data-pack-category") || "") : ""
           }),
@@ -9031,6 +9521,116 @@ function computeTrackFillPct(badges, progressPct) {
       }
       if (!alreadyOpened) sendModuleProgressBeacon(section, beaconKey, linkEl);
       window.location.href = navigateUrl;
+    }
+
+    function cubeLabel(el, fallback) {
+      return (el && (el.getAttribute('data-title') || el.getAttribute('data-module-name') || el.getAttribute('title'))) || fallback;
+    }
+
+    function dashNormPath(url) {
+      if (!url || typeof url !== 'string') return '/';
+      var path = url;
+      if (url.indexOf('http://') === 0 || url.indexOf('https://') === 0) {
+        try { path = new URL(url).pathname; } catch (e) {
+          var m = url.match(/https?:\/\/[^\/]+(\/.*)/);
+          if (m) path = m[1];
+        }
+      }
+      path = path.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+      if (path.charAt(0) !== '/') path = '/' + path;
+      return path;
+    }
+
+    var COMPOSITION_FRAMEWORK_PATH = '/blog-on-photography/photography-composition-framework';
+
+    function persistCubeOpen(normalizedUrl, category, title, navigateUrl, cubeEl) {
+      var opened = window.__arDashOpened;
+      var ms = window.__arDashMs;
+      if (!opened) return;
+      var nowIso = new Date().toISOString();
+      opened[normalizedUrl] = { cat: category, t: title, at: nowIso, lastAt: nowIso };
+      document.querySelectorAll('[data-module-url], [data-pack-url], [data-checklist-url]').forEach(function(el) {
+        var u = el.getAttribute('data-module-url') || el.getAttribute('data-pack-url') || el.getAttribute('data-checklist-url');
+        if (u === normalizedUrl) {
+          el.classList.remove('status-not-opened');
+          el.classList.add('status-opened');
+          el.classList.add('is-opened');
+        }
+      });
+      if (globalThis.__arDashboardGhostMode || !ms || !globalThis.__arMsReader) return;
+      (async function() {
+        try {
+          var persistBundle = await globalThis.__arMsReader.fetchBundle(ms);
+          var memberJson = persistBundle.memberJson || {};
+          if (!memberJson.arAcademy) memberJson.arAcademy = {};
+          if (!memberJson.arAcademy.modules) memberJson.arAcademy.modules = {};
+          if (!memberJson.arAcademy.modules.opened) memberJson.arAcademy.modules.opened = {};
+          memberJson.arAcademy.modules.opened[normalizedUrl] = opened[normalizedUrl];
+          if (!memberJson.history) memberJson.history = [];
+          memberJson.history = memberJson.history.filter(function(item) {
+            return item && item.url !== navigateUrl && item.url !== normalizedUrl;
+          });
+          memberJson.history.unshift({ url: navigateUrl, title: title, timestamp: nowIso, date: nowIso });
+          if (memberJson.history.length > 20) memberJson.history = memberJson.history.slice(0, 20);
+          await ms.updateMemberJSON({ json: memberJson });
+          if (globalThis.__arMsReader.patchJson) globalThis.__arMsReader.patchJson(memberJson, persistBundle.rawJson);
+        } catch (err) {
+          cubeEl.classList.remove('status-opened');
+          cubeEl.classList.remove('is-opened');
+          cubeEl.classList.add('status-not-opened');
+          delete opened[normalizedUrl];
+        }
+      })();
+    }
+
+    function bindDashCubeClicks() {
+      if (window.__arCubeNavBound) return;
+      window.__arCubeNavBound = true;
+      document.addEventListener('click', function(e) {
+        var cube = e.target.closest('a.ar-module-cube, a.ar-practice-pack-cube, a.ar-checklist-cube');
+        if (!cube) return;
+        if (!cube.closest('#ar-modules-mini-grid, #ar-core-titled-grid, #ar-practise-assign-grid, #ar-practice-packs-mini-grid, #ar-practise-packs-grid, #ar-checklists-mini-grid, #ar-practise-checklists-grid')) return;
+        if (cube.classList.contains('ar-fp-mod-btn--soon')) {
+          e.preventDefault();
+          return;
+        }
+        if (cube.getAttribute('data-exclude-progress') === '1' && (!cube.getAttribute('href') || cube.classList.contains('is-pending'))) {
+          e.preventDefault();
+          return;
+        }
+        var isPack = cube.classList.contains('ar-practice-pack-cube');
+        var isList = cube.classList.contains('ar-checklist-cube');
+        var lockSel = isPack ? 'arp-practice-packs-tile' : (isList ? 'arp-checklists-tile' : '');
+        if (lockSel) {
+          var lockEl = document.getElementById(lockSel);
+          if (lockEl && (lockEl.classList.contains('is-disabled') || lockEl.getAttribute('aria-disabled') === 'true')) {
+            e.preventDefault();
+            e.stopPropagation();
+            showPaidOnlyAccessMessage();
+            return;
+          }
+        }
+        var urlKey = cube.getAttribute(isPack ? 'data-pack-url' : (isList ? 'data-checklist-url' : 'data-module-url'));
+        if (!urlKey) return;
+        e.preventDefault();
+        var opened = window.__arDashOpened || {};
+        var normalizedUrl = dashNormPath(urlKey);
+        var alreadyOpened = !!(opened[urlKey] || opened[normalizedUrl]);
+        var isPdf = cube.getAttribute('data-is-pdf') === 'true';
+        var openInNewTab = !!(isPdf || e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1);
+        var title = cubeLabel(cube, isPack ? 'Practice Pack' : (isList ? 'Checklist' : 'Module'));
+        var category = cube.getAttribute(isPack ? 'data-pack-category' : (isList ? 'data-checklist-category' : 'data-module-category'));
+        var navigateUrl = cube.getAttribute('href') || ('https://www.alanranger.com' + urlKey);
+        if (!alreadyOpened) persistCubeOpen(normalizedUrl, category, title, navigateUrl, cube);
+        navigateModuleCubeOpen({
+          alreadyOpened: globalThis.__arDashboardGhostMode || alreadyOpened,
+          openInNewTab: openInNewTab,
+          navigateUrl: navigateUrl,
+          section: 'modules',
+          beaconKey: normalizedUrl,
+          linkEl: cube
+        });
+      });
     }
 
     async function waitForMS(){
@@ -9342,7 +9942,7 @@ function computeTrackFillPct(badges, progressPct) {
       const normalizedKeysBeforeFallback = new Set();
       Object.keys(opened).forEach(function(key) {
         const normalizedKey = normalizePath(key);
-        if (DEFINITIVE_MODULE_URLS.includes(normalizedKey)) {
+        if (DEFINITIVE_MODULE_URLS.includes(normalizedKey) || normalizedKey === COMPOSITION_FRAMEWORK_PATH) {
           normalizedKeysBeforeFallback.add(normalizedKey);
         }
       });
@@ -9430,15 +10030,15 @@ function computeTrackFillPct(badges, progressPct) {
         const path = normalizePath(item.url);
         updateDebugPanel('Checking URL: ' + item.url + ' → normalized: ' + path, null);
         
-        // Only process if it's in the definitive module list (using normalized path)
-        if (DEFINITIVE_MODULE_URLS.includes(path)) {
+        // Track 60 modules + Composition Framework #00 (framework is painted, not counted)
+        if (DEFINITIVE_MODULE_URLS.includes(path) || path === COMPOSITION_FRAMEWORK_PATH) {
           if (opened[path]) {
             updateDebugPanel('✓ Already tracked: ' + path, null);
             // Do NOT update lastAt here - that should only happen on the module page script
             // Dashboard only creates missing entries, never updates existing ones
           } else {
             // Get category from the definitive mapping
-            const category = MODULE_CATEGORY_MAP[path];
+            const category = MODULE_CATEGORY_MAP[path] || (path === COMPOSITION_FRAMEWORK_PATH ? 'composition' : null);
             
             if (category) {
               const nowIso = item.date || new Date().toISOString();
@@ -9541,8 +10141,9 @@ function computeTrackFillPct(badges, progressPct) {
         const isModule = DEFINITIVE_MODULE_URLS.includes(normalizedKey);
         const isPracticePack = PRACTICE_PACK_URLS_FOR_FILTER.includes(normalizedKey);
         const isChecklist = CHECKLIST_URLS_FOR_FILTER.includes(normalizedKey);
+        const isFramework = normalizedKey === COMPOSITION_FRAMEWORK_PATH;
         
-        if (isModule || isPracticePack || isChecklist) {
+        if (isModule || isPracticePack || isChecklist || isFramework) {
           // Use normalized key (this migrates legacy keys to normalized format)
           // If normalized key already exists, prefer the one with earlier 'at' timestamp
           if (!filteredOpenedForSave[normalizedKey] || 
@@ -9727,16 +10328,21 @@ function computeTrackFillPct(badges, progressPct) {
           gridHtml += '<div class="ar-module-category-label" style="font-size:11px; font-weight:600; color:rgba(255,255,255,0.5); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px;">' + group.label + '</div>';
           gridHtml += '<div class="ar-module-category-cubes" style="display:flex; flex-wrap:wrap; gap:4px;">';
 
-          // Composition Framework tile 0 (left of #26) — excluded from progress / 60-module count
+          // Composition Framework tile 0 (left of #26) — tracked/painted, excluded from 60/10
           if (group.name === 'composition') {
             var fwTitle = 'Composition Framework — SEE → FEEL → TECHNIQUE. How Intention, Restraint, Observation & Judgement connect the 10 lessons';
             var fwUrl = (typeof window !== 'undefined' && window.__AR_COMPOSITION_FRAMEWORK_URL)
               ? String(window.__AR_COMPOSITION_FRAMEWORK_URL)
-              : 'https://www.alanranger.com/blog-on-photography/photography-composition-framework';
+              : 'https://www.alanranger.com' + COMPOSITION_FRAMEWORK_PATH;
+            var fwPath = dashNormPath(fwUrl);
+            if (!fwPath || fwPath === '/') fwPath = COMPOSITION_FRAMEWORK_PATH;
+            var fwOpened = !!(opened[fwPath] || opened[COMPOSITION_FRAMEWORK_PATH] || opened[fwUrl]);
+            var fwStatus = fwOpened ? ' status-opened' : ' status-not-opened';
             var safeFwTitle = (typeof escapeHtml === 'function') ? escapeHtml(fwTitle) : fwTitle.replace(/"/g, '&quot;');
+            var safeFwPath = (typeof escapeHtml === 'function') ? escapeHtml(fwPath) : fwPath.replace(/"/g, '&quot;');
             if (fwUrl) {
               var safeFwHref = (typeof escapeHtml === 'function') ? escapeHtml(fwUrl) : fwUrl.replace(/"/g, '&quot;');
-              gridHtml += '<a href="' + safeFwHref + '" class="ar-module-cube ar-module-cube--framework" data-exclude-progress="1" data-module-number="0" data-module-category="composition" title="' + safeFwTitle + '">0</a>';
+              gridHtml += '<a href="' + safeFwHref + '" class="ar-module-cube ar-module-cube--framework' + fwStatus + '" data-exclude-progress="1" data-module-url="' + safeFwPath + '" data-module-number="0" data-module-category="composition" title="' + safeFwTitle + '">0</a>';
             } else {
               gridHtml += '<span class="ar-module-cube ar-module-cube--framework is-pending" data-exclude-progress="1" data-module-number="0" data-module-category="composition" title="' + safeFwTitle + ' (link coming soon)">0</span>';
             }
@@ -9775,94 +10381,10 @@ function computeTrackFillPct(badges, progressPct) {
         
         miniGridEl.innerHTML = gridHtml;
         miniGridEl.style.display = 'block';
+        window.__arDashOpened = opened;
+        window.__arDashMs = ms;
+        bindDashCubeClicks();
         if (window.__arDashNavRefresh) window.__arDashNavRefresh();
-        
-        // Add click handlers to track module opens (especially for PDFs)
-        var moduleCubes = miniGridEl.querySelectorAll('.ar-module-cube');
-        moduleCubes.forEach(function(cube) {
-          cube.addEventListener('click', function(e) {
-            var cubeEl = this;
-            if (cubeEl.getAttribute('data-exclude-progress') === '1') {
-              // Framework lead-in: navigate only when a real href exists; never count toward 60.
-              var fwHref = cubeEl.getAttribute('href');
-              if (!fwHref || cubeEl.classList.contains('is-pending')) {
-                if (e && typeof e.preventDefault === 'function') e.preventDefault();
-              }
-              return;
-            }
-            var moduleUrl = cubeEl.getAttribute('data-module-url');
-            var isPdf = cubeEl.getAttribute('data-is-pdf') === 'true';
-            var category = cubeEl.getAttribute('data-module-category');
-            var moduleTitle = cubeEl.getAttribute('title') || 'Module';
-            var navigateUrl = cubeEl.getAttribute('href') || ('https://www.alanranger.com' + moduleUrl);
-
-            if (!moduleUrl) return;
-            if (e && typeof e.preventDefault === 'function') e.preventDefault();
-
-            var normalizedUrl = normalizePath(moduleUrl);
-            var alreadyOpened = !!(opened[moduleUrl] || opened[normalizedUrl]);
-            var openInNewTab = !!(isPdf || (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)));
-
-            if (!globalThis.__arDashboardGhostMode && !alreadyOpened) {
-              var nowIso = new Date().toISOString();
-              opened[normalizedUrl] = {
-                cat: category,
-                t: moduleTitle,
-                at: nowIso,
-                lastAt: nowIso
-              };
-              cubeEl.classList.remove('status-not-opened');
-              cubeEl.classList.add('status-opened');
-
-              (async function() {
-                try {
-                  var persistBundle = await globalThis.__arMsReader.fetchBundle(ms);
-                  var memberJson = persistBundle.memberJson || normalizeMemberJson(persistBundle.rawJson);
-                  if (!memberJson.arAcademy) memberJson.arAcademy = {};
-                  if (!memberJson.arAcademy.modules) memberJson.arAcademy.modules = {};
-                  if (!memberJson.arAcademy.modules.opened) memberJson.arAcademy.modules.opened = {};
-                  memberJson.arAcademy.modules.opened[normalizedUrl] = {
-                    cat: category,
-                    t: moduleTitle,
-                    at: nowIso,
-                    lastAt: nowIso
-                  };
-                  await ms.updateMemberJSON({ json: memberJson });
-                  globalThis.__arMsReader.patchJson(memberJson, persistBundle.rawJson);
-                  var openedMap = memberJson.arAcademy.modules.opened || {};
-                  var uniqueOpenedModuleCount = 0;
-                  var seenModuleUrls = new Set();
-                  Object.keys(openedMap).forEach(function(key) {
-                    var normalizedKey = normalizePath(key);
-                    if (DEFINITIVE_MODULE_URLS.includes(normalizedKey) && !seenModuleUrls.has(normalizedKey)) {
-                      seenModuleUrls.add(normalizedKey);
-                      uniqueOpenedModuleCount++;
-                    }
-                  });
-                  var progressTitleEl = document.getElementById('ar-modules-progress-title');
-                  if (progressTitleEl) {
-                    progressTitleEl.textContent = uniqueOpenedModuleCount + '/60 opened';
-                  }
-                  if (isPdf) refreshDoNextStripAfterAssignmentOpen();
-                } catch (err) {
-                  console.error('[Module Progress] Failed to save module to Memberstack:', err);
-                  cubeEl.classList.remove('status-opened');
-                  cubeEl.classList.add('status-not-opened');
-                  delete opened[normalizedUrl];
-                }
-              })();
-            }
-
-            navigateModuleCubeOpen({
-              alreadyOpened: globalThis.__arDashboardGhostMode || alreadyOpened,
-              openInNewTab: openInNewTab,
-              navigateUrl: navigateUrl,
-              section: "modules",
-              beaconKey: normalizedUrl,
-              linkEl: cubeEl
-            });
-          });
-        });
       }
       
       // Keep totalsEl for backward compatibility but hide it
@@ -9992,102 +10514,8 @@ function computeTrackFillPct(badges, progressPct) {
         
         practicePacksMiniGridEl.innerHTML = practicePacksGridHtml;
         practicePacksMiniGridEl.style.display = 'block';
-        
-        // Add click handlers to track practice pack opens (exactly like modules)
-        var practicePackCubes = practicePacksMiniGridEl.querySelectorAll('.ar-practice-pack-cube');
-        practicePackCubes.forEach(function(cube) {
-          cube.addEventListener('click', function(e) {
-            var practiceTileEl = document.getElementById('arp-practice-packs-tile');
-            var practiceLocked = !!(practiceTileEl && (practiceTileEl.classList.contains('is-disabled') || practiceTileEl.getAttribute('aria-disabled') === 'true'));
-            if (practiceLocked) {
-              if (e && typeof e.preventDefault === 'function') e.preventDefault();
-              if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-              showPaidOnlyAccessMessage();
-              return;
-            }
-            var cubeEl = this;
-            var packUrl = cubeEl.getAttribute('data-pack-url');
-            var category = cubeEl.getAttribute('data-pack-category');
-            var packTitle = cubeEl.getAttribute('title') || 'Practice Pack';
-            var navigateUrl = cubeEl.getAttribute('href') || ('https://www.alanranger.com' + packUrl);
-
-            if (!packUrl) return;
-            if (e && typeof e.preventDefault === 'function') e.preventDefault();
-
-            var normalizedUrl = normalizePath(packUrl);
-            var alreadyOpened = !!(opened[packUrl] || opened[normalizedUrl]);
-            var openInNewTab = !!(e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1));
-
-            if (!globalThis.__arDashboardGhostMode && !alreadyOpened) {
-              var nowIso = new Date().toISOString();
-              opened[normalizedUrl] = {
-                cat: category,
-                t: packTitle,
-                at: nowIso,
-                lastAt: nowIso
-              };
-              cubeEl.classList.remove('status-not-opened');
-              cubeEl.classList.add('status-opened');
-
-              (async function() {
-                try {
-                  var persistBundle = await globalThis.__arMsReader.fetchBundle(ms);
-                  var memberJson = persistBundle.memberJson || normalizeMemberJson(persistBundle.rawJson);
-                  if (!memberJson.arAcademy) memberJson.arAcademy = {};
-                  if (!memberJson.arAcademy.modules) memberJson.arAcademy.modules = {};
-                  if (!memberJson.arAcademy.modules.opened) memberJson.arAcademy.modules.opened = {};
-                  memberJson.arAcademy.modules.opened[normalizedUrl] = {
-                    cat: category,
-                    t: packTitle,
-                    at: nowIso,
-                    lastAt: nowIso
-                  };
-                  if (!memberJson.history) memberJson.history = [];
-                  memberJson.history = memberJson.history.filter(function(item) {
-                    return item && item.url !== navigateUrl && item.url !== packUrl && item.url !== normalizedUrl;
-                  });
-                  memberJson.history.unshift({
-                    url: navigateUrl,
-                    title: packTitle,
-                    timestamp: nowIso,
-                    date: nowIso
-                  });
-                  if (memberJson.history.length > 20) {
-                    memberJson.history = memberJson.history.slice(0, 20);
-                  }
-                  await ms.updateMemberJSON({ json: memberJson });
-                  globalThis.__arMsReader.patchJson(memberJson, persistBundle.rawJson);
-                  var practicePacksOpenedCount = 0;
-                  var openedModules = memberJson.arAcademy.modules.opened || {};
-                  PRACTICE_PACK_URLS.forEach(function(url) {
-                    if (!url) return;
-                    var normalizedPackUrl = normalizePath(url);
-                    if (openedModules[url] || openedModules[normalizedPackUrl]) practicePacksOpenedCount++;
-                  });
-                  var practicePacksProgressTitleEl = document.getElementById('ar-practice-packs-progress-title');
-                  if (practicePacksProgressTitleEl) {
-                    practicePacksProgressTitleEl.textContent = practicePacksOpenedCount > 0
-                      ? practicePacksOpenedCount + '/30 opened' : '';
-                  }
-                } catch (err) {
-                  console.error('[Practice Packs] Failed to save practice pack to Memberstack:', err);
-                  cubeEl.classList.remove('status-opened');
-                  cubeEl.classList.add('status-not-opened');
-                  delete opened[normalizedUrl];
-                }
-              })();
-            }
-
-            navigateModuleCubeOpen({
-              alreadyOpened: globalThis.__arDashboardGhostMode || alreadyOpened,
-              openInNewTab: openInNewTab,
-              navigateUrl: navigateUrl,
-              section: "modules",
-              beaconKey: normalizedUrl,
-              linkEl: cubeEl
-            });
-          });
-        });
+        window.__arDashOpened = opened;
+        bindDashCubeClicks();
       }
       } catch (err) {
         console.error('[Practice Packs] Error rendering practice packs grid:', err);
@@ -10215,98 +10643,8 @@ function computeTrackFillPct(badges, progressPct) {
           
           checklistsMiniGridEl.innerHTML = checklistsGridHtml;
           checklistsMiniGridEl.style.display = 'block';
-          
-          // Add click handlers to track checklist opens (open PDFs in new tab)
-          var checklistCubes = checklistsMiniGridEl.querySelectorAll('.ar-checklist-cube');
-          checklistCubes.forEach(function(cube) {
-            cube.addEventListener('click', function(e) {
-              var checklistsTileEl = document.getElementById('arp-checklists-tile');
-              var checklistsLocked = !!(checklistsTileEl && (checklistsTileEl.classList.contains('is-disabled') || checklistsTileEl.getAttribute('aria-disabled') === 'true'));
-              if (checklistsLocked) {
-                if (e && typeof e.preventDefault === 'function') e.preventDefault();
-                if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-                showPaidOnlyAccessMessage();
-                return;
-              }
-              var cubeEl = this;
-              var checklistUrl = cubeEl.getAttribute('data-checklist-url');
-              var category = cubeEl.getAttribute('data-checklist-category');
-              var checklistTitle = cubeEl.getAttribute('title') || 'Checklist';
-              var navigateUrl = cubeEl.getAttribute('href') || ('https://www.alanranger.com' + checklistUrl);
-
-              if (!checklistUrl) return;
-              if (e && typeof e.preventDefault === 'function') e.preventDefault();
-
-              var normalizedUrl = normalizePath(checklistUrl);
-              var alreadyOpened = !!(opened[checklistUrl] || opened[normalizedUrl]);
-              var openInNewTab = !!(e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1));
-
-              if (!globalThis.__arDashboardGhostMode && !alreadyOpened) {
-                var nowIso = new Date().toISOString();
-                opened[normalizedUrl] = {
-                  cat: category,
-                  t: checklistTitle,
-                  at: nowIso,
-                  lastAt: nowIso
-                };
-                cubeEl.classList.remove('status-not-opened');
-                cubeEl.classList.add('status-opened');
-                checklistsOpened++;
-                if (checklistsProgressTitleEl) {
-                  checklistsProgressTitleEl.textContent = checklistsOpened + '/35 opened';
-                }
-
-                (async function() {
-                  try {
-                    var persistBundle = await globalThis.__arMsReader.fetchBundle(ms);
-                    var memberJson = persistBundle.memberJson || normalizeMemberJson(persistBundle.rawJson);
-                    if (!memberJson.arAcademy) memberJson.arAcademy = {};
-                    if (!memberJson.arAcademy.modules) memberJson.arAcademy.modules = {};
-                    if (!memberJson.arAcademy.modules.opened) memberJson.arAcademy.modules.opened = {};
-                    memberJson.arAcademy.modules.opened[normalizedUrl] = {
-                      cat: category,
-                      t: checklistTitle,
-                      at: nowIso,
-                      lastAt: nowIso
-                    };
-                    if (!memberJson.history) memberJson.history = [];
-                    memberJson.history = memberJson.history.filter(function(item) {
-                      return item && item.url !== navigateUrl && item.url !== checklistUrl && item.url !== normalizedUrl;
-                    });
-                    memberJson.history.unshift({
-                      url: navigateUrl,
-                      title: checklistTitle,
-                      timestamp: nowIso,
-                      date: nowIso
-                    });
-                    if (memberJson.history.length > 20) {
-                      memberJson.history = memberJson.history.slice(0, 20);
-                    }
-                    await ms.updateMemberJSON({ json: memberJson });
-                    globalThis.__arMsReader.patchJson(memberJson, persistBundle.rawJson);
-                  } catch (err) {
-                    console.error('[Checklists] Failed to save checklist to Memberstack:', err);
-                    cubeEl.classList.remove('status-opened');
-                    cubeEl.classList.add('status-not-opened');
-                    delete opened[normalizedUrl];
-                    checklistsOpened--;
-                    if (checklistsProgressTitleEl) {
-                      checklistsProgressTitleEl.textContent = checklistsOpened > 0 ? checklistsOpened + '/35 opened' : '';
-                    }
-                  }
-                })();
-              }
-
-              navigateModuleCubeOpen({
-                alreadyOpened: globalThis.__arDashboardGhostMode || alreadyOpened,
-                openInNewTab: openInNewTab,
-                navigateUrl: navigateUrl,
-                section: "modules",
-                beaconKey: normalizedUrl,
-                linkEl: cubeEl
-              });
-            });
-          });
+          window.__arDashOpened = opened;
+          bindDashCubeClicks();
         }
       } catch (err) {
         console.error('[Checklists] Error rendering checklists grid:', err);
