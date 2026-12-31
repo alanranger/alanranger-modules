@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.2.4 — Foundation active days are any three days after join)
+PASTE INSTRUCTIONS (v2.3.0 — left nav, one section at a time)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -17,7 +17,10 @@ Rollback: paste back Squarespace Snippets/archive/academy-dashboard-squarespace-
   (legacy v1 rollback; live is this v2 file).
 
 How to test after paste:
-1. Hard-refresh /academy/dashboard while logged in — tiles load as before.
+1. Hard-refresh /academy/dashboard while logged in — left nav shows Summary.
+2. Click each nav item: one section, hash updates, Bookmarks + Last 10 stay under it.
+3. Do-next strip above the nav is unchanged.
+4. DevTools → Network: same APIs as before (Bearer only).
 2. DevTools → Network: whoami / progress / member-data / hue show Authorization
    Bearer only (no X-Memberstack-Id, no ?memberId= on those APIs).
 3. Log out in another tab, return to dashboard: within ~30s exam tile shows
@@ -25,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.2.4 / based on v1.3.54) — Photo Critique live for members
+Academy Dashboard UI (v2.3.0 / based on v1.3.54) — left nav, one section at a time
+v2.3.0: Left nav + one section in the main area; titled tiles; hash + localStorage.
 v2.2.4: Badge requirements — active days are any three days after join, not the trial fortnight.
 v2.2.3: Applied Learning Light & Logic issue 8 Judgement (tile 08) live — honest-photography-judgement.
 v2.2.2: Membership Status Photo Critiques line splits free vs pack credits (no 6 of 1).
@@ -1948,6 +1952,171 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     border-color: var(--ar-border);
   }
   
+  
+  html.ar-academy .ar-academy-tiles { overflow: hidden; }
+  html.ar-academy .ar-tile { overflow: hidden; }
+  html.ar-academy .ar-academy-dashboard__tiles-help {
+    position: relative;
+    z-index: 5;
+    isolation: isolate;
+  }
+  html.ar-academy .ar-dash-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+  }
+  html.ar-academy .ar-dash-nav {
+    width: 240px;
+    flex: 0 0 240px;
+    background: #14171c;
+    border: 1px solid #262a31;
+    border-radius: 14px;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+  html.ar-academy .ar-dash-nav__kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #8a9099;
+    margin: 0 0 8px 2px;
+  }
+  html.ar-academy .ar-dash-nav__btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #c9cdd2;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-align: left;
+    box-sizing: border-box;
+  }
+  html.ar-academy .ar-dash-nav__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3a3f47;
+    flex: 0 0 8px;
+  }
+  html.ar-academy .ar-dash-nav__label { flex: 1 1 auto; min-width: 0; }
+  html.ar-academy .ar-dash-nav__pill {
+    font-size: 11px;
+    font-weight: 700;
+    background: #0b0d10;
+    border: 1px solid #2a2e35;
+    border-radius: 999px;
+    padding: 2px 8px;
+    color: #c9cdd2;
+  }
+  html.ar-academy .ar-dash-nav__lock { font-size: 12px; opacity: 0.85; }
+  html.ar-academy .ar-dash-nav__btn:hover { background: #1c2128; }
+  html.ar-academy .ar-dash-nav__btn.is-active {
+    background: #2a1a08;
+    border: 1px solid #E57200;
+    box-shadow: inset 3px 0 0 #E57200;
+    color: #fff;
+    font-weight: 700;
+  }
+  html.ar-academy .ar-dash-nav__btn.is-active .ar-dash-nav__dot { background: #E57200; }
+  html.ar-academy .ar-dash-stage { flex: 1 1 auto; min-width: 0; }
+  html.ar-academy .ar-dash-heading {
+    margin: 0 0 14px;
+    font-size: 24px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+  html.ar-academy .ar-dash-panel { min-height: 24px; }
+  html.ar-academy .ar-dash-panel:not(.is-active) { display: none !important; }
+  html.ar-academy .ar-dash-footer { margin-top: 18px; }
+  html.ar-academy #ar-dash-panel-summary #ar-applied-learning-mini-grid,
+  html.ar-academy #ar-dash-panel-summary .ar-applied-library__legend,
+  html.ar-academy #ar-dash-panel-summary .ar-rps-mini-grid,
+  html.ar-academy #arp-bookmarks-tile { display: none !important; }
+  html.ar-academy .ar-dash-sections-btn { display: none; }
+  html.ar-academy .ar-dash-titled .ar-module-category-cubes,
+  html.ar-academy .ar-dash-titled .ar-practice-pack-category-cubes,
+  html.ar-academy .ar-dash-titled .ar-checklist-category-cubes,
+  html.ar-academy .ar-dash-titled .ar-applied-learning-category-cubes,
+  html.ar-academy .ar-dash-titled .ar-rps-cubes,
+  html.ar-academy .ar-dash-titled .ar-exam-track-rows {
+    display: grid !important;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  html.ar-academy .ar-dash-titled .ar-module-cube,
+  html.ar-academy .ar-dash-titled .ar-practice-pack-cube,
+  html.ar-academy .ar-dash-titled .ar-checklist-cube,
+  html.ar-academy .ar-dash-titled .ar-applied-learning-cube,
+  html.ar-academy .ar-dash-titled .ar-rps-cube,
+  html.ar-academy .ar-dash-titled .ar-exam-module-pill {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    justify-content: flex-start;
+    padding: 8px 12px;
+    gap: 10px;
+    border-radius: 9px;
+    font-size: 14px;
+    box-sizing: border-box;
+    transform: none;
+  }
+  html.ar-academy .ar-dash-titled .ar-module-cube:hover,
+  html.ar-academy .ar-dash-titled .ar-practice-pack-cube:hover,
+  html.ar-academy .ar-dash-titled .ar-checklist-cube:hover,
+  html.ar-academy .ar-dash-titled .ar-applied-learning-cube:hover,
+  html.ar-academy .ar-dash-titled .ar-rps-cube:hover {
+    transform: none;
+  }
+  html.ar-academy .ar-dash-titled .ar-module-cube::after,
+  html.ar-academy .ar-dash-titled .ar-practice-pack-cube::after,
+  html.ar-academy .ar-dash-titled .ar-checklist-cube::after,
+  html.ar-academy .ar-dash-titled .ar-applied-learning-cube::after,
+  html.ar-academy .ar-dash-titled .ar-rps-cube::after {
+    content: attr(data-title);
+    font-weight: 650;
+    text-align: left;
+  }
+  html.ar-academy .ar-dash-titled .ar-module-cube.status-opened,
+  html.ar-academy .ar-dash-titled .ar-practice-pack-cube.status-opened,
+  html.ar-academy .ar-dash-titled .ar-checklist-cube.status-opened,
+  html.ar-academy .ar-dash-titled .ar-applied-learning-cube.status-opened,
+  html.ar-academy .ar-dash-titled .ar-rps-cube.status-opened {
+    background: #166534;
+    border-color: #22c55e;
+  }
+  html.ar-academy .ar-dash-ebook-card {
+    margin-top: 16px;
+  }
+  @media (max-width: 899px) {
+    html.ar-academy .ar-dash-layout { flex-direction: column; gap: 12px; }
+    html.ar-academy .ar-dash-nav { display: none; width: 100%; flex: none; }
+    html.ar-academy .ar-dash-nav.is-open { display: block; }
+    html.ar-academy .ar-dash-sections-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 44px;
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid #262a31;
+      background: #14171c;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  }
+
   </style>
 
   <style>
@@ -2523,7 +2692,17 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         Editor preview mode detected — access redirects are disabled so you can edit this page safely.
         (<code>/config</code> or <code>?nochrome</code>)
       </div>
-  
+
+      <button type="button" class="ar-dash-sections-btn" id="ar-dash-sections-btn" aria-expanded="false">Sections: Summary ▾</button>
+      <div class="ar-dash-layout">
+        <nav class="ar-dash-nav" id="ar-dash-nav" aria-label="Your Academy">
+          <div class="ar-dash-nav__kicker">YOUR ACADEMY</div>
+          <div class="ar-dash-nav__items" id="ar-dash-nav-items"></div>
+        </nav>
+        <div class="ar-dash-stage" id="ar-dash-stage">
+          <h1 class="ar-dash-heading" id="ar-dash-heading">Summary</h1>
+          <section class="ar-dash-panel is-active" data-ar-dash-panel="summary" id="ar-dash-panel-summary">
+
       <div class="ar-academy-dashboard__tiles-help" role="region" aria-label="Dashboard tips">
         <div class="ar-academy-dashboard__tiles-help-lead">
           <p class="ar-academy-dashboard__tiles-help-intro" role="note">
@@ -3009,7 +3188,51 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         </div>
 
       </div>
-      </div>
+          
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="core-modules" id="ar-dash-panel-core-modules" hidden>
+            <div id="ar-core-titled-grid" class="ar-dash-titled"></div>
+            <div class="ar-dash-ebook-card" id="ar-core-ebook-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="exams" id="ar-dash-panel-exams" hidden>
+            <div id="ar-exams-titled-grid" class="ar-dash-titled"></div>
+            <div id="ar-exams-section-actions"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="practise" id="ar-dash-panel-practise" hidden>
+            <div id="ar-practise-assign-grid" class="ar-dash-titled"></div>
+            <div id="ar-practise-packs-grid" class="ar-dash-titled"></div>
+            <div id="ar-practise-checklists-grid" class="ar-dash-titled"></div>
+            <a class="ar-tile" href="#applied-learning" data-ar-dash-goto="applied-learning">
+              <div class="ar-tile__title">Applied Learning</div>
+              <div class="ar-tile__desc">Open the 50 member-only practical guides.</div>
+            </a>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="critiques" id="ar-dash-panel-critiques" hidden>
+            <div id="ar-critiques-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="feedback" id="ar-dash-panel-feedback" hidden>
+            <div id="ar-feedback-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="applied-learning" id="ar-dash-panel-applied-learning" hidden>
+            <div id="ar-applied-titled-grid" class="ar-dash-titled"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="rps" id="ar-dash-panel-rps" hidden>
+            <div id="ar-rps-titled-grid" class="ar-dash-titled"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="advice" id="ar-dash-panel-advice" hidden>
+            <div id="ar-advice-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="help" id="ar-dash-panel-help" hidden>
+            <div id="ar-help-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="tools" id="ar-dash-panel-tools" hidden>
+            <div id="ar-tools-mount"></div>
+          </section>
+          <section class="ar-dash-panel" data-ar-dash-panel="account" id="ar-dash-panel-account" hidden>
+            <div id="ar-account-mount"></div>
+          </section>
+          <div class="ar-dash-footer" id="ar-dash-footer">
+
       
     <!-- ===========================
     AR | DASHBOARD: RECENT ACTIVITY + BOOKMARKS (DISPLAY)
@@ -3024,8 +3247,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     - Styled for your dark dashboard with orange/yellow accents.
     =========================== -->
 
-    <div id="academy-activity" style="margin-top:18px;color:#fff;font-family:sans-serif;">
-      <div class="ar-academy-dashboard__inner">
+    <div id="academy-activity" style="margin-top:0;color:#fff;font-family:sans-serif;">
         <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;max-width:none;margin:0;">
           <div data-academy-activity-grid style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
           <!-- Left Column: Recent Activity -->
@@ -3047,7 +3269,6 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
           </div>
           </div>
         </div>
-      </div>
     </div>
     <style>
       @media (max-width: 768px) {
@@ -3056,10 +3277,284 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         }
       }
     </style>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
 
     <!-- ===========================
     END: AR | DASHBOARD: RECENT ACTIVITY + BOOKMARKS (DISPLAY)
     =========================== -->
+
+<script>
+(function initArDashNav() {
+  var ITEMS = [
+    { id: 'summary', label: 'Summary', lock: false },
+    { id: 'core-modules', label: 'Core Modules', lock: false },
+    { id: 'exams', label: 'Exams & Certificates', lock: false },
+    { id: 'practise', label: 'Practise', lock: true },
+    { id: 'critiques', label: 'Photo Critiques', lock: false },
+    { id: 'feedback', label: 'Feedback & 1-2-1', lock: false },
+    { id: 'applied-learning', label: 'Applied Learning', lock: true },
+    { id: 'rps', label: 'RPS Accreditation', lock: true },
+    { id: 'advice', label: 'Advice', lock: true },
+    { id: 'help', label: 'Help', lock: false },
+    { id: 'tools', label: 'Tools', lock: false },
+    { id: 'account', label: 'My Account', lock: false }
+  ];
+  var STORE = 'ar-dash-section-v1';
+  var navItems = document.getElementById('ar-dash-nav-items');
+  var heading = document.getElementById('ar-dash-heading');
+  var btn = document.getElementById('ar-dash-sections-btn');
+  var nav = document.getElementById('ar-dash-nav');
+  if (!navItems || !heading) return;
+
+  function paidLocked() {
+    var el = document.getElementById('arp-practice-packs-tile');
+    return !!(el && (el.classList.contains('is-disabled') || el.getAttribute('aria-disabled') === 'true'));
+  }
+
+  function countFor(id) {
+    function txt(elId) {
+      var el = document.getElementById(elId);
+      return el ? String(el.textContent || '').trim() : '';
+    }
+    if (id === 'summary') {
+      var t = txt('ar-dashboard-catalog-summary');
+      var m = t.match(/(\d+)\s*%/);
+      return m ? m[1] + '%' : '–';
+    }
+    if (id === 'core-modules') {
+      var n = 0;
+      document.querySelectorAll('#ar-modules-mini-grid [data-module-category].status-opened').forEach(function(c) {
+        var cat = c.getAttribute('data-module-category');
+        if (cat && cat !== 'assignment') n += 1;
+      });
+      return n + ' / 45';
+    }
+    if (id === 'exams') {
+      var e = txt('ar-exams-progress-title');
+      var em = e.match(/(\d+)\s*\/\s*(\d+)/);
+      return em ? em[1] + ' / 30' : '–';
+    }
+    if (id === 'practise') {
+      var a = document.querySelectorAll('#ar-modules-mini-grid [data-module-category="assignment"].status-opened').length;
+      var p = document.querySelectorAll('#ar-practice-packs-mini-grid .status-opened').length;
+      var c = document.querySelectorAll('#ar-checklists-mini-grid .status-opened').length;
+      return (a + p + c) + ' / 80';
+    }
+    if (id === 'critiques') {
+      var rem = txt('arp-pc-remaining-count');
+      if (!rem || rem === '—') return '–';
+      if (/unlim|∞/i.test(rem)) return '∞';
+      return rem;
+    }
+    if (id === 'applied-learning') {
+      var ap = txt('ar-applied-learning-progress-title');
+      var am = ap.match(/(\d+)\s*\/\s*50/);
+      return am ? am[1] + ' / 50' : '–';
+    }
+    if (id === 'rps') {
+      var rp = txt('ar-rps-progress-title');
+      var rm = rp.match(/(\d+)\s*\/\s*10/);
+      return rm ? rm[1] + ' / 10' : '–';
+    }
+    if (id === 'advice') return '5';
+    if (id === 'help') {
+      var o = txt('qa-outstanding-count');
+      return o && o !== '—' ? o : '–';
+    }
+    if (id === 'tools') return '4';
+    return '–';
+  }
+
+  function copyTitled(srcSel, destId, filterCat) {
+    var src = document.querySelector(srcSel);
+    var dest = document.getElementById(destId);
+    if (!src || !dest) return;
+    dest.innerHTML = src.innerHTML;
+    if (filterCat) {
+      dest.querySelectorAll('.ar-module-category-row').forEach(function(row) {
+        var keep = false;
+        row.querySelectorAll('[data-module-category]').forEach(function(cube) {
+          var cat = cube.getAttribute('data-module-category');
+          if (filterCat.indexOf(cat) >= 0) keep = true;
+        });
+        if (!keep) row.remove();
+      });
+    }
+    dest.querySelectorAll('[title]').forEach(function(el) {
+      el.setAttribute('data-title', el.getAttribute('title') || '');
+      el.removeAttribute('title');
+    });
+  }
+
+  function mountOnce(srcId, destId) {
+    var dest = document.getElementById(destId);
+    var src = document.getElementById(srcId);
+    if (!dest || !src) return;
+    if (dest.getAttribute('data-ar-mounted') === '1') return;
+    dest.appendChild(src.cloneNode(true));
+    dest.setAttribute('data-ar-mounted', '1');
+  }
+
+  function refreshMounts() {
+    copyTitled('#ar-modules-mini-grid', 'ar-core-titled-grid', ['camera', 'gear', 'composition', 'genre']);
+    copyTitled('#ar-modules-mini-grid', 'ar-practise-assign-grid', ['assignment']);
+    copyTitled('#ar-practice-packs-mini-grid', 'ar-practise-packs-grid');
+    copyTitled('#ar-checklists-mini-grid', 'ar-practise-checklists-grid');
+    copyTitled('#ar-exams-mini-grid', 'ar-exams-titled-grid');
+    var actions = document.getElementById('ar-exams-section-actions');
+    if (actions && actions.getAttribute('data-ar-mounted') !== '1') {
+      var details = document.getElementById('ar-exams-details-btn');
+      var refresh = document.getElementById('ar-exams-refresh');
+      if (details) {
+        var d = details.cloneNode(true);
+        d.id = 'ar-exams-details-btn-section';
+        d.addEventListener('click', function(e) {
+          e.preventDefault();
+          if (window.openExamDrawer) window.openExamDrawer();
+        });
+        actions.appendChild(d);
+      }
+      if (refresh) {
+        var r = refresh.cloneNode(true);
+        r.id = 'ar-exams-refresh-section';
+        r.addEventListener('click', function() {
+          if (window.refreshExamProgress) window.refreshExamProgress();
+        });
+        actions.appendChild(r);
+      }
+      actions.setAttribute('data-ar-mounted', '1');
+    }
+    copyTitled('#ar-applied-learning-mini-grid', 'ar-applied-titled-grid');
+    copyTitled('.ar-rps-mini-grid', 'ar-rps-titled-grid');
+    mountOnce('arp-ebook-tile', 'ar-core-ebook-mount');
+    mountOnce('arp-photo-critiques-help-tile', 'ar-critiques-mount');
+    mountOnce('arp-photo-critiques-tile', 'ar-critiques-mount');
+    mountOnce('arp-asset-care-tile', 'ar-advice-mount');
+    mountOnce('arp-ms-tile', 'ar-account-mount');
+    mountOnce('arp-tools-tile', 'ar-tools-mount');
+    var fb = document.getElementById('ar-feedback-mount');
+    if (fb && fb.getAttribute('data-ar-mounted') !== '1') {
+      document.querySelectorAll('.ar-ref-live-item--always, a.ar-tile[href*="photography-course-feedback"]').forEach(function(n) {
+        fb.appendChild(n.cloneNode(true));
+      });
+      var tip = document.querySelector('#arp-reference-feedback-tile .ar-tile__tip');
+      if (tip) fb.appendChild(tip.cloneNode(true));
+      fb.setAttribute('data-ar-mounted', '1');
+    }
+    var help = document.getElementById('ar-help-mount');
+    if (help && help.getAttribute('data-ar-mounted') !== '1') {
+      var qa = document.getElementById('qa-tile');
+      var robo = document.querySelector('a.ar-tile[href="/academy-robo-ranger"]');
+      if (qa) help.appendChild(qa.cloneNode(true));
+      if (robo) help.appendChild(robo.cloneNode(true));
+      help.setAttribute('data-ar-mounted', '1');
+    }
+  }
+
+  function show(id) {
+    var item = null;
+    ITEMS.forEach(function(it) { if (it.id === id) item = it; });
+    if (!item) item = ITEMS[0];
+    document.querySelectorAll('.ar-dash-panel').forEach(function(p) {
+      var on = p.getAttribute('data-ar-dash-panel') === item.id;
+      p.classList.toggle('is-active', on);
+      if (on) p.removeAttribute('hidden');
+      else p.setAttribute('hidden', 'hidden');
+    });
+    navItems.querySelectorAll('.ar-dash-nav__btn').forEach(function(b) {
+      var on = b.getAttribute('data-ar-dash-id') === item.id;
+      b.classList.toggle('is-active', on);
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    heading.textContent = item.label;
+    if (btn) {
+      btn.textContent = 'Sections: ' + item.label + ' ▾';
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    if (nav) nav.classList.remove('is-open');
+    try { history.replaceState(null, '', '#' + item.id); } catch (e) {}
+    try { localStorage.setItem(STORE, item.id); } catch (e) {}
+    var stage = document.getElementById('ar-dash-stage');
+    if (stage && stage.getBoundingClientRect().top < 0) {
+      try { stage.scrollIntoView({ block: 'start' }); } catch (e2) {}
+    }
+    refreshMounts();
+  }
+
+  function paintNav() {
+    var locked = paidLocked();
+    navItems.innerHTML = ITEMS.map(function(it) {
+      var lock = it.lock && locked;
+      return '<button type="button" class="ar-dash-nav__btn" data-ar-dash-id="' + it.id + '">' +
+        '<span class="ar-dash-nav__dot"></span>' +
+        '<span class="ar-dash-nav__label">' + it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '') + '</span>' +
+        '<span class="ar-dash-nav__pill" data-ar-dash-pill="' + it.id + '">' + countFor(it.id) + '</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  function initialId() {
+    var hash = String(location.hash || '').replace('#', '');
+    if (hash) {
+      var hit = null;
+      ITEMS.forEach(function(it) { if (it.id === hash) hit = it.id; });
+      if (hit) return hit;
+    }
+    try {
+      var saved = localStorage.getItem(STORE);
+      var ok = null;
+      ITEMS.forEach(function(it) { if (it.id === saved) ok = saved; });
+      if (ok) return ok;
+    } catch (e) {}
+    return 'summary';
+  }
+
+  paintNav();
+  navItems.addEventListener('click', function(ev) {
+    var b = ev.target.closest('.ar-dash-nav__btn');
+    if (b) show(b.getAttribute('data-ar-dash-id'));
+  });
+  if (btn) {
+    btn.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var open = nav.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+  document.addEventListener('click', function(ev) {
+    var go = ev.target.closest('[data-ar-dash-goto]');
+    if (!go) return;
+    ev.preventDefault();
+    show(go.getAttribute('data-ar-dash-goto'));
+  });
+  show(initialId());
+  window.__arDashNavShow = show;
+  window.__arDashNavRefresh = function() {
+    refreshMounts();
+    navItems.querySelectorAll('[data-ar-dash-pill]').forEach(function(el) {
+      el.textContent = countFor(el.getAttribute('data-ar-dash-pill'));
+    });
+    var locked = paidLocked();
+    ITEMS.forEach(function(it) {
+      var b = navItems.querySelector('.ar-dash-nav__btn[data-ar-dash-id="' + it.id + '"]');
+      if (!b) return;
+      var lab = b.querySelector('.ar-dash-nav__label');
+      if (!lab) return;
+      var lock = it.lock && locked;
+      lab.innerHTML = it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '');
+    });
+  };
+  setTimeout(function() { if (window.__arDashNavRefresh) window.__arDashNavRefresh(); }, 1500);
+  setTimeout(function() { if (window.__arDashNavRefresh) window.__arDashNavRefresh(); }, 4000);
+})();
+</script>
+
 
     <!-- ===========================
     AR | DASHBOARD: DEBUG PANEL (Module Progress Diagnostics)
@@ -9057,6 +9552,7 @@ function computeTrackFillPct(badges, progressPct) {
         
         miniGridEl.innerHTML = gridHtml;
         miniGridEl.style.display = 'block';
+        if (window.__arDashNavRefresh) window.__arDashNavRefresh();
         
         // Add click handlers to track module opens (especially for PDFs)
         var moduleCubes = miniGridEl.querySelectorAll('.ar-module-cube');

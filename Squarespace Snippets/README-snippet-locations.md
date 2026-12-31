@@ -54,7 +54,7 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 |---|---|---|
 | Header | **`academy-header-elements-snippet-v2-sends-bearer-token.html`** (**v2.1.0**) | Bearer on member-data / track-login |
 | 1 (Strip S) | **`academy-do-next-strip-snippet-v2-sends-bearer-token.html`** (**v2.4.3**) | Tile 5 pack-aware sub-text |
-| 2 (Dashboard D) | **`academy-dashboard-snippet-v2-sends-bearer-token.html`** (**v2.2.2**) | Membership Photo Critiques line splits free vs packs |
+| 2 (Dashboard D) | **`academy-dashboard-snippet-v2-sends-bearer-token.html`** (**v2.3.0**) | Left nav, one section at a time |
 
 ## All current root snippet files
 
@@ -64,7 +64,7 @@ Rollback copies: `archive/academy-exams-page-squarespace-snippet-v1.html`, `arch
 | `academy-bookmark-buttons-snippet-v2-sends-bearer-token.html` | Bookmark / nav / lesson progress | Section Loader block 2 of 3 | **v2.1.0** paste |
 | `academy-module-footer-cta-snippet-v2-sends-bearer-token.html` | End-of-lesson CTA | Section Loader block 3 of 3 | **v2.1.0** paste |
 | `academy-do-next-strip-snippet-v2-sends-bearer-token.html` | Do-next / Journey strip | `/academy/dashboard` block 1 | **v2.4.3** paste (pack-aware tile 5 sub-text) |
-| `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.2.2** paste (pack-aware membership critique line) |
+| `academy-dashboard-snippet-v2-sends-bearer-token.html` | Dashboard tiles | `/academy/dashboard` block 2 | **v2.3.0** paste (left nav, one section at a time) |
 | `academy-foundation-page-snippet-v2-sends-bearer-token.html` | Modules Map / Foundation hub | `/academy/online-photography-course` | **v2.1.1** paste |
 | `academy-header-elements-snippet-v2-sends-bearer-token.html` | Academy header chrome | `/academy/dashboard` page Code Block | **v2.1.0** paste |
 | `academy-login-squarespace-snippet-v1.html` | Academy login + `?redirect=` | `/academy/login` | **v5** paste (allows `/photo-critique-review`) |
