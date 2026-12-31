@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.6.4 — titled tiles built once, hash Back/Forward, critiques ?go=1)
+PASTE INSTRUCTIONS (v2.6.5 — lapsed paid members stay on locked dashboard)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.6.4 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.6.5 / based on v1.3.54) — left nav, one section at a time
+v2.6.5: Lapsed paid (monthly/annual/past-due) keep the locked membership-ended view — no logout. Copy: 30 exams, dual plans, no live Q&A.
 v2.6.4: Titled tiles built once (in-place opened/status); hashchange + pushState Back/Forward; Photo Critiques ?go=1 auto-handoff; RPS 04–06 number badges; hide empty nav pills.
 v2.6.3: Intro copy under each nav title (not Summary); subheading notes from live pack/checklist/module lists; larger category labels; spacer above Last 10 / Bookmarks.
 v2.6.2: Composition Framework #00 is tracked and paints opened (still excluded from 10/60 and Core 45).
@@ -4299,18 +4300,18 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       <div class="ar-upgrade-modal__price" id="ar-upgrade-modal-price">&pound;79<span style="font-size:14px;color:#94a3b8;font-weight:500;">/year</span></div>
       <div class="ar-upgrade-modal__coupon" id="ar-upgrade-modal-coupon">Discount auto-applied at checkout</div>
       <div class="ar-upgrade-modal__value-strip">
-        <strong>60 modules &middot; 35 checklists &middot; 30 practice packs &middot; 15 exams &middot; 50 scenario guides &middot; 741-page eBook &middot; Q&amp;A with Alan</strong> <span id="ar-upgrade-modal-value-line">&mdash; all together for &pound;59 a year.</span>
+        <strong>60 modules &middot; 35 checklists &middot; 30 practice packs &middot; 30 exams &middot; 50 scenario guides &middot; 741-page eBook &middot; Q&amp;A with Alan</strong> <span id="ar-upgrade-modal-value-line">&mdash; all together for &pound;79 a year or &pound;8.99 a month.</span>
         <span class="ar-vs-pill" id="ar-upgrade-modal-value-pill">Less than &pound;5 a month</span>
       </div>
 
       <button type="button" class="ar-upgrade-modal__cta ar-upgrade-modal__cta--top" id="ar-upgrade-modal-cta-top">Upgrade to Academy Annual &mdash; keep my progress</button>
 
-      <table class="ar-upgrade-modal__compare" role="table" aria-label="Trial vs Academy Annual comparison">
+      <table class="ar-upgrade-modal__compare" role="table" aria-label="Ended membership vs Annual or Monthly comparison">
         <thead>
           <tr>
             <th scope="col">What you get</th>
-            <th scope="col" class="ar-col-trial">Trial (expired)</th>
-            <th scope="col" class="ar-col-annual">Academy Annual</th>
+            <th scope="col" class="ar-col-trial" id="ar-upgrade-col-was">Trial (expired)</th>
+            <th scope="col" class="ar-col-annual">Annual or Monthly</th>
           </tr>
         </thead>
         <tbody>
@@ -4325,7 +4326,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Download all</td>
           </tr>
           <tr>
-            <td class="ar-feature">30 practice packs + 15 exams<small>Self-paced, RPS-aligned assignments built around Alan&rsquo;s frameworks and guidance</small></td>
+            <td class="ar-feature">30 practice packs + 30 exams<small>Self-paced, RPS-aligned assignments built around Alan&rsquo;s frameworks and guidance</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>Unlimited</td>
           </tr>
@@ -4350,9 +4351,14 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>24/7 access</td>
           </tr>
           <tr>
-            <td class="ar-feature">Direct messaging &amp; Q&amp;A with Alan<small>Message Alan with questions and join the live Q&amp;A sessions</small></td>
+            <td class="ar-feature">Direct messaging &amp; Q&amp;A with Alan<small>Message Alan with your questions and get personal answers.</small></td>
             <td class="ar-cell-trial">&times; locked</td>
             <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>All year</td>
+          </tr>
+          <tr>
+            <td class="ar-feature">Photo critiques<small>Mentor-style reviews of your photographs</small></td>
+            <td class="ar-cell-trial">&times; locked</td>
+            <td class="ar-cell-annual"><span class="ar-tick">&#10003;</span>2 a month annual, 1 a month monthly</td>
           </tr>
           <tr>
             <td class="ar-feature">Progress, notes &amp; bookmarks<small>Module progress, quiz scores, exam attempts and personal notes</small></td>
@@ -4367,14 +4373,17 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="3" id="ar-upgrade-modal-footer-line">Everything above &mdash; just <strong>&pound;59 for the whole year</strong> (less than a single coffee a week)</td>
+            <td colspan="3" id="ar-upgrade-modal-footer-line">Everything above &mdash; <strong>&pound;79 a year or &pound;8.99 a month</strong></td>
           </tr>
         </tfoot>
       </table>
-      <p class="ar-upgrade-modal__reassure">Cancel any time. 12-month access. No hidden charges.</p>
+      <p class="ar-upgrade-modal__reassure">Cancel any time. No hidden charges.</p>
+      <p id="ar-upgrade-update-pay-wrap" hidden style="margin:12px 0 0">
+        <a href="#" id="ar-upgrade-update-pay">Update payment</a> — opens Manage subscription.
+      </p>
       <button type="button" class="ar-upgrade-modal__cta" id="ar-upgrade-modal-cta">Upgrade to Academy Annual</button>
       <div id="ar-monthly-plan-cards" hidden>
-        <p style="margin:16px 0 12px;font-size:18px"><b>Your 14-day trial has ended</b> — keep your progress, badges and exam results by choosing a plan.</p>
+        <p id="ar-monthly-plan-intro" style="margin:16px 0 12px;font-size:18px"><b>Your 14-day trial has ended</b> — keep your progress, badges and exam results by choosing a plan.</p>
         <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">
           <div style="border:2px solid #5aa04f;border-radius:12px;padding:20px;position:relative">
             <span style="position:absolute;top:-12px;right:14px;background:#5aa04f;color:#08130a;font-weight:700;font-size:13px;padding:3px 10px;border-radius:20px">Best value · save 27%</span>
@@ -5190,7 +5199,12 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       if (!pc) return false;
       if (pc.active === false) return false;
       var status = String(pc.status || "").toUpperCase();
-      if (status === "CANCELED" || status === "CANCELLED" || status === "EXPIRED" || status === "ENDED") return false;
+      var pay = String((pc.payment && pc.payment.status) || "").toUpperCase();
+      var dead = {
+        CANCELED: 1, CANCELLED: 1, EXPIRED: 1, ENDED: 1,
+        PAST_DUE: 1, UNPAID: 1, INCOMPLETE_EXPIRED: 1
+      };
+      if (dead[status] || dead[pay]) return false;
       return true;
     }
 
@@ -5422,6 +5436,44 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       return null;
     }
 
+    function endedAtFromPc(pc) {
+      if (!pc) return null;
+      var payment = pc.payment || {};
+      var raw = pc.currentPeriodEnd || pc.cancelAt || payment.currentPeriodEnd || payment.cancelAtDate || payment.cancelAt;
+      if (!raw) return null;
+      var n = typeof raw === "number" ? raw : parseInt(raw, 10);
+      if (!Number.isNaN(n) && n > 1000000000 && n < 100000000000) return new Date(n * 1000).toISOString();
+      var d = new Date(raw);
+      return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    function classifyLapse(member, status) {
+      var pcs = getPlanConnections(member);
+      var i, pc, kind, s, pay;
+      for (i = 0; i < pcs.length; i++) {
+        pc = pcs[i] || {};
+        s = String(pc.status || "").toUpperCase();
+        pay = String((pc.payment && pc.payment.status) || "").toUpperCase();
+        if (s === "PAST_DUE" || s === "UNPAID" || pay === "PAST_DUE" || pay === "UNPAID") {
+          return { kind: "past-due", endedAt: endedAtFromPc(pc) };
+        }
+      }
+      var monthlyDead = false;
+      var annualDead = false;
+      var ended = null;
+      for (i = 0; i < pcs.length; i++) {
+        pc = pcs[i];
+        if (isActivePlanConnection(pc)) continue;
+        kind = planKindFromConnection(pc);
+        if (kind === "monthly") { monthlyDead = true; ended = ended || endedAtFromPc(pc); }
+        if (kind === "annual") { annualDead = true; ended = ended || endedAtFromPc(pc); }
+      }
+      if (monthlyDead) return { kind: "monthly", endedAt: ended };
+      if (annualDead) return { kind: "annual", endedAt: ended };
+      if (status && status.isExpiredTrial) return { kind: "trial", endedAt: status.trialEndedAt || null };
+      return null;
+    }
+
     function memberHasLiveKind(member, kind) {
       var pcs = getPlanConnections(member);
       for (var i = 0; i < pcs.length; i++) {
@@ -5485,7 +5537,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var isTrialPlan = p.planId === TRIAL_PLAN_ID;
       
       // Trial - check by status OR by planId
-      if (status === "trialing" || isTrialPlan) {
+      if (status === "trialing" || (isTrialPlan && isActivePlanConnection(p))) {
         // For ONETIME trial plans, use cancelAtDate from payment object
         var d = trialEnd || cancelAt || renewAt;
         return {
@@ -8750,10 +8802,7 @@ function computeTrackFillPct(badges, progressPct) {
           valuePillEl.innerHTML = "Less than &pound;" + monthlyApprox + " a month";
         }
         if (footerLineEl) {
-          var coffeeTail = (status && status.couponEligible)
-            ? " (less than a single coffee a week)"
-            : " &mdash; cancel any time";
-          footerLineEl.innerHTML = "Everything above &mdash; just <strong>" + priceStr + " for the whole year</strong>" + coffeeTail;
+          footerLineEl.innerHTML = "Everything above &mdash; <strong>&pound;79 a year or &pound;8.99 a month</strong>";
         }
       }
 
@@ -8787,14 +8836,32 @@ function computeTrackFillPct(badges, progressPct) {
         var subEl = document.getElementById("ar-upgrade-modal-sub");
         var bannerText = document.getElementById("ar-upgrade-banner-text");
         var endedStr = status && status.trialEndedAt ? formatUpgradeDate(status.trialEndedAt) : null;
+        var kind = (status && status.lapseKind) || "trial";
         var isRewind = !!(status && status.couponCode === "REWIND20" && status.couponEligible);
+        var colWas = document.getElementById("ar-upgrade-col-was");
+        var payWrap = document.getElementById("ar-upgrade-update-pay-wrap");
+        var cardsIntro = document.getElementById("ar-monthly-plan-intro");
+        if (colWas) {
+          colWas.textContent = kind === "monthly" ? "Monthly (ended)" : kind === "annual" ? "Annual (ended)" : kind === "past-due" ? "Payment failed" : "Trial (expired)";
+        }
+        if (payWrap) payWrap.hidden = kind !== "past-due";
         if (headingEl) {
           headingEl.textContent = isRewind
             ? "Welcome back \u2014 your \u00a320 off is ready"
             : "Don\u2019t lose everything you\u2019ve started";
         }
         if (subEl) {
-          if (isRewind) {
+          if (kind === "monthly") {
+            subEl.textContent = endedStr
+              ? ("Your monthly membership ended on " + endedStr + ". Keep everything you've built \u2014 rejoin below.")
+              : "Your monthly membership ended. Keep everything you've built \u2014 rejoin below.";
+          } else if (kind === "annual") {
+            subEl.textContent = endedStr
+              ? ("Your annual membership ended on " + endedStr + ".")
+              : "Your annual membership ended.";
+          } else if (kind === "past-due") {
+            subEl.textContent = "Your last payment didn't go through. Update your payment below, or rejoin a plan.";
+          } else if (isRewind) {
             subEl.textContent = buildRewindSubtitle(status);
           } else if (endedStr) {
             subEl.textContent = "Your trial ended on " + endedStr + ". Keep every module, practice pack, quiz score and note you\u2019ve already built \u2014 plus 12 months of full Academy access, tools and direct Q&A with Alan.";
@@ -8802,14 +8869,25 @@ function computeTrackFillPct(badges, progressPct) {
             subEl.textContent = "Keep every module, practice pack, quiz score and note you\u2019ve already built \u2014 plus 12 months of full Academy access, tools and direct Q&A with Alan.";
           }
         }
-        if (bannerText && endedStr) {
-          bannerText.textContent = isRewind
-            ? ("Your \u00a320-off win-back offer is open \u2014 upgrade to restore full access.")
-            : ("Your Academy trial ended on " + endedStr + ". Upgrade to restore full access.");
+        if (bannerText) {
+          if (kind === "monthly") bannerText.textContent = endedStr ? ("Your monthly membership ended on " + endedStr + ". Rejoin to restore full access.") : "Your monthly membership has ended. Rejoin to restore full access.";
+          else if (kind === "annual") bannerText.textContent = endedStr ? ("Your annual membership ended on " + endedStr + ". Rejoin to restore full access.") : "Your annual membership has ended. Rejoin to restore full access.";
+          else if (kind === "past-due") bannerText.textContent = "Your last payment didn't go through. Update payment to restore access.";
+          else if (endedStr) {
+            bannerText.textContent = isRewind
+              ? ("Your \u00a320-off win-back offer is open \u2014 upgrade to restore full access.")
+              : ("Your Academy trial ended on " + endedStr + ". Upgrade to restore full access.");
+          }
+        }
+        if (cardsIntro) {
+          if (kind === "monthly") cardsIntro.innerHTML = "<b>Your monthly membership has ended</b> \u2014 keep your progress, badges and exam results by choosing a plan.";
+          else if (kind === "annual") cardsIntro.innerHTML = "<b>Your annual membership has ended</b> \u2014 keep your progress, badges and exam results by choosing a plan.";
+          else if (kind === "past-due") cardsIntro.innerHTML = "<b>Your last payment didn't go through</b> \u2014 update payment or choose a plan to keep your progress.";
+          else cardsIntro.innerHTML = "<b>Your 14-day trial has ended</b> \u2014 keep your progress, badges and exam results by choosing a plan.";
         }
         applyModalCoupon(status);
         var cards = document.getElementById("ar-monthly-plan-cards");
-        var showMonthly = !!(academyPricing && academyPricing.monthly_offer_enabled);
+        var showMonthly = !!(academyPricing && academyPricing.monthly_offer_enabled) || (kind && kind !== "trial");
         if (cards) cards.hidden = !showMonthly;
         var legacyBits = [
           document.getElementById("ar-upgrade-modal-price"),
@@ -8823,7 +8901,9 @@ function computeTrackFillPct(badges, progressPct) {
         var monthlyCta = document.getElementById("ar-join-monthly-cta");
         if (annualCta && !annualCta.getAttribute("data-wired")) {
           annualCta.setAttribute("data-wired", "1");
-          annualCta.addEventListener("click", function() { handleUpgradeMembership(); });
+          annualCta.addEventListener("click", function() {
+            if (typeof window.__arFireUpgradeCheckout === "function") window.__arFireUpgradeCheckout();
+          });
         }
         if (monthlyCta && !monthlyCta.getAttribute("data-wired")) {
           monthlyCta.setAttribute("data-wired", "1");
@@ -8935,8 +9015,19 @@ function computeTrackFillPct(badges, progressPct) {
         function fireCheckout() {
           triggerUpgradeCheckout({ memberId: id.memberId, email: id.email, name: id.name });
         }
+        window.__arFireUpgradeCheckout = fireCheckout;
         if (modalCta) modalCta.onclick = fireCheckout;
         if (modalCtaTop) modalCtaTop.onclick = fireCheckout;
+        var annualCta = document.getElementById("ar-join-annual-cta");
+        if (annualCta) annualCta.onclick = fireCheckout;
+        var payLink = document.getElementById("ar-upgrade-update-pay");
+        if (payLink) {
+          payLink.onclick = function(ev) {
+            ev.preventDefault();
+            var manage = document.getElementById("arp-ms-manage");
+            if (manage) manage.click();
+          };
+        }
       }
 
       // Membership Status tile's timeline row is driven by Memberstack plan
@@ -8985,7 +9076,8 @@ function computeTrackFillPct(badges, progressPct) {
         if (!labelEl || !valueEl || !metaEl) return;
         var endedAt = status.trialEndedAt ? new Date(status.trialEndedAt) : null;
         if (!endedAt || Number.isNaN(endedAt.getTime())) return;
-        labelEl.textContent = "Trial ended";
+        var kind = (status && status.lapseKind) || "trial";
+        labelEl.textContent = kind === "monthly" ? "Monthly ended" : kind === "annual" ? "Annual ended" : kind === "past-due" ? "Payment failed" : "Trial ended";
         valueEl.textContent = fmtDate(endedAt);
         metaEl.textContent = timelineMetaFor(status);
       }
@@ -8993,6 +9085,7 @@ function computeTrackFillPct(badges, progressPct) {
       function enterExpiredTrialMode(member, ms, status) {
         console.log("[expired-trial] entering locked dashboard mode", status);
         document.body.setAttribute("data-ar-academy-state", "expired-trial");
+        document.body.setAttribute("data-ar-lapse-kind", (status && status.lapseKind) || "trial");
         if (dashboardEl) dashboardEl.classList.add("is-ready");
         var modal = document.getElementById("ar-upgrade-modal");
         if (modal) modal.setAttribute("data-ar-locked", "true");
@@ -9000,6 +9093,10 @@ function computeTrackFillPct(badges, progressPct) {
         wireUpgradeUI(member);
         try { renderMemberStatus(member, ms); } catch(e) { console.warn("renderMemberStatus failed in expired mode", e); }
         populateExpiredTrialTimeline(status);
+        var credits = document.getElementById("arp-ms-critique-credits");
+        if (credits) credits.textContent = "\u2014";
+        var manage = document.getElementById("arp-ms-manage");
+        if (manage && (!status || status.lapseKind !== "past-due")) manage.hidden = true;
         setTimeout(openUpgradeModal, 400);
       }
 
@@ -9089,8 +9186,21 @@ function computeTrackFillPct(badges, progressPct) {
           return /ar-test-expired\s*=\s*1/i.test(probe);
         } catch (e) { return false; }
       }
+      function detectForceLapsedTest(){
+        try {
+          var loc = (typeof window !== "undefined" && window.location) ? window.location : null;
+          if (!loc) return "";
+          var probe = String(loc.search || "") + " " + String(loc.hash || "") + " " + String(loc.href || "");
+          var m = probe.match(/ar-test-lapsed\s*=\s*(annual|monthly|past-due|past_due|pastdue)/i);
+          if (!m) return "";
+          var v = String(m[1] || "").toLowerCase();
+          if (v === "past_due" || v === "pastdue") return "past-due";
+          return v;
+        } catch (e) { return ""; }
+      }
       var forceExpiredTest = detectForceExpiredTest();
-      if (forceExpiredTest) {
+      var forceLapsedTest = detectForceLapsedTest();
+      if (forceExpiredTest || forceLapsedTest) {
         // Set the locked-state data attribute IMMEDIATELY so the CSS lock
         // kicks in even before Memberstack finishes loading. If the real
         // access guard later determines the member is genuinely active, it
@@ -9104,6 +9214,7 @@ function computeTrackFillPct(badges, progressPct) {
       function synthesizeExpiredStatus(){
         return {
           isExpiredTrial: true,
+          lapseKind: "trial",
           hasConverted: false,
           trialStartedAt: null,
           trialEndedAt: new Date(Date.now() - 86400000).toISOString(),
@@ -9113,6 +9224,27 @@ function computeTrackFillPct(badges, progressPct) {
           couponCode: "SAVE20",
           couponWindowDays: 7
         };
+      }
+      function synthesizeLapsedStatus(kind){
+        var ended = new Date(Date.now() - 86400000).toISOString();
+        if (kind === "annual") {
+          return {
+            isExpiredTrial: false,
+            lapseKind: "annual",
+            trialEndedAt: ended,
+            couponEligible: true,
+            couponCode: "REWIND20",
+            couponWindowDays: 7,
+            couponExpiresAt: new Date(Date.now() + 7 * 86400000).toISOString()
+          };
+        }
+        if (kind === "monthly") {
+          return { isExpiredTrial: false, lapseKind: "monthly", trialEndedAt: ended, couponEligible: false, couponCode: null };
+        }
+        if (kind === "past-due") {
+          return { isExpiredTrial: false, lapseKind: "past-due", trialEndedAt: ended, couponEligible: false, couponCode: null };
+        }
+        return synthesizeExpiredStatus();
       }
 
       // Lapsed-trial re-engagement deep link (?ar_rewind=<signed token>).
@@ -9363,12 +9495,15 @@ function computeTrackFillPct(badges, progressPct) {
           if (forceExpiredTest) {
             console.warn("[ar-test-expired] Forcing expired-trial locked mode via URL override");
           }
+          if (forceLapsedTest) {
+            console.warn("[ar-test-lapsed] Forcing lapsed locked mode via URL override: " + forceLapsedTest);
+          }
 
           var pcs = getPlanConnections(m);
           var hasAnyPlan = pcs.length > 0;
           var activePlans = pcs.filter(isActivePlanConnection);
 
-          if ((hasAccess(m) || activePlans.length > 0) && !forceExpiredTest) {
+          if ((hasAccess(m) || activePlans.length > 0) && !forceExpiredTest && !forceLapsedTest) {
             bootDashboardAfterAccess(m, ms, "guard-main");
             return;
           }
@@ -9385,9 +9520,14 @@ function computeTrackFillPct(badges, progressPct) {
               stage: "guard-bounce", reason: "trial-not-activated", member: m
             });
           };
-          if (!mId && !forceExpiredTest) { bounceAsUnactivated(); return; }
-          if (!mId && forceExpiredTest) {
-            enterExpiredTrialMode(m, ms, synthesizeExpiredStatus());
+          if (!mId && !forceExpiredTest && !forceLapsedTest) { bounceAsUnactivated(); return; }
+          if (!mId && (forceExpiredTest || forceLapsedTest)) {
+            enterExpiredTrialMode(m, ms, forceLapsedTest ? synthesizeLapsedStatus(forceLapsedTest) : synthesizeExpiredStatus());
+            handleUpgradeReturn(ms);
+            return;
+          }
+          if (forceLapsedTest) {
+            enterExpiredTrialMode(m, ms, synthesizeLapsedStatus(forceLapsedTest));
             handleUpgradeReturn(ms);
             return;
           }
@@ -9396,17 +9536,49 @@ function computeTrackFillPct(badges, progressPct) {
             if (forceExpiredTest && (!finalStatus || !finalStatus.isExpiredTrial)) {
               finalStatus = synthesizeExpiredStatus();
             }
-            if (finalStatus && finalStatus.isExpiredTrial) {
+            var lapse = classifyLapse(m, finalStatus);
+            if (forceExpiredTest) {
               enterExpiredTrialMode(m, ms, finalStatus);
               handleUpgradeReturn(ms);
               return;
             }
-            if (!hasAnyPlan) { bounceAsUnactivated(); return; }
+            if (lapse && lapse.kind !== "trial") {
+              var lockedPaid = Object.assign({}, finalStatus || {});
+              lockedPaid.lapseKind = lapse.kind;
+              lockedPaid.isExpiredTrial = false;
+              if (lapse.endedAt) lockedPaid.trialEndedAt = lockedPaid.trialEndedAt || lapse.endedAt;
+              enterExpiredTrialMode(m, ms, lockedPaid);
+              handleUpgradeReturn(ms);
+              return;
+            }
+            if (finalStatus && finalStatus.isExpiredTrial) {
+              finalStatus.lapseKind = "trial";
+              enterExpiredTrialMode(m, ms, finalStatus);
+              handleUpgradeReturn(ms);
+              return;
+            }
+            if (hasAnyPlan) {
+              var locked = Object.assign({}, finalStatus || {});
+              locked.lapseKind = (lapse && lapse.kind) || "annual";
+              if (lapse && lapse.endedAt) locked.trialEndedAt = locked.trialEndedAt || lapse.endedAt;
+              enterExpiredTrialMode(m, ms, locked);
+              handleUpgradeReturn(ms);
+              return;
+            }
             bounceAsUnactivated();
           }).catch(function(err){
             console.warn("[expired-trial] status check failed:", err && err.message);
-            if (forceExpiredTest) {
-              enterExpiredTrialMode(m, ms, synthesizeExpiredStatus());
+            if (forceExpiredTest || forceLapsedTest) {
+              enterExpiredTrialMode(m, ms, forceLapsedTest ? synthesizeLapsedStatus(forceLapsedTest) : synthesizeExpiredStatus());
+              handleUpgradeReturn(ms);
+              return;
+            }
+            if (hasAnyPlan) {
+              var lapseCatch = classifyLapse(m, null);
+              enterExpiredTrialMode(m, ms, {
+                lapseKind: (lapseCatch && lapseCatch.kind) || "annual",
+                trialEndedAt: (lapseCatch && lapseCatch.endedAt) || null
+              });
               handleUpgradeReturn(ms);
               return;
             }

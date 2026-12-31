@@ -6,7 +6,9 @@ import { test, expect } from '@playwright/test';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dashPath = path.join(root, 'Squarespace Snippets', 'academy-dashboard-snippet-v2-sends-bearer-token.html');
 const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-nav-round4';
+const LAPSED_SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-lapsed-paid';
 const launcherPath = path.join(root, 'Squarespace Snippets', 'photo-critique-launcher-code-block.html');
+fs.mkdirSync(LAPSED_SHOTS, { recursive: true });
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const ITEMS = [
@@ -379,4 +381,25 @@ test('launcher ?go=1 auto-opens the critique app', async ({ page }) => {
   });
   await page.goto('https://www.alanranger.com/academy/photo-critique-review?go=1', { waitUntil: 'domcontentloaded' });
   await page.waitForURL(/\/tools\/photo-critique/, { timeout: 20000 });
+});
+
+test('locked upgrade modal copy: 30 exams, dual price, no live Q&A', async ({ page }) => {
+  const raw = fs.readFileSync(dashPath, 'utf8');
+  expect(raw).toMatch(/30 exams/);
+  expect(raw).not.toMatch(/join the live Q&amp;A sessions/);
+  expect(raw).toMatch(/Message Alan with your questions and get personal answers/);
+  expect(raw).toMatch(/ar-test-lapsed/);
+  expect(raw).toMatch(/function classifyLapse/);
+  expect(raw).toMatch(/bounceAsUnactivated stays only|if \(hasAnyPlan\)/);
+  const start = raw.indexOf('<div id="ar-upgrade-banner"');
+  const end = raw.indexOf('END: AR | DASHBOARD: EXPIRED-TRIAL UPGRADE');
+  expect(start).toBeGreaterThan(0);
+  expect(end).toBeGreaterThan(start);
+  await page.setContent('<!doctype html><html><head></head><body>' + raw.slice(start, end) + '</body></html>');
+  await expect(page.locator('.ar-upgrade-modal__value-strip')).toContainText('30 exams');
+  await expect(page.locator('#ar-upgrade-modal')).toContainText('Message Alan with your questions and get personal answers');
+  await expect(page.locator('#ar-upgrade-modal-footer-line')).toContainText('£79 a year or £8.99 a month');
+  await expect(page.locator('#ar-upgrade-modal')).toContainText('2 a month annual, 1 a month monthly');
+  await expect(page.locator('#ar-upgrade-update-pay')).toHaveCount(1);
+  await page.screenshot({ path: path.join(LAPSED_SHOTS, 'modal-copy.png'), fullPage: true });
 });
