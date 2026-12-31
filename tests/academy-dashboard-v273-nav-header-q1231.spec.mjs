@@ -53,7 +53,7 @@ test.describe('v2.7.3 nav + phone header', () => {
       expect(wrap).toBe('nowrap');
       const label = page.locator('.ar-dash-nav__btn[data-ar-dash-id="light-and-logic"] .ar-dash-nav__label');
       const labelWs = await label.evaluate((el) => getComputedStyle(el).whiteSpace);
-      expect(labelWs).toBe('nowrap');
+      expect(labelWs).not.toBe('nowrap');
       await page.screenshot({ path: path.join(SHOTS, `new-pill-${w}.png`) });
     }
   });
