@@ -2311,6 +2311,36 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     padding: 2px 6px;
     vertical-align: middle;
   }
+  html.ar-academy .ar-dash-nav__new {
+    margin-left: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #0b0d10;
+    background: #9fd3ff;
+    border-radius: 6px;
+    padding: 1px 5px;
+  }
+  @media (max-width: 700px) {
+    html.ar-academy #ar-academy-header-container {
+      min-height: 52px;
+      height: 52px;
+      padding: 6px 10px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 8px;
+    }
+    html.ar-academy #ar-academy-header-subtitle { display: none !important; }
+    html.ar-academy #ar-academy-header-title { font-size: 13px; font-weight: 700; line-height: 1.15; }
+    html.ar-academy #ar-academy-header-welcome-text { font-size: 11px; }
+    html.ar-academy #ar-academy-header-logout-btn { font-size: 12px; padding: 6px 10px; }
+    html.ar-academy #ar-do-next-banner-stage .ar-do-next-banner-stage__circle,
+    html.ar-academy #ar-academy-header-welcome #ar-do-next-banner-stage .ar-do-next-banner-stage__circle {
+      width: 30px;
+      height: 30px;
+    }
+  }
   html.ar-academy .ar-dash-grid-spin::before {
     content: '';
     width: 18px;
@@ -4038,6 +4068,13 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var el = document.querySelector('#arp-rps-accreditation-tile .ar-rps-cube[data-rps-link="' + id + '"]');
       if (el) el.textContent = String(i + 1).padStart(2, '0');
     });
+    var soonN = RPS_MENTOR.length + 1;
+    document.querySelectorAll('#arp-rps-accreditation-tile .ar-rps-cube').forEach(function(el) {
+      var link = el.getAttribute('data-rps-link') || '';
+      if (RPS_PANEL.indexOf(link) >= 0 || RPS_MENTOR.indexOf(link) >= 0) return;
+      el.textContent = String(soonN).padStart(2, '0');
+      soonN += 1;
+    });
   }
 
   function copyTitled(srcSel, destId, filterCat) {
@@ -4285,11 +4322,12 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         if (groups.length === 1) return;
       } else if (dest.querySelectorAll('.ar-dash-rps-group').length >= 2) return;
     }
-    dest.removeAttribute('data-ar-rps-layout');
     dest.removeAttribute('data-ar-titled-built');
+    dest.removeAttribute('data-ar-rps-layout');
     dest.innerHTML = '';
     copyTitled('.ar-rps-mini-grid', 'ar-rps-titled-grid');
-    var cubes = Array.prototype.slice.call(dest.querySelectorAll('.ar-rps-cube'));
+    restyleTitled(dest);
+    var cubes = Array.prototype.slice.call(dest.querySelectorAll('.ar-rps-cube, a.ar-fp-mod-btn[data-rps-link], a[data-rps-link]'));
     if (!cubes.length) {
       dest.removeAttribute('data-ar-rps-layout');
       return;
@@ -4307,8 +4345,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     });
     renumberTileList(panel, 1);
     renumberTileList(ment, 1);
-  var soonStart = panel.length + ment.length + 1;
-    renumberTileList(soon, soonStart);
+    renumberTileList(soon, ment.length + 1);
     function group(title, list, dim) {
       if (!list.length) return;
       var wrap = document.createElement('div');
@@ -4418,11 +4455,10 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       actions.setAttribute('data-ar-mounted', '1');
     }
     copyTitled('#ar-applied-learning-mini-grid', 'ar-applied-titled-grid');
+    copyTitled('.ar-rps-mini-grid', 'ar-rps-titled-grid');
     splitLightLogic();
     syncRpsMiniNumbers();
     if (currentId === 'applied-learning' && currentChild) filterApplied(currentChild, true);
-    if (currentId === 'rps') layoutRps(currentChild, true);
-    else copyTitled('.ar-rps-mini-grid', 'ar-rps-titled-grid');
     restyleTitled(document.getElementById('ar-core-titled-grid'));
     restyleTitled(document.getElementById('ar-practise-assign-grid'));
     restyleTitled(document.getElementById('ar-practise-packs-grid'));
@@ -4431,6 +4467,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     restyleTitled(document.getElementById('ar-applied-titled-grid'));
     restyleTitled(document.getElementById('ar-light-titled-grid'));
     restyleTitled(document.getElementById('ar-rps-titled-grid'));
+    if (currentId === 'rps') layoutRps(currentChild, true);
     copyAdvice();
     restyleTitled(document.getElementById('ar-advice-titled-grid'));
     park('arp-ebook-tile', 'ar-core-ebook-mount', currentId === 'core-modules');
@@ -4713,10 +4750,13 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     ['core-modules', 'ar-core-titled-grid'],
     ['exams', 'ar-exams-titled-grid'],
     ['practise', 'ar-practise-assign-grid'],
+    ['practise', 'ar-practise-packs-grid'],
+    ['practise', 'ar-practise-checklists-grid'],
     ['applied-learning', 'ar-applied-titled-grid'],
     ['light-and-logic', 'ar-light-titled-grid'],
     ['rps', 'ar-rps-titled-grid'],
-    ['advice', 'ar-advice-titled-grid']
+    ['advice', 'ar-advice-titled-grid'],
+    ['tools', 'ar-tools-mount']
   ];
   function buildSearchIndex() {
     searchIndex = [];
@@ -4735,6 +4775,32 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     return document.querySelectorAll('#ar-modules-mini-grid .status-opened, #ar-applied-learning-mini-grid .status-opened, #ar-exams-mini-grid .status-passed, .ar-rps-cube.status-opened').length;
   }
 
+  function newCountFor(id) {
+    var n = 0;
+    function countIn(root, filterRow) {
+      if (!root) return;
+      root.querySelectorAll('[data-added]').forEach(function(el) {
+        if (filterRow) {
+          var row = el.closest('.ar-applied-learning-category-row');
+          if (!row || !filterRow(row)) return;
+        }
+        if (tileAddedRecently(el)) n += 1;
+      });
+    }
+    if (id === 'light-and-logic') {
+      countIn(document.getElementById('ar-applied-learning-mini-grid'), function(row) {
+        return /light\s*&\s*logic/i.test(rowLabel(row));
+      });
+    } else if (id === 'applied-learning') {
+      countIn(document.getElementById('ar-applied-learning-mini-grid'), function(row) {
+        return !/light\s*&\s*logic/i.test(rowLabel(row));
+      });
+    } else {
+      sectionGridIds(id).forEach(function(gid) { countIn(document.getElementById(gid)); });
+    }
+    return n;
+  }
+
   function paintNav() {
     navItems.innerHTML = ITEMS.map(function(it) {
       var lock = sectionLocked(it.id);
@@ -4744,9 +4810,12 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var cls = 'ar-dash-nav__btn' + (activeNav ? ' is-active' : '') + (childOn ? ' is-parent-current' : '');
       var aria = activeNav ? ' aria-current="page"' : '';
       var lockAttr = lock ? ' data-ar-locked-nav="1"' : '';
+      var news = newCountFor(it.id);
+      var newHtml = news > 0 ? '<span class="ar-dash-nav__new">' + news + ' new</span>' : '';
       var html = '<button type="button" class="' + cls + '" data-ar-dash-id="' + it.id + '"' + aria + lockAttr + '>' +
         '<span class="ar-dash-nav__dot"></span>' +
         '<span class="ar-dash-nav__label">' + it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '') + '</span>' +
+        newHtml +
         pillSpan('data-ar-dash-pill', it.id, countFor(it.id)) +
         '</button>';
       if (isOn) html += childButtons(it.id);
@@ -6115,6 +6184,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     // Helper functions for membership state derivation
     function parseDate(d) {
       if (!d) return null;
+      if (typeof d === "string" && /^\d{9,12}$/.test(String(d).trim())) d = Number(d);
       // Memberstack sometimes returns epoch seconds (e.g. 1769726078)
       if (typeof d === "number" && d > 0 && d < 100000000000) d = d * 1000;
       var x = d instanceof Date ? d : new Date(d);
@@ -6150,7 +6220,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     function memberHasLiveKind(member, kind) {
       var pcs = getPlanConnections(member);
       for (var i = 0; i < pcs.length; i++) {
-        if (!isUsablePlanConnection(pcs[i])) continue;
+        if (!isActivePlanConnection(pcs[i])) continue;
         if (planKindFromConnection(pcs[i]) === kind) return true;
       }
       return false;
@@ -6162,6 +6232,8 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       return parseDate(
         pc.currentPeriodEnd || pc.current_period_end ||
         payment.currentPeriodEnd || payment.current_period_end ||
+        payment.nextBillingDate || payment.next_billing_date ||
+        pc.nextBillingDate || pc.next_billing_date ||
         pc.cancelAt || pc.cancelAtDate ||
         payment.cancelAtDate || payment.cancel_at
       );
@@ -6207,17 +6279,19 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     function getAcademyPlanConnection(member) {
       var pcs = getPlanConnections(member);
       if (pcs.length === 0) return null;
-      var annual = null, monthly = null, trial = null, fallback = null;
-      for (var i = 0; i < pcs.length; i++) {
-        var pc = pcs[i] || {};
-        if (!isUsablePlanConnection(pc)) continue;
-        var kind = planKindFromConnection(pc);
-        if (kind === "annual" && !annual) annual = pc;
-        else if (kind === "monthly" && !monthly) monthly = pc;
-        else if (kind === "trial" && !trial) trial = pc;
-        else if (!fallback) fallback = pc;
+      function firstKind(kind, mode) {
+        for (var i = 0; i < pcs.length; i++) {
+          var pc = pcs[i] || {};
+          if (planKindFromConnection(pc) !== kind) continue;
+          if (mode === "active" && isActivePlanConnection(pc)) return pc;
+          if (mode === "grace" && planConnectionInPaidGrace(pc)) return pc;
+          if (mode === "any") return pc;
+        }
+        return null;
       }
-      return annual || monthly || trial || fallback || pcs[0] || null;
+      return firstKind("annual", "active") || firstKind("monthly", "active") || firstKind("trial", "active")
+        || firstKind("monthly", "grace") || firstKind("annual", "grace")
+        || firstKind("monthly", "any") || firstKind("annual", "any") || pcs[0] || null;
     }
 
     function deriveMembershipState(p) {
@@ -8914,10 +8988,17 @@ function computeTrackFillPct(badges, progressPct) {
       var dayLabel = days === 1 ? "1 day left" : (days === 0 ? "Ends today" : ((days != null ? days : "—") + " days left"));
       var usedPct = days != null ? Math.min(100, Math.max(0, ((TRIAL_LENGTH_DAYS - days) / TRIAL_LENGTH_DAYS) * 100)) : 50;
       box.hidden = false;
+      var cta = document.getElementById("arp-academy-course-cta");
+      var planHref = (cta && cta.getAttribute("href")) || "https://www.alanranger.com/academy/online-photography-course/";
+      var annualGbp = academyPricing && academyPricing.annual && academyPricing.annual.gbp;
+      var monthlyGbp = academyPricing && academyPricing.monthly && academyPricing.monthly.gbp;
+      var priceLine = (annualGbp && monthlyGbp)
+        ? ("£" + annualGbp + " a year or £" + monthlyGbp + " a month")
+        : "£79 a year or £8.99 a month";
       box.innerHTML = '<div class="ar-dash-trial-banner__row"><span>Free trial</span><span>' + dayLabel + '</span></div>' +
         '<div class="ar-dash-trial-banner__bar"><span style="width:' + usedPct.toFixed(1) + '%"></span></div>' +
-        '<a class="ar-dash-continue-btn" style="display:inline-block;text-decoration:none;width:100%;text-align:center;box-sizing:border-box" href="https://www.alanranger.com/academy/online-photography-course">Choose a plan →</a>' +
-        '<div style="margin-top:6px;opacity:0.85">£79 a year or £8.99 a month</div>';
+        '<a class="ar-dash-continue-btn" style="display:inline-block;text-decoration:none;width:100%;text-align:center;box-sizing:border-box" href="' + planHref + '">Choose a plan →</a>' +
+        '<div style="margin-top:6px;opacity:0.85">' + priceLine + '</div>';
     }
 
     function renderMemberStatus(member, ms){

@@ -256,6 +256,45 @@ test.describe('q1231 lapsed paid v2.6.5 fixture', () => {
     await page.screenshot({ path: path.join(SHOTS, 'lapsed-pack-credits.png'), fullPage: true });
   });
 
+  test('canceled monthly still in paid period is Case A, never Annual', async ({ page }) => {
+    const periodEnd = Math.floor(new Date('2027-01-29T16:54:50.000Z').getTime() / 1000);
+    const member = {
+      id: 'mem_ruby_grace',
+      createdAt: '2026-01-01T10:00:00.000Z',
+      auth: { email: 'ruby@alanranger.com' },
+      customFields: { 'first-name': 'Ruby', 'last-name': 'Test' },
+      planConnections: [
+        {
+          status: 'CANCELED',
+          active: true,
+          planId: MONTHLY_PLAN_ID,
+          payment: { priceId: MONTHLY_PRICE_ID, status: 'PAID', nextBillingDate: String(periodEnd) }
+        },
+        {
+          status: 'CANCELED',
+          active: true,
+          planId: 'pln_academy-annual-membership-h57x0h8g',
+          payment: {
+            priceId: 'prc_annual-membership-jj7y0h89',
+            status: 'PAID',
+            nextBillingDate: String(Math.floor(new Date('2027-12-29T16:55:00.000Z').getTime() / 1000))
+          }
+        }
+      ]
+    };
+    await installMocks(page, member);
+    await page.locator('.ar-dash-nav__btn[data-ar-dash-id="account"]').click();
+    await expect(page.locator('#arp-ms-status')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('body')).not.toHaveAttribute('data-ar-academy-state', 'expired-trial');
+    await expect(page.locator('#ar-upgrade-modal')).not.toHaveClass(/is-open/);
+    await expect(page.locator('#arp-ms-status')).toContainText('Monthly membership');
+    await expect(page.locator('#arp-ms-status')).toContainText('cancelled');
+    await expect(page.locator('#arp-ms-status')).toContainText('access until');
+    await expect(page.locator('#arp-ms-status')).not.toContainText('Annual member');
+    await expect(page.locator('[data-ar-dash-id="core-modules"]')).not.toHaveAttribute('data-ar-locked-nav', '1');
+    await page.screenshot({ path: path.join(SHOTS, 'ruby-case-a-monthly-cancelled.png'), fullPage: true });
+  });
+
   test('?ar-test-expired=1 keeps trial copy', async ({ page }) => {
     const member = {
       id: 'mem_expired_trial',

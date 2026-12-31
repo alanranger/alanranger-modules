@@ -42,10 +42,10 @@ function fixtureHtml(opts = {}) {
   const trial = !!opts.trial;
   const hashBoot = opts.hash
     ? `try { history.replaceState(null, '', '#${opts.hash}'); } catch (e) {}`
-    : '';
-  const storeBoot = opts.store
-    ? `try { localStorage.setItem('ar-dash-section-v1', ${JSON.stringify(opts.store)}); } catch (e) {}`
-    : '';
+    : (opts.fresh ? '' : `try { history.replaceState(null, '', '#summary'); } catch (e) {}`);
+  const storeBoot = opts.fresh
+    ? `try { localStorage.removeItem('ar-dash-section-v1'); } catch (e) {}`
+    : `try { localStorage.setItem('ar-dash-section-v1', ${JSON.stringify(opts.store || 'summary')}); } catch (e) {}`;
   return `<!doctype html><html class="ar-academy"><head><meta charset="utf-8">${styles.join('\n')}</head>
 <body style="margin:0;background:#0b0f14;color:#f5f5f5;font-family:Arial,Helvetica,sans-serif">
 <div id="ar-do-next-strip" style="padding:12px;background:#111;color:#fff">DO NEXT STRIP UNCHANGED</div>
@@ -356,9 +356,11 @@ test('RPS 04–06 have number badges; Feedback and Account have no dash pills', 
   await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="feedback"] .ar-dash-nav__pill')).toHaveCount(0);
   await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="account"] .ar-dash-nav__pill')).toHaveCount(0);
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
-  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="how-to-plan-an-lrps-panel"] .ar-fp-mod-btn__cnt')).toHaveText('4');
-  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="how-to-plan-an-arps-panel"] .ar-fp-mod-btn__cnt')).toHaveText('5');
-  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="building-rps-panel-case-study"] .ar-fp-mod-btn__cnt')).toHaveText('6');
+  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="how-to-plan-an-lrps-panel"]')).toContainText('2');
+  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="how-to-plan-an-arps-panel"]')).toContainText('3');
+  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="building-rps-panel-case-study"]')).toContainText('4');
+  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="rps-mentoring-signup"]')).toContainText('1');
+  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="monthly-assignment-mentoring"]')).toContainText('2');
   await page.screenshot({ path: path.join(SHOTS, 'desktop-rps-badges.png'), fullPage: true });
 });
 
@@ -418,6 +420,77 @@ test('every titled tab still has tiles after a catalog wipe', async ({ page }) =
   await expect(page.locator('#ar-rps-titled-grid')).toContainText('Panel Guides');
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="core-modules"]').click();
   await expect(page.locator('#ar-core-titled-grid .ar-fp-mod-btn').first()).toBeVisible();
+});
+
+test('RPS mentoring child and Applied children have tiles; spinner copy exists', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml({ hash: 'rps/mentoring' }), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Mentoring');
+  await expect(page.locator('#ar-rps-titled-grid .ar-fp-mod-btn')).toHaveCount(2);
+  await expect(page.locator('#ar-rps-titled-grid')).not.toContainText('Panel Guides');
+  await page.screenshot({ path: path.join(SHOTS, 'v270-rps-mentoring-hash.png'), fullPage: true });
+
+  await page.locator('[data-ar-dash-child="panel-guides"]').click();
+  await expect(page.locator('#ar-rps-titled-grid .ar-fp-mod-btn')).toHaveCount(4);
+  await expect(page.locator('#ar-rps-titled-grid .ar-fp-mod-btn').first()).toContainText('1');
+
+  await page.setContent(fixtureHtml({ hash: 'applied-learning/portraits-headshots' }), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await expect(page.locator('#ar-applied-titled-grid .ar-fp-mod-btn').first()).toBeVisible();
+  await expect(page.locator('#ar-applied-titled-grid')).toContainText('Portraits');
+});
+
+test('Advice tiles are not duplicated; Help has a chat button; pills; Continue; 2-line titles', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="advice"]').click();
+  await expect(page.locator('#ar-advice-titled-grid .ar-fp-mod-btn')).toHaveCount(5);
+  await expect(page.locator('#ar-advice-mount')).toHaveClass(/ar-advice-intro-only/);
+  const hiddenLinks = await page.locator('#ar-advice-mount a[data-asset-link]').evaluateAll((els) => (
+    els.every((el) => getComputedStyle(el).display === 'none')
+  ));
+  expect(hiddenLinks).toBe(true);
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="advice"] .ar-dash-nav__pill')).toContainText('/');
+  await expect(page.locator('#ar-dash-continue-btn')).toBeVisible();
+  await page.screenshot({ path: path.join(SHOTS, 'v270-advice.png'), fullPage: true });
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="help"]').click();
+  await expect(page.locator('#ar-help-mount')).toContainText('Open Robo-Ranger Chat');
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="help"] .ar-dash-nav__pill')).toHaveCount(1);
+  await page.screenshot({ path: path.join(SHOTS, 'v270-help.png'), fullPage: true });
+
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="core-modules"]').click();
+  const ttl = page.locator('#ar-core-titled-grid .ar-fp-mod-btn__ttl').first();
+  const clamp = await ttl.evaluate((el) => getComputedStyle(el).webkitLineClamp);
+  expect(String(clamp)).toBe('2');
+  await expect(page.locator('#ar-dash-continue-btn')).toContainText('Continue');
+  await expect(page.locator('[data-ar-dash-filter="all"]')).toBeVisible();
+});
+
+test('new member with no hash lands on Core Modules', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml({ fresh: true }), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Core Modules');
+});
+
+test('empty child grid shows Loading your tiles spinner', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml({ hash: 'rps/mentoring' }), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await page.evaluate(() => {
+    var dest = document.getElementById('ar-rps-titled-grid');
+    dest.innerHTML = '';
+    dest.removeAttribute('data-ar-titled-built');
+    dest.removeAttribute('data-ar-rps-layout');
+    var mini = document.querySelector('.ar-rps-mini-grid');
+    if (mini) mini.innerHTML = '';
+    if (window.__arDashNavShow) window.__arDashNavShow('rps', 'mentoring', { skipHistory: true });
+  });
+  await expect(page.locator('#ar-rps-titled-grid .ar-dash-grid-spin')).toContainText('Loading your tiles');
 });
 
 test('launcher ?go=1 auto-opens the critique app', async ({ page }) => {
