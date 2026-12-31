@@ -1,0 +1,148 @@
+/**
+ * Q1231 — v2.6.5 lapsed paid members stay on locked dashboard (no login bounce).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test, expect } from '@playwright/test';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DASH_FILE = 'Squarespace Snippets/academy-dashboard-snippet-v2-sends-bearer-token.html';
+const STRIP_FILE = 'Squarespace Snippets/academy-do-next-strip-snippet-v2-sends-bearer-token.html';
+const DASH_URL = 'https://www.alanranger.com/academy/dashboard';
+const API_HOST = 'alanranger-modules.vercel.app';
+const SHOTS = process.env.AR_SCREENSHOT_DIR
+  || 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-lapsed-paid';
+
+const dashSnippet = fs.readFileSync(path.join(root, DASH_FILE), 'utf8');
+const stripSnippet = fs.readFileSync(path.join(root, STRIP_FILE), 'utf8');
+
+const MONTHLY_PLAN_ID = 'pln_academy-monthly-membership-m45qt0c1z';
+const MONTHLY_PRICE_ID = 'prc_monthly-membership-pdb5q02bj';
+const PRICING = {
+  monthly_offer_enabled: true,
+  annual: { gbp: 79, priceId: 'prc_annual-membership-jj7y0h89' },
+  monthly: { gbp: 8.99, priceId: MONTHLY_PRICE_ID }
+};
+
+function apiBody(pathname) {
+  if (pathname === '/api/academy/pricing') return PRICING;
+  if (pathname === '/api/exams/progress') {
+    return { trackOrder: ['foundation'], tracks: {}, modules: [], summary: {} };
+  }
+  if (pathname === '/api/academy/member-data') {
+    return { member_id: 'mem_lapsed', last_logins: [], last_login: null };
+  }
+  if (pathname === '/api/academy/trial-status') {
+    return { isExpiredTrial: false, hasConverted: true };
+  }
+  return {};
+}
+
+async function installMocks(page, member, query = '') {
+  const html = '<!DOCTYPE html><html><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Dashboard</title>'
+    + '<style>body{margin:0;font-family:Arial,sans-serif}</style></head><body><div id="siteWrapper"><main id="page">'
+    + stripSnippet + dashSnippet + '</main></div></body></html>';
+
+  await page.addInitScript(({ m }) => {
+    window.$memberstackDom = {
+      getCurrentMember: async () => ({ data: m }),
+      getMemberCookie: () => 'test-bearer-token',
+      onAuthChange: () => {},
+      openPlanBillingPortal: async () => {},
+      logout: async () => {},
+      purchasePlansWithCheckout: async () => ({ data: { url: 'https://checkout.stripe.com/test-fixture' } })
+    };
+  }, { m: member });
+
+  await page.context().route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.hostname === 'www.alanranger.com' && url.pathname === '/academy/dashboard') {
+      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+    }
+    if (url.hostname === API_HOST && url.pathname.startsWith('/api/')) {
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      return route.fulfill({
+        contentType: 'application/json',
+        headers: cors,
+        body: JSON.stringify(apiBody(url.pathname))
+      });
+    }
+    return route.fulfill({ status: 200, body: '' });
+  });
+
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.goto(DASH_URL + query);
+}
+
+test.describe('q1231 lapsed paid v2.6.5 fixture', () => {
+  test('canceled monthly stays on dashboard with monthly ended copy', async ({ page }) => {
+    const member = {
+      id: 'mem_lapsed_monthly',
+      createdAt: '2026-06-01T10:00:00.000Z',
+      auth: { email: 'ruby@alanranger.com' },
+      customFields: { 'first-name': 'Ruby', 'last-name': 'Test' },
+      planConnections: [{
+        status: 'CANCELED',
+        active: false,
+        planId: MONTHLY_PLAN_ID,
+        currentPeriodEnd: Math.floor(Date.now() / 1000) - 86400,
+        payment: { priceId: MONTHLY_PRICE_ID, status: 'CANCELED' }
+      }]
+    };
+    const navigations = [];
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) navigations.push(frame.url());
+    });
+
+    await installMocks(page, member);
+    await page.waitForSelector('#ar-upgrade-modal.is-open', { timeout: 15000 });
+
+    expect(navigations.some((u) => /\/academy\/login/.test(u))).toBe(false);
+    await expect(page.locator('body')).toHaveAttribute('data-ar-academy-state', 'expired-trial');
+    await expect(page.locator('#ar-upgrade-modal-sub')).toContainText('monthly membership ended');
+    await expect(page.locator('#ar-compare-col-status')).toHaveText('Monthly (ended)');
+    await expect(page.locator('.ar-upgrade-modal__value-strip')).toContainText('30 exams');
+    await page.screenshot({ path: path.join(SHOTS, 'lapsed-monthly-locked.png'), fullPage: true });
+  });
+
+  test('?ar-test-lapsed=annual shows REWIND20 annual CTA', async ({ page }) => {
+    const member = {
+      id: 'mem_active_annual',
+      createdAt: '2026-06-01T10:00:00.000Z',
+      auth: { email: 'annual@example.com' },
+      planConnections: [{
+        status: 'ACTIVE',
+        active: true,
+        planId: 'pln_academy-annual-membership-h57x0h8g',
+        payment: { priceId: 'prc_annual-membership-jj7y0h89' }
+      }]
+    };
+    await installMocks(page, member, '?ar-test-lapsed=annual');
+    await page.waitForSelector('#ar-upgrade-modal.is-open', { timeout: 15000 });
+    await expect(page.locator('#ar-join-annual-cta')).toContainText('REWIND20');
+    await page.screenshot({ path: path.join(SHOTS, 'lapsed-annual-test-rewind20.png'), fullPage: true });
+  });
+
+  test('?ar-test-lapsed=past-due shows update payment strip', async ({ page }) => {
+    const member = {
+      id: 'mem_past_due',
+      createdAt: '2026-06-01T10:00:00.000Z',
+      auth: { email: 'pastdue@example.com' },
+      planConnections: [{
+        status: 'PAST_DUE',
+        active: true,
+        planId: MONTHLY_PLAN_ID,
+        payment: { priceId: MONTHLY_PRICE_ID, status: 'PAST_DUE' }
+      }]
+    };
+    await installMocks(page, member, '?ar-test-lapsed=past-due');
+    await page.waitForSelector('#ar-upgrade-modal.is-open', { timeout: 15000 });
+    await expect(page.locator('#ar-upgrade-past-due-actions')).toBeVisible();
+    await expect(page.locator('#ar-compare-col-status')).toHaveText('Payment failed');
+    await page.screenshot({ path: path.join(SHOTS, 'lapsed-past-due-test.png'), fullPage: true });
+  });
+});
