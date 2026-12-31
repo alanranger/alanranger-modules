@@ -68,7 +68,7 @@ test('annual/trial/admin open the cards; lapsed stays Coming Soon', async ({ pag
   await page.waitForFunction(() => typeof window.__arWirePhotoCritiqueLive === 'function');
   await page.evaluate(() => window.__arWirePhotoCritiqueLive({ plan: 'annual' }));
   const ref = page.locator('#arp-photo-critiques-tile');
-  await expect(ref).toHaveAttribute('href', CRITIQUE_PAGE_URL);
+  await expect(ref).toHaveAttribute('href', CRITIQUE_PAGE_URL + '?go=1');
   await expect(ref).toContainText('Open Photo Critique');
   await expect(ref).not.toContainText('Coming Soon');
   await expect(page.locator('#arp-photo-critiques-help-tile')).toContainText('Open Photo Critique');

@@ -264,16 +264,16 @@ test('titled tiles are real hrefs (no click-forward)', async ({ page }) => {
   expect(gridDisplay).toBe('grid');
 
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="exams"]').click();
-  const exam = page.locator('#ar-exams-titled-grid a.ar-fp-mod-btn').first();
+  const exam = page.locator('#ar-exams-titled-grid .ar-fp-mod-btn').first();
   await expect(exam).toHaveAttribute('data-module-id', 'exposure');
-  await expect(exam).toHaveAttribute('href', /photography-exams-certification\?module=exposure/);
+  await expect(exam).toHaveAttribute('data-exam-href', /photography-exams-certification\?module=exposure/);
 
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="applied-learning"]').click();
   const applied = page.locator('#ar-applied-titled-grid a.ar-fp-mod-btn').first();
   await expect(applied).toHaveAttribute('href', /blog-on-photography/);
 
   await page.locator('[data-ar-dash-child="close-up-food"]').click();
-  await expect(page.locator('#ar-dash-heading')).toHaveText('Close-Up & Food');
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Close-up & Food');
   await expect(page.locator('#ar-applied-titled-grid .ar-applied-learning-category-row:visible .ar-fp-mod-btn')).toHaveCount(3);
 
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
