@@ -5,7 +5,8 @@ import { test, expect } from '@playwright/test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dashPath = path.join(root, 'Squarespace Snippets', 'academy-dashboard-snippet-v2-sends-bearer-token.html');
-const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-nav-round3';
+const SHOTS = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q1231-nav-round4';
+const launcherPath = path.join(root, 'Squarespace Snippets', 'photo-critique-launcher-code-block.html');
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const ITEMS = [
@@ -179,9 +180,9 @@ test('Light & Logic is its own section; Applied Learning drops that row', async 
   await expect(page.locator('#ar-dash-heading')).toHaveText('Portraits & Headshots');
   await expect(page.locator('#ar-dash-crumb')).toHaveText('Applied Learning ›');
   await expect(page).toHaveURL(/#applied-learning\/portraits-headshots/);
-  await expect(page.locator('#ar-applied-titled-grid .ar-applied-learning-category-row')).toHaveCount(1);
+  await expect(page.locator('#ar-applied-titled-grid .ar-applied-learning-category-row:visible')).toHaveCount(1);
   await expect(page.locator('#ar-applied-titled-grid')).toContainText('Portraits & Headshots');
-  await expect(page.locator('#ar-applied-titled-grid')).not.toContainText('Product & Commercial');
+  await expect(page.locator('#ar-applied-titled-grid .ar-applied-learning-category-row:visible')).not.toContainText('Product & Commercial');
   await page.screenshot({ path: path.join(SHOTS, 'desktop-applied-child.png'), fullPage: true });
 
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="summary"]').click();
@@ -204,9 +205,9 @@ test('RPS children and #rps/mentoring fresh load', async ({ page }) => {
   await expect(page.locator('#ar-dash-heading')).toHaveText('Mentoring');
   await expect(page.locator('#ar-dash-crumb')).toHaveText('RPS Accreditation ›');
   await expect(page).toHaveURL(/#rps\/mentoring/);
-  await expect(page.locator('#ar-rps-titled-grid')).toContainText('Mentoring');
-  await expect(page.locator('#ar-rps-titled-grid')).not.toContainText('Coming soon');
-  await expect(page.locator('#ar-rps-titled-grid')).not.toContainText('Panel Guides');
+  await expect(page.locator('#ar-rps-titled-grid .ar-dash-rps-group:visible')).toContainText('Mentoring');
+  await expect(page.locator('#ar-rps-titled-grid .ar-dash-rps-group:visible')).not.toContainText('Coming soon');
+  await expect(page.locator('#ar-rps-titled-grid .ar-dash-rps-group:visible')).not.toContainText('Panel Guides');
   await page.screenshot({ path: path.join(SHOTS, 'desktop-rps-child.png'), fullPage: true });
 
   await page.setContent(fixtureHtml({ hash: 'rps/mentoring' }), { waitUntil: 'domcontentloaded' });
@@ -273,7 +274,7 @@ test('titled tiles are real hrefs (no click-forward)', async ({ page }) => {
 
   await page.locator('[data-ar-dash-child="close-up-food"]').click();
   await expect(page.locator('#ar-dash-heading')).toHaveText('Close-Up & Food');
-  await expect(page.locator('#ar-applied-titled-grid .ar-fp-mod-btn')).toHaveCount(3);
+  await expect(page.locator('#ar-applied-titled-grid .ar-applied-learning-category-row:visible .ar-fp-mod-btn')).toHaveCount(3);
 
   await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
   const rps = page.locator('#ar-rps-titled-grid a.ar-fp-mod-btn').first();
@@ -294,7 +295,7 @@ test('Photo Critiques nav goes to CRITIQUE_PAGE and never activates a panel', as
   await expect(critiques).toBeVisible();
   await expect(critiques).not.toHaveClass(/is-active/);
   await Promise.all([
-    page.waitForURL(/\/academy\/photo-critique-review/, { timeout: 15000 }),
+    page.waitForURL(/\/academy\/photo-critique-review\?go=1/, { timeout: 15000 }),
     critiques.click()
   ]);
   await page.screenshot({ path: path.join(SHOTS, 'desktop-critiques-nav.png'), fullPage: true });
@@ -303,7 +304,7 @@ test('Photo Critiques nav goes to CRITIQUE_PAGE and never activates a panel', as
 test('hash #critiques redirects; localStorage critiques falls back to Summary', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await Promise.all([
-    page.waitForURL(/\/academy\/photo-critique-review/, { timeout: 15000 }),
+    page.waitForURL(/\/academy\/photo-critique-review\?go=1/, { timeout: 15000 }),
     page.setContent(fixtureHtml({ hash: 'critiques' }), { waitUntil: 'domcontentloaded' })
   ]);
 
@@ -312,4 +313,70 @@ test('hash #critiques redirects; localStorage critiques falls back to Summary', 
   await expect(page.locator('#ar-dash-heading')).toHaveText('Summary');
   await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="summary"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="critiques"]')).not.toHaveClass(/is-active/);
+});
+
+test('titled tiles stay the same node for 30s then still navigate', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="core-modules"]').click();
+  const tile = page.locator('#ar-core-titled-grid a.ar-fp-mod-btn').first();
+  await expect(tile).toHaveAttribute('href', 'https://www.alanranger.com/mod-1');
+  const handle = await tile.elementHandle();
+  await page.waitForTimeout(30000);
+  const same = await page.evaluate((el) => !!(el && el.isConnected), handle);
+  expect(same).toBe(true);
+  await Promise.all([
+    page.waitForURL(/\/mod-1/, { timeout: 15000 }),
+    tile.click()
+  ]);
+});
+
+test('hashchange and Back/Forward switch sections', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('RPS Accreditation');
+  await expect(page).toHaveURL(/#rps$/);
+  await page.evaluate(() => { location.hash = 'feedback'; });
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Feedback & 1-2-1');
+  await expect(page.locator('[data-ar-dash-panel="feedback"]')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('RPS Accreditation');
+  await expect(page).toHaveURL(/#rps$/);
+  await page.goForward();
+  await expect(page.locator('#ar-dash-heading')).toHaveText('Feedback & 1-2-1');
+});
+
+test('RPS 04–06 have number badges; Feedback and Account have no dash pills', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setContent(fixtureHtml(), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof window.__arDashNavShow === 'function');
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="feedback"] .ar-dash-nav__pill')).toHaveCount(0);
+  await expect(page.locator('.ar-dash-nav__btn[data-ar-dash-id="account"] .ar-dash-nav__pill')).toHaveCount(0);
+  await page.locator('.ar-dash-nav__btn[data-ar-dash-id="rps"]').click();
+  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="how-to-plan-an-lrps-panel"] .ar-fp-mod-btn__cnt')).toHaveText('4');
+  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="how-to-plan-an-arps-panel"] .ar-fp-mod-btn__cnt')).toHaveText('5');
+  await expect(page.locator('#ar-rps-titled-grid a[data-rps-link="building-rps-panel-case-study"] .ar-fp-mod-btn__cnt')).toHaveText('6');
+  await page.screenshot({ path: path.join(SHOTS, 'desktop-rps-badges.png'), fullPage: true });
+});
+
+test('launcher ?go=1 auto-opens the critique app', async ({ page }) => {
+  const launch = fs.readFileSync(launcherPath, 'utf8');
+  await page.route('https://alanranger-modules.vercel.app/api/photo-critique/create-session', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ token: 'sess-test', is_admin: false })
+    });
+  });
+  const html = '<!doctype html><html><head></head><body><script>' +
+    'window.$memberstackDom={getMemberCookie:function(){return Promise.resolve("member-cookie");}};' +
+    '</script>' + launch + '</body></html>';
+  await page.route('https://www.alanranger.com/academy/photo-critique-review**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'text/html', body: html });
+  });
+  await page.goto('https://www.alanranger.com/academy/photo-critique-review?go=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForURL(/\/tools\/photo-critique/, { timeout: 20000 });
 });

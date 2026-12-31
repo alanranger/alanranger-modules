@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.6.3 — section intros under titles, larger subheads, activity spacer)
+PASTE INSTRUCTIONS (v2.6.4 — titled tiles built once, hash Back/Forward, critiques ?go=1)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.6.3 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.6.4 / based on v1.3.54) — left nav, one section at a time
+v2.6.4: Titled tiles built once (in-place opened/status); hashchange + pushState Back/Forward; Photo Critiques ?go=1 auto-handoff; RPS 04–06 number badges; hide empty nav pills.
 v2.6.3: Intro copy under each nav title (not Summary); subheading notes from live pack/checklist/module lists; larger category labels; spacer above Last 10 / Bookmarks.
 v2.6.2: Composition Framework #00 is tracked and paints opened (still excluded from 10/60 and Core 45).
 v2.6.1: Advice Gear/Files/Rights links use the same Foundation titled tiles as Core Modules.
@@ -2031,6 +2032,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     text-align: center;
     flex: 0 0 auto;
   }
+  html.ar-academy .ar-dash-nav__pill[hidden] { display: none !important; }
   html.ar-academy .ar-dash-nav__lock { font-size: 12px; opacity: 0.85; }
   html.ar-academy .ar-dash-nav__btn:hover { background: #1c2128; }
   html.ar-academy .ar-dash-nav__btn.is-active {
@@ -2097,6 +2099,8 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     transform: none;
     flex-shrink: 1;
     pointer-events: auto !important;
+    overflow: visible;
+    font-size: inherit;
   }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn:hover { border-color: var(--ar-fp-orange); }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn__cnt {
@@ -3128,16 +3132,16 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
               <div class="ar-rps-mini-grid">
                 <div class="ar-rps-row-label">RPS Resources</div>
                 <div class="ar-rps-cubes">
-                  <a href="https://www.alanranger.com/photography-news-blog/?tag=rps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="successful-panels" title="Successful Panels">01</a>
-                  <a href="https://www.alanranger.com/rps-courses-mentoring-distinctions" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="rps-mentoring-signup" title="How to sign up for RPS Mentoring">02</a>
-                  <a href="https://www.alanranger.com/photography-mentoring-online-assignments" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="monthly-assignment-mentoring" title="Monthly Assignment Mentoring">03</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-lrps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-lrps-panel" title="How to Plan an LRPS Panel" aria-label="How to Plan an LRPS Panel">04</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-arps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-arps-panel" title="How to Plan an ARPS Panel" aria-label="How to Plan an ARPS Panel">05</a>
-                  <a href="https://www.alanranger.com/blog-on-photography/building-rps-panel-case-study" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="building-rps-panel-case-study" title="Building a Successful RPS Panel: An ARPS Case Study" aria-label="Building a Successful RPS Panel: An ARPS Case Study">06</a>
-                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">07</button>
-                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">08</button>
-                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">09</button>
-                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" aria-label="Coming soon">10</button>
+                  <a href="https://www.alanranger.com/photography-news-blog/?tag=rps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="successful-panels" data-module-number="1" title="Successful Panels">01</a>
+                  <a href="https://www.alanranger.com/rps-courses-mentoring-distinctions" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="rps-mentoring-signup" data-module-number="2" title="How to sign up for RPS Mentoring">02</a>
+                  <a href="https://www.alanranger.com/photography-mentoring-online-assignments" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="monthly-assignment-mentoring" data-module-number="3" title="Monthly Assignment Mentoring">03</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-lrps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-lrps-panel" data-module-number="4" title="How to Plan an LRPS Panel" aria-label="How to Plan an LRPS Panel">04</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/how-to-plan-an-arps-panel" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="how-to-plan-an-arps-panel" data-module-number="5" title="How to Plan an ARPS Panel" aria-label="How to Plan an ARPS Panel">05</a>
+                  <a href="https://www.alanranger.com/blog-on-photography/building-rps-panel-case-study" class="ar-module-cube ar-rps-cube status-not-opened" data-rps-link="building-rps-panel-case-study" data-module-number="6" title="Building a Successful RPS Panel: An ARPS Case Study" aria-label="Building a Successful RPS Panel: An ARPS Case Study">06</a>
+                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" data-module-number="7" aria-label="Coming soon">07</button>
+                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" data-module-number="8" aria-label="Coming soon">08</button>
+                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" data-module-number="9" aria-label="Coming soon">09</button>
+                  <button type="button" class="ar-module-cube ar-rps-cube status-coming-soon" disabled aria-disabled="true" data-module-number="10" aria-label="Coming soon">10</button>
                 </div>
               </div>
             </div>
@@ -3441,6 +3445,8 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   var RPS_MENTOR = ['rps-mentoring-signup', 'monthly-assignment-mentoring'];
   var currentId = 'summary';
   var currentChild = '';
+  var navBoot = Date.now();
+  var hashNavLock = false;
   var navItems = document.getElementById('ar-dash-nav-items');
   var heading = document.getElementById('ar-dash-heading');
   var introEl = document.getElementById('ar-dash-intro');
@@ -3579,7 +3585,8 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   }
   function critiquePageUrl() {
     var site = window.AR_SITE || {};
-    return (site.ORIGIN || 'https://www.alanranger.com') + (site.CRITIQUE_PAGE || '/academy/photo-critique-review');
+    var url = (site.ORIGIN || 'https://www.alanranger.com') + (site.CRITIQUE_PAGE || '/academy/photo-critique-review');
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'go=1';
   }
 
   function paidLocked() {
@@ -3654,10 +3661,43 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     return '–';
   }
 
+  function titledKey(el) {
+    return el.getAttribute('data-module-url')
+      || el.getAttribute('data-rps-link')
+      || el.getAttribute('data-applied-id')
+      || el.getAttribute('data-module-id')
+      || el.getAttribute('href')
+      || '';
+  }
+  function syncTitledOpened(src, dest) {
+    var map = {};
+    src.querySelectorAll('a, button').forEach(function(el) {
+      var k = titledKey(el);
+      if (k) map[k] = el;
+    });
+    dest.querySelectorAll('a, button').forEach(function(el) {
+      var s = map[titledKey(el)];
+      if (!s) return;
+      var opened = s.classList.contains('status-opened');
+      var passed = s.classList.contains('status-passed') || s.getAttribute('data-module-status') === 'passed';
+      var failed = s.classList.contains('status-failed') || s.getAttribute('data-module-status') === 'failed';
+      el.classList.toggle('status-opened', opened);
+      el.classList.toggle('is-opened', opened);
+      el.classList.toggle('status-passed', passed);
+      el.classList.toggle('is-exam-passed', passed);
+      el.classList.toggle('status-failed', failed);
+      el.classList.toggle('is-exam-failed', failed);
+    });
+  }
   function copyTitled(srcSel, destId, filterCat) {
     var src = document.querySelector(srcSel);
     var dest = document.getElementById(destId);
     if (!src || !dest) return;
+    var has = dest.querySelector('a[href], .ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-rps-cube, .ar-exam-module-pill');
+    if (dest.getAttribute('data-ar-titled-built') === '1' && has) {
+      syncTitledOpened(src, dest);
+      return;
+    }
     dest.innerHTML = src.innerHTML;
     if (filterCat) {
       dest.querySelectorAll('.ar-module-category-row').forEach(function(row) {
@@ -3677,6 +3717,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       el.removeAttribute('data-applied-wired');
       el.removeAttribute('data-rps-wired');
     });
+    if (dest.querySelector('a[href], .ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-rps-cube, .ar-exam-module-pill')) {
+      dest.setAttribute('data-ar-titled-built', '1');
+    }
   }
 
   var nodeHome = {};
@@ -3707,6 +3750,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     var dest = document.getElementById('ar-advice-titled-grid');
     var src = document.getElementById('arp-asset-care-tile');
     if (!dest || !src) return;
+    if (dest.getAttribute('data-ar-titled-built') === '1' && dest.querySelector('a.ar-fp-mod-btn')) return;
     dest.innerHTML = '';
     var row = document.createElement('div');
     row.className = 'ar-module-category-row';
@@ -3736,13 +3780,17 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     dest.appendChild(row);
     var tip = src.querySelector('.ar-tile__tip');
     if (tip) dest.appendChild(tip.cloneNode(true));
+    dest.setAttribute('data-ar-titled-built', '1');
   }
 
   function restyleTitled(root) {
     if (!root) return;
     root.querySelectorAll('.ar-module-cube, .ar-practice-pack-cube, .ar-checklist-cube, .ar-applied-learning-cube, .ar-rps-cube, .ar-exam-module-pill').forEach(function(el) {
       if (el.getAttribute('data-ar-fp') === '1') return;
-      var raw = String(el.textContent || '').replace(/\s+/g, ' ').trim().split(' ')[0] || '';
+      var dataNum = String(el.getAttribute('data-module-number') || el.getAttribute('data-pack-number') || '').trim();
+      var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      var fromText = (text.match(/#(\d+)/) || text.match(/\b(\d{1,2})\b/) || [])[1] || '';
+      var raw = dataNum || fromText || text.split(' ')[0] || '';
       var title = titledName(el);
       var status = el.getAttribute('data-module-status') || '';
       var extra = 'ar-fp-mod-btn';
@@ -3750,8 +3798,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       else if (status === 'failed' || el.classList.contains('status-failed')) extra += ' is-exam-failed';
       else if (el.classList.contains('status-opened')) extra += ' is-opened';
       if (el.classList.contains('status-coming-soon') || el.disabled) extra += ' ar-fp-mod-btn--soon';
-      var cnt = raw.replace(/^#/, '');
-      var pill = /^[A-Za-z]/.test(raw) ? raw : ('#' + (cnt.length >= 2 ? cnt : ('0' + cnt).slice(-2)));
+      var cnt = String(raw).replace(/^#/, '');
+      if (!/^\d+$/.test(cnt)) cnt = dataNum || fromText || cnt;
+      var pill = /^[A-Za-z]/.test(cnt) && !/^\d+$/.test(cnt) ? cnt : ('#' + (cnt.length >= 2 ? cnt : ('0' + cnt).slice(-2)));
       if (el.getAttribute('data-exam-pill') && el.getAttribute('data-module-id') && el.tagName === 'BUTTON') {
         var a = document.createElement('a');
         a.href = '/academy/photography-exams-certification?module=' + encodeURIComponent(el.getAttribute('data-module-id'));
@@ -3782,24 +3831,37 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     var applied = document.getElementById('ar-applied-titled-grid');
     var light = document.getElementById('ar-light-titled-grid');
     if (!applied || !light) return;
+    if (light.getAttribute('data-ar-titled-built') === '1' && light.querySelector('.ar-applied-learning-category-row')) return;
     light.innerHTML = '';
     applied.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
       if (/light\s*&\s*logic/i.test(rowLabel(row))) light.appendChild(row);
     });
+    if (light.querySelector('.ar-applied-learning-category-row')) light.setAttribute('data-ar-titled-built', '1');
   }
 
   function filterApplied(childSlug) {
-    if (!childSlug) return;
     var applied = document.getElementById('ar-applied-titled-grid');
     if (!applied) return;
     applied.querySelectorAll('.ar-applied-learning-category-row').forEach(function(row) {
-      if (slugForLabel(rowLabel(row)) !== childSlug) row.remove();
+      var match = !childSlug || slugForLabel(rowLabel(row)) === childSlug;
+      row.hidden = !match;
     });
   }
 
   function layoutRps(childSlug) {
     var dest = document.getElementById('ar-rps-titled-grid');
     if (!dest) return;
+    if (dest.getAttribute('data-ar-rps-grouped') === '1') {
+      dest.querySelectorAll('.ar-dash-rps-group').forEach(function(g) {
+        var lab = g.querySelector('.ar-applied-learning-category-label');
+        var name = lab ? String(lab.textContent || '').trim() : '';
+        var show = !childSlug
+          || (childSlug === 'panel-guides' && name === 'Panel Guides')
+          || (childSlug === 'mentoring' && name === 'Mentoring');
+        g.hidden = !show;
+      });
+      return;
+    }
     var cubes = Array.prototype.slice.call(dest.querySelectorAll('.ar-rps-cube'));
     if (!cubes.length) return;
     dest.innerHTML = '';
@@ -3824,12 +3886,18 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       wrap.appendChild(box);
       dest.appendChild(wrap);
     }
-    if (!childSlug) {
-      group('Panel Guides', panel);
-      group('Mentoring', ment);
-      group('Coming soon', soon, true);
-    } else if (childSlug === 'panel-guides') group('Panel Guides', panel);
-    else if (childSlug === 'mentoring') group('Mentoring', ment);
+    group('Panel Guides', panel);
+    group('Mentoring', ment);
+    group('Coming soon', soon, true);
+    dest.setAttribute('data-ar-rps-grouped', '1');
+    dest.querySelectorAll('.ar-dash-rps-group').forEach(function(g) {
+      var lab = g.querySelector('.ar-applied-learning-category-label');
+      var name = lab ? String(lab.textContent || '').trim() : '';
+      var show = !childSlug
+        || (childSlug === 'panel-guides' && name === 'Panel Guides')
+        || (childSlug === 'mentoring' && name === 'Mentoring');
+      g.hidden = !show;
+    });
   }
 
   function appliedChildCount(label) {
@@ -3942,7 +4010,8 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     window.scrollTo(0, y < 0 ? 0 : y);
   }
 
-  function show(id, childSlug) {
+  function show(id, childSlug, opts) {
+    opts = opts || {};
     if (id === 'critiques') {
       window.location.href = critiquePageUrl();
       return;
@@ -3990,7 +4059,14 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
     if (nav) nav.classList.remove('is-open');
     var hash = childSlug ? (item.id + '/' + childSlug) : item.id;
-    try { history.replaceState(null, '', '#' + hash); } catch (e) {}
+    if (!opts.skipHash) {
+      hashNavLock = true;
+      try {
+        if (opts.replace || !window.__arDashNavReady) history.replaceState(null, '', '#' + hash);
+        else history.pushState(null, '', '#' + hash);
+      } catch (e) {}
+      hashNavLock = false;
+    }
     try { localStorage.setItem(STORE, hash); } catch (e2) {}
     refreshMounts();
     paintNav();
@@ -4017,6 +4093,16 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     return '';
   }
 
+  function hideEmptyPill(id, val) {
+    if (val && val !== '–') return false;
+    if (id === 'feedback' || id === 'account') return true;
+    return (Date.now() - navBoot) > 10000;
+  }
+  function pillSpan(attr, id, val) {
+    if (hideEmptyPill(id, val)) return '';
+    return '<span class="ar-dash-nav__pill" ' + attr + '="' + id + '">' + val + '</span>';
+  }
+
   function paintNav() {
     var locked = paidLocked();
     navItems.innerHTML = ITEMS.map(function(it) {
@@ -4028,7 +4114,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       var html = '<button type="button" class="' + cls + '" data-ar-dash-id="' + it.id + '"' + aria + '>' +
         '<span class="ar-dash-nav__dot"></span>' +
         '<span class="ar-dash-nav__label">' + it.label + (lock ? ' <span class="ar-dash-nav__lock">🔒</span>' : '') + '</span>' +
-        '<span class="ar-dash-nav__pill" data-ar-dash-pill="' + it.id + '">' + countFor(it.id) + '</span>' +
+        pillSpan('data-ar-dash-pill', it.id, countFor(it.id)) +
         '</button>';
       if (isOn) html += childButtons(it.id);
       return html;
@@ -4108,12 +4194,35 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
     show(gid);
   });
+  function onHashNav() {
+    if (hashNavLock) return;
+    var parsed = parseSection(location.hash);
+    if (!parsed) return;
+    if (parsed.id === 'critiques') {
+      window.location.href = critiquePageUrl();
+      return;
+    }
+    if (parsed.id === currentId && (parsed.child || '') === currentChild) return;
+    show(parsed.id, parsed.child, { skipHash: true });
+  }
+  window.addEventListener('hashchange', onHashNav);
+  window.addEventListener('popstate', onHashNav);
+
   var boot = initialSection();
-  show(boot.id, boot.child);
+  show(boot.id, boot.child, { replace: true });
+  window.__arDashNavReady = true;
   window.__arDashNavShow = show;
   function paintPills() {
     navItems.querySelectorAll('[data-ar-dash-pill]').forEach(function(el) {
-      el.textContent = countFor(el.getAttribute('data-ar-dash-pill'));
+      var id = el.getAttribute('data-ar-dash-pill');
+      var val = countFor(id);
+      if (hideEmptyPill(id, val)) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+      }
+      el.hidden = false;
+      el.textContent = val;
     });
     navItems.querySelectorAll('[data-ar-dash-child-pill]').forEach(function(el) {
       var key = el.getAttribute('data-ar-dash-child-pill') || '';
@@ -4121,6 +4230,13 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         el.textContent = appliedChildCount(labelForSlug(key.split('/')[1]));
       } else if (key === 'rps/panel-guides') el.textContent = rpsChildCount(RPS_PANEL);
       else if (key === 'rps/mentoring') el.textContent = rpsChildCount(RPS_MENTOR);
+    });
+    ITEMS.forEach(function(it) {
+      if (!hideEmptyPill(it.id, countFor(it.id))) return;
+      var b = navItems.querySelector('.ar-dash-nav__btn[data-ar-dash-id="' + it.id + '"]');
+      if (!b) return;
+      var pill = b.querySelector('[data-ar-dash-pill]');
+      if (pill) pill.hidden = true;
     });
   }
   window.__arDashNavPills = paintPills;
@@ -4140,6 +4256,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   };
   setTimeout(function() { if (window.__arDashNavRefresh) window.__arDashNavRefresh(); }, 1500);
   setTimeout(function() { if (window.__arDashNavRefresh) window.__arDashNavRefresh(); }, 4000);
+  setTimeout(function() { if (window.__arDashNavPills) window.__arDashNavPills(); }, 10000);
 })();
 </script>
 
@@ -7113,7 +7230,8 @@ function computeTrackFillPct(badges, progressPct) {
     function critiqueToolUrl() {
       var origin = (AR_SITE && AR_SITE.ORIGIN) ? AR_SITE.ORIGIN : "https://www.alanranger.com";
       var page = (AR_SITE && AR_SITE.CRITIQUE_PAGE) ? AR_SITE.CRITIQUE_PAGE : "/academy/photo-critique-review";
-      return origin + page;
+      var url = origin + page;
+      return url + (url.indexOf("?") >= 0 ? "&" : "?") + "go=1";
     }
 
     function critiqueBuyUrl() {
