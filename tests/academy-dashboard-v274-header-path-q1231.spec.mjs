@@ -41,8 +41,10 @@ function fixtureHtml() {
   <div id="ar-academy-header-right"><img id="ar-academy-header-brand-logo" alt=""><span id="ar-academy-header-snippet-version">H 2.0.0</span>
   <button type="button" id="ar-academy-header-logout-btn">Log out</button></div>
 </div>
+<section class="Main-content" style="padding-top:60px">
 <div id="ar-do-next-strip" class="is-ready" style="background:#161a20;padding:10px 12px">Your Journey - Coached</div>
 ${html}
+</section>
 <script>
 try { history.replaceState(null, '', '#light-and-logic'); } catch (e) {}
 ${navJs}
