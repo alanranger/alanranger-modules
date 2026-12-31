@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.6.6 — lapsed nav lock + variant copy + pack-credit critiques; build on v2.6.5)
+PASTE INSTRUCTIONS (v2.6.7 — exam titled tiles parse digits only; build on v2.6.6)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.6.6 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.6.7 / based on v1.3.54) — left nav, one section at a time
+v2.6.7: Exam titled tiles read data-module-name + leading digits only (live labels are "01" glued as 1Exposure#01); compact 24px pill CSS scoped to Summary mini-grid; restyle repairs mashed spans; exam API no longer wipes titled grid.
 v2.6.6: Locked nav/titled tiles for expired+lapsed; honour ?ar-test-lapsed=; no mixed trial copy; account status + Rejoin; hide stuck badge strip; pack credits unlock critiques only; copy “Your access now”; exam titled tiles — no restyle growth on poll (stable textContent).
 v2.6.5: Lapsed monthly/annual/past-due members stay on dashboard in locked mode (no logout); variant copy + compare table monthly column; 30 exams copy; ?ar-test-lapsed= annual|monthly|past-due.
 v2.6.3: Titled grids built once — in-place class/count sync only (no timer remounts); pushState + hashchange + popstate; critiques launcher ?go=1; RPS tile badge numbers; hide nav pills without counts.
@@ -1667,7 +1668,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     letter-spacing: 0.5px;
     text-align: left;
   }
-  html.ar-academy .ar-exam-module-pill {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill {
     width: 24px;
     height: 24px;
     border-radius: 4px;
@@ -1710,22 +1711,22 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   html.ar-academy #ar-exams-details-btn:active {
     transform: translateY(0);
   }
-  html.ar-academy .ar-exam-module-pill.status-passed {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-passed {
     background: #10b981;
     color: #fff;
     border-color: rgba(16,185,129,0.3);
   }
-  html.ar-academy .ar-exam-module-pill.status-failed {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-failed {
     background: #ef4444;
     color: #fff;
     border-color: rgba(239,68,68,0.3);
   }
-  html.ar-academy .ar-exam-module-pill.status-not_taken {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-not_taken {
     background: var(--ar-border);
     color: var(--ar-text-muted);
     border-color: var(--ar-border);
   }
-  html.ar-academy .ar-exam-module-pill.status-coming-soon {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-coming-soon {
     width: 24px !important;
     height: 24px !important;
     flex-shrink: 0 !important;
@@ -1744,11 +1745,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     align-items: center !important;
     justify-content: center !important;
   }
-  html.ar-academy .ar-exam-module-pill.status-coming-soon:hover {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-coming-soon:hover {
     transform: none;
     box-shadow: none;
   }
-  html.ar-academy .ar-exam-module-pill.status-coming-soon::after {
+  html.ar-academy #ar-exams-mini-grid .ar-exam-module-pill.status-coming-soon::after {
     content: '';
     position: absolute;
     top: 0;
@@ -2098,12 +2099,14 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     width: 100% !important;
     height: auto !important;
     min-height: 44px;
+    max-width: 100%;
     box-sizing: border-box;
     text-align: left;
     font: inherit;
     cursor: pointer;
     transform: none;
     flex-shrink: 1;
+    overflow: hidden;
     pointer-events: auto !important;
   }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn:hover { border-color: var(--ar-fp-orange); }
@@ -2121,8 +2124,15 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     align-items: center;
     justify-content: center;
   }
-  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__body { flex: 1; min-width: 0; }
-  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__ttl { color: #e8e8e8; font-size: 13px; line-height: 1.3; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__body { flex: 1; min-width: 0; overflow: hidden; }
+  html.ar-academy .ar-dash-titled .ar-fp-mod-btn__ttl {
+    color: #e8e8e8;
+    font-size: 13px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn__tile {
     flex-shrink: 0;
     color: var(--ar-fp-gold-l);
@@ -2134,6 +2144,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     padding: 4px 9px;
     letter-spacing: 0.03em;
     line-height: 1;
+    overflow: hidden;
+    max-width: 4.8em;
+    white-space: nowrap;
   }
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-opened,
   html.ar-academy .ar-dash-titled .ar-fp-mod-btn.is-exam-passed {
@@ -3676,31 +3689,32 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
   }
 
+  function leadingTileIndex(s) {
+    var m = String(s || '').match(/^#?(\d{1,2})(?!\d)/);
+    return m ? m[1] : '';
+  }
+
   function tileIndexRaw(el) {
-    if (el.getAttribute('data-exam-pill') === '1') {
-      var exLbl = el.getAttribute('data-exam-label') || '';
-      var exM = String(exLbl).match(/^#?(\d{1,2})\b/);
-      if (exM) return exM[1];
-    }
-    var meta = el.getAttribute('data-module-number');
-    if (meta) return String(meta).replace(/^#/, '');
+    var fromMeta = leadingTileIndex(el.getAttribute('data-exam-label'))
+      || leadingTileIndex(el.getAttribute('data-module-number'));
+    if (fromMeta) return fromMeta;
     if (el.getAttribute('data-ar-fp') === '1') {
       var cntSpan = el.querySelector('.ar-fp-mod-btn__cnt');
-      if (cntSpan && cntSpan.textContent) return String(cntSpan.textContent).trim();
+      var fromCnt = leadingTileIndex(cntSpan && cntSpan.textContent);
+      if (fromCnt) return fromCnt;
     }
-    var t = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-    var m = t.match(/^#?(\d{1,2})\b/);
-    if (m) return m[1];
-    var label = el.getAttribute('title') || el.getAttribute('aria-label') || '';
-    m = label.match(/#(\d{1,2})\b/);
-    if (m) return m[1];
+    var fromText = leadingTileIndex(el.textContent);
+    if (fromText) return fromText;
+    var label = el.getAttribute('title') || el.getAttribute('aria-label') || el.getAttribute('data-title') || '';
+    var hashed = String(label).match(/#(\d{1,2})(?!\d)/);
+    if (hashed) return hashed[1];
     var all = RPS_PANEL.concat(RPS_MENTOR);
     var link = el.getAttribute('data-rps-link');
     if (link) {
       var ri = all.indexOf(link);
       if (ri >= 0) return String(ri + 1);
     }
-    return t.split(' ')[0].replace(/^#/, '') || '';
+    return '';
   }
 
   function syncTitledOpenedState(tile) {
@@ -3745,10 +3759,13 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   };
 
   function refreshExamsTitledGridOnly() {
-    var panel = document.getElementById('ar-dash-panel-exams');
-    if (!panel || !panel.classList.contains('is-active')) return;
     var dest = document.getElementById('ar-exams-titled-grid');
     if (!dest) return;
+    if (dest.getAttribute('data-ar-titled-built') === '1' && dest.querySelector('[data-exam-pill]')) {
+      restyleTitled(dest);
+      syncTitledGrid('ar-exams-titled-grid');
+      return;
+    }
     dest.removeAttribute('data-ar-titled-built');
     dest.innerHTML = '';
     copyTitled('#ar-exams-mini-grid', 'ar-exams-titled-grid');
@@ -3802,15 +3819,14 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
   }
 
   function titledName(el) {
-    if (el.getAttribute('data-exam-pill') === '1') {
-      var examName = el.getAttribute('data-module-name');
-      if (examName) return String(examName).trim();
-    }
+    var named = el.getAttribute('data-module-name');
+    if (named && String(named).trim()) return String(named).trim();
     if (el.getAttribute('data-ar-fp') === '1') {
       var ttlSpan = el.querySelector('.ar-fp-mod-btn__ttl');
-      if (ttlSpan && ttlSpan.textContent) return String(ttlSpan.textContent).trim();
+      var ttl = ttlSpan ? String(ttlSpan.textContent || '').trim() : '';
+      if (ttl && !/^\d/.test(ttl) && !/#\d/.test(ttl)) return ttl;
     }
-    var n = el.getAttribute('data-module-name') || el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('data-title') || '';
+    var n = el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('data-title') || '';
     n = String(n).split('\n')[0];
     n = n.replace(/\s*[·•].*$/, '');
     n = n.replace(/^\s*#?\d+\s+/, '');
@@ -3903,10 +3919,23 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       else if (el.classList.contains('status-opened')) extra += ' is-opened';
       if (el.classList.contains('status-coming-soon') || el.disabled) extra += ' ar-fp-mod-btn--soon';
       var cntRaw = tileIndexRaw(el);
-      var cnt = String(cntRaw).replace(/^#/, '');
-      var pillNum = cnt.replace(/^0+(?=\d)/, '') || cnt;
-      var pill = /^[A-Za-z]/.test(cntRaw) && !/^\d/.test(cntRaw) ? cntRaw : ('#' + (cnt.length >= 2 ? cnt : ('0' + cnt).slice(-2)));
-      if (el.getAttribute('data-ar-fp') === '1') return;
+      var digit = String(cntRaw || '').replace(/^#/, '').match(/^\d{1,2}/);
+      var cnt = digit ? digit[0] : String(cntRaw || '').replace(/^#/, '');
+      var pillNum = /^\d+$/.test(cnt) ? String(parseInt(cnt, 10)) : cnt;
+      var pill = /^\d+$/.test(cnt)
+        ? ('#' + (cnt.length >= 2 ? cnt : ('0' + cnt).slice(-2)))
+        : String(cntRaw || '');
+      if (el.getAttribute('data-ar-fp') === '1') {
+        var cntEl = el.querySelector('.ar-fp-mod-btn__cnt');
+        var ttlEl = el.querySelector('.ar-fp-mod-btn__ttl');
+        var tileEl = el.querySelector('.ar-fp-mod-btn__tile');
+        if (cntEl && ttlEl && tileEl) {
+          cntEl.textContent = pillNum;
+          ttlEl.textContent = title;
+          tileEl.textContent = pill;
+          return;
+        }
+      }
       el.className = (el.className + ' ' + extra).replace(/\s+/g, ' ').trim();
       el.setAttribute('data-ar-fp', '1');
       el.removeAttribute('title');
@@ -7213,7 +7242,7 @@ function computeTrackFillPct(badges, progressPct) {
       var tooltipText = buildExamPillTooltip(module);
       var safeTooltip = (typeof escapeHtml === "function") ? escapeHtml(tooltipText) : tooltipText.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
       var safeAria = safeTooltip;
-      return '<button type="button" class="ar-exam-module-pill ' + statusClass + '" data-exam-pill="1" data-module-id="' + escapeHtml(module.moduleId) + '" data-module-name="' + escapeHtml(module.name) + '" data-exam-label="' + escapeHtml(module.label) + '" data-module-status="' + escapeHtml(module.status) + '" data-module-score="' + (module.bestScore != null ? module.bestScore : "") + '" data-module-attempts="' + (module.attempts || 0) + '" title="' + safeTooltip + '" aria-label="' + safeAria + '">' + module.label + "</button>";
+      return '<button type="button" class="ar-exam-module-pill ' + statusClass + '" data-exam-pill="1" data-module-id="' + escapeHtml(module.moduleId) + '" data-module-name="' + escapeHtml(module.name) + '" data-exam-label="' + escapeHtml(module.label) + '" data-module-number="' + escapeHtml(String(module.order != null ? module.order : module.label || '')) + '" data-module-status="' + escapeHtml(module.status) + '" data-module-score="' + (module.bestScore != null ? module.bestScore : "") + '" data-module-attempts="' + (module.attempts || 0) + '" title="' + safeTooltip + '" aria-label="' + safeAria + '">' + module.label + "</button>";
     }
 
     function renderExamTrackRows(tracks, trackRowsEl, progressTitleEl) {
@@ -7274,7 +7303,6 @@ function computeTrackFillPct(badges, progressPct) {
         }
         gridHtml += "</div></div>";
       }
-      if (window.__arDashInvalidateTitled) window.__arDashInvalidateTitled(['ar-exams-titled-grid']);
       miniGridEl.innerHTML = gridHtml;
       miniGridEl.style.display = gridHtml ? "block" : "none";
       miniGridEl.setAttribute("data-ar-rendered-by", "exam-progress-api");
@@ -7426,7 +7454,6 @@ function computeTrackFillPct(badges, progressPct) {
             modules.forEach(function(module) {
               gridHtml += buildExamPillHtml(module);
             });
-            if (window.__arDashInvalidateTitled) window.__arDashInvalidateTitled(['ar-exams-titled-grid']);
             miniGridEl.innerHTML = gridHtml;
             miniGridEl.style.display = gridHtml ? "block" : "none";
             miniGridEl.setAttribute("data-ar-rendered-by", "exam-progress-api-legacy");

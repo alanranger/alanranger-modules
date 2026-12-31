@@ -1,5 +1,5 @@
 /**
- * Q1231 — v2.6.6 exam titled tiles stay stable across progress API refresh.
+ * Q1231 — v2.6.7 exam titled tiles stay stable (live API labels are "01" not "#01 Exposure").
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,18 +23,20 @@ const EXAM_PROGRESS = {
     foundation: {
       label: 'Foundation',
       modules: [
-        { moduleId: 'shutter', name: 'Shutter Speed', label: '#03 Shutter', status: 'not_taken', attempts: 0 },
-        { moduleId: 'metering', name: 'Light Metering', label: '#06 Metering', status: 'passed', bestScore: 88, attempts: 1 }
+        { moduleId: 'module-01-exposure', name: 'Exposure', label: '01', order: 1, status: 'not_taken', attempts: 0 },
+        { moduleId: 'module-03-shutter', name: 'Shutter', label: '03', order: 3, status: 'not_taken', attempts: 0 },
+        { moduleId: 'module-06-metering', name: 'Metering', label: '06', order: 6, status: 'passed', bestScore: 88, attempts: 1 }
       ]
     },
     composition_creative: {
       label: 'Composition & Creative',
       modules: [
-        { moduleId: 'leading', name: 'Leading Lines', label: '#11 Leading', status: 'failed', bestScore: 62, attempts: 2 }
+        { moduleId: 'c2-03-leading-lines', name: 'Leading Lines', label: '03', order: 3, status: 'failed', bestScore: 62, attempts: 2 },
+        { moduleId: 'c2-11-still-life', name: 'Still Life', label: '11', order: 11, status: 'not_taken', attempts: 0 }
       ]
     }
   },
-  summary: { passedCount: 1, failedCount: 1, remainingCount: 1, total: 3 }
+  summary: { passedCount: 1, failedCount: 1, remainingCount: 3, total: 5 }
 };
 
 const member = {
@@ -93,21 +95,53 @@ async function installMocks(page) {
 
 function tileSnapshot() {
   return [...document.querySelectorAll('#ar-exams-titled-grid .ar-fp-mod-btn')].map((el) => ({
+    name: el.getAttribute('data-module-name') || '',
+    cnt: (el.querySelector('.ar-fp-mod-btn__cnt') || {}).textContent || '',
+    ttl: (el.querySelector('.ar-fp-mod-btn__ttl') || {}).textContent || '',
+    tile: (el.querySelector('.ar-fp-mod-btn__tile') || {}).textContent || '',
     text: el.textContent || '',
-    len: (el.textContent || '').length,
     overflow: el.scrollWidth > el.clientWidth + 1
   }));
 }
 
+function expectCleanTiles(rows) {
+  expect(rows.length).toBeGreaterThan(0);
+  const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
+  expect(byName.Exposure.cnt).toBe('1');
+  expect(byName.Exposure.ttl).toBe('Exposure');
+  expect(byName.Exposure.tile).toBe('#01');
+  expect(byName.Shutter.cnt).toBe('3');
+  expect(byName.Shutter.ttl).toBe('Shutter');
+  expect(byName.Shutter.tile).toBe('#03');
+  expect(byName['Leading Lines'].cnt).toBe('3');
+  expect(byName['Leading Lines'].ttl).toBe('Leading Lines');
+  expect(byName['Leading Lines'].tile).toBe('#03');
+  expect(byName['Still Life'].cnt).toBe('11');
+  expect(byName['Still Life'].ttl).toBe('Still Life');
+  expect(byName['Still Life'].tile).toBe('#11');
+  for (const row of rows) {
+    expect(row.text).not.toMatch(/#\d{2}[A-Za-z]/);
+    expect(row.ttl).not.toMatch(/#\d/);
+    expect(row.tile).toMatch(/^#\d{2}$/);
+    expect(row.overflow).toBe(false);
+  }
+}
+
 test.describe('q1231 exam titled tile stability', () => {
+  test('live 01 labels paint number + name + #nn once', async ({ page }) => {
+    await installMocks(page);
+    await page.waitForSelector('#ar-exams-titled-grid .ar-fp-mod-btn', { timeout: 20000 });
+    const initial = await page.evaluate(tileSnapshot);
+    expectCleanTiles(initial);
+    await page.screenshot({ path: path.join(SHOTS, 'exams-titles-t0.png'), fullPage: true });
+  });
+
   test('text unchanged after repeated exam mini-grid refresh', async ({ page }) => {
     await installMocks(page);
     await page.waitForSelector('#ar-exams-titled-grid .ar-fp-mod-btn', { timeout: 20000 });
 
     const initial = await page.evaluate(tileSnapshot);
-    expect(initial.length).toBeGreaterThan(0);
-
-    await page.screenshot({ path: path.join(SHOTS, 'exams-titles-t0.png'), fullPage: true });
+    expectCleanTiles(initial);
 
     for (let i = 0; i < 12; i++) {
       await page.evaluate(() => {
@@ -115,17 +149,41 @@ test.describe('q1231 exam titled tile stability', () => {
         if (typeof window.refreshExamMiniGridFromCache === 'function') window.refreshExamMiniGridFromCache();
         if (typeof window.__arDashNavShow === 'function') window.__arDashNavShow('exams', '', { skipHistory: true });
       });
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(250);
     }
 
     const after = await page.evaluate(tileSnapshot);
     expect(after.length).toBe(initial.length);
     for (let j = 0; j < initial.length; j++) {
       expect(after[j].text).toBe(initial[j].text);
-      expect(after[j].text.length).toBeLessThanOrEqual(initial[j].len + 2);
-      expect(after[j].overflow).toBe(false);
+      expect(after[j].ttl).toBe(initial[j].ttl);
+      expect(after[j].tile).toBe(initial[j].tile);
     }
+    expectCleanTiles(after);
 
     await page.screenshot({ path: path.join(SHOTS, 'exams-titles-after-refresh-loop.png'), fullPage: true });
+  });
+
+  test('repairs already-mashed 1Exposure#01 text on restyle', async ({ page }) => {
+    await installMocks(page);
+    await page.waitForSelector('#ar-exams-titled-grid .ar-fp-mod-btn', { timeout: 20000 });
+
+    await page.evaluate(() => {
+      document.querySelectorAll('#ar-exams-titled-grid .ar-exam-module-pill').forEach((el) => {
+        const name = el.getAttribute('data-module-name') || 'X';
+        const n = el.getAttribute('data-exam-label') || '01';
+        el.removeAttribute('data-ar-fp');
+        el.textContent = n.replace(/^0/, '') + name + '#' + n + name.slice(1);
+      });
+    });
+
+    await page.evaluate(() => {
+      if (typeof window.__arDashNavShow === 'function') window.__arDashNavShow('exams', '', { skipHistory: true });
+    });
+    await page.waitForTimeout(400);
+
+    const repaired = await page.evaluate(tileSnapshot);
+    expectCleanTiles(repaired);
+    await page.screenshot({ path: path.join(SHOTS, 'exams-titles-repaired-mash.png'), fullPage: true });
   });
 });
