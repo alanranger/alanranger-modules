@@ -261,7 +261,7 @@ const FEATURE_BULLETS = [
   "**Pro photographer toolkit** — Exposure Calculator, Print Size Calculator, Photography Style Quiz, Colour IQ / Hue Test",
   "**Robo-Ranger AI assistant** — on-demand answers on technique, gear and Academy content",
   "**Direct messaging & Q&A with Alan** — message Alan with questions and join the live Q&A sessions",
-  "**New modules and exams planned through 2026** — the syllabus is actively growing, not frozen",
+  `**New modules and exams planned through ${new Date().getFullYear()}** — the syllabus is actively growing, not frozen`,
   "**RPS Accreditation pathway (coming soon)** — routes to Licentiate and Associate with resources to support your panel",
 ];
 
