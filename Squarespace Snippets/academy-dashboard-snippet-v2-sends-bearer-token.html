@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.7.5 — phone gap: zero Main-content padding)
+PASTE INSTRUCTIONS (v2.7.6 — phone gap: zero do-next block padding)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.7.5 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.7.6 / based on v1.3.54) — left nav, one section at a time
+v2.7.6: phone zero padding-top on the do-next Squarespace code block (17px leftover after v2.7.5).
 v2.7.5: phone zero .Main-content padding so Journey sits 12px under the in-flow header (not a 60px leftover strip).
 v2.7.4: phone 30px avatar centred, hide Foundation, Journey 12px below header; nav labels wrap (no ellipsis); academy_events path = href pathname.
 v2.7.3: NEW nav pill nowrap; sticky top = live header height; compact 52px phone header in flow; always POST track-tile-open; ?ar-test-trial-days=N.
@@ -2415,6 +2416,9 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     }
     html.ar-academy .Main-content,
     html.ar-academy.ar-dashboard-pin-stack .Main-content {
+      padding-top: 0 !important;
+    }
+    html.ar-academy .sqs-block:has(#ar-do-next-strip) {
       padding-top: 0 !important;
     }
     html.ar-academy #ar-academy-header-welcome-copy,
@@ -5078,6 +5082,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         main.style.removeProperty('padding-top');
         main.removeAttribute('data-ar-phone-main');
       }
+      var prevBlock = document.querySelector('.sqs-block[data-ar-phone-block="1"]');
+      if (prevBlock) {
+        prevBlock.style.removeProperty('padding-top');
+        prevBlock.removeAttribute('data-ar-phone-block');
+      }
       return;
     }
     header.setAttribute('data-ar-phone-header', '1');
@@ -5097,6 +5106,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
     if (main) {
       main.style.setProperty('padding-top', '0', 'important');
       main.setAttribute('data-ar-phone-main', '1');
+    }
+    var block = strip && strip.closest('.sqs-block');
+    if (block) {
+      block.style.setProperty('padding-top', '0', 'important');
+      block.setAttribute('data-ar-phone-block', '1');
     }
   }
   applyPhoneHeaderInFlow();

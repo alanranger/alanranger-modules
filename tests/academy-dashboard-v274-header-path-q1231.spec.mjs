@@ -42,7 +42,9 @@ function fixtureHtml() {
   <button type="button" id="ar-academy-header-logout-btn">Log out</button></div>
 </div>
 <section class="Main-content" style="padding-top:60px">
+<div class="sqs-block" style="padding-top:17px">
 <div id="ar-do-next-strip" class="is-ready" style="background:#161a20;padding:10px 12px">Your Journey - Coached</div>
+</div>
 ${html}
 </section>
 <script>
