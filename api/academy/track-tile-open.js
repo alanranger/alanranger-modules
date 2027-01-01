@@ -27,8 +27,11 @@ const MAX_URL_LENGTH = 512;
 
 function parseBody(req) {
   try {
-    if (!req.body) return null;
-    return typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    var raw = req.body;
+    if (raw == null) return null;
+    if (Buffer.isBuffer(raw)) raw = raw.toString("utf8");
+    if (typeof raw === "string") return JSON.parse(raw);
+    return raw;
   } catch (err) {
     console.warn("[track-tile-open] parseBody failed:", err?.message || err);
     return null;
@@ -95,11 +98,26 @@ function buildMergedJson(currentJson, payload) {
   return next;
 }
 
+function eventPathFromPayload(parsed) {
+  const raw = String((parsed && parsed.url) || (parsed && parsed.key) || "").trim();
+  try {
+    if (/^https?:\/\//i.test(raw)) {
+      const p = new URL(raw).pathname.replace(/\/+$/, "");
+      return p || "/";
+    }
+  } catch (e) { /* keep raw */ }
+  if (raw.charAt(0) === "/") return raw.replace(/\/+$/, "") || "/";
+  return raw;
+}
+
 async function upsertModuleOpenEvent(parsed) {
-  if (parsed.section !== "modules") return;
+  if (!VALID_SECTIONS.has(parsed.section)) return;
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return;
+
+  const eventPath = eventPathFromPayload(parsed);
+  if (!eventPath) return;
 
   const supabase = createClient(url, key);
   const nowIso = new Date().toISOString();
@@ -108,10 +126,15 @@ async function upsertModuleOpenEvent(parsed) {
       {
         event_type: "module_open",
         member_id: parsed.member_id,
-        path: parsed.key,
+        path: eventPath,
         title: parsed.title || null,
         category: parsed.category || null,
-        meta: { source: "track-tile-open", last_opened_at: nowIso },
+        meta: {
+          source: "track-tile-open",
+          last_opened_at: nowIso,
+          key: parsed.key,
+          section: parsed.section,
+        },
         created_at: nowIso,
       },
     ],
@@ -141,8 +164,10 @@ async function handler(req, res) {
 
   const parsed = validatePayload(parseBody(req));
   if (parsed.error) {
+    console.warn("[track-tile-open] bad payload:", parsed.error);
     return res.status(400).json({ error: parsed.error });
   }
+  console.log("[track-tile-open] POST member=" + parsed.member_id + " section=" + parsed.section + " key=" + parsed.key);
 
   try {
     const memberstack = memberstackAdmin.init(secret);
@@ -173,4 +198,6 @@ async function handler(req, res) {
   }
 }
 
+handler.eventPathFromPayload = eventPathFromPayload;
 module.exports = handler;
+module.exports.eventPathFromPayload = eventPathFromPayload;

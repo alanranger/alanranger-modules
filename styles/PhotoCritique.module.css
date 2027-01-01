@@ -393,6 +393,80 @@
   color: var(--ar-text);
 }
 
+.bootLoad {
+  background: var(--ar-card);
+  border: 1px solid var(--ar-border);
+  border-radius: 14px;
+  padding: 28px 20px 24px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.bootLoadText {
+  margin: 0 0 16px;
+  color: var(--ar-help);
+  font-size: 15px;
+}
+
+.bootLoadInline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.bootSpinner {
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 12px;
+  border: 3px solid #2b3240;
+  border-top-color: var(--ar-orange);
+  border-radius: 50%;
+  animation: arBootSpin 0.8s linear infinite;
+}
+
+.bootLoadInline .bootSpinner {
+  margin: 0;
+  width: 22px;
+  height: 22px;
+  border-width: 2px;
+  flex-shrink: 0;
+}
+
+.bootBar {
+  height: 8px;
+  max-width: 280px;
+  margin: 0 auto;
+  background: #1f2937;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bootBarFill {
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: var(--ar-orange);
+  border-radius: 999px;
+  animation: arBootBar 1.2s ease-in-out infinite;
+}
+
+@keyframes arBootSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes arBootBar {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(280%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bootSpinner,
+  .bootBarFill {
+    animation: none;
+  }
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

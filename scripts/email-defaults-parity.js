@@ -66,7 +66,7 @@ const FEATURE_BULLETS_REWIND = [
   "**Pro photographer toolkit** \u2014 Exposure Calculator, Print Size Calculator, Photography Style Quiz, Colour IQ / Hue Test",
   "**Robo-Ranger AI assistant** \u2014 on-demand answers on technique, gear and Academy content",
   "**Direct messaging & Q&A with Alan** \u2014 message Alan with questions and join the live Q&A sessions",
-  "**New modules and exams planned through 2026** \u2014 the syllabus is actively growing, not frozen",
+  `**New modules and exams planned through ${new Date().getFullYear()}** \u2014 the syllabus is actively growing, not frozen`,
   "**RPS Accreditation pathway (coming soon)** \u2014 routes to Licentiate and Associate with resources to support your panel",
 ];
 function renderFeatureListRewind() {

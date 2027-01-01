@@ -41,15 +41,23 @@ module.exports = async (req, res) => {
   }
 
   try {
+    const plan = String(req.query?.plan || "") === "monthly" ? "monthly" : "annual";
     const rawCoupon = result.payload?.c ? String(result.payload.c) : null;
-    const forceDiscountCode =
-      rawCoupon === SAVE20_CODE ? SAVE20_CODE : rawCoupon === REWIND20_CODE ? REWIND20_CODE : null;
+    const forceDiscountCode = plan === "monthly"
+      ? null
+      : rawCoupon === SAVE20_CODE ? SAVE20_CODE : rawCoupon === REWIND20_CODE ? REWIND20_CODE : null;
     const checkout = await createUpgradeCheckoutSession({
       memberId: String(result.payload.mid),
       email: String(result.payload.em),
       forceDiscountCode,
+      applyMemberWindows: false,
+      plan,
       metadataSource:
-        forceDiscountCode === SAVE20_CODE ? "save20_email_link" : "rewind20_email_link",
+        plan === "monthly"
+          ? "monthly_email_link"
+          : forceDiscountCode === SAVE20_CODE ? "save20_email_link"
+            : forceDiscountCode === REWIND20_CODE ? "rewind20_email_link"
+              : "trial_email_link",
       returnUrl: SUCCESS_PATH_DEFAULT,
       cancelUrl: CANCEL_PATH_DEFAULT,
     });

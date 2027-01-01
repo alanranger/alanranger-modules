@@ -4,6 +4,66 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2026-12-29] - Critique boot spinner no longer blocks the form forever
+
+**Change:** `/tools/photo-critique` shows the upload form as soon as the session is known. The 8s timer only unblocks login; it no longer marks the list empty. List fetch waits up to 25s.
+
+**Paste:** none (Next.js page).
+
+---
+
+## [2026-12-29] - Login: no auto-billing applies to the trial only
+
+**Change:** `/academy/login` price strip puts “No auto-billing” next to the trial, not after the membership prices. Reassurance ¶2 now says memberships renew until cancelled.
+
+**Paste:** Login snippet v6.1 on `/academy/login`.
+
+---
+
+## [2026-12-29] - Monthly copy on login, modules map, and lifecycle emails
+
+**Change:** `/academy/login` adds Monthly £8.99 (navy) between Trial and Annual (green), with an annual-member dashboard guard. Modules map paid divider says membership (monthly or annual). Saved trial/REWIND templates include `{{monthlyOfferBlock}}` (empty while the flag is off).
+
+**Paste:** Login snippet v6 on `/academy/login`. Foundation snippet v2 on `/academy/online-photography-course`.
+
+---
+
+## [2026-12-29] - Critique page boot spinner while list loads
+
+**Change:** `/tools/photo-critique` no longer shows a blank form and “None yet.” while the session and list are still fetching. Spinner + bar until records are in.
+
+**Paste:** none (Next.js page).
+
+---
+
+## [2026-12-29] - Annual+monthly double plan: prefer annual, cancel extra monthly
+
+**Change:** Dashboard picks annual when both plans are live (Memberstack lists monthly first). Switch-to-annual is hidden on a double plan. Monthly checkout from the dashboard aborts if annual is already active. Stripe webhook cancels the monthly sub immediately if annual is already billing, and writes `academy_plan_alerts`.
+
+**Paste:** Dashboard snippet v2. Landing monthly button is Claude’s (logged-in annual must go to dashboard, not Checkout).
+
+**Tests:** `tests/academy-pricing.test.mjs`
+
+---
+
+## [2026-12-29] - Retire Cursor landing pricing snippet
+
+**Change:** `academy-landing-pricing-cards-snippet.html` is **do not paste**. Claude owns `/free-online-photography-course` (S9 Choose your access). `GET /api/academy/pricing` JSON shape unchanged.
+
+**Paste:** Academy pages only — dashboard v2, `/academy/trial-expired`, `/academy/upgrade`. Not the landing page.
+
+---
+
+## [2026-12-29] - Academy monthly plan £8.99 behind admin switch
+
+**Change:** Monthly membership (`pln_academy-monthly-membership-m45qt0c1z`, Stripe `price_1Us0Hu4mPKLoo2btvqp0l6IL`, £8.99, 1 critique/month) sits alongside £79 annual. `classifyPlan` is ID-based. Paid+ACTIVE no longer defaults to annual. Admin green/grey **Monthly offer** banner (default **OFF**). Annual members never see monthly. Switch-to-annual confirm: monthly stops when annual pays.
+
+**Paste:** Dashboard snippet v2 after deploy. Trial-expired + upgrade snippets when Alan turns the switch on. Landing page is Claude’s (not this repo).
+
+**Tests:** `tests/academy-pricing.test.mjs`
+
+---
+
 ## [2026-12-14] - Composition exams v2 + shuffle answers on all 30 exams
 
 **Problem:** Composition & Creative banks had the correct answer in option 0 for almost every question, and exams 1–6 no longer matched the Oct 2026 articles. Existing passes had to stay put.

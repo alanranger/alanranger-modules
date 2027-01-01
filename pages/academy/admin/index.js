@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AdminTabs from '../../../components/admin/AdminTabs';
+import MonthlyOfferBanner from '../../../components/admin/MonthlyOfferBanner';
 import BadgeLevelCell from '../../../components/admin/BadgeLevelCell';
 import SortableTable from '../../../components/admin/SortableTable';
 import {
@@ -18,6 +19,22 @@ function trialConversionRagColor(ratePct) {
   if (n < 3) return '#ef4444';
   if (n < 5) return '#f59e0b';
   return '#22c55e';
+}
+
+function KpiChips({ items }) {
+  const list = (items || []).filter((item) => item != null && item !== '');
+  if (!list.length) return null;
+  return (
+    <div className="ar-admin-kpi-chips">
+      {list.map((item, i) => (
+        <span key={`${item}-${i}`} className="ar-admin-kpi-chip">{item}</span>
+      ))}
+    </div>
+  );
+}
+
+function moneyChips(annual, monthly) {
+  return [`Annual £${Math.round(annual || 0)}`, `Monthly £${Math.round(monthly || 0)}`];
 }
 
 export default function AdminDashboard() {
@@ -124,7 +141,10 @@ export default function AdminDashboard() {
   if (loading) {
     return (
       <div className="ar-admin-container">
-        <div className="ar-admin-loading">Loading dashboard...</div>
+        <div className="ar-admin-loading ar-admin-loading-page" role="status" aria-live="polite">
+          <span className="ar-admin-load-spin ar-admin-load-spin-lg" aria-hidden="true" />
+          Loading dashboard...
+        </div>
       </div>
     );
   }
@@ -202,6 +222,7 @@ export default function AdminDashboard() {
     <div className="ar-admin-container">
       {/* Version Badge */}
       <VersionBadge />
+      <MonthlyOfferBanner />
 
       <div className="ar-admin-header">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
@@ -577,10 +598,16 @@ export default function AdminDashboard() {
           <div className="ar-admin-kpi-value">£{(critiqueKpis?.cost_this_month_pounds ?? 0).toFixed(2)}</div>
           <div className="ar-admin-kpi-period">API spend</div>
         </Link>
-        <Link href="/academy/admin/credits" className="ar-admin-kpi-tile">
+        <Link
+          href="/academy/admin/credits"
+          className="ar-admin-kpi-tile"
+          title="Unique real members who completed a critique in the last 30 days, plus how many critiques they submitted. Tests excluded."
+        >
           <div className="ar-admin-kpi-label">Members using it</div>
           <div className="ar-admin-kpi-value">{critiqueKpis?.members_using_30d ?? 0}</div>
-          <div className="ar-admin-kpi-period">Last 30 days</div>
+          <div className="ar-admin-kpi-period">
+            {critiqueKpis?.critiques_from_members_30d ?? 0} critiques · Last 30 days
+          </div>
         </Link>
         <Link href="/academy/admin/critiques" className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">&ldquo;Not really&rdquo; waiting</div>
@@ -603,8 +630,29 @@ export default function AdminDashboard() {
         </Link>
         <Link href="/academy/admin/members?plan=annual" className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">Annual Plans</div>
-          <div className="ar-admin-kpi-value">{kpis?.stripe?.annual_active_count ?? kpis?.annual ?? 0}</div>
-          <div className="ar-admin-kpi-period">Active (Stripe)</div>
+          <div className="ar-admin-kpi-value">{kpis?.annual ?? 0}</div>
+          <div className="ar-admin-kpi-period">Active, tests excluded</div>
+        </Link>
+        <Link
+          href="/academy/admin/members?plan=paid"
+          className="ar-admin-kpi-tile"
+          title="Live paid members excluding internals. Annual = yearly plan. Monthly = £8.99/mo plan."
+        >
+          <div className="ar-admin-kpi-label">Paid members</div>
+          <div className="ar-admin-kpi-value">{kpis?.paid ?? ((kpis?.annual || 0) + (kpis?.monthly || 0))}</div>
+          <KpiChips items={[
+            `Annual ${kpis?.annual ?? 0}`,
+            `Monthly ${kpis?.monthly ?? 0}`
+          ]} />
+        </Link>
+        <Link
+          href="/academy/admin/members?plan=monthly"
+          className="ar-admin-kpi-tile"
+          title="Active monthly memberships at £8.99/mo. Internals excluded."
+        >
+          <div className="ar-admin-kpi-label">Monthly plans</div>
+          <div className="ar-admin-kpi-value">{kpis?.stripe?.monthly_active_count ?? kpis?.monthly ?? 0}</div>
+          <div className="ar-admin-kpi-period">Active</div>
         </Link>
         <Link href="/academy/admin/members?filter=trials_expiring" className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">Trials Expiring</div>
@@ -614,6 +662,15 @@ export default function AdminDashboard() {
         <Link href="/academy/admin/members?filter=annual_expiring" className="ar-admin-kpi-tile">
           <div className="ar-admin-kpi-label">Annual Plans Expiring</div>
           <div className="ar-admin-kpi-value">{kpis?.annualExpiring30d || 0}</div>
+          <div className="ar-admin-kpi-period">Next 30 days</div>
+        </Link>
+        <Link
+          href="/academy/admin/members?filter=monthly_expiring"
+          className="ar-admin-kpi-tile"
+          title="Monthly memberships whose current period ends in the next 30 days. This is a dashboard count only — monthly members are not sent a renewal-soon email."
+        >
+          <div className="ar-admin-kpi-label">Monthly renewals due</div>
+          <div className="ar-admin-kpi-value">{kpis?.monthlyExpiring30d || 0}</div>
           <div className="ar-admin-kpi-period">Next 30 days</div>
         </Link>
         <Link href="/academy/admin/members?filter=all_expiring" className="ar-admin-kpi-tile">
@@ -678,32 +735,36 @@ export default function AdminDashboard() {
           <Link
             href="/academy/admin/members?filter=trial_conversions_30d"
             className="ar-admin-kpi-tile"
-            title="Conversion rate: (Conversions in last 30d) / (Trials active in last 30d) × 100. Uses trial history for active trials and conversions."
+            title="Conversion rate over the rolling 12 months: conversions ÷ trials ended. Paid = annual or monthly. Direct paid (no trial) excluded."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Trial → Annual Conversion
+              Trial → paid conversion
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
-              {kpis?.bi?.trialConversionRate30d !== null && kpis?.bi?.trialConversionRate30d !== undefined
-                ? `${kpis.bi.trialConversionRate30d}%`
-                : (kpis?.bi?.trialToAnnualConversions30d > 0 
-                  ? `${kpis.bi.trialToAnnualConversions30d}`
+              {kpis?.bi?.trialToAnnualConversionRateAllTime !== null && kpis?.bi?.trialToAnnualConversionRateAllTime !== undefined
+                ? `${kpis.bi.trialToAnnualConversionRateAllTime}%`
+                : (kpis?.bi?.trialToPaidConversionsAllTime > 0
+                  ? `${kpis.bi.trialToPaidConversionsAllTime}`
                   : '—')}
             </div>
             <div className="ar-admin-kpi-period">
-              {kpis?.bi?.trialToAnnualConversions30d ?? 0}/{kpis?.bi?.activeTrials30d ?? 0} trials (30d active)
+              {kpis?.bi?.trialToAnnualConversionsAllTime ?? 0}/{kpis?.bi?.trialsEndedAllTime ?? 0} ended · Rolling 12 months
             </div>
+            <KpiChips items={[
+              `→ Annual ${kpis?.bi?.trialToAnnualConversionsSplit ?? 0}`,
+              `→ Monthly ${kpis?.bi?.trialToMonthlyConversionsSplit ?? 0}`
+            ]} />
           </Link>
           <Link
             href="/academy/admin/members?filter=trial_conversions_all_time"
             className="ar-admin-kpi-tile"
-            title="All-time trial→annual: count and rate = conversions ÷ trials ended. RAG vs 3% target (same as opportunity tile): red &lt;3%, amber 3–5%, green ≥5%. Direct annual (no trial) excluded."
+            title="Rolling 12 months trial → paid: count and rate = conversions ÷ trials ended. Paid = annual or monthly. RAG vs 3% target: red &lt;3%, amber 3–5%, green ≥5%. Direct paid (no trial) excluded."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Conversions — Trial → Annual
+              Conversions, trial → paid
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
@@ -722,13 +783,17 @@ export default function AdminDashboard() {
                 ) : null}
             </div>
             <div className="ar-admin-kpi-period">
-              {kpis?.bi?.trialToAnnualConversionsAllTime ?? 0}/{kpis?.bi?.trialsEndedAllTime ?? 0} ended · All-time
+              {kpis?.bi?.trialToAnnualConversionsAllTime ?? 0}/{kpis?.bi?.trialsEndedAllTime ?? 0} ended · Rolling 12 months
             </div>
+            <KpiChips items={[
+              `Annual ${kpis?.bi?.trialToAnnualConversionsSplit ?? 0}`,
+              `Monthly ${kpis?.bi?.trialToMonthlyConversionsSplit ?? 0}`
+            ]} />
           </Link>
           <Link
             href="/academy/admin/members?filter=trial_dropoff_30d"
             className="ar-admin-kpi-tile"
-            title="Trials that ended in the last 30 days without converting, divided by total trials ended in the last 30 days."
+            title="Trials that ended in the rolling 12 months without converting, divided by trials ended in that window."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
@@ -736,26 +801,24 @@ export default function AdminDashboard() {
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
-              {kpis?.bi?.trialDropoffRate30d !== null && kpis?.bi?.trialDropoffRate30d !== undefined
-                ? `${kpis.bi.trialDropoffRate30d}%`
-                : '—'}
+              {kpis?.bi?.trialDropoffRateR12 != null ? `${kpis.bi.trialDropoffRateR12}%` : '—'}
             </div>
             <div className="ar-admin-kpi-period">
-              {kpis?.bi?.trialDropOff30d || 0}/{kpis?.bi?.trialsEnded30d || 0} ended (30d)
+              {kpis?.bi?.trialsEndedWithoutConversionAllTime || 0}/{kpis?.bi?.trialsEndedAllTime || 0} ended · Rolling 12 months
             </div>
           </Link>
           <Link
             href="/academy/admin/members?filter=trials_ended_30d"
             className="ar-admin-kpi-tile"
-            title="Total number of trials that ended in the last 30 days."
+            title="Total number of trials that ended in the rolling 12 months."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
               Trials Ended
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
-            <div className="ar-admin-kpi-value">{kpis?.bi?.trialsEnded30d || 0}</div>
-            <div className="ar-admin-kpi-period">Last 30 days</div>
+            <div className="ar-admin-kpi-value">{kpis?.bi?.trialsEndedAllTime || 0}</div>
+            <div className="ar-admin-kpi-period">Rolling 12 months</div>
           </Link>
           <Link
             href="/academy/admin/members?filter=at_risk_trials_7d"
@@ -791,18 +854,18 @@ export default function AdminDashboard() {
             marginBottom: '6px',
             opacity: 0.9
           }}>
-            Revenue — All-time
+            Revenue — Rolling 12 months
           </div>
         </div>
         <div className="ar-admin-kpi-grid" style={{ marginBottom: '18px' }}>
           <Link
             href="/academy/admin/members?filter=revenue_all_time"
             className="ar-admin-kpi-tile"
-            title="Net paid revenue from Stripe paid invoices (all plans). Revenue is based on Stripe paid invoices (after discounts, before Stripe fees). All-time total."
+            title="Net paid revenue from Stripe paid invoices in the rolling 12 months (annual and monthly). After discounts, before Stripe fees."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Total Revenue (Net)
+              Total revenue
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
@@ -810,16 +873,20 @@ export default function AdminDashboard() {
                 ? `£${Math.round(kpis.stripe.revenue_net_all_time_gbp)}`
                 : '£0'}
             </div>
-            <div className="ar-admin-kpi-period">All-time (all plans)</div>
+            <div className="ar-admin-kpi-period">Rolling 12 months (all plans)</div>
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.annual_revenue_net_r12_gbp ?? kpis?.stripe?.annual_revenue_net_all_time_gbp,
+              kpis?.stripe?.monthly_revenue_net_r12_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=revenue_conversions_all_time"
             className="ar-admin-kpi-tile"
-            title="Net paid revenue attributed to trial-to-annual conversions (from Stripe metrics). All-time total."
+            title="Net paid revenue attributed to trial → paid conversions in the rolling 12 months (annual or monthly)."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Revenue from Conversions
+              Revenue from conversions
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
@@ -829,12 +896,16 @@ export default function AdminDashboard() {
                   ? `£${Math.round(kpis.stripe.revenue_from_conversions_net_all_time_gbp)}`
                   : '£0')}
             </div>
-            <div className="ar-admin-kpi-period">All-time</div>
+            <div className="ar-admin-kpi-period">Rolling 12 months</div>
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.revenue_from_conversions_net_annual_r12_gbp ?? kpis?.stripe?.revenue_from_conversions_net_all_time_gbp,
+              kpis?.stripe?.revenue_from_conversions_net_monthly_r12_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=direct_annual_all_time"
             className="ar-admin-kpi-tile"
-            title="Net paid revenue from direct annual signups (no trial first). All-time total."
+            title="Net paid revenue from direct annual signups (no trial first) in the rolling 12 months."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
@@ -846,16 +917,16 @@ export default function AdminDashboard() {
                 ? `£${Math.round(kpis.stripe.revenue_from_direct_annual_net_all_time_gbp)}`
                 : '£0'}
             </div>
-            <div className="ar-admin-kpi-period">All-time</div>
+            <div className="ar-admin-kpi-period">Rolling 12 months</div>
           </Link>
           <Link
-            href="/academy/admin/members?filter=arr_active_annual"
+            href="/academy/admin/members?filter=arr_active_paid"
             className="ar-admin-kpi-tile"
-            title="Annual Run-Rate: Sum of annual subscription revenue from all active annual subscriptions (price × quantity per year)."
+            title="ARR (all paid) = annual run-rate + MRR × 12 for academy_paid_members_current. Annual run-rate sums each paid member's Stripe recurring amount (list price if no sub). Internal / complimentary accounts excluded."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              ARR (Annual Run-Rate)
+              ARR (all paid)
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
@@ -863,12 +934,38 @@ export default function AdminDashboard() {
                 ? `£${Math.round(kpis.stripe.arr_gbp)}`
                 : '—'}
             </div>
-            <div className="ar-admin-kpi-period">From active annuals</div>
+            <div className="ar-admin-kpi-period">Annual run-rate + MRR × 12</div>
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.arr_annual_gbp,
+              kpis?.stripe?.arr_monthly_gbp
+            )} />
+            {kpis?.stripe?.arr_mismatch ? (
+              <div className="ar-admin-kpi-mismatch">
+                ARR subs {kpis.stripe.arr_sub_count ?? '—'} ≠ Paid members {kpis.stripe.arr_paid_member_count ?? '—'}
+              </div>
+            ) : null}
+          </Link>
+          <Link
+            href="/academy/admin/members?plan=monthly"
+            className="ar-admin-kpi-tile"
+            title="MRR = active monthly members × £8.99. Internals excluded."
+            style={{ cursor: 'pointer' }}
+          >
+            <div className="ar-admin-kpi-label">
+              MRR
+              <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
+            </div>
+            <div className="ar-admin-kpi-value">
+              {kpis?.stripe?.mrr_gbp != null
+                ? `£${Number(kpis.stripe.mrr_gbp).toFixed(2)}`
+                : (kpis?.bi?.mrr_gbp != null ? `£${Number(kpis.bi.mrr_gbp).toFixed(2)}` : '£0.00')}
+            </div>
+            <div className="ar-admin-kpi-period">Active monthly × £8.99</div>
           </Link>
           <Link
             href="/academy/admin/members?filter=trial_dropoff_all_time"
             className="ar-admin-kpi-tile"
-            title="Lost revenue from trials that expired without converting. Calculated as: expired trials without conversion × annual price. All-time total."
+            title="Lost revenue from trials that expired without converting in the rolling 12 months. Expired trials × annual price."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
@@ -881,7 +978,7 @@ export default function AdminDashboard() {
                 : '£0'}
             </div>
             <div className="ar-admin-kpi-period">
-              {kpis?.bi?.trialsEndedWithoutConversionAllTime ?? 0} expired (all-time)
+              {kpis?.bi?.trialsEndedWithoutConversionAllTime ?? 0} expired · Rolling 12 months
             </div>
           </Link>
         </div>
@@ -905,62 +1002,74 @@ export default function AdminDashboard() {
             marginBottom: '6px',
             opacity: 0.9
           }}>
-            Revenue — 30 Days & Growth
+            Revenue — Rolling 12 months & Growth
           </div>
         </div>
         <div className="ar-admin-kpi-grid" style={{ marginBottom: '18px' }}>
           <Link
-            href="/academy/admin/members?filter=annual_revenue_30d"
+            href="/academy/admin/members?filter=paid_revenue_30d"
             className="ar-admin-kpi-tile"
-            title="Net paid revenue from annual subscriptions in the last 30 days. Includes both direct annual signups and trial conversions. Net = after Stripe fees."
+            title="Net paid revenue in the rolling 12 months from annual and monthly invoices."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Annual Revenue (Net)
+              Net paid revenue
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
-              {kpis?.stripe?.annual_revenue_net_30d_gbp !== null && kpis?.stripe?.annual_revenue_net_30d_gbp !== undefined
-                ? `£${Math.round(kpis.stripe.annual_revenue_net_30d_gbp)}`
-                : '£0'}
+              {kpis?.stripe?.revenue_net_r12_gbp != null
+                ? `£${Math.round(kpis.stripe.revenue_net_r12_gbp)}`
+                : (kpis?.stripe?.revenue_net_all_time_gbp != null
+                  ? `£${Math.round(kpis.stripe.revenue_net_all_time_gbp)}`
+                  : '£0')}
             </div>
-            <div className="ar-admin-kpi-period">Last 30 days</div>
+            <div className="ar-admin-kpi-period">Rolling 12 months</div>
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.annual_revenue_net_r12_gbp ?? kpis?.stripe?.annual_revenue_net_all_time_gbp,
+              kpis?.stripe?.monthly_revenue_net_r12_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=revenue_conversions_30d"
             className="ar-admin-kpi-tile"
-            title="Net paid revenue from trial-to-annual conversions in the last 30 days. Net = after Stripe fees."
+            title="Net paid revenue from trial → paid conversions in the rolling 12 months."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Revenue from Conversions (30d)
+              Revenue from conversions
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
-              {kpis?.bi?.revenueFromConversions30d !== null && kpis?.bi?.revenueFromConversions30d !== undefined
-                ? `£${Math.round(kpis.bi.revenueFromConversions30d)}`
-                : (kpis?.stripe?.revenue_from_conversions_net_30d_gbp !== null && kpis?.stripe?.revenue_from_conversions_net_30d_gbp !== undefined
-                  ? `£${Math.round(kpis.stripe.revenue_from_conversions_net_30d_gbp)}`
+              {kpis?.stripe?.revenue_from_conversions_net_r12_gbp != null
+                ? `£${Math.round(kpis.stripe.revenue_from_conversions_net_r12_gbp)}`
+                : (kpis?.bi?.revenueFromConversionsAllTime != null
+                  ? `£${Math.round(kpis.bi.revenueFromConversionsAllTime)}`
                   : '£0')}
             </div>
-            <div className="ar-admin-kpi-period">Last 30 days</div>
+            <div className="ar-admin-kpi-period">Rolling 12 months</div>
           </Link>
           <Link
-            href="/academy/admin/members?filter=direct_annual_30d"
+            href="/academy/admin/members?filter=direct_paid_30d"
             className="ar-admin-kpi-tile"
-            title="Net paid revenue from direct annual signups (no trial first) in the last 30 days. Net = after Stripe fees."
+            title="Direct paid sign-ups in the rolling 12 months with no trial first."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Revenue from Direct Annual (30d)
+              Direct paid sign-ups
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
-              {kpis?.stripe?.revenue_from_direct_annual_net_30d_gbp !== null && kpis?.stripe?.revenue_from_direct_annual_net_30d_gbp !== undefined
-                ? `£${Math.round(kpis.stripe.revenue_from_direct_annual_net_30d_gbp)}`
-                : '£0'}
+              {kpis?.stripe?.revenue_from_direct_annual_net_r12_gbp != null
+                ? `£${Math.round(kpis.stripe.revenue_from_direct_annual_net_r12_gbp)}`
+                : (kpis?.stripe?.revenue_from_direct_annual_net_all_time_gbp != null
+                  ? `£${Math.round(kpis.stripe.revenue_from_direct_annual_net_all_time_gbp)}`
+                  : '£0')}
             </div>
-            <div className="ar-admin-kpi-period">Last 30 days</div>
+            <div className="ar-admin-kpi-period">Rolling 12 months</div>
+            <KpiChips items={moneyChips(
+              kpis?.stripe?.revenue_from_direct_annual_net_r12_gbp ?? kpis?.stripe?.revenue_from_direct_annual_net_all_time_gbp,
+              kpis?.stripe?.revenue_from_direct_monthly_net_r12_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=net_member_growth_30d"
@@ -982,11 +1091,11 @@ export default function AdminDashboard() {
           <Link
             href="/academy/admin/members?filter=net_paid_growth_30d"
             className="ar-admin-kpi-tile"
-            title="Net change in paid (annual) members over last 30 days (new annual starts minus annual churn)."
+            title="Net change in paid members over last 30 days (new annual + monthly starts minus churn). Annual and monthly chips show starts."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Net Paid Growth
+              Net paid growth
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value" style={{ 
@@ -994,7 +1103,37 @@ export default function AdminDashboard() {
             }}>
               {(kpis?.bi?.netPaidGrowth30d || 0) >= 0 ? '+' : ''}{kpis?.bi?.netPaidGrowth30d || 0}
             </div>
-            <div className="ar-admin-kpi-period">30 days (new annual - churned)</div>
+            <div className="ar-admin-kpi-period">30 days (new paid − churned)</div>
+            <KpiChips items={[
+              `Annual ${kpis?.bi?.newAnnualStarts30d ?? 0}`,
+              `Monthly ${kpis?.bi?.newMonthlyStarts30d ?? 0}`
+            ]} />
+          </Link>
+          <Link
+            href="/academy/admin/members?filter=monthly_churn_90d"
+            className="ar-admin-kpi-tile"
+            title="Monthly memberships that ended in the last 90 days. Dashboard only — no renewal-soon email is sent to monthly members."
+            style={{ cursor: 'pointer' }}
+          >
+            <div className="ar-admin-kpi-label">
+              Monthly churn
+              <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
+            </div>
+            <div className="ar-admin-kpi-value">{kpis?.bi?.monthlyChurn30d || 0}</div>
+            <div className="ar-admin-kpi-period">Ended (30d)</div>
+          </Link>
+          <Link
+            href="/academy/admin/members?filter=monthly_to_annual"
+            className="ar-admin-kpi-tile"
+            title="Members who switched from monthly to annual. Count is live from plan history."
+            style={{ cursor: 'pointer' }}
+          >
+            <div className="ar-admin-kpi-label">
+              Monthly → annual switches
+              <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
+            </div>
+            <div className="ar-admin-kpi-value">{kpis?.bi?.monthlyToAnnualCount || 0}</div>
+            <div className="ar-admin-kpi-period">Rolling 12 months</div>
           </Link>
         </div>
         
@@ -1043,11 +1182,11 @@ export default function AdminDashboard() {
           <Link
             href="/academy/admin/members?filter=at_risk_annual_30d"
             className="ar-admin-kpi-tile"
-            title="Annual subscriptions with cancel_at_period_end=true AND current_period_end within next 30 days. Sum of subscription revenue for these at-risk subscriptions."
+            title="Paid subscriptions with cancel_at_period_end and a period end in the next 30 days. Annual chip = yearly. Monthly chip = monthly."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Revenue at Risk
+              Revenue at risk
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
@@ -1058,6 +1197,10 @@ export default function AdminDashboard() {
             <div className="ar-admin-kpi-period">
               {kpis?.bi?.atRiskAnnualCount || 0} at-risk (next 30d)
             </div>
+            <KpiChips items={moneyChips(
+              kpis?.bi?.revenueAtRiskAnnualGbp ?? kpis?.stripe?.revenue_at_risk_annual_gbp,
+              kpis?.bi?.revenueAtRiskMonthlyGbp ?? kpis?.stripe?.revenue_at_risk_monthly_gbp
+            )} />
           </Link>
           <Link
             href="/academy/admin/members?filter=at_risk_annual_30d"
@@ -1075,11 +1218,11 @@ export default function AdminDashboard() {
           <Link
             href="/academy/admin/members?filter=trial_opportunity_all"
             className="ar-admin-kpi-tile"
-            title="Potential revenue if all active trials convert to annual. Gross = active trials × annual price."
+            title="Potential revenue if all active trials convert. Annual chip = trials × £79. Monthly chip = trials × £8.99/mo."
             style={{ cursor: 'pointer' }}
           >
             <div className="ar-admin-kpi-label">
-              Trial Opportunity (if 100% convert)
+              Trial opportunity
               <span style={{ marginLeft: '6px', fontSize: '12px', opacity: 0.7 }}>ⓘ</span>
             </div>
             <div className="ar-admin-kpi-value">
@@ -1090,6 +1233,10 @@ export default function AdminDashboard() {
             <div className="ar-admin-kpi-period">
               Gross ({kpis?.trials || 0} active trials)
             </div>
+            <KpiChips items={[
+              `If annual £${Math.round(kpis?.stripe?.opportunity_revenue_gross_gbp || ((kpis?.trials || 0) * 79))}`,
+              `If monthly £${Number(kpis?.stripe?.opportunity_revenue_monthly_gbp || ((kpis?.trials || 0) * 8.99)).toFixed(2)}/mo`
+            ]} />
           </Link>
           <Link
             href="/academy/admin/members?filter=trial_opportunity_3pct"
@@ -1158,7 +1305,14 @@ function TopModulesList({ refreshTrigger }) {
     }
   }
 
-  if (loading) return <div className="ar-admin-loading">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="ar-admin-loading" role="status">
+        <span className="ar-admin-load-spin" aria-hidden="true" />
+        Loading...
+      </div>
+    );
+  }
   if (modules.length === 0) return <div className="ar-admin-empty">No data available</div>;
 
   return (
@@ -1346,7 +1500,14 @@ function TopMembersList({ refreshTrigger }) {
     );
   }
 
-  if (loading) return <div className="ar-admin-loading">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="ar-admin-loading" role="status">
+        <span className="ar-admin-load-spin" aria-hidden="true" />
+        Loading...
+      </div>
+    );
+  }
   if (asArray(members).length === 0) return <div className="ar-admin-empty">No data available</div>;
 
   function formatDate(dateString) {

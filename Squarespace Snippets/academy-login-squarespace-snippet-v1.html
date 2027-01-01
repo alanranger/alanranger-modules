@@ -1,5 +1,5 @@
 <!--
-  Academy Login - Squarespace Code Block (v5 - critique return paths from SITE PATHS)
+  Academy Login - Squarespace Code Block (v6.1 - trial auto-billing wording)
   Page: /academy/login
   SITE PATHS below match lib/site-urls.js (CRITIQUE_PAGE, CRITIQUE_PAGE_LEGACY_PATHS, ACADEMY_LOGIN).
 
@@ -110,6 +110,8 @@
       will-change: transform;
     }
     #arp-academy-login .arp-cta--trial{ background: #2563eb; }
+    #arp-academy-login .arp-cta--monthly{ background: #0f172a; color: #fff; }
+    #arp-academy-login .arp-cta--annual{ background: #15803d; }
     #arp-academy-login .arp-cta:hover,
     #arp-academy-login .arp-cta:focus-visible{
       transform: translateY(-2px) scale(1.02);
@@ -257,7 +259,7 @@
   </p>
 
   <p class="arp-price-strip">
-    <strong>14 days free</strong> &middot; <strong>&pound;79/year</strong> only if you choose to continue &middot; <strong>No auto-billing</strong>
+    <strong>14 days</strong> free &middot; <strong>No</strong> auto-billing on the trial &middot; then <strong>&pound;8.99/month or &pound;79/year</strong> if you choose to join
   </p>
 
   <div class="arp-cta-row">
@@ -285,9 +287,21 @@
     </button>
 
     <button
+      id="arpMonthlyBtn"
+      type="button"
+      class="arp-cta arp-cta--monthly"
+      data-ms-modal="signup"
+      data-ms-price:add="prc_monthly-membership-pdb5q02bj"
+      data-cta="login-monthly"
+      aria-label="Start monthly membership"
+    >
+      Monthly &pound;8.99
+    </button>
+
+    <button
       id="arpAnnualBtn"
       type="button"
-      class="arp-cta"
+      class="arp-cta arp-cta--annual"
       data-ms-modal="signup"
       data-ms-price:add="prc_annual-membership-jj7y0h89"
       data-cta="login-annual"
@@ -299,7 +313,7 @@
 
   <div class="arp-fud">
     <p><strong>No card. No auto-billing.</strong> Your trial starts after a quick &pound;0 Stripe checkout &mdash; that step only creates your Academy login (no card details asked). Closed the checkout window? Tap the button above and try again.</p>
-    <p>When your 14-day trial ends, <strong>nothing is charged automatically</strong>. Access simply pauses until you consciously choose annual membership (&pound;79/year). You only pay when you upgrade yourself &mdash; there is no hidden renewal and nothing to dispute from a trial you never opted into.</p>
+    <p>When your 14-day trial ends, <strong>nothing is charged automatically</strong>. Access simply pauses until you choose a membership: <strong>&pound;8.99 a month (cancel anytime) or &pound;79 a year</strong>. You only pay when you choose to join. Memberships renew automatically (monthly or yearly) until you cancel, and you can cancel anytime from your account.</p>
     <p><strong>Why a full year is worth it:</strong> twelve months is plenty of time to work through all 60 modules, sit the exams, complete the practical practice packs and assignments, and use the built-in tools and photographer-rights guides at your own pace &mdash; a structured path from novice habits to confident intermediate work (and serious hobbyist or pro-level skills if you keep practising).</p>
   </div>
 
@@ -425,6 +439,34 @@
   function memberHasPlan(member){
     var pcs = member && member.planConnections ? member.planConnections : [];
     return Array.isArray(pcs) && pcs.length > 0;
+  }
+
+  var ANNUAL_PLAN_ID = "pln_academy-annual-membership-h57x0h8g";
+  var ANNUAL_PRICE_IDS = ["prc_annual-membership-jj7y0h89", "prc_annual-membership-with-30-day-trial-881h0iui"];
+  function isLiveAnnual(member){
+    var pcs = member && member.planConnections ? member.planConnections : [];
+    for (var i = 0; i < pcs.length; i++) {
+      var pc = pcs[i] || {};
+      var st = String(pc.status || "").toUpperCase();
+      if (pc.active === false) continue;
+      if (st === "CANCELED" || st === "CANCELLED" || st === "EXPIRED" || st === "ENDED") continue;
+      if (pc.planId === ANNUAL_PLAN_ID) return true;
+      var price = pc.payment && pc.payment.priceId;
+      if (price && ANNUAL_PRICE_IDS.indexOf(price) !== -1) return true;
+    }
+    return false;
+  }
+
+  function guardMonthlyForAnnual(){
+    var monthlyBtn = document.getElementById("arpMonthlyBtn");
+    if (!monthlyBtn) return;
+    monthlyBtn.removeAttribute("data-ms-modal");
+    monthlyBtn.removeAttribute("data-ms-price:add");
+    monthlyBtn.addEventListener("click", function(e){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.location.href = AR_SITE.ACADEMY_DASHBOARD;
+    }, true);
   }
 
   async function doLogout(){
@@ -625,6 +667,7 @@
     }
 
     clearStatus();
+    if (isLiveAnnual(member)) guardMonthlyForAnnual();
     enforceNameIfMissing(member).catch(function(){});
   })();
 })();

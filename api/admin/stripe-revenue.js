@@ -19,10 +19,13 @@ async function calculateStripeRevenue() {
 
     const stripe = new Stripe(stripeSecretKey);
 
-    // Academy price IDs
+    const { PRICING } = require('../../lib/academy-pricing');
     const ACADEMY_PRICE_IDS = [
-      'prc_annual-membership-jj7y0h89', // Annual membership
-      'prc_30-day-free-trial-mg18p0u9z' // Trial (usually £0, but include for completeness)
+      PRICING.memberstack.annualPriceId,
+      PRICING.memberstack.monthlyPriceId,
+      PRICING.stripe.annualPriceId,
+      PRICING.stripe.monthlyPriceId,
+      PRICING.memberstack.trialPriceId
     ];
 
     const now = new Date();

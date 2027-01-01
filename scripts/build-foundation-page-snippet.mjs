@@ -817,7 +817,7 @@ ${examsZoneHtml}
 
 <div class="ar-fp-zone-divider ar-fp-zone-divider--members" role="separator" aria-label="Paid members-only modules and resources">
   <span class="ar-fp-zone-divider__label">Paid Members-only modules &amp; resources</span>
-  <span class="ar-fp-zone-divider__sub">Practice packs, checklists, Applied Learning and RPS — included with annual membership</span>
+  <span class="ar-fp-zone-divider__sub">Practice packs, checklists, Applied Learning and RPS — included with membership (monthly or annual)</span>
 </div>
 ${practicePacksZoneHtml}
 ${checklistsZoneHtml}
@@ -1257,7 +1257,7 @@ ${rpsZoneHtml}
     return n;
   }
   function applyOpenedPills(openedSet){
-    document.querySelectorAll("#ar-foundation-hub [data-fp-tracked='1'],#ar-foundation-hub [data-fp-resource='1']").forEach(function(el){
+    document.querySelectorAll("#ar-foundation-hub [data-fp-tracked='1'],#ar-foundation-hub [data-fp-resource='1'],#ar-foundation-hub [data-fp-exclude-progress='1'][data-fp-path]").forEach(function(el){
       var p = el.getAttribute("data-fp-path");
       if (p && openedSet.has(normalizePath(p))) el.classList.add("is-opened");
     });

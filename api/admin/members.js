@@ -6,6 +6,14 @@ const path = require('node:path');
 const { createClient } = require("@supabase/supabase-js");
 const { isAcademyInvoice } = require('../../lib/academyStripeConfig');
 const { getTrialConfig, trialLengthForStart } = require('../../lib/academyTrialConfig');
+const {
+  isValidMemberPlan,
+  isAnnualPlanType,
+  isMonthlyPlanType,
+  isPaidPlanType,
+  excludeFromAdminTiles,
+  rolling12Start
+} = require('../../lib/academy-paid-plan');
 
 const TRIAL_PLAN_ID = "pln_academy-trial-30-days--wb7v0hbh";
 const HISTORY_FILTER_KEYS = new Set([
@@ -25,7 +33,17 @@ const HISTORY_FILTER_KEYS = new Set([
   'annual_churn_90d',
   'at_risk_annual_30d',
   'trial_opportunity_all',
-  'trial_opportunity_3pct'
+  'trial_opportunity_3pct',
+  'monthly_expiring',
+  'monthly_all_time',
+  'direct_paid_all_time',
+  'direct_paid_30d',
+  'arr_active_paid',
+  'paid_revenue_30d',
+  'monthly_revenue_30d',
+  'monthly_churn_90d',
+  'at_risk_monthly_30d',
+  'monthly_to_annual'
 ]);
 
 const addDays = (date, days) => new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
@@ -358,7 +376,8 @@ const extractNameFromPayload = (payload) => {
 const buildPlanTimeline = (member, trialConfig) => {
   const plan = member.plan_summary || {};
   const isTrial = isTrialPlan(plan);
-  const isAnnual = plan.plan_type === 'annual';
+  const isAnnual = isAnnualPlanType(plan);
+  const isMonthly = isMonthlyPlanType(plan);
   const status = getPlanStatus(plan);
 
   let trialStartAt = null;
@@ -376,15 +395,26 @@ const buildPlanTimeline = (member, trialConfig) => {
     annualEndAt = parseDate(plan.current_period_end) || parseDate(plan.expiry_date) || (annualStartAt ? addDays(annualStartAt, 365) : null);
   }
 
+  let monthlyStartAt = null;
+  let monthlyEndAt = null;
+  if (isMonthly) {
+    monthlyStartAt = parseDate(plan.current_period_start) || parseDate(member.created_at);
+    monthlyEndAt = parseDate(plan.current_period_end) || parseDate(plan.expiry_date) || (monthlyStartAt ? addDays(monthlyStartAt, 31) : null);
+  }
+
   return {
     member_id: member.member_id,
     isTrial,
     isAnnual,
+    isMonthly,
+    isPaid: isAnnual || isMonthly,
     status,
     trialStartAt,
     trialEndAt,
     annualStartAt,
-    annualEndAt
+    annualEndAt,
+    monthlyStartAt,
+    monthlyEndAt
   };
 };
 
@@ -398,20 +428,21 @@ const buildMemberPlanMap = (members, trialConfig) => {
   return map;
 };
 
-const buildTrialHistorySets = (trialHistoryRows, start30d, now) => {
+const buildTrialHistorySets = (trialHistoryRows, start30d, now, start12m) => {
   const trialHistoryMemberIds = new Set();
   const trialConversionsAllTimeIds = new Set();
   const trialConversions30dIds = new Set();
   const trialsEnded30dIds = new Set();
   const trialDropoff30dIds = new Set();
   const trialDropoffAllTimeIds = new Set();
+  const from12m = start12m || rolling12Start(now);
 
   trialHistoryRows.forEach(row => {
     if (!row?.member_id) return;
     trialHistoryMemberIds.add(row.member_id);
     const convertedAt = parseDate(row.converted_at);
     const endAt = parseDate(row.trial_end_at);
-    if (row.converted_at) {
+    if (convertedAt && convertedAt >= from12m && convertedAt <= now) {
       trialConversionsAllTimeIds.add(row.member_id);
     }
     if (convertedAt && convertedAt >= start30d) {
@@ -423,7 +454,7 @@ const buildTrialHistorySets = (trialHistoryRows, start30d, now) => {
         trialDropoff30dIds.add(row.member_id);
       }
     }
-    if (endAt && endAt <= now && !row.converted_at) {
+    if (endAt && endAt >= from12m && endAt <= now && !row.converted_at) {
       trialDropoffAllTimeIds.add(row.member_id);
     }
   });
@@ -673,9 +704,19 @@ const filterAllExpiring = (members, memberPlanMap, windowEnd, now) => {
     const planTimeline = memberPlanMap.get(member.member_id);
     const trialEnd = planTimeline?.trialEndAt;
     const annualEnd = planTimeline?.annualEndAt;
+    const monthlyEnd = planTimeline?.monthlyEndAt;
     const trialMatch = trialEnd && trialEnd > now && trialEnd <= windowEnd;
     const annualMatch = annualEnd && annualEnd > now && annualEnd <= windowEnd;
-    return Boolean(trialMatch || annualMatch);
+    const monthlyMatch = monthlyEnd && monthlyEnd > now && monthlyEnd <= windowEnd;
+    return Boolean(trialMatch || annualMatch || monthlyMatch);
+  });
+};
+
+const filterMonthliesExpiring = (members, memberPlanMap, windowEnd, now) => {
+  return members.filter(member => {
+    const planTimeline = memberPlanMap.get(member.member_id);
+    if (!planTimeline?.isMonthly || !planTimeline.monthlyEndAt) return false;
+    return planTimeline.monthlyEndAt > now && planTimeline.monthlyEndAt <= windowEnd;
   });
 };
 
@@ -715,6 +756,12 @@ const filterNetPaidGrowth = (members, memberPlanMap, start30d, now) => {
     if (planTimeline.isAnnual && planTimeline.annualEndAt && planTimeline.annualEndAt >= start30d && planTimeline.annualEndAt <= now) {
       paidGrowthIds.add(planTimeline.member_id);
     }
+    if (planTimeline.isMonthly && planTimeline.monthlyStartAt && planTimeline.monthlyStartAt >= start30d) {
+      paidGrowthIds.add(planTimeline.member_id);
+    }
+    if (planTimeline.isMonthly && planTimeline.monthlyEndAt && planTimeline.monthlyEndAt >= start30d && planTimeline.monthlyEndAt <= now) {
+      paidGrowthIds.add(planTimeline.member_id);
+    }
   });
   return filterByMemberIds(members, paidGrowthIds);
 };
@@ -746,9 +793,9 @@ const filterDirectAnnual = (members, annualHistoryMemberIds, trialHistoryMemberI
     if (!trialHistoryMemberIds.has(memberId)) directAnnualIds.add(memberId);
   });
   members.forEach(member => {
-    const isAnnual = member.plan_summary?.plan_type === 'annual';
+    const isPaid = isPaidPlanType(member.plan_summary);
     const planStart = parseDate(member.plan_summary?.current_period_start) || parseDate(member.created_at);
-    if (isAnnual && !trialHistoryMemberIds.has(member.member_id)) {
+    if (isPaid && !trialHistoryMemberIds.has(member.member_id)) {
       if (!annualStartAfter || (planStart && planStart >= annualStartAfter)) {
         directAnnualIds.add(member.member_id);
       }
@@ -819,11 +866,12 @@ const filterValidMembers = ({
   now
 }) => {
   return (baseMembers || []).filter(member => {
+    if (excludeFromAdminTiles(member)) return false;
     const plan = member.plan_summary || {};
     const planType = plan.plan_type || '';
     const status = getPlanStatus(plan);
     const isTrial = isTrialPlan(plan);
-    const hasPlan = planType === 'trial' || planType === 'annual' || isTrial || (isRevenueAllTimeFilter && planType === 'monthly');
+    const hasPlan = isValidMemberPlan(plan) || isTrial || (isRevenueAllTimeFilter && isPaidPlanType(plan));
     if (!hasPlan) return false;
 
     if (isExpiredFilter) {
@@ -958,6 +1006,7 @@ const applyTileFilter = async ({
     signups_30d: () => filterSignups(validMembers, start30d),
     trials_expiring: () => filterTrialsExpiring(validMembers, memberPlanMap, next30d, now),
     annual_expiring: () => filterAnnualsExpiring(validMembers, memberPlanMap, next30d, now),
+    monthly_expiring: () => filterMonthliesExpiring(validMembers, memberPlanMap, next30d, now),
     all_expiring: () => filterAllExpiring(validMembers, memberPlanMap, next7d, now),
     trial_conversions_all_time: () => filterByMemberIds(validMembers, trialSets.trialConversionsAllTimeIds),
     trial_conversions_30d: () => filterByMemberIds(validMembers, trialSets.trialConversions30dIds),
@@ -996,6 +1045,38 @@ const applyTileFilter = async ({
     arr_active_annual: () => validMembers.filter(member => {
       const planTimeline = memberPlanMap.get(member.member_id);
       return planTimeline?.isAnnual && (planTimeline.status === 'ACTIVE' || planTimeline.status === 'TRIALING');
+    }),
+    arr_active_paid: () => validMembers.filter(member => {
+      const planTimeline = memberPlanMap.get(member.member_id);
+      return planTimeline?.isPaid && (planTimeline.status === 'ACTIVE' || planTimeline.status === 'TRIALING');
+    }),
+    monthly_all_time: () => validMembers.filter(member => isMonthlyPlanType(member.plan_summary)),
+    direct_paid_all_time: () => {
+      const ids = filterDirectAnnual(validMembers, annualSets.annualHistoryMemberIds, trialSets.trialHistoryMemberIds);
+      return filterByMemberIds(validMembers, ids);
+    },
+    direct_paid_30d: () => {
+      const ids = filterDirectAnnual(validMembers, annualSets.annualHistoryMemberIds, trialSets.trialHistoryMemberIds, start30d);
+      return filterByMemberIds(validMembers, ids);
+    },
+    monthly_revenue_30d: () => validMembers.filter(member => {
+      const planTimeline = memberPlanMap.get(member.member_id);
+      return planTimeline?.isMonthly && planTimeline.monthlyStartAt && planTimeline.monthlyStartAt >= start30d;
+    }),
+    paid_revenue_30d: () => validMembers.filter(member => {
+      const planTimeline = memberPlanMap.get(member.member_id);
+      const annual = planTimeline?.isAnnual && planTimeline.annualStartAt && planTimeline.annualStartAt >= start30d;
+      const monthly = planTimeline?.isMonthly && planTimeline.monthlyStartAt && planTimeline.monthlyStartAt >= start30d;
+      return Boolean(annual || monthly);
+    }),
+    monthly_churn_90d: () => validMembers.filter(member => {
+      const planTimeline = memberPlanMap.get(member.member_id);
+      return planTimeline?.isMonthly && planTimeline.monthlyEndAt && planTimeline.monthlyEndAt >= start90d && planTimeline.monthlyEndAt <= now;
+    }),
+    at_risk_monthly_30d: () => filterMonthliesExpiring(validMembers, memberPlanMap, next30d, now),
+    monthly_to_annual: () => validMembers.filter(member => {
+      const plan = member.plan_summary || {};
+      return isAnnualPlanType(plan) && String(plan.previous_plan_type || '').toLowerCase() === 'monthly';
     }),
     annual_revenue_30d: () => {
       const annualIds = new Set(annualSets.annualStarts30dIds);

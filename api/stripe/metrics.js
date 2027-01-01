@@ -7,8 +7,20 @@ const path = require('path');
 const {
   isAcademyInvoice,
   isAcademyAnnualSubscription,
+  isAcademyMonthlySubscription,
+  getAcademyInvoicePlanKind,
   getAcademyAnnualListPrice
 } = require('../../lib/academyStripeConfig');
+const { PRICING } = require('../../lib/academy-pricing');
+const { mrrGbp, rolling12Start } = require('../../lib/academy-paid-plan');
+const {
+  subscriptionExcludedFromStripeReporting,
+  subscriptionInPaidReportingCohort,
+  loadInternalStripeCustomerIds,
+  loadPaidReportingSets,
+  listPriceFallbackMembers,
+  arrCohortMismatch
+} = require('../../lib/stripe-reporting-exclusions');
 const { createClient } = require("@supabase/supabase-js");
 
 let getStripe;
@@ -372,10 +384,14 @@ async function calculateStripeMetrics(forceRefresh = false) {
 
     const metrics = {
       annual_active_count: 0,
+      monthly_active_count: 0,
+      paid_active_count: 0,
+      mrr_gbp: 0,
       trials_active_count: 0,
       annual_expiring_next_30d_count: 0,
       revenue_at_risk_next_30d_gbp: 0,
       at_risk_annual_count: 0,
+      at_risk_monthly_count: 0,
       annual_churn_90d_count: 0,
       annual_churn_rate_90d: null,
       conversions_trial_to_annual_last_30d: 0,
@@ -391,6 +407,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
 
     const nowDate = new Date();
     const thirtyDaysAgo = new Date(nowDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const twelveMonthsAgo = rolling12Start(nowDate);
     const thirtyDaysFromNow = new Date(nowDate.getTime() + 30 * 24 * 60 * 60 * 1000);
     const ninetyDaysAgo = new Date(nowDate.getTime() - 90 * 24 * 60 * 60 * 1000);
 
@@ -407,8 +424,42 @@ async function calculateStripeMetrics(forceRefresh = false) {
 
     const allActiveSubs = [...activeSubs, ...trialingSubs];
 
+    const SUPABASE_URL = process.env.SUPABASE_URL || 'https://dqrtcsvqsfgbqmnonkpt.supabase.co';
+    const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    let excludedInternalStripeCustomers = new Set();
+    let paidMemberIds = new Set();
+    let paidStripeCustomers = new Set();
+    let paidMembers = [];
+    let customerIdByPaidMember = new Map();
+    if (SUPABASE_SERVICE_ROLE_KEY) {
+      const supabaseForReporting = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      excludedInternalStripeCustomers = await loadInternalStripeCustomerIds(supabaseForReporting);
+      const paidSets = await loadPaidReportingSets(supabaseForReporting);
+      paidMembers = paidSets.paidMembers;
+      paidMemberIds = paidSets.paidMemberIds;
+      paidStripeCustomers = paidSets.paidStripeCustomers;
+      customerIdByPaidMember = paidSets.customerIdByPaidMember;
+      console.log(
+        `[stripe-metrics] ARR cohort: ${paidMemberIds.size} paid members, ${paidStripeCustomers.size} paid Stripe customers, ${excludedInternalStripeCustomers.size} internal customers`
+      );
+    } else {
+      console.log('[stripe-metrics] SUPABASE_SERVICE_ROLE_KEY not set; paid-cohort ARR mapping unavailable');
+    }
+
+    const reportingSubs = allActiveSubs.filter((sub) => {
+      if (paidMemberIds.size) {
+        return subscriptionInPaidReportingCohort(
+          sub,
+          paidMemberIds,
+          paidStripeCustomers,
+          excludedInternalStripeCustomers
+        );
+      }
+      return !subscriptionExcludedFromStripeReporting(sub, excludedInternalStripeCustomers);
+    });
+
     // B) Count Academy annual active and trials active (FILTERED TO ACADEMY ONLY)
-    allActiveSubs.forEach(sub => {
+    reportingSubs.forEach(sub => {
       // Note: Trials are tracked via Memberstack, not Stripe (trials are £0 checkouts)
       // This count is for reference only - actual trial count comes from Memberstack
       if (sub.status === 'trialing' && isAcademyAnnualSubscription(sub)) {
@@ -417,10 +468,14 @@ async function calculateStripeMetrics(forceRefresh = false) {
       if (isAcademyAnnualSubscription(sub) && sub.status === 'active') {
         metrics.annual_active_count++;
       }
+      if (isAcademyMonthlySubscription(sub) && sub.status === 'active') {
+        metrics.monthly_active_count++;
+      }
     });
+    metrics.paid_active_count = metrics.annual_active_count + metrics.monthly_active_count;
 
     // C) Expiring next 30 days (Academy annual active with current_period_end in window)
-    allActiveSubs.forEach(sub => {
+    reportingSubs.forEach(sub => {
       if (isAcademyAnnualSubscription(sub) && sub.status === 'active' && sub.current_period_end) {
         const periodEnd = new Date(sub.current_period_end * 1000);
         if (periodEnd > nowDate && periodEnd <= thirtyDaysFromNow) {
@@ -429,16 +484,22 @@ async function calculateStripeMetrics(forceRefresh = false) {
       }
     });
 
-    // D) Revenue at risk (Academy annual with cancel_at_period_end=true AND expiring soon)
-    allActiveSubs.forEach(sub => {
-      if (isAcademyAnnualSubscription(sub) && sub.status === 'active' && sub.cancel_at_period_end) {
-        if (sub.current_period_end) {
-          const periodEnd = new Date(sub.current_period_end * 1000);
-          if (periodEnd > nowDate && periodEnd <= thirtyDaysFromNow) {
-            metrics.at_risk_annual_count++;
-            metrics.revenue_at_risk_next_30d_gbp += getSubscriptionRevenue(sub);
-          }
-        }
+    // D) Revenue at risk (paid Academy subs with cancel_at_period_end in next 30d)
+    metrics.revenue_at_risk_annual_gbp = 0;
+    metrics.revenue_at_risk_monthly_gbp = 0;
+    reportingSubs.forEach(sub => {
+      if (sub.status !== 'active' || !sub.cancel_at_period_end || !sub.current_period_end) return;
+      const periodEnd = new Date(sub.current_period_end * 1000);
+      if (!(periodEnd > nowDate && periodEnd <= thirtyDaysFromNow)) return;
+      const amount = getSubscriptionRevenue(sub);
+      if (isAcademyAnnualSubscription(sub)) {
+        metrics.at_risk_annual_count++;
+        metrics.revenue_at_risk_annual_gbp += amount;
+        metrics.revenue_at_risk_next_30d_gbp += amount;
+      } else if (isAcademyMonthlySubscription(sub)) {
+        metrics.at_risk_monthly_count = (metrics.at_risk_monthly_count || 0) + 1;
+        metrics.revenue_at_risk_monthly_gbp += amount;
+        metrics.revenue_at_risk_next_30d_gbp += amount;
       }
     });
 
@@ -582,19 +643,18 @@ async function calculateStripeMetrics(forceRefresh = false) {
     // CRITICAL: Only count conversions from Supabase, not from Stripe trial cohort matching
     // because Stripe doesn't preserve trial_end after conversion
     let conversions30d = 0;
-    let conversionsAllTime = convertedAnnualSubIds.size; // Count from Supabase conversions
+    let conversionsR12 = 0;
+    let conversionsAllTime = convertedAnnualSubIds.size;
     let trialsEnded30d = 0;
     let trialsEndedAllTime = 0;
     
-    // Count Supabase conversions in 30d (based on when annual subscription was created)
+    // Count conversions in 30d and rolling 12 months (annual subscription created)
     for (const subId of convertedAnnualSubIds) {
       const sub = allSubsForAnnualCheck.find(s => s.id === subId);
       if (sub && sub.created) {
         const annualStart = new Date(sub.created * 1000);
-        const annualCreatedInLast30d = annualStart >= thirtyDaysAgo && annualStart <= nowDate;
-        if (annualCreatedInLast30d) {
-          conversions30d++;
-        }
+        if (annualStart >= thirtyDaysAgo && annualStart <= nowDate) conversions30d++;
+        if (annualStart >= twelveMonthsAgo && annualStart <= nowDate) conversionsR12++;
       }
     }
 
@@ -617,8 +677,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
           if (isInLast30d) {
             trialsEnded30d++;
           }
-          // Count all-time trials ended (any trial that has ended)
-          if (trialEnd <= nowDate) {
+          if (trialEnd >= twelveMonthsAgo && trialEnd <= nowDate) {
             trialsEndedAllTime++;
           }
 
@@ -644,7 +703,8 @@ async function calculateStripeMetrics(forceRefresh = false) {
     console.log(`[stripe-metrics] ⚠️  CRITICAL: These subscription IDs must match invoice.subscription.id for revenue classification to work correctly`);
 
     metrics.conversions_trial_to_annual_last_30d = conversions30d;
-    metrics.conversions_trial_to_annual_all_time = conversionsAllTime;
+    metrics.conversions_trial_to_annual_all_time = conversionsR12;
+    metrics.conversions_trial_to_paid_r12 = conversionsR12;
     metrics.trials_ended_last_30d = trialsEnded30d;
     metrics.trials_ended_all_time = trialsEndedAllTime;
     metrics.conversion_rate_last_30d = trialsEnded30d > 0
@@ -700,8 +760,8 @@ async function calculateStripeMetrics(forceRefresh = false) {
       return invoices;
     };
 
-    // Fetch all paid invoices (all-time, capped at 5k for performance)
-    const allPaidInvoices = await fetchAllPaidInvoices();
+    // Paid invoices in the rolling 12 months (same window as GEO revenue)
+    const allPaidInvoices = await fetchAllPaidInvoices(twelveMonthsAgo);
     
     // Filter to Academy invoices only
     const academyInvoices = allPaidInvoices.filter(invoice => isAcademyInvoice(invoice));
@@ -779,6 +839,10 @@ async function calculateStripeMetrics(forceRefresh = false) {
     let revenueFromConversionsNet30d = 0;
     let revenueFromDirectAnnualNetAllTime = 0;
     let revenueFromDirectAnnualNet30d = 0;
+    let monthlyRevenueNetAllTime = 0;
+    let monthlyRevenueNet30d = 0;
+    let revenueFromConversionsNetMonthlyAllTime = 0;
+    let revenueFromDirectMonthlyNetAllTime = 0;
     let nonGbpInvoicesCount = 0;
     let paidAnnualInvoicesCountAllTime = 0;
     const debugSampleAnnualInvoiceIds = [];
@@ -823,6 +887,7 @@ async function calculateStripeMetrics(forceRefresh = false) {
 
       const invoiceCreated = new Date(invoice.created * 1000);
       const isInLast30d = invoiceCreated >= thirtyDaysAgo;
+      const isInLast12m = invoiceCreated >= twelveMonthsAgo;
 
       // All invoices in this loop are Academy invoices, so add to totals
       revenueNetAllTime += invoiceRevenue;
@@ -830,8 +895,12 @@ async function calculateStripeMetrics(forceRefresh = false) {
         revenueNet30d += invoiceRevenue;
       }
 
-      // All invoices here are Academy annual (already filtered)
-      const isAcademyAnnual = true;
+      const planKind = getAcademyInvoicePlanKind(invoice);
+      const isAcademyAnnual = planKind !== 'monthly';
+      if (planKind === 'monthly') {
+        monthlyRevenueNetAllTime += invoiceRevenue;
+        if (isInLast30d) monthlyRevenueNet30d += invoiceRevenue;
+      }
       
       if (isAcademyAnnual) {
         annualInvoicesMatched++;
@@ -918,19 +987,42 @@ async function calculateStripeMetrics(forceRefresh = false) {
             }
           }
         }
+      } else {
+        const isFirstInvoice = !invoice.billing_reason ||
+          invoice.billing_reason === 'subscription_create' ||
+          invoice.billing_reason === 'manual';
+        if (isFirstInvoice) {
+          const subscriptionId = invoice.subscription
+            ? (typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription.id)
+            : null;
+          if (subscriptionId && convertedAnnualSubIds.has(subscriptionId)) {
+            revenueFromConversionsNetMonthlyAllTime += invoiceRevenue;
+          } else {
+            revenueFromDirectMonthlyNetAllTime += invoiceRevenue;
+          }
+        }
       }
     }
     
     console.log(`[stripe-metrics] Academy revenue summary: invoicesFound=${academyInvoices.length}, annualInvoicesMatched=${annualInvoicesMatched}, annualRevenuePenniesSum=${annualRevenuePenniesSum}, annualRevenueNetAllTime=${annualRevenueNetAllTime}`);
 
     metrics.revenue_net_all_time_gbp = Math.round(revenueNetAllTime * 100) / 100;
+    metrics.revenue_net_r12_gbp = metrics.revenue_net_all_time_gbp;
     metrics.revenue_net_last_30d_gbp = Math.round(revenueNet30d * 100) / 100;
     metrics.annual_revenue_net_all_time_gbp = Math.round(annualRevenueNetAllTime * 100) / 100;
+    metrics.annual_revenue_net_r12_gbp = metrics.annual_revenue_net_all_time_gbp;
     metrics.annual_revenue_net_30d_gbp = Math.round(annualRevenueNet30d * 100) / 100;
     metrics.revenue_from_conversions_net_all_time_gbp = Math.round(revenueFromConversionsNetAllTime * 100) / 100;
+    metrics.revenue_from_conversions_net_r12_gbp = metrics.revenue_from_conversions_net_all_time_gbp;
     metrics.revenue_from_conversions_net_30d_gbp = Math.round(revenueFromConversionsNet30d * 100) / 100;
     metrics.revenue_from_direct_annual_net_all_time_gbp = Math.round(revenueFromDirectAnnualNetAllTime * 100) / 100;
+    metrics.revenue_from_direct_annual_net_r12_gbp = metrics.revenue_from_direct_annual_net_all_time_gbp;
     metrics.revenue_from_direct_annual_net_30d_gbp = Math.round(revenueFromDirectAnnualNet30d * 100) / 100;
+    metrics.monthly_revenue_net_r12_gbp = Math.round(monthlyRevenueNetAllTime * 100) / 100;
+    metrics.monthly_revenue_net_30d_gbp = Math.round(monthlyRevenueNet30d * 100) / 100;
+    metrics.revenue_from_conversions_net_annual_r12_gbp = metrics.revenue_from_conversions_net_r12_gbp;
+    metrics.revenue_from_conversions_net_monthly_r12_gbp = Math.round(revenueFromConversionsNetMonthlyAllTime * 100) / 100;
+    metrics.revenue_from_direct_monthly_net_r12_gbp = Math.round(revenueFromDirectMonthlyNetAllTime * 100) / 100;
     metrics.non_gbp_invoices_count = nonGbpInvoicesCount;
     
     // Debug info
@@ -942,14 +1034,32 @@ async function calculateStripeMetrics(forceRefresh = false) {
     metrics.debug_annual_invoices_matched = annualInvoicesMatched;
     metrics.debug_annual_revenue_pennies_sum = annualRevenuePenniesSum;
 
-    // I) ARR (Annual Run-Rate) from active Academy annual subscriptions only
-    allActiveSubs.forEach(sub => {
+    // I) ARR = paid-members cohort Stripe amounts (list price if a paid member has no sub).
+    const fallbackMembers = listPriceFallbackMembers(paidMembers, reportingSubs, customerIdByPaidMember);
+    let monthlyFallback = 0;
+    fallbackMembers.forEach((m) => {
+      if (m.plan_type === 'monthly') monthlyFallback += 1;
+    });
+    metrics.mrr_gbp = mrrGbp(metrics.monthly_active_count + monthlyFallback, PRICING.monthlyGbp);
+    let annualRunRate = 0;
+    reportingSubs.forEach(sub => {
       if (isAcademyAnnualSubscription(sub) && sub.status === 'active') {
-        metrics.arr_gbp += getSubscriptionRevenue(sub);
+        annualRunRate += getSubscriptionRevenue(sub);
       }
     });
-
-    metrics.arr_gbp = Math.round(metrics.arr_gbp * 100) / 100;
+    fallbackMembers.forEach((m) => {
+      if (m.plan_type === 'annual') annualRunRate += PRICING.annualGbp;
+    });
+    metrics.arr_annual_gbp = Number(annualRunRate.toFixed(2));
+    metrics.arr_monthly_gbp = Number((metrics.mrr_gbp * 12).toFixed(2));
+    metrics.arr_gbp = Number((annualRunRate + metrics.mrr_gbp * 12).toFixed(2));
+    metrics.academy_monthly_list_price_gbp = PRICING.monthlyGbp;
+    metrics.arr_sub_count = metrics.annual_active_count + metrics.monthly_active_count;
+    metrics.arr_paid_member_count = paidMemberIds.size;
+    metrics.arr_list_price_fallback_count = fallbackMembers.length;
+    metrics.arr_mismatch = paidMemberIds.size
+      ? arrCohortMismatch(metrics.arr_sub_count, paidMemberIds.size)
+      : false;
 
     // J) Opportunity Revenue (if all trials convert)
     // NOTE: Trial count comes from Memberstack/DB (not Stripe, since trials are £0 checkouts)

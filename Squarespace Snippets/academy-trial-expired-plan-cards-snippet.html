@@ -1,0 +1,22 @@
+<!--
+  Trial-ended plan choice — paste on /academy/trial-expired
+  Matches mockup screen 1. Monthly card only when monthly_offer_enabled is on.
+-->
+<div id="arp-trial-ended-plans"></div>
+<script>
+(function () {
+  var API = "https://alanranger-modules.vercel.app/api/academy/pricing";
+  var root = document.getElementById("arp-trial-ended-plans");
+  if (!root) return;
+  fetch(API, { credentials: "omit" }).then(function (r) { return r.json(); }).then(function (p) {
+    var monthlyOn = !!(p && p.monthly_offer_enabled);
+    root.innerHTML = '<p style="margin:0 0 16px;font-size:18px"><b>Your 14-day trial has ended</b> — keep your progress, badges and exam results by choosing a plan.</p>'
+      + '<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));font-family:system-ui,sans-serif">'
+      + '<div style="border:2px solid #5aa04f;border-radius:12px;padding:20px;position:relative;background:#12161a;color:#eef1f2"><span style="position:absolute;top:-12px;right:14px;background:#5aa04f;color:#08130a;font-weight:700;font-size:13px;padding:3px 10px;border-radius:20px">Best value · save 27%</span><div style="font-weight:700">Annual</div><div style="font-size:34px;font-weight:700">£79 <small style="font-size:15px;color:#9aa4aa">/ year</small></div><div style="color:#5aa04f;font-weight:600">Just £6.58 a month</div><ul><li>All modules, exams, packs &amp; assignments</li><li><b>2 photo critiques a month</b></li><li>Badges &amp; certificates</li></ul><a href="/academy/upgrade" style="display:block;text-align:center;border-radius:10px;padding:12px;font-weight:700;background:#5aa04f;color:#08130a;text-decoration:none">Join annual — £79</a></div>'
+      + (monthlyOn
+        ? '<div style="border:1px solid #2a3034;border-radius:12px;padding:20px;background:#12161a;color:#eef1f2"><div style="font-weight:700">Monthly</div><div style="font-size:34px;font-weight:700">£8.99 <small style="font-size:15px;color:#9aa4aa">/ month</small></div><div style="color:#9aa4aa">Cancel anytime</div><ul><li>All modules, exams, packs &amp; assignments</li><li><b>1 photo critique a month</b> · buy packs for more</li><li>Badges &amp; certificates</li></ul><a href="/academy/upgrade?plan=monthly" style="display:block;text-align:center;border-radius:10px;padding:12px;font-weight:700;background:transparent;border:1px solid #2a3034;color:#eef1f2;text-decoration:none">Start monthly — £8.99</a></div>'
+        : '')
+      + '</div>';
+  }).catch(function () {});
+})();
+</script>

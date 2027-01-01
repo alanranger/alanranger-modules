@@ -15,6 +15,7 @@ const {
   remainingBySource,
   formatPackExpiry,
   ANNUAL_PLAN_KEY,
+  MONTHLY_PLAN_KEY,
   TRIAL_PLAN_KEY,
   londonMonthKey
 } = require('../../lib/photo-critique/credits');
@@ -49,6 +50,8 @@ async function fetchToolMembers(sb) {
   add(trials, 'trial');
   const { data: annual } = await sb.from('ms_members_cache').select(cols).contains('plan_summary', { plan_type: 'annual' });
   add(annual, 'annual');
+  const { data: monthly } = await sb.from('ms_members_cache').select(cols).contains('plan_summary', { plan_type: 'monthly' });
+  add(monthly, 'monthly');
   return byId;
 }
 
@@ -118,9 +121,10 @@ module.exports = async (req, res) => {
       .limit(200);
     if (error) return res.status(500).json({ error: error.message });
 
-    const nAnnual = await planCredits(sb, ANNUAL_PLAN_KEY, 3);
-    const nTrial = await planCredits(sb, TRIAL_PLAN_KEY, 1);
-    const allowOf = (plan) => allowanceForPlanKind(nAnnual, nTrial, plan);
+    const nAnnual = await planCredits(sb, ANNUAL_PLAN_KEY);
+    const nMonthly = await planCredits(sb, MONTHLY_PLAN_KEY);
+    const nTrial = await planCredits(sb, TRIAL_PLAN_KEY);
+    const allowOf = (plan) => allowanceForPlanKind(nAnnual, nMonthly, nTrial, plan);
     const labelOf = (plan) => allowanceLabel(plan, allowOf(plan));
     const monthKey = londonMonthKey();
     const activity = await fetchCritiqueActivity(sb, monthKey);

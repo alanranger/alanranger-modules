@@ -4,6 +4,18 @@
 
 const { createClient } = require("@supabase/supabase-js");
 const { getTrialConfig, trialLengthForStart } = require("../../lib/academyTrialConfig");
+const {
+  isValidMemberPlan,
+  isLiveStatus,
+  isAnnualPlanType,
+  isMonthlyPlanType,
+  excludeFromAdminTiles,
+  mrrGbp,
+  arrGbp,
+  rolling12Start,
+  inRolling12,
+  fetchPaidMembersSummary
+} = require("../../lib/academy-paid-plan");
 
 const buildOrigin = (req) => {
   if (process.env.VERCEL_URL) {
@@ -86,21 +98,11 @@ module.exports = async (req, res) => {
       .from('ms_members_cache')
       .select('plan_summary, created_at, member_id, email');
     
-    // Filter to only count members with valid plans (trial or annual, active/trialing status)
-    // This matches the Members page filter and excludes:
-    // - Members without plans
-    // - Members with canceled plans
-    // - Orphaned records (members deleted from Memberstack)
+    // Filter to live trial / annual / monthly plans. Internals and £0 test rows stay off tiles.
     const validMembers = (allMembersRaw || []).filter(member => {
+      if (excludeFromAdminTiles(member)) return false;
       const plan = member.plan_summary || {};
-      const planType = plan.plan_type || '';
-      const status = (plan.status || '').toUpperCase();
-      
-      // Only include members with trial or annual plans that are ACTIVE or TRIALING
-      return (
-        (planType === 'trial' || planType === 'annual') &&
-        (status === 'ACTIVE' || status === 'TRIALING')
-      );
+      return isValidMemberPlan(plan) && isLiveStatus(plan.status);
     });
     const validMemberIds = new Set(validMembers.map(member => member.member_id).filter(Boolean));
     
@@ -115,6 +117,7 @@ module.exports = async (req, res) => {
     let canceled = 0;
     let trialsExpiring30d = 0;
     let annualExpiring30d = 0;
+    let monthlyExpiring30d = 0;
     let allPlansExpiring7d = 0;
     
     // 3. Get conversion data from academy_plan_events
@@ -126,6 +129,7 @@ module.exports = async (req, res) => {
     if (allMembers) {
       allMembers.forEach(m => {
         try {
+          if (excludeFromAdminTiles(m)) return;
           const plan = m.plan_summary || {};
           // Memberstack uses uppercase statuses
           const status = (plan.status || '').toUpperCase();
@@ -134,8 +138,8 @@ module.exports = async (req, res) => {
           const isTrial = isTrialShapedPlan(plan, trialPlanId);
 
           if (isActiveTrialPlan(plan, now, trialPlanId)) trials++;
-          if (plan.plan_type === 'annual') annual++;
-          if (plan.plan_type === 'monthly') monthly++;
+          if (isAnnualPlanType(plan) && isLiveStatus(status)) annual++;
+          if (isMonthlyPlanType(plan) && isLiveStatus(status)) monthly++;
           if (status === 'CANCELED' || status === 'CANCELLED') canceled++;
           
           // Count expiring trials (expiry_date within next 30 days)
@@ -157,7 +161,7 @@ module.exports = async (req, res) => {
           // Count expiring annual plans
           // Annual plans use current_period_end (from Stripe) or expiry_date if set
           // If cancelAtPeriodEnd is true, the plan will expire at current_period_end
-          if (plan.plan_type === 'annual') {
+          if (isAnnualPlanType(plan) && isLiveStatus(status)) {
             const endDate = plan.current_period_end || plan.expiry_date;
             if (endDate) {
               try {
@@ -166,6 +170,22 @@ module.exports = async (req, res) => {
                   annualExpiring30d++;
                 }
                 // Also count for 7-day window
+                if (expiryDate > now && expiryDate <= sevenDaysFromNow) {
+                  allPlansExpiring7d++;
+                }
+              } catch (e) {
+                // Invalid date, skip
+              }
+            }
+          }
+          if (isMonthlyPlanType(plan) && isLiveStatus(status)) {
+            const endDate = plan.current_period_end || plan.expiry_date;
+            if (endDate) {
+              try {
+                const expiryDate = new Date(endDate);
+                if (!isNaN(expiryDate.getTime()) && expiryDate > now && expiryDate <= thirtyDaysFromNow) {
+                  monthlyExpiring30d++;
+                }
                 if (expiryDate > now && expiryDate <= sevenDaysFromNow) {
                   allPlansExpiring7d++;
                 }
@@ -300,6 +320,7 @@ module.exports = async (req, res) => {
     // ===== BI METRICS: Revenue & Retention =====
     const start7d = periods['7d'];
     const start30d = periods['30d'];
+    const start12m = rolling12Start(now);
     const start90d = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
     const next7d = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const next30d = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -317,11 +338,10 @@ module.exports = async (req, res) => {
     const hasTrialHistory = trialHistoryRows.length > 0;
     const trialHistoryEndedAllTime = trialHistoryRows.filter(row => {
       if (!row.trial_end_at) return false;
-      const endAt = new Date(row.trial_end_at);
-      return !isNaN(endAt.getTime()) && endAt <= now;
+      return inRolling12(row.trial_end_at, now);
     });
     const trialHistoryEndedWithoutConversionAllTime = trialHistoryEndedAllTime.filter(row => !row.converted_at);
-    const trialHistoryConversionsAllTime = trialHistoryRows.filter(row => row.converted_at);
+    const trialHistoryConversionsAllTime = trialHistoryRows.filter(row => row.converted_at && inRolling12(row.converted_at, now));
     const trialHistoryStarted30d = trialHistoryRows.filter(row => {
       if (!row.trial_start_at) return false;
       const startAt = new Date(row.trial_start_at);
@@ -357,7 +377,7 @@ module.exports = async (req, res) => {
         const isTrial =
           plan.plan_id === trialPlanId ||
           (plan.payment_mode === 'ONETIME' && plan.expiry_date);
-        return planType === 'trial' || planType === 'annual' || isTrial;
+        return isValidMemberPlan(plan) || isTrial;
       })
       .map(member => member.member_id)
       .filter(Boolean));
@@ -393,7 +413,7 @@ module.exports = async (req, res) => {
     const addDays = (date, days) => new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
     const trialsEndedFromEventsAll = trialStartsFromEvents
       .map(t => ({ member_id: t.member_id, trialEndAt: addDays(t.trialStartAt, 30) }))
-      .filter(t => !isNaN(t.trialEndAt.getTime()) && t.trialEndAt <= now);
+      .filter(t => !isNaN(t.trialEndAt.getTime()) && inRolling12(t.trialEndAt, now));
     const trialsEndedFromEvents30d = trialsEndedFromEventsAll.filter(t =>
       t.trialEndAt >= start30d && t.trialEndAt <= now
     );
@@ -441,6 +461,16 @@ module.exports = async (req, res) => {
           }
         }
 
+        let monthlyStartAt = null;
+        let monthlyEndAt = null;
+        if (isMonthlyPlanType(plan)) {
+          monthlyStartAt = plan.current_period_start ? new Date(plan.current_period_start)
+            : (member.created_at ? new Date(member.created_at) : null);
+          if (plan.current_period_end) monthlyEndAt = new Date(plan.current_period_end);
+          else if (plan.expiry_date) monthlyEndAt = new Date(plan.expiry_date);
+          else if (monthlyStartAt) monthlyEndAt = new Date(monthlyStartAt.getTime() + 31 * 24 * 60 * 60 * 1000);
+        }
+
         memberPlans[member.member_id] = {
           member_id: member.member_id,
           email: member.email,
@@ -448,8 +478,11 @@ module.exports = async (req, res) => {
           trialEndAt,
           annualStartAt,
           annualEndAt,
+          monthlyStartAt,
+          monthlyEndAt,
           isTrial,
-          isAnnual: plan.plan_type === 'annual',
+          isAnnual: isAnnualPlanType(plan),
+          isMonthly: isMonthlyPlanType(plan),
           status: (plan.status || '').toUpperCase()
         };
       });
@@ -699,6 +732,23 @@ module.exports = async (req, res) => {
       ? Math.round((conversionsCountAllTime / allTrialsEndedCount) * 10000) / 100
       : null;
 
+    const membersById = new Map();
+    (allMembersForBI || []).forEach((member) => {
+      if (member?.member_id) membersById.set(member.member_id, member);
+    });
+    const conversionKind = (memberId) => {
+      const plan = membersById.get(memberId)?.plan_summary || {};
+      return isMonthlyPlanType(plan) ? 'monthly' : 'annual';
+    };
+    const conversionRows = hasTrialHistory ? trialHistoryConversionsAllTime : allConversions;
+    let trialToAnnualConversionsSplit = 0;
+    let trialToMonthlyConversionsSplit = 0;
+    conversionRows.forEach((row) => {
+      const id = row.member_id || row.ms_member_id;
+      if (conversionKind(id) === 'monthly') trialToMonthlyConversionsSplit += 1;
+      else trialToAnnualConversionsSplit += 1;
+    });
+
     // 30d conversion rate: conversions that happened in last 30d / trials that were active during last 30d
     // A trial is "active during last 30d" if:
     // - It started before or during the period (trialStartAt <= now)
@@ -808,12 +858,11 @@ module.exports = async (req, res) => {
     }
 
     // ===== LOST REVENUE OPPORTUNITY =====
-    // Calculate lost revenue from trials that expired without converting (all-time)
-    // This is the revenue opportunity if all expired trials had converted
+    // Lost revenue from trials that expired without converting (rolling 12 months)
     const allTrialsEnded = Object.values(memberPlans).filter(m => 
       m.isTrial && 
       m.trialEndAt && 
-      m.trialEndAt <= now
+      inRolling12(m.trialEndAt, now)
     );
 
     // All-time trials ended without conversion (exclude anyone who later converted)
@@ -1018,20 +1067,32 @@ module.exports = async (req, res) => {
       m.isAnnual && m.annualEndAt && m.annualEndAt >= start30d && m.annualEndAt <= now
     ).length;
 
-    const netPaidGrowth30d = newAnnualStarts30d - annualChurn30d;
+    const newMonthlyStarts30d = Object.values(memberPlans).filter(m =>
+      m.isMonthly && m.monthlyStartAt && m.monthlyStartAt >= start30d
+    ).length;
+    const monthlyChurn30d = Object.values(memberPlans).filter(m =>
+      m.isMonthly && m.monthlyEndAt && m.monthlyEndAt >= start30d && m.monthlyEndAt <= now
+    ).length;
+    const netPaidGrowth30d = (newAnnualStarts30d + newMonthlyStarts30d) - (annualChurn30d + monthlyChurn30d);
 
-    // Active paid now (already calculated as 'annual')
-    const activePaidNow = annual;
+    const paidHeadline = await fetchPaidMembersSummary(supabase);
+    const annualLive = paidHeadline.annual;
+    const monthlyLive = paidHeadline.monthly;
+    const activePaidNow = paidHeadline.paid_total;
+    const overviewMrrGbp = mrrGbp(monthlyLive);
+    const overviewArrGbp = arrGbp(annualLive, monthlyLive);
 
     return res.status(200).json({
       // Member counts
       totalMembers: totalMembersAllTime || totalMembers || 0,
       trials: trials,
-      annual: annual,
-      monthly: monthly,
+      annual: annualLive,
+      monthly: monthlyLive,
+      paid: paidHeadline.paid_total,
       canceled: canceled,
       trialsExpiring30d: trialsExpiring30d,
       annualExpiring30d: annualExpiring30d,
+      monthlyExpiring30d: monthlyExpiring30d,
       allPlansExpiring7d: allPlansExpiring7d,
       
       // Signups
@@ -1060,8 +1121,13 @@ module.exports = async (req, res) => {
         trialStartsAllTime: hasTrialHistory ? trialHistoryRows.length : trialsStartedAllTime.length,
         trialStarts30d: hasTrialHistory ? trialHistoryStarted30d.length : trialsStarted30d.length,
         trialToAnnualConversionsAllTime: conversionsCountAllTime,
+        trialToPaidConversionsAllTime: conversionsCountAllTime,
+        trialToAnnualConversionsSplit,
+        trialToMonthlyConversionsSplit,
         trialToAnnualConversions30d: hasTrialHistory ? trialHistoryConversions30d.length : conversions30d.length,
+        trialToPaidConversions30d: hasTrialHistory ? trialHistoryConversions30d.length : conversions30d.length,
         trialToAnnualConversionRateAllTime: trialToAnnualConversionRateAllTime,
+        trialToPaidConversionRateAllTime: trialToAnnualConversionRateAllTime,
         trialConversionRate30d: trialConversionRate30d,
         activeTrials30d: activeTrials30dCount, // Trials that were active during last 30d
         trialsEnded30d: trialsEnded30d.length, // Trials that ended in last 30d
@@ -1084,6 +1150,8 @@ module.exports = async (req, res) => {
         annualChurn30d: annualChurn30d,
         annualExpiringNext30d: stripeMetrics?.annual_expiring_next_30d_count ?? annualExpiringNext30d,
         revenueAtRiskNext30d: stripeMetrics?.revenue_at_risk_next_30d_gbp ?? revenueAtRiskNext30d,
+        revenueAtRiskAnnualGbp: stripeMetrics?.revenue_at_risk_annual_gbp ?? revenueAtRiskNext30d,
+        revenueAtRiskMonthlyGbp: stripeMetrics?.revenue_at_risk_monthly_gbp ?? 0,
         atRiskAnnualCount: stripeMetrics?.at_risk_annual_count ?? 0,
         
         // Activation
@@ -1096,27 +1164,42 @@ module.exports = async (req, res) => {
         membersChurned30d: membersChurned30d,
         netMemberGrowth30d: netMemberGrowth30d,
         newAnnualStarts30d: newAnnualStarts30d,
+        newMonthlyStarts30d: newMonthlyStarts30d,
+        monthlyChurn30d: monthlyChurn30d,
+        monthlyToAnnualCount: 0,
         netPaidGrowth30d: netPaidGrowth30d,
-        activePaidNow: stripeMetrics?.annual_active_count ?? activePaidNow,
+        activePaidNow: stripeMetrics?.paid_active_count ?? activePaidNow,
+        mrr_gbp: stripeMetrics?.mrr_gbp ?? overviewMrrGbp,
+        arr_all_paid_gbp: stripeMetrics?.arr_gbp ?? overviewArrGbp,
         
         // Lost revenue opportunity
         lostRevenueOpportunityAllTime: lostRevenueOpportunityAllTime,
         lostRevenueOpportunity30d: lostRevenueOpportunity30d,
         trialsEndedWithoutConversionAllTime: trialsEndedWithoutConversionAllTime.length,
-        trialsEndedWithoutConversion30d: trialsEndedWithoutConversion30d.length
+        trialsEndedWithoutConversion30d: trialsEndedWithoutConversion30d.length,
+        trialDropoffRateR12: allTrialsEndedCount > 0
+          ? Math.round((trialsEndedWithoutConversionAllTime.length / allTrialsEndedCount) * 1000) / 10
+          : null
       },
       
       // Stripe Metrics (source of truth - subscriptions + invoices)
       stripe: stripeMetrics ? {
         annual_active_count: stripeMetrics.annual_active_count,
+        monthly_active_count: stripeMetrics.monthly_active_count,
+        paid_active_count: stripeMetrics.paid_active_count,
+        mrr_gbp: stripeMetrics.mrr_gbp,
         trials_active_count: trials, // Use ms_members_cache count, not Stripe
-        revenue_net_all_time_gbp: stripeMetrics.revenue_net_all_time_gbp,
+        revenue_net_all_time_gbp: stripeMetrics.revenue_net_r12_gbp ?? stripeMetrics.revenue_net_all_time_gbp,
+        revenue_net_r12_gbp: stripeMetrics.revenue_net_r12_gbp ?? stripeMetrics.revenue_net_all_time_gbp,
         revenue_net_last_30d_gbp: stripeMetrics.revenue_net_last_30d_gbp,
-        annual_revenue_net_all_time_gbp: stripeMetrics.annual_revenue_net_all_time_gbp,
+        annual_revenue_net_all_time_gbp: stripeMetrics.annual_revenue_net_r12_gbp ?? stripeMetrics.annual_revenue_net_all_time_gbp,
+        annual_revenue_net_r12_gbp: stripeMetrics.annual_revenue_net_r12_gbp ?? stripeMetrics.annual_revenue_net_all_time_gbp,
         annual_revenue_net_30d_gbp: stripeMetrics.annual_revenue_net_30d_gbp,
-        revenue_from_conversions_net_all_time_gbp: stripeMetrics.revenue_from_conversions_net_all_time_gbp,
+        revenue_from_conversions_net_all_time_gbp: stripeMetrics.revenue_from_conversions_net_r12_gbp ?? stripeMetrics.revenue_from_conversions_net_all_time_gbp,
+        revenue_from_conversions_net_r12_gbp: stripeMetrics.revenue_from_conversions_net_r12_gbp ?? stripeMetrics.revenue_from_conversions_net_all_time_gbp,
         revenue_from_conversions_net_30d_gbp: stripeMetrics.revenue_from_conversions_net_30d_gbp,
-        revenue_from_direct_annual_net_all_time_gbp: stripeMetrics.revenue_from_direct_annual_net_all_time_gbp,
+        revenue_from_direct_annual_net_all_time_gbp: stripeMetrics.revenue_from_direct_annual_net_r12_gbp ?? stripeMetrics.revenue_from_direct_annual_net_all_time_gbp,
+        revenue_from_direct_annual_net_r12_gbp: stripeMetrics.revenue_from_direct_annual_net_r12_gbp ?? stripeMetrics.revenue_from_direct_annual_net_all_time_gbp,
         revenue_from_direct_annual_net_30d_gbp: stripeMetrics.revenue_from_direct_annual_net_30d_gbp,
         // Trial opportunity: Memberstack trial count × Stripe annual list price
         opportunity_revenue_gross_gbp: stripeMetrics?.academy_annual_list_price_gbp 
@@ -1126,8 +1209,24 @@ module.exports = async (req, res) => {
           ? Math.round((trials * stripeMetrics.academy_annual_list_price_gbp * 0.97) * 100) / 100 
           : 0,
         academy_annual_list_price_gbp: stripeMetrics?.academy_annual_list_price_gbp || null,
+        academy_monthly_list_price_gbp: stripeMetrics?.academy_monthly_list_price_gbp || null,
+        opportunity_revenue_monthly_gbp: stripeMetrics?.academy_monthly_list_price_gbp
+          ? Math.round((trials * stripeMetrics.academy_monthly_list_price_gbp) * 100) / 100
+          : 0,
         non_gbp_invoices_count: stripeMetrics.non_gbp_invoices_count,
         arr_gbp: stripeMetrics.arr_gbp,
+        arr_annual_gbp: stripeMetrics.arr_annual_gbp,
+        arr_monthly_gbp: stripeMetrics.arr_monthly_gbp,
+        arr_sub_count: stripeMetrics.arr_sub_count,
+        arr_paid_member_count: stripeMetrics.arr_paid_member_count,
+        arr_mismatch: stripeMetrics.arr_mismatch,
+        arr_list_price_fallback_count: stripeMetrics.arr_list_price_fallback_count,
+        monthly_revenue_net_r12_gbp: stripeMetrics.monthly_revenue_net_r12_gbp,
+        revenue_from_conversions_net_annual_r12_gbp: stripeMetrics.revenue_from_conversions_net_annual_r12_gbp,
+        revenue_from_conversions_net_monthly_r12_gbp: stripeMetrics.revenue_from_conversions_net_monthly_r12_gbp,
+        revenue_from_direct_monthly_net_r12_gbp: stripeMetrics.revenue_from_direct_monthly_net_r12_gbp,
+        revenue_at_risk_annual_gbp: stripeMetrics.revenue_at_risk_annual_gbp,
+        revenue_at_risk_monthly_gbp: stripeMetrics.revenue_at_risk_monthly_gbp,
         // Debug info
         stripe_key_mode: stripeMetrics.stripe_key_mode,
         academy_price_ids_used: stripeMetrics.academy_price_ids_used || stripeMetrics.annual_price_id_used,

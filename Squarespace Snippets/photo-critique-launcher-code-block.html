@@ -1,12 +1,12 @@
 <!--
 Photo Critique launcher — Squarespace Code Block
 INSTALLED AT: https://www.alanranger.com/academy/photo-critique-review (Code Block)
-VERSION: 1.3.1 — also put session in the URL hash so browsers that strip ?session= still hand off
-Paste into: https://www.alanranger.com/academy/photo-critique-review
-Does NOT change the Academy dashboard snippet.
-Visible heading of the block to replace: "Photo Critique"
+VERSION: 1.3.2 — ?go=1 auto-continues into the critique app (dashboard hand-off)
+Paste into: https://www.alanranger.com/academy/photo-critique-review (Code Block; heading "Photo Critique").
+Replace the ENTIRE launcher block. Dashboard snippet is a separate paste (v2.6.4, ?go=1).
+Direct visit without ?go=1 still stops on Ready / Open Photo Critique.
 -->
-<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.3.1">
+<div id="ar-pc-launch" data-ar-pc-launch data-ar-pc-version="1.3.2">
   <style>
     #ar-pc-launch {
       --ar-pc-orange: #E57200;
@@ -343,6 +343,8 @@ Visible heading of the block to replace: "Photo Critique"
         inEl.hidden = false;
         setStatus('Logged in. Creating a short session when you open a tool…', 'ok');
 
+        var autoGo = qp.get('go') === '1';
+
         // Probe session once so we only show the admin button when allowed.
         // Show the real error if the session API fails — never hide it.
         try {
@@ -357,6 +359,11 @@ Visible heading of the block to replace: "Photo Critique"
         } catch (probeErr) {
           adminBtn.hidden = true;
           setStatus((probeErr && probeErr.message) || 'Session failed', 'error');
+          return;
+        }
+        if (autoGo) {
+          setStatus('Opening Photo Critique…', 'ok');
+          await onOpen('/tools/photo-critique');
         }
       } catch (e) {
         outEl.hidden = false;
