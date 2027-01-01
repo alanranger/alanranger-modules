@@ -47,6 +47,9 @@ function apiBody(pathname) {
       }
     };
   }
+  if (pathname === '/api/stripe/create-upgrade-checkout') {
+    return { url: 'https://checkout.stripe.com/c/pay/test-annual' };
+  }
   return {};
 }
 
@@ -80,6 +83,12 @@ async function installMocks(page, member, query = '') {
         contentType: 'application/json',
         headers: cors,
         body: JSON.stringify(apiBody(url.pathname))
+      });
+    }
+    if (url.hostname === 'checkout.stripe.com') {
+      return route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: '<!doctype html><html><body><h1>Subscribe to Academy Annual Membership</h1><p>£79</p></body></html>'
       });
     }
     return route.fulfill({ status: 200, body: '' });
@@ -312,5 +321,94 @@ test.describe('q1231 lapsed paid v2.6.5 fixture', () => {
     await expect(page.locator('#ar-upgrade-modal-sub')).toContainText('trial ended');
     await expect(page.locator('#ar-compare-col-status')).toHaveText('Your access now');
     await page.screenshot({ path: path.join(SHOTS, 'expired-trial-locked.png'), fullPage: true });
+  });
+
+  test('Join annual with SAVE20 posts Stripe upgrade checkout', async ({ page }) => {
+    const posts = [];
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && req.url().includes('create-upgrade-checkout')) {
+        posts.push(JSON.parse(req.postData() || '{}'));
+      }
+    });
+    const member = {
+      id: 'mem_expired_trial',
+      createdAt: '2026-12-01T10:00:00.000Z',
+      auth: { email: 'ruby@alanranger.com' },
+      customFields: { 'first-name': 'Ruby', 'last-name': 'Test' },
+      planConnections: [{
+        status: 'CANCELED',
+        active: false,
+        planId: 'pln_academy-trial-30-days--wb7v0hbh',
+        payment: { status: 'CANCELED' }
+      }]
+    };
+    await installMocks(page, member, '?ar-test-expired=1');
+    await page.waitForSelector('#ar-upgrade-modal.is-open', { timeout: 15000 });
+    await page.waitForFunction(() => {
+      var btn = document.getElementById('ar-join-annual-cta');
+      var m = window.__arCurrentMember;
+      var id = m && (m.id || (m.data && m.data.id));
+      return !!(btn && btn.getAttribute('data-wired') === '1' && id);
+    });
+    await page.locator('#ar-join-annual-cta').click();
+    await expect.poll(() => posts.length).toBeGreaterThan(0);
+    expect(posts[0].memberId).toBe('mem_expired_trial');
+    expect(posts[0].email).toBe('ruby@alanranger.com');
+    expect(pageErrors.join('\n')).not.toMatch(/member is not defined/i);
+    await expect(page).toHaveURL(/checkout\.stripe\.com/);
+    await expect(page.locator('h1')).toContainText('Academy Annual');
+    const q0101 = 'C:/Users/alan/Google Drive/Claude shared resources/Cursor Outputs for Claude/q0101-annual-button';
+    fs.mkdirSync(q0101, { recursive: true });
+    await page.screenshot({ path: path.join(q0101, 'fixture-join-annual-stripe.png'), fullPage: true });
+  });
+
+  test('lapsed annual Join annual posts Stripe checkout', async ({ page }) => {
+    const posts = [];
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && req.url().includes('create-upgrade-checkout')) {
+        posts.push(JSON.parse(req.postData() || '{}'));
+      }
+    });
+    const member = {
+      id: 'mem_lapsed_annual',
+      createdAt: '2026-06-01T10:00:00.000Z',
+      auth: { email: 'algenon@example.com' },
+      customFields: { 'first-name': 'Algenon' },
+      planConnections: [{
+        status: 'CANCELED',
+        active: false,
+        planId: 'pln_academy-annual-membership-h57x0h8g',
+        payment: { priceId: 'prc_annual-membership-jj7y0h89', status: 'CANCELED' }
+      }]
+    };
+    await installMocks(page, member, '?ar-test-lapsed=annual');
+    await page.waitForSelector('#ar-upgrade-modal.is-open', { timeout: 15000 });
+    await expect(page.locator('#ar-join-annual-cta')).toContainText('REWIND20');
+    await page.waitForFunction(() => document.getElementById('ar-join-annual-cta')?.getAttribute('data-wired') === '1');
+    await page.locator('#ar-join-annual-cta').click();
+    await expect.poll(() => posts.length).toBeGreaterThan(0);
+    expect(posts[0].memberId).toBe('mem_lapsed_annual');
+    await expect(page).toHaveURL(/checkout\.stripe\.com/);
+  });
+
+  test('trial Choose a plan opens upgrade modal', async ({ page }) => {
+    const member = {
+      id: 'mem_trial',
+      createdAt: '2026-12-20T10:00:00.000Z',
+      auth: { email: 'ruby@alanranger.com' },
+      planConnections: [{
+        status: 'ACTIVE',
+        active: true,
+        planId: 'pln_academy-trial-30-days--wb7v0hbh',
+        payment: { status: 'ACTIVE' }
+      }]
+    };
+    await installMocks(page, member, '?ar-test-trial-days=9');
+    await page.waitForSelector('#ar-trial-choose-plan', { timeout: 15000 });
+    await page.locator('#ar-trial-choose-plan').click();
+    await expect(page.locator('#ar-upgrade-modal')).toHaveClass(/is-open/);
+    await expect(page).not.toHaveURL(/online-photography-course/);
   });
 });

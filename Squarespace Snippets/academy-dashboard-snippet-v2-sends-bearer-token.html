@@ -2,7 +2,7 @@
 INSTALLED AT: https://www.alanranger.com/academy/dashboard → Code block 2 (Dashboard D).
   Runs on /academy/dashboard only.
 =============================================================================
-PASTE INSTRUCTIONS (v2.7.6 — phone gap: zero do-next block padding)
+PASTE INSTRUCTIONS (v2.7.7 — Join annual opens Stripe checkout)
 =============================================================================
 Page URL: https://www.alanranger.com/academy/dashboard
 
@@ -28,7 +28,8 @@ How to test after paste:
 4. Log back in, return to tab → tile recovers.
 
 =============================================================================
-Academy Dashboard UI (v2.7.6 / based on v1.3.54) — left nav, one section at a time
+Academy Dashboard UI (v2.7.7 / based on v1.3.54) — left nav, one section at a time
+v2.7.7: Join annual uses stored member identity (was a ReferenceError) so Stripe checkout opens; trial Choose a plan opens the upgrade modal.
 v2.7.6: phone zero padding-top on the do-next Squarespace code block (17px leftover after v2.7.5).
 v2.7.5: phone zero .Main-content padding so Journey sits 12px under the in-flow header (not a 60px leftover strip).
 v2.7.4: phone 30px avatar centred, hide Foundation, Journey 12px below header; nav labels wrap (no ellipsis); academy_events path = href pathname.
@@ -5670,6 +5671,12 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
       return (globalThis.location ? globalThis.location.origin : "") + "/academy/dashboard";
     }
     
+    function showCheckoutFail(msg) {
+      var text = msg || "Could not open checkout. Please try again.";
+      if (typeof window.__arShowUpgradeError === "function") window.__arShowUpgradeError(text);
+      else alert(text);
+    }
+
     async function handleUpgradeMembership(e) {
       // CRITICAL: Prevent default and stop propagation to avoid triggering portal
       if (e) {
@@ -5677,8 +5684,11 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         e.stopPropagation();
       }
       
-      var btn = document.getElementById("arp-upgrade-membership");
-      if (!btn) return;
+      var btn = document.getElementById("ar-join-annual-cta") || document.getElementById("arp-upgrade-membership");
+      if (!btn) {
+        showCheckoutFail("Could not start checkout. Please refresh and try again.");
+        return;
+      }
       
       btn.disabled = true;
       var originalText = btn.textContent;
@@ -5689,7 +5699,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         console.error("[Upgrade] Memberstack DOM not ready or purchasePlansWithCheckout unavailable");
         btn.disabled = false;
         btn.textContent = originalText;
-        alert("Upgrade is temporarily unavailable. Please refresh and try again.");
+        showCheckoutFail("Upgrade is temporarily unavailable. Please refresh and try again.");
         return;
       }
       
@@ -5711,7 +5721,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         console.error("[Upgrade] Failed to open checkout:", err);
         btn.disabled = false;
         btn.textContent = originalText;
-        alert("Could not open checkout. Please try again.");
+        showCheckoutFail("Could not open checkout. Please try again, or use Manage subscription.");
       }
     }
   
@@ -6167,6 +6177,7 @@ v1.3.12: Re-ship of the D 1.3.11 open-tracking beacon on the restored D 1.3.10 l
         d.loginEmail,
         d.memberEmail,
         member && member.email,
+        member && member.auth && member.auth.email,
         d.auth && d.auth.email,
         d.member && d.member.auth && d.member.auth.email,
         d.user && d.user.auth && d.user.auth.email,
@@ -9267,8 +9278,6 @@ function computeTrackFillPct(badges, progressPct) {
       var dayLabel = days === 1 ? "1 day left" : (days === 0 ? "Ends today" : ((days != null ? days : "—") + " days left"));
       var usedPct = days != null ? Math.min(100, Math.max(0, ((TRIAL_LENGTH_DAYS - days) / TRIAL_LENGTH_DAYS) * 100)) : 50;
       box.hidden = false;
-      var cta = document.getElementById("arp-academy-course-cta");
-      var planHref = (cta && cta.getAttribute("href")) || "https://www.alanranger.com/academy/online-photography-course/";
       var annualGbp = academyPricing && academyPricing.annual && academyPricing.annual.gbp;
       var monthlyGbp = academyPricing && academyPricing.monthly && academyPricing.monthly.gbp;
       var priceLine = (annualGbp && monthlyGbp)
@@ -9276,11 +9285,23 @@ function computeTrackFillPct(badges, progressPct) {
         : "£79 a year or £8.99 a month";
       box.innerHTML = '<div class="ar-dash-trial-banner__row"><span>Free trial</span><span>' + dayLabel + '</span></div>' +
         '<div class="ar-dash-trial-banner__bar"><span style="width:' + usedPct.toFixed(1) + '%"></span></div>' +
-        '<a class="ar-dash-continue-btn" style="display:inline-block;text-decoration:none;width:100%;text-align:center;box-sizing:border-box" href="' + planHref + '">Choose a plan →</a>' +
+        '<button type="button" class="ar-dash-continue-btn" id="ar-trial-choose-plan" style="display:inline-block;width:100%;text-align:center;box-sizing:border-box">Choose a plan \u2192</button>' +
         '<div style="margin-top:6px;opacity:0.85">' + priceLine + '</div>';
+      var chooseBtn = document.getElementById("ar-trial-choose-plan");
+      if (chooseBtn) {
+        chooseBtn.onclick = function() {
+          if (typeof window.__arShowPlanModal === "function") {
+            window.__arShowPlanModal();
+            return;
+          }
+          var modal = document.getElementById("ar-upgrade-modal");
+          if (modal) modal.classList.add("is-open");
+        };
+      }
     }
 
     function renderMemberStatus(member, ms){
+      globalThis.__arCurrentMember = member;
       var statusEl = document.getElementById("arp-ms-status");
       var manageBtn = document.getElementById("arp-ms-manage");
       var tileEl = document.getElementById("arp-ms-tile");
@@ -10173,8 +10194,8 @@ function computeTrackFillPct(badges, progressPct) {
           annualCta.setAttribute("data-wired", "1");
           annualCta.addEventListener("click", function() {
             var locked = globalThis.__arLockedMembershipStatus || {};
-            if (locked.couponEligible && locked.couponCode) {
-              var id = collectMemberIdentity(member);
+            var id = collectMemberIdentity(globalThis.__arCurrentMember || {});
+            if (locked.couponEligible && locked.couponCode && id.memberId && id.email) {
               triggerUpgradeCheckout({ memberId: id.memberId, email: id.email, name: id.name });
               return;
             }
@@ -10185,15 +10206,26 @@ function computeTrackFillPct(badges, progressPct) {
           monthlyCta.setAttribute("data-wired", "1");
           monthlyCta.addEventListener("click", function() {
             var ms = getMemberstackDom();
-            if (!ms || typeof ms.purchasePlansWithCheckout !== "function") return;
+            if (!ms || typeof ms.purchasePlansWithCheckout !== "function") {
+              showUpgradeError("Upgrade is temporarily unavailable. Please refresh and try again.");
+              return;
+            }
             var startMonthly = function() {
+              monthlyCta.disabled = true;
               return ms.purchasePlansWithCheckout({
                 priceId: MONTHLY_PRICE_ID,
                 successUrl: dashboardUrl() + "?upgrade=success",
                 cancelUrl: dashboardUrl() + "?upgrade=cancel"
               }).then(function(result) {
                 var url = result && result.data && result.data.url;
-                if (url) globalThis.location.assign(url);
+                if (url) {
+                  globalThis.location.assign(url);
+                  return;
+                }
+                throw new Error("Could not open monthly checkout.");
+              }).catch(function(err) {
+                monthlyCta.disabled = false;
+                showUpgradeError((err && err.message) || "Could not open monthly checkout.");
               });
             };
             if (typeof ms.getCurrentMember !== "function") {
@@ -10202,8 +10234,13 @@ function computeTrackFillPct(badges, progressPct) {
             }
             ms.getCurrentMember().then(function(res) {
               var wrapped = (res && res.data) ? res : { data: res };
-              if (memberHasLiveKind(wrapped, "annual")) return;
+              if (memberHasLiveKind(wrapped, "annual")) {
+                showUpgradeError("You already have an annual membership. Use Manage subscription to view billing.");
+                return;
+              }
               return startMonthly();
+            }).catch(function(err) {
+              showUpgradeError((err && err.message) || "Could not open monthly checkout.");
             });
           });
         }
@@ -10229,6 +10266,7 @@ function computeTrackFillPct(badges, progressPct) {
         errEl.textContent = msg || "Sorry \u2014 couldn't start checkout. Please try again or email info@alanranger.com.";
         errEl.classList.add("is-visible");
       }
+      window.__arShowUpgradeError = showUpgradeError;
 
       function clearUpgradeError() {
         var errEl = document.getElementById("ar-upgrade-modal-err");
@@ -10240,9 +10278,12 @@ function computeTrackFillPct(badges, progressPct) {
       function triggerUpgradeCheckout(payload) {
         var btn = document.getElementById("ar-upgrade-modal-cta");
         var btnTop = document.getElementById("ar-upgrade-modal-cta-top");
+        var joinBtn = document.getElementById("ar-join-annual-cta");
+        var joinLabel = joinBtn ? joinBtn.textContent : "Join annual \u2014 \u00a379";
         var loadingLabel = "Opening secure checkout\u2026";
         if (btn) { btn.disabled = true; btn.textContent = loadingLabel; }
         if (btnTop) { btnTop.disabled = true; btnTop.textContent = loadingLabel; }
+        if (joinBtn) { joinBtn.disabled = true; joinBtn.textContent = loadingLabel; }
         clearUpgradeError();
         return bearerOnlyHeaders({ "Content-Type": "application/json" }).then(function(headers) {
           if (!headers) throw new Error("Your login has expired. Log in again to continue.");
@@ -10265,6 +10306,7 @@ function computeTrackFillPct(badges, progressPct) {
           showUpgradeError(err && err.message);
           if (btn) { btn.disabled = false; btn.textContent = "Upgrade to Academy Annual"; }
           if (btnTop) { btnTop.disabled = false; btnTop.textContent = "Upgrade to Academy Annual \u2014 keep my progress"; }
+          if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = joinLabel; }
         });
       }
 
@@ -10279,6 +10321,7 @@ function computeTrackFillPct(badges, progressPct) {
       }
 
       function wireUpgradeUI(member) {
+        globalThis.__arCurrentMember = member;
         var id = collectMemberIdentity(member);
         var bannerCta = document.getElementById("ar-upgrade-banner-cta");
         var modalClose = document.getElementById("ar-upgrade-modal-close");
@@ -10294,6 +10337,18 @@ function computeTrackFillPct(badges, progressPct) {
         if (modalCta) modalCta.onclick = fireCheckout;
         if (modalCtaTop) modalCtaTop.onclick = fireCheckout;
       }
+
+      window.__arShowPlanModal = function() {
+        var member = globalThis.__arCurrentMember;
+        var locked = document.body.getAttribute("data-ar-academy-state") === "expired-trial";
+        var modal = document.getElementById("ar-upgrade-modal");
+        if (modal && !locked) modal.removeAttribute("data-ar-locked");
+        if (!locked && member) {
+          populateUpgradeModalForActiveTrial(member);
+          wireUpgradeUI(member);
+        }
+        openUpgradeModal();
+      };
 
       // Membership Status tile's timeline row is driven by Memberstack plan
       // dates, which are blank for a CANCELED trial. Overwrite it with the
@@ -10820,7 +10875,7 @@ function computeTrackFillPct(badges, progressPct) {
           }
           return fetchTrialStatus(mId).then(function(status){
             var finalStatus = status;
-            if (forceExpiredTest && (!finalStatus || !finalStatus.isExpiredTrial)) {
+            if (forceExpiredTest) {
               finalStatus = synthesizeExpiredStatus();
             }
             if (forceLapsedTest) {
