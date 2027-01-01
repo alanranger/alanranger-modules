@@ -98,6 +98,10 @@
       "schedule": "0 9 * * *"
     },
     {
+      "path": "/api/admin/academy-soft-optin-sync",
+      "schedule": "10 5 * * *"
+    },
+    {
       "path": "/api/admin/email-health-watchdog",
       "schedule": "30 8 * * *"
     },

@@ -53,6 +53,7 @@ const {
   PAID_RENEWAL_TEST_PROFILE,
   PAID_RENEWAL_TEST_PREFIX,
 } = require("../../lib/paid-badge-test-profiles");
+const { isProtectedAccount } = require("../../lib/academy-pricing");
 
 const WINBACK_TRIGGER_STAGES = new Set([STAGE_KEYS.DAY_PLUS_90]);
 
@@ -187,9 +188,11 @@ async function afterWinbackTriggerSend(stageKey, memberId, unsubToken, sendAtMs)
   await markWinbackExhausted(supabase, memberId);
 }
 
-async function sendMail(to, subject, body) {
+async function sendMail(to, subject, body, listUnsubscribeUrl, memberId) {
   const { sendLifecycleMail } = require("../../lib/sendLifecycleMail");
-  return sendLifecycleMail({ to, subject, bodyMd: body, bcc: LIFECYCLE_BCC });
+  return sendLifecycleMail({
+    to, subject, bodyMd: body, bcc: LIFECYCLE_BCC, listUnsubscribeUrl, memberId,
+  });
 }
 
 async function buildPaidStageExtra(stageKey, memberId, snapshot) {
@@ -219,6 +222,9 @@ async function processMemberStage(stageKey, memberId, snapshot, sendEmail, dryRu
   if (String(memberId || "").startsWith("demo_")) {
     return { memberId, status: "skipped", reason: "demo_invite" };
   }
+  if (isProtectedAccount({ email: snapshot?.email, memberId })) {
+    return { memberId, status: "skipped", reason: "internal_test_account" };
+  }
   const toEmail = extra.testToEmail || snapshot.email;
   const vars = await resolveRenderVars(stageKey, memberId, snapshot, extra);
   const rendered = await renderStageEmail(supabase, stageKey, vars);
@@ -232,7 +238,10 @@ async function processMemberStage(stageKey, memberId, snapshot, sendEmail, dryRu
       preview: { subject: rendered.subject, body: rendered.body, html: htmlFromMarkdown(rendered.body) },
     };
   }
-  const info = await sendMail(toEmail, rendered.subject, rendered.body);
+  const info = await sendMail(toEmail, rendered.subject, rendered.body, vars.unsubUrl || undefined, memberId);
+  if (info?.suppressed) {
+    return { memberId, status: "skipped", reason: info.reason || "internal_test_account" };
+  }
   if (stageKey === STAGE_KEYS.PAID_BADGE_EARNED && extra.newBadgeKey && extra.allCrossedKeys) {
     await recordBadgeCelebrations(supabase, {
       memberId,
@@ -466,6 +475,14 @@ async function runStageBulk(stageKey, sendEmail) {
     .select("member_id")
     .not("email", "is", null);
   (rows || []).forEach((r) => contactable.add(r.member_id));
+  try {
+    const { dropRevoked } = require("../../lib/academySoftOptin");
+    const kept = await dropRevoked(supabase, contactable);
+    contactable.clear();
+    kept.forEach((id) => contactable.add(id));
+  } catch (err) {
+    console.warn("[triggered-email] academy soft opt-in filter failed:", err.message);
+  }
 
   const eligible = await listEligibleMembers(supabase, stageKey, contactable);
   const outcomes = [];

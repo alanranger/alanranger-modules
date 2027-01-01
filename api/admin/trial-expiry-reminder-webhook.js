@@ -46,14 +46,19 @@ const crypto = require("crypto");
 const { logEmailEvent, stageKeyForTrialReminder } = require("../../lib/emailEvents");
 const { logCronRun, detectTriggerSource } = require("../../lib/emailCronHeartbeat");
 const { sendLifecycleMail, smtpConfig } = require("../../lib/sendLifecycleMail");
+const { isProtectedAccount } = require("../../lib/academy-pricing");
 const { STAGE_KEYS } = require("../../lib/emailTemplateDefaults");
 const { renderStageEmail } = require("../../lib/emailTemplateRenderer");
 const { buildMemberEmailSnapshot } = require("../../lib/member-email-snapshot");
 const { buildPersonalUpgradeUrl } = require("../../lib/reengage-link");
+const { couponForLifecycleStage } = require("../../lib/lifecycle-stage-coupon");
+const { buildMonthlyOfferBlock, monthlyCheckoutUrl } = require("../../lib/monthly-offer-block");
 const { htmlFromMarkdown, plainTextFromMarkdown } = require("../../lib/emailHtml");
 const { memberAlreadySent } = require("../../lib/emailStageTriggers");
 const { getFoundationModuleMeta } = require("../../lib/foundation-module-meta");
 const { FOUNDATION_MODULE_PATHS } = require("../../lib/academy-module-paths");
+const { PRICING } = require("../../lib/academy-pricing");
+const { readMonthlyOfferEnabled } = require("../../lib/academy-monthly-offer");
 
 // Vercel docs in this repo use SUPABASE_URL (server-only). Client builds may use NEXT_PUBLIC_SUPABASE_URL.
 const SUPABASE_URL =
@@ -697,7 +702,7 @@ function resolveTrialStageKey(stage, couponState) {
   return null;
 }
 
-async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upgradeUrl, activity, couponState }) {
+async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upgradeUrl, activity, couponState, stageKey }) {
   const firstName = (member.name || "").split(" ")[0] || "there";
   const daysLeft = couponState?.eligible ? couponState.daysLeft : 0;
   const daysWord = daysLeft === 1 ? "day" : "days";
@@ -710,11 +715,25 @@ async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upg
     }
   }
   const fallbackMeta = getFoundationModuleMeta(FOUNDATION_MODULE_PATHS[0]);
+  let monthlyOfferEnabled = false;
+  if (supabase) {
+    try {
+      monthlyOfferEnabled = await readMonthlyOfferEnabled(supabase);
+    } catch (_err) {
+      monthlyOfferEnabled = false;
+    }
+  }
+  const monthlyUrl = monthlyCheckoutUrl(member.member_id, member.email);
+  const monthlyOfferBlock = buildMonthlyOfferBlock({
+    enabled: monthlyOfferEnabled,
+    checkoutUrl: monthlyUrl,
+  });
   return {
     firstName,
     fullName: member.name || "there",
     expiryDate: expiryDateStr,
     upgradeUrl,
+    monthlyCheckoutUrl: monthlyUrl,
     activityBlock: formatActivityBlock(activity),
     daysUntilExpiry,
     daysLeft,
@@ -723,13 +742,17 @@ async function buildTrialMergeVars({ member, daysUntilExpiry, expiryDateStr, upg
     annualPriceGbp: ACADEMY_ANNUAL_PRICE_GBP,
     save20PriceGbp: SAVE20_PRICE_GBP,
     save20DiscountGbp: SAVE20_DISCOUNT_GBP,
-    couponCode: "SAVE20",
+    couponCode: couponForLifecycleStage(stageKey) || "",
     modulesOpened: snapshot?.modulesOpened ?? 0,
     modulesToNextBadge: snapshot?.modulesToNextBadge ?? 0,
     examsToNextBadge: snapshot?.examsToNextBadge ?? 0,
+    activeDaysToNextBadge: snapshot?.activeDaysToNextBadge ?? 0,
+    badgeGapPhrase: snapshot?.badgeGapPhrase,
     nextBadge: snapshot?.nextBadge || "Foundation",
     nextModuleLabel: snapshot?.nextModuleLabel || fallbackMeta.label,
     dashboardUrl: DASHBOARD_URL,
+    monthlyGbp: PRICING.monthlyGbp,
+    monthlyOfferBlock,
   };
 }
 
@@ -750,7 +773,7 @@ async function buildEmailContent(member, daysUntilExpiry, expiryDateStr, upgrade
   if (stageKey) {
     try {
       const vars = await buildTrialMergeVars({
-        member, daysUntilExpiry, expiryDateStr, upgradeUrl, activity, couponState,
+        member, daysUntilExpiry, expiryDateStr, upgradeUrl, activity, couponState, stageKey,
       });
       const rendered = await renderStageEmail(supabase, stageKey, vars);
       if (rendered?.subject && rendered?.body) return rendered;
@@ -779,7 +802,7 @@ async function sendTrialExpiryReminder(member, daysUntilExpiry, options) {
     ? options.templateDaysAhead
     : daysUntilExpiry;
   const stageKey = stageKeyForTrialReminder(effectiveDays);
-  const couponCode = stageKey === STAGE_KEYS.DAY_PLUS_7 ? "SAVE20" : null;
+  const couponCode = couponForLifecycleStage(stageKey);
   const checkoutUrl = await generateCheckoutUrl(member.member_id, member.email, member.name, {
     couponCode,
     windowDays: 7,
@@ -819,6 +842,10 @@ async function sendTrialExpiryReminder(member, daysUntilExpiry, options) {
     return { sent: false, skipped: true, upgrade_url: checkoutUrl, activity, preview, stage_key: stageKey };
   }
 
+  if (isProtectedAccount({ email: member.email, memberId: member.member_id })) {
+    return { sent: false, skipped: true, reason: "internal_test_account", preview, stage_key: stageKey };
+  }
+
   if (!emailTransporter) {
     console.warn("[trial-expiry-reminder] Email not configured - skipping email send");
     return { sent: false, error: "Email not configured", upgrade_url: checkoutUrl, preview, stage_key: stageKey };
@@ -835,7 +862,11 @@ async function sendTrialExpiryReminder(member, daysUntilExpiry, options) {
       subject: emailSubject,
       bodyMd: emailBody,
       bcc: LIFECYCLE_BCC,
+      memberId: member.member_id,
     });
+    if (info?.suppressed) {
+      return { sent: false, skipped: true, reason: info.reason, preview, stage_key: stageKey };
+    }
 
     console.log(
       `[trial-expiry-reminder] Email sent to ${member.email}: ${info.messageId}`
@@ -992,6 +1023,30 @@ async function getMembersWithExpiringTrials(daysAhead) {
       }
       
       console.log(`[trial-expiry-reminder] Checked ${trialsChecked} trial members, ${trialsWithExpiry} had expiry dates`);
+    }
+
+    const optedIds = new Set();
+    if (expiringMembers.length) {
+      const ids = expiringMembers.map((m) => m.member_id).filter(Boolean);
+      const { data: opted } = await supabase
+        .from("academy_trial_history")
+        .select("member_id")
+        .in("member_id", ids)
+        .eq("reengagement_opted_out", true);
+      (opted || []).forEach((r) => optedIds.add(r.member_id));
+      const { data: soft } = await supabase
+        .from("academy_soft_optin")
+        .select("member_id")
+        .in("member_id", ids)
+        .eq("academy_soft_optin", false);
+      (soft || []).forEach((r) => optedIds.add(r.member_id));
+    }
+    if (optedIds.size) {
+      const before = expiringMembers.length;
+      for (let i = expiringMembers.length - 1; i >= 0; i--) {
+        if (optedIds.has(expiringMembers[i].member_id)) expiringMembers.splice(i, 1);
+      }
+      console.log(`[trial-expiry-reminder] Skipped ${before - expiringMembers.length} opted-out member(s)`);
     }
 
     // Fallback: Also check Memberstack API if Supabase didn't find enough

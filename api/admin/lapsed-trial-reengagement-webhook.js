@@ -40,6 +40,7 @@ const {
   buildPersonalUpgradeUrl,
   DASHBOARD_URL: PLAIN_DASHBOARD_URL,
 } = require("../../lib/reengage-link");
+const { couponForLifecycleStage } = require("../../lib/lifecycle-stage-coupon");
 const { isWinbackExhausted } = require("../../lib/winback-exhaustion");
 const { getStageByKey } = require("../../lib/emailStages");
 
@@ -260,7 +261,7 @@ const FEATURE_BULLETS = [
   "**Pro photographer toolkit** — Exposure Calculator, Print Size Calculator, Photography Style Quiz, Colour IQ / Hue Test",
   "**Robo-Ranger AI assistant** — on-demand answers on technique, gear and Academy content",
   "**Direct messaging & Q&A with Alan** — message Alan with questions and join the live Q&A sessions",
-  "**New modules and exams planned through 2026** — the syllabus is actively growing, not frozen",
+  `**New modules and exams planned through ${new Date().getFullYear()}** — the syllabus is actively growing, not frozen`,
   "**RPS Accreditation pathway (coming soon)** — routes to Licentiate and Associate with resources to support your panel",
 ];
 
@@ -318,8 +319,7 @@ Alan Ranger Photography Academy
 https://www.alanranger.com/online-photography-course
 
 ---
-If you'd prefer not to receive any more re-engagement emails from the Academy, you can unsubscribe in one click:
-${unsubUrl}
+[Unsubscribe](${unsubUrl})
   `.trim();
 }
 
@@ -509,12 +509,16 @@ async function rollbackSendSlot(memberId, prevCount) {
     .eq("member_id", memberId);
 }
 
-async function deliverEmail({ member, content }) {
+async function deliverEmail({ member, content, unsubUrl }) {
   // From/auth via lifecycleSmtpIdentity() inside sendLifecycleMail
   // (hello@news.alanranger.com From, info@ SMTP login + BCC).
   const cfg = smtpConfig();
   if (!cfg.user || !cfg.pass) {
     return { sent: false, error: "Email not configured" };
+  }
+  const { isProtectedAccount } = require("../../lib/academy-pricing");
+  if (isProtectedAccount({ email: member.email, memberId: member.member_id })) {
+    return { sent: false, skipped: true, reason: "internal_test_account" };
   }
   try {
     // Same path as trial-expiry / triggered: SMTP accept is delivery truth.
@@ -523,7 +527,12 @@ async function deliverEmail({ member, content }) {
       subject: content.subject,
       bodyMd: content.body,
       bcc: LIFECYCLE_BCC,
+      listUnsubscribeUrl: unsubUrl || undefined,
+      memberId: member.member_id,
     });
+    if (info?.suppressed) {
+      return { sent: false, skipped: true, reason: info.reason };
+    }
     return {
       sent: true,
       messageId: info.messageId,
@@ -565,13 +574,14 @@ async function processCandidate(row, windowBounds, sendEmail, opts = {}) {
   const token = row.reengagement_unsub_token || generateUnsubToken();
   const attempt = (row.reengagement_send_count || 0) + 1;
   const daysLapsed = daysBetween(row.trial_end_at, windowBounds.now);
+  const stageKey = stageKeyForRewind(attempt);
   // Per-member signed link: scoped to the REWIND20 personal 7-day window.
   // Points at /api/academy/reengage-checkout → Stripe Checkout with REWIND20 applied.
   const upgradeUrl = buildPersonalUpgradeUrl(
     row.member_id,
     contact.email,
     null,
-    CAMPAIGN.couponCode
+    couponForLifecycleStage(stageKey)
   );
   const dashboardUrl = PLAIN_DASHBOARD_URL;
   const unsubUrl = buildUnsubUrl(token);
@@ -604,7 +614,6 @@ async function processCandidate(row, windowBounds, sendEmail, opts = {}) {
     };
   }
 
-  const stageKey = stageKeyForRewind(attempt);
   const correctedResend = !!opts.correctedResend;
   if (sendEmail && stageKey && correctedResend) {
     if (await correctedResendAlreadySent(supabase, row.member_id, stageKey)) {
@@ -642,6 +651,7 @@ async function processCandidate(row, windowBounds, sendEmail, opts = {}) {
 
   const result = await deliverEmail({
     member: contact,
+    unsubUrl,
     content: correctedResend
       ? {
           ...content,
@@ -898,6 +908,12 @@ module.exports = async (req, res) => {
     ) {
       const brokenIds = new Set(await fetchBrokenLinkMemberIds());
       eligible = eligible.filter((r) => !brokenIds.has(r.member_id));
+    }
+    try {
+      const { filterSendable } = require("../../lib/academySoftOptin");
+      eligible = await filterSendable(supabase, eligible);
+    } catch (err) {
+      console.warn("[lapsed-trial-reengagement] academy soft opt-in filter failed:", err.message);
     }
     const runOpts = { correctedResend: backlog.correctedResend, backlogRun: backlog.backlogRun };
     const runOutcome = await runCampaignBatch(eligible, windowBounds, sendEmail, backlog.batchSize, runOpts);
