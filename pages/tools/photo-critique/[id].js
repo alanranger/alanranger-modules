@@ -965,6 +965,7 @@ export default function PhotoCritiqueDetailPage() {
   const c = row.critique || {};
   const tryAnotherPhoto = !!(demo && demo.photos_left > 0 && row.parent_critique_id);
   const showReeditCta = !shareMode && !tryAnotherPhoto;
+  const reeditNavId = showReeditCta ? displayId : '';
   const images = data.images || {};
   const photo = images.display || images.working || images.thumb;
   const zoomPhoto = images.working || images.display || images.thumb;
@@ -1094,15 +1095,15 @@ export default function PhotoCritiqueDetailPage() {
             demo ? (
               <>
                 <DemoPageHeading demo={demo} />
-                <DemoAwareNav demo={demo} reeditId={showReeditCta ? displayId : undefined} />
+                <DemoAwareNav demo={demo} reeditId={reeditNavId} />
               </>
             ) : (
               <BrandRow size="results">
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-                  <DemoAwareNav demo={demo} reeditId={showReeditCta ? displayId : undefined} />
+                  <DemoAwareNav demo={demo} reeditId={reeditNavId} />
                 </div>
               </BrandRow>
-            )}
+            )
           )}
 
           {(data.original || data.parent) && c.comparison ? (
