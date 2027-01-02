@@ -289,12 +289,22 @@ export default function AdminCreditsPage() {
             </div>
             <div className="ar-admin-kpi-tile">
               <div className="ar-admin-kpi-label">Funds left</div>
-              <div className="ar-admin-kpi-value" style={{ color: !f ? undefined : (d.remaining_gbp_incl_vat < 0 ? '#ef4444' : 'var(--ar-orange)') }}>
+              <div className="ar-admin-kpi-value" data-testid="funds-left-gbp" style={{ color: !f ? undefined : (d.remaining_gbp_incl_vat < 0 ? '#ef4444' : 'var(--ar-orange)') }}>
                 {!f ? '…' : gbp(d.remaining_gbp_incl_vat)}
               </div>
-              <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
+              <div className="ar-admin-kpi-period" data-testid="funds-left-usd" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
                 {!f ? '…' : `$${Number(d.remaining_usd || 0).toFixed(2)} credit left`}
               </div>
+              <div className="ar-admin-kpi-period" style={{ color: 'var(--ar-muted)', fontSize: 11 }}>
+                {!f ? '…' : (d.as_of
+                  ? `Paid − used · as of ${new Date(d.as_of).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}`
+                  : 'Paid − used')}
+              </div>
+              {d.console_mismatch ? (
+                <div className="ar-admin-kpi-period" style={{ color: '#f59e0b', fontSize: 11 }}>
+                  Console likely ~${Number(d.implied_console_usd).toFixed(2)} — differs by more than $5
+                </div>
+              ) : null}
               <div className="ar-admin-kpi-period">
                 <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ar-orange)', textDecoration: 'none' }}>
                   Top up in Anthropic Console ↗
@@ -303,7 +313,10 @@ export default function AdminCreditsPage() {
             </div>
           </div>
           <p style={{ fontSize: 12, color: 'var(--ar-muted)', margin: '0 0 12px', lineHeight: 1.4 }}>
-            App-tracked spend excludes testing and development run outside the app, so it will be lower than your Anthropic bill.
+            Members {gbp(d.members_gbp_incl_vat)} · Tests {gbp(d.tests_gbp_incl_vat)}
+            {' · '}
+            Other API / Claude Code {d.other_usd == null ? 'not in this app log' : `${gbp(d.other_gbp_incl_vat)} ($${Number(d.other_usd).toFixed(2)})`}
+            . Funds left is paid credits minus app-tracked spend. Claude Code and Console playground are on the Anthropic bill, not in member/test totals.
           </p>
           <form onSubmit={addTopup} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
             <input type="date" required value={topupForm.paid_on} onChange={(e) => setTopupForm({ ...topupForm, paid_on: e.target.value })} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--ar-border)', background: '#0b0f14', color: '#fff' }} />

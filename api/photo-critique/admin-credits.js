@@ -8,11 +8,10 @@ const {
 const {
   adminGrant,
   balanceOf,
-  ensureGrantForMember,
   planCredits,
   allowanceLabel,
   allowanceForPlanKind,
-  remainingBySource,
+  remainingFromGrantRows,
   formatPackExpiry,
   ANNUAL_PLAN_KEY,
   MONTHLY_PLAN_KEY,
@@ -59,7 +58,7 @@ async function fetchToolMembers(sb) {
 async function fetchCritiqueActivity(sb, monthKey) {
   const used = new Map();
   const last = new Map();
-  const { data } = await sb.from('critiques').select('member_id, status, created_at').limit(2000);
+  const { data } = await sb.from('critiques').select('member_id, status, created_at');
   for (const r of data || []) {
     if (!r.member_id) continue;
     if (!last.has(r.member_id) || r.created_at > last.get(r.member_id)) last.set(r.member_id, r.created_at);
@@ -68,6 +67,29 @@ async function fetchCritiqueActivity(sb, monthKey) {
     }
   }
   return { used, last };
+}
+
+async function fetchLedgersForAccounts(sb, ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 40) {
+    const chunk = ids.slice(i, i + 40);
+    const { data, error } = await sb
+      .from('credit_ledger')
+      .select('id, account_id, delta, reason, source_ref, expires_at, created_at, created_by, note, grant_id')
+      .in('account_id', chunk);
+    if (error) throw new Error(error.message);
+    out.push(...(data || []));
+  }
+  return out;
+}
+
+function ledgerByAccount(rows) {
+  const map = new Map();
+  for (const r of rows) {
+    if (!map.has(r.account_id)) map.set(r.account_id, []);
+    map.get(r.account_id).push(r);
+  }
+  return map;
 }
 
 function accountRow({ account, member, allowance, allowanceLbl, used, lastAt, balance, isTest, purchasedLeft = 0, packExpiresLabel = null }) {
@@ -110,7 +132,7 @@ module.exports = async (req, res) => {
 
   if (req.method === 'GET') {
     if (String(req.query?.funding_only || '') === '1') {
-      const funding = await fundingSummary(sb).catch(() => null);
+      const funding = await fundingSummary(sb, { importInvoices: true }).catch(() => null);
       return res.status(200).json({ funding });
     }
     const accountId = req.query?.account_id || null;
@@ -133,35 +155,41 @@ module.exports = async (req, res) => {
     const testIds = await fetchTestMemberIds(sb);
     const testOf = (memberId, email) => isTestMember(memberId, email, admins, testIds);
 
-    // Enrich real credit_accounts (balance + ledger), excluding hidden test accounts.
+    // Enrich real credit_accounts from one batched ledger dump (no per-row writes or RPCs).
+    const visible = (accounts || []).filter((a) => !HIDDEN_MEMBER_IDS.has(a.memberstack_id));
+    const visibleIds = visible.map((a) => a.id);
+    const ledgerAll = visibleIds.length ? await fetchLedgersForAccounts(sb, visibleIds) : [];
+    const ledgerMap = ledgerByAccount(ledgerAll);
+    const nowIso = new Date().toISOString();
     const accountByMember = new Map();
     const rows = [];
-    for (const a of accounts || []) {
-      if (HIDDEN_MEMBER_IDS.has(a.memberstack_id)) continue;
-      if (!a.is_unlimited) await ensureGrantForMember(sb, a);
-      const balance = a.is_unlimited ? null : await balanceOf(sb, a.id);
-      const { data: ledger } = await sb
-        .from('credit_ledger')
-        .select('id, delta, reason, source_ref, expires_at, created_at, created_by, note, grant_id')
-        .eq('account_id', a.id)
-        .order('created_at', { ascending: false })
-        .limit(accountId && accountId === a.id ? 100 : 8);
+    for (const a of visible) {
+      const ledgerRows = ledgerMap.get(a.id) || [];
+      ledgerRows.sort((x, y) => String(y.created_at || '').localeCompare(String(x.created_at || '')));
+      const previewN = accountId && accountId === a.id ? 100 : 8;
+      const ledger = ledgerRows.slice(0, previewN);
       const byReason = {};
-      for (const L of ledger || []) byReason[L.reason] = (byReason[L.reason] || 0) + L.delta;
+      let balanceSum = 0;
+      for (const L of ledgerRows) {
+        byReason[L.reason] = (byReason[L.reason] || 0) + L.delta;
+        balanceSum += Number(L.delta) || 0;
+      }
       const member = members.get(a.memberstack_id) || { plan: 'none' };
       const used = activity.used.get(a.memberstack_id) || 0;
       let purchasedLeft = 0;
       let packExpiresLabel = null;
       if (!a.is_unlimited) {
-        const src = await remainingBySource(sb, a.id);
+        const grants = ledgerRows.filter((r) => Number(r.delta) > 0 && (!r.expires_at || r.expires_at > nowIso));
+        const src = remainingFromGrantRows(grants, ledgerRows);
         purchasedLeft = src.purchased;
         packExpiresLabel = formatPackExpiry(src.packExpiresAt);
       }
       const planKind = member.plan || 'none';
       const row = accountRow({
-        account: { ...a, by_reason: byReason, ledger: ledger || [] },
+        account: { ...a, by_reason: byReason, ledger },
         member, allowance: allowOf(planKind), allowanceLbl: labelOf(planKind),
-        used, lastAt: activity.last.get(a.memberstack_id), balance,
+        used, lastAt: activity.last.get(a.memberstack_id),
+        balance: a.is_unlimited ? null : balanceSum,
         isTest: testOf(a.memberstack_id, a.email || member?.email),
         purchasedLeft, packExpiresLabel
       });

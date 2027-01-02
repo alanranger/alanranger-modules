@@ -63,10 +63,14 @@ test('funding summary matches topups seed totals', async (t) => {
     if (String(e.message).includes('api_topups')) t.skip('migration not applied yet');
     throw e;
   });
-  assert.equal(fund.paid.credit_usd, 220);
-  assert.equal(fund.paid.vat_usd, 44);
-  assert.equal(fund.paid.total_usd, 264);
-  assert.equal(fund.display.remaining_usd, Math.round((220 - fund.spend.spent_usd) * 100) / 100);
+  assert.equal(fund.paid.credit_usd, 300.17);
+  assert.equal(fund.paid.vat_usd, 60.03);
+  assert.equal(fund.paid.total_usd, 360.2);
+  assert.equal(fund.display.remaining_usd, Math.round((300.17 - fund.spend.spent_usd) * 100) / 100);
+  assert.ok(fund.topups.some((t) => t.receipt_no === '9BF0758D-28322921'));
+  assert.equal(fund.topups.filter((t) => t.receipt_no === '2412-3673-6839').length, 1);
+  assert.equal(fund.topups.filter((t) => t.receipt_no === '2563-7810-0615').length, 1);
+  assert.equal(fund.topups.filter((t) => t.receipt_no === '2162-5127-6751').length, 1);
   assert.ok(Number.isFinite(fund.display.remaining_gbp_incl_vat));
   const month = await fetchMonthSpendGbp(client, new Date().toISOString().slice(0, 7));
   assert.ok(Number.isFinite(month.api_cost_pence));
