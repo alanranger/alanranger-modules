@@ -134,12 +134,30 @@ function isDemoInvitee(demo) {
   return Boolean(demo) || isDemoInviteSession();
 }
 
-function DemoAwareNav({ demo }) {
+function reeditUploadHref(id) {
+  return `${PATHS.CRITIQUE_TOOL}?parent=${encodeURIComponent(id)}`;
+}
+
+function ReeditUploadLink({ id, label = 'Upload my re-edit' }) {
+  if (!id) return null;
+  return (
+    <a
+      className="ar-pc-reedit"
+      href={reeditUploadHref(id)}
+      onClick={(e) => { if (reloginIfStale()) e.preventDefault(); }}
+    >
+      {label}
+    </a>
+  );
+}
+
+function DemoAwareNav({ demo, reeditId }) {
   const invitee = isDemoInvitee(demo);
   const home = invitee ? PATHS.CRITIQUE_DEMO : PATHS.CRITIQUE_TOOL;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
       <a href={home} style={{ fontSize: 16, textDecoration: 'none', color: BRAND }}>← New critique</a>
+      {reeditId ? <ReeditUploadLink id={reeditId} label="Upload re-edit" /> : null}
       <a className={pcStyles.backBtn} href={invitee ? PATHS.CRITIQUE_DEMO : DASHBOARD_URL}>
         {invitee ? 'Back to my demo' : 'Back to Academy'}
       </a>
@@ -945,6 +963,8 @@ export default function PhotoCritiqueDetailPage() {
 
   const row = data.critique || {};
   const c = row.critique || {};
+  const tryAnotherPhoto = !!(demo && demo.photos_left > 0 && row.parent_critique_id);
+  const showReeditCta = !shareMode && !tryAnotherPhoto;
   const images = data.images || {};
   const photo = images.display || images.working || images.thumb;
   const zoomPhoto = images.working || images.display || images.thumb;
@@ -1017,9 +1037,17 @@ export default function PhotoCritiqueDetailPage() {
         <title>{demo ? 'Photo Critique from Alan Ranger' : `${c.title || 'Critique'} | Alan Ranger Academy`}</title>
         {shareMode ? <meta name="robots" content="noindex,nofollow" /> : null}
         <style>{`
-          html,body{margin:0;background:#0b0f14;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
+          html,body{margin:0;background:#0b0f14;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;color-scheme:dark}
           next-route-announcer,#__next-route-announcer__,#next-route-announcer{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
           a{color:${BRAND};text-decoration:none}a:hover{text-decoration:underline}
+          a.ar-pc-reedit,a.ar-pc-reedit:hover,a.ar-pc-reedit:visited{
+            background:#E57200!important;color:#111!important;text-decoration:none!important;
+            border:2px solid #E57200;border-radius:10px;font-size:15px;font-weight:700;
+            padding:12px 22px;min-height:44px;display:inline-flex;align-items:center;
+            flex-shrink:0;white-space:nowrap;cursor:pointer;
+            -webkit-print-color-adjust:exact;print-color-adjust:exact;forced-color-adjust:none
+          }
+          a.ar-pc-reedit:hover{filter:brightness(1.08)}
           a.ar-pc-steplink:hover{border-color:#6b7280;text-decoration:none}
           button{font:inherit}
           .ar-pc-root,.ar-pc-root *{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
@@ -1066,15 +1094,15 @@ export default function PhotoCritiqueDetailPage() {
             demo ? (
               <>
                 <DemoPageHeading demo={demo} />
-                <DemoAwareNav demo={demo} />
+                <DemoAwareNav demo={demo} reeditId={showReeditCta ? displayId : undefined} />
               </>
             ) : (
               <BrandRow size="results">
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-                  <DemoAwareNav demo={demo} />
+                  <DemoAwareNav demo={demo} reeditId={showReeditCta ? displayId : undefined} />
                 </div>
               </BrandRow>
-            )
+            )}
           )}
 
           {(data.original || data.parent) && c.comparison ? (
@@ -1369,6 +1397,12 @@ export default function PhotoCritiqueDetailPage() {
                   })}
                 </ol>
                 <StepMetaLine step={5} areaIds={['review_refinement']} areas={fw} stepData={c.step5} />
+                {showReeditCta ? (
+                  <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+                    <ReeditUploadLink id={displayId} />
+                    <span style={{ color: MUT, fontSize: 14 }}>Apply those edits, then upload the new file so this critique can compare before and after.</span>
+                  </div>
+                ) : null}
               </div>
 
               <div style={{ background: INSET, border: `1px solid ${LINE}`, borderRadius: 10, padding: 16 }}>
@@ -1454,16 +1488,10 @@ export default function PhotoCritiqueDetailPage() {
               <button type="button" onClick={() => window.print()} style={outlineBtn}>Download as PDF</button>
             ) : (
               <>
-                {demo && demo.photos_left > 0 && data?.critique?.parent_critique_id ? (
+                {tryAnotherPhoto ? (
                   <a href={PATHS.CRITIQUE_TOOL} className={pcStyles.btnGhost} style={outlineBtn}>Try another photo</a>
                 ) : (
-                <a
-                  href={`${PATHS.CRITIQUE_TOOL}?parent=${displayId}`}
-                  onClick={(e) => { if (reloginIfStale()) e.preventDefault(); }}
-                  style={{ background: BRAND, color: '#0b0f14', border: 0, borderRadius: 10, fontSize: 15, fontWeight: 700, padding: '12px 22px', minHeight: 44, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
-                >
-                  Upload my re-edit
-                </a>
+                  <ReeditUploadLink id={displayId} />
                 )}
                 <a href={BOOK_COURSE_URL} style={outlineBtn}>Book a 1-2-1 on this photo</a>
                 {adminViewer ? <ShareLinkControl critiqueId={displayId} buttonStyle={outlineBtn} /> : null}
