@@ -26,6 +26,22 @@ test('parseAnthropicReceipt reads receipt, VAT and credit', () => {
   assert.equal(row.paid_on, '2027-01-02');
 });
 
+test('parseAnthropicReceipt prefers receipt number over invoice number', () => {
+  const text = `
+    Anthropic PBC
+    Invoice number
+    2241-5515-8791
+    Receipt number
+    9BF0758D-28322921
+    Amount paid
+    $96.20
+    VAT (20%)
+    $16.03
+  `;
+  const row = parseAnthropicReceipt(text, '2027-01-02');
+  assert.equal(row.receipt_no, '9BF0758D-28322921');
+});
+
 test('parseAnthropicReceipt infers 20% VAT when missing', () => {
   const text = 'Receipt number\n2412-3673-6839\nAmount paid\n$24.00\nAnthropic';
   const row = parseAnthropicReceipt(text, '2026-12-03');

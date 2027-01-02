@@ -19,6 +19,13 @@ const { mintSession } = require('../lib/photo-critique/member-auth.js');
 const ADMIN_EMAIL = 'info@alanranger.com';
 const CONSOLE_USD = 99.37;
 const LIVE = /alanranger-modules/.test(process.env.PLAYWRIGHT_BASE_URL || '');
+const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET || '';
+
+test.use({
+  extraHTTPHeaders: bypass
+    ? { 'x-vercel-protection-bypass': bypass, 'x-vercel-set-bypass-cookie': 'true' }
+    : {}
+});
 
 function adminTok() {
   return mintSession({
@@ -47,6 +54,7 @@ test('Credits tab funds left includes auto-reload and loads under 5s', async ({ 
   });
   await expect(page.getByRole('heading', { name: /^Credits$/ })).toBeVisible({ timeout: 20000 });
   await expect(page.getByText('9BF0758D-28322921')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText('2241-5515-8791')).toHaveCount(0);
   await expect(page.getByText('2412-3673-6839')).toBeVisible();
   await expect(page.getByText('2563-7810-0615')).toBeVisible();
   await expect(page.getByText('2162-5127-6751')).toBeVisible();
